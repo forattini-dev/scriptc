@@ -335,6 +335,11 @@ impl Lowerer<'_> {
     }
     pub(super) fn standard_byte_type(&self, id: TypeId) -> Option<Type> {
         if self.standard_buffer_type(id) {
+            // `typeof Buffer` (BufferConstructor) is the constructor value,
+            // not a byte view.
+            if self.checker.sym(self.checker.ty(id).symbol()).name.as_ref() == "BufferConstructor" {
+                return None;
+            }
             return Some(Type::bytes());
         }
         let direct = self
@@ -342,7 +347,9 @@ impl Lowerer<'_> {
                 self.checker.ty(id).symbol().0,
                 &[
                     "Uint8Array",
+                    "Int8Array",
                     "Uint16Array",
+                    "Int16Array",
                     "Uint32Array",
                     "Int32Array",
                     "Float32Array",
@@ -356,6 +363,8 @@ impl Lowerer<'_> {
                     "Uint16Array" => "u16",
                     "Uint32Array" => "u32",
                     "Int32Array" => "i32",
+                    "Int8Array" => "i8",
+                    "Int16Array" => "i16",
                     _ => "u8",
                 }
                 .into(),
@@ -400,7 +409,9 @@ impl Lowerer<'_> {
             symbol,
             &[
                 "Uint8Array",
+                "Int8Array",
                 "Uint16Array",
+                "Int16Array",
                 "Uint32Array",
                 "Int32Array",
                 "Float32Array",
@@ -416,6 +427,8 @@ impl Lowerer<'_> {
                 "Uint16Array" => "u16",
                 "Uint32Array" => "u32",
                 "Int32Array" => "i32",
+                    "Int8Array" => "i8",
+                    "Int16Array" => "i16",
                 _ => "u8",
             }
             .into(),
@@ -455,7 +468,13 @@ impl Lowerer<'_> {
                         let checked = self.checker.get_type_at_location(owner);
                         self.standard_byte_type(checked)
                     };
-                    if source == Some(Type::bytes()) {
+                    // `var c = Buffer.from(...)` keeps an undefined-capable
+                    // slot; the checker still proves the byte view.
+                    let checked_bytes = {
+                        let checked = self.checker.get_type_at_location(owner);
+                        self.standard_byte_type(checked) == Some(Type::bytes())
+                    };
+                    if source == Some(Type::bytes()) || checked_bytes {
                         let receiver = self.expected_expression(owner, Type::bytes())?;
                         return Ok(Some(self.bytes_operation(
                             node,
@@ -496,6 +515,49 @@ impl Lowerer<'_> {
                     length,
                 ],
                 r#type: Type::bytes(),
+                loc: self.loc(node),
+            }));
+        }
+        if name != "Uint8Array" && !args.is_empty() && args.len() <= 3 && {
+            let first = self.ty(args[0]).ok();
+            args.len() > 1 || matches!(first, Some(Type::Dyn | Type::Union { .. }))
+        } {
+            // `new Int32Array(memory.buffer)`, `new Float64Array(buf, off, n)`
+            // and erased array-likes: a view over an ArrayBuffer, a numeric
+            // length, or a copy, chosen by the live value.
+            let source = self.expression(args[0])?;
+            let source = self.coerce(source, Type::Dyn, args[0])?;
+            let number = |lowerer: &mut Self, index: usize| -> Result<(Expr, Expr), String> {
+                Ok(match args.get(index) {
+                    Some(arg) => (
+                        Expr::BoolLit {
+                            value: true,
+                            r#type: Type::Bool,
+                            loc: lowerer.loc(*arg),
+                        },
+                        lowerer.expected_expression(*arg, Type::F64)?,
+                    ),
+                    None => (
+                        Expr::BoolLit {
+                            value: false,
+                            r#type: Type::Bool,
+                            loc: lowerer.loc(node),
+                        },
+                        Expr::NumLit {
+                            value: 0.0,
+                            spelling: None,
+                            r#type: Type::F64,
+                            loc: lowerer.loc(node),
+                        },
+                    ),
+                })
+            };
+            let (has_offset, offset) = number(self, 1)?;
+            let (has_length, length) = number(self, 2)?;
+            return Ok(Some(Expr::LibCall {
+                r#fn: "bytes.typedFromDyn".into(),
+                args: vec![source, has_offset, offset, has_length, length],
+                r#type: ty,
                 loc: self.loc(node),
             }));
         }
@@ -806,6 +868,16 @@ impl Lowerer<'_> {
         if self.ty(node.argument_expression()).ok() == Some(Type::F64) {
             return self.coerce(index, Type::F64, node.argument_expression());
         }
+        if index.ty() == Type::Dyn && parameter_abi::is_javascript(node) {
+            // Unchecked JavaScript index (`p[k]`, Emscripten heap reads):
+            // numbers and canonical numeric strings address the element.
+            return Ok(Expr::LibCall {
+                r#fn: "dyn.typedArrayNumericIndex".into(),
+                args: vec![index],
+                r#type: Type::F64,
+                loc: self.loc(node.argument_expression()),
+            });
+        }
         Err(self.refuse(
             node,
             &format!(
@@ -969,6 +1041,27 @@ impl Lowerer<'_> {
             loc: self.loc(node),
         }))
     }
+    /// Whether `receiver.name` is a member the Buffer/TypedArray declarations
+    /// define (a prototype method or accessor), as opposed to an ordinary
+    /// property the program itself stores on the object.
+    pub(super) fn bytes_library_member(&mut self, node: Node) -> bool {
+        let symbol = self.symbol(node.name());
+        if symbol == 0 {
+            return false;
+        }
+        let declarations = self
+            .checker
+            .sym(source_frontend::prelude::SymbolId(symbol))
+            .declarations
+            .clone();
+        !declarations.is_empty()
+            && declarations.iter().all(|declaration| {
+                !declaration.is_nil()
+                    && source_file_info(source_frontend::prelude::get_source_file_of_node(*declaration))
+                        .file_name
+                        .ends_with(".d.ts")
+            })
+    }
     pub(super) fn codec_get(&mut self, node: Node) -> Result<Option<Expr>, String> {
         if let Some(value) = self.data_view_get(node)? {
             return Ok(Some(value));
@@ -978,6 +1071,18 @@ impl Lowerer<'_> {
                 node.name().text(),
                 "length" | "byteLength" | "byteOffset" | "buffer"
             ) {
+                if !self.bytes_library_member(node) {
+                    // An ordinary own property the program stores on the
+                    // object (`buf._pos`): a dynamic read of the typed array.
+                    let receiver = self.expression(node.expression())?;
+                    let receiver = self.coerce(receiver, Type::Dyn, node.expression())?;
+                    let key = Expr::StrLit {
+                        value: node.name().text().to_string(),
+                        r#type: Type::String,
+                        loc: self.loc(node.name()),
+                    };
+                    return Ok(Some(self.dynamic_get(node, receiver, key)));
+                }
                 return Err(self.refuse(
                     node,
                     "typed array property or extracted method is not ported",
@@ -998,7 +1103,11 @@ impl Lowerer<'_> {
                     return Err(self.refuse(node, "floating typed array byteOffset observations require a portable IR offset contract"));
                 }
                 let source_type = self.checker.get_type_at_location(node.expression());
-                if self.standard_buffer_type(source_type) {
+                // JavaScript re-views a Buffer through its own `.buffer` and
+                // `.byteOffset` (ssh2's `new FastBuffer(d.buffer, d.byteOffset,
+                // n)`); the native pair always addresses the same bytes, though
+                // the offset value is not Node's pool position.
+                if self.standard_buffer_type(source_type) && !parameter_abi::is_javascript(node) {
                     return Err(self.refuse(
                         node,
                         "Buffer pool and byteOffset observations are not ported",
@@ -1360,6 +1469,20 @@ impl Lowerer<'_> {
                 );
                 return Ok(Some(result));
             }
+            if method == "hasOwnProperty"
+                && args.len() == 1
+                && args[0].kind() != SyntaxKind::SpreadElement
+            {
+                // Element indices and ordinary own properties (`buf._pos`).
+                let receiver = self.coerce(receiver, Type::Dyn, member.expression())?;
+                let key = self.expected_expression(args[0], Type::Dyn)?;
+                return Ok(Some(Expr::LibCall {
+                    r#fn: "dyn.hasOwnKey".into(),
+                    args: vec![receiver, key],
+                    r#type: Type::Bool,
+                    loc: self.loc(node),
+                }));
+            }
             if method == "toString" {
                 if ty == Type::bytes() {
                     return self.bytes_string_call(node, receiver).map(Some);
@@ -1370,13 +1493,32 @@ impl Lowerer<'_> {
                 ));
             }
             let (method, result, values) = match method {
-                "readUInt16BE" if args.len() == 1 => (
+                // Node's readUInt8/16BE/32BE share readUIntBE's per-width
+                // readers; an omitted offset is 0.
+                "readUInt8" | "readUint8" | "readUInt16BE" | "readUint16BE" | "readUInt32BE"
+                | "readUint32BE"
+                    if args.len() <= 1 =>
+                (
                     "readUIntBE",
                     Type::F64,
                     vec![
-                        self.expected_expression(args[0], Type::F64)?,
+                        match args.first() {
+                            Some(offset) => self.expected_expression(*offset, Type::F64)?,
+                            None => Expr::NumLit {
+                                value: 0.0,
+                                spelling: None,
+                                r#type: Type::F64,
+                                loc: self.loc(node),
+                            },
+                        },
                         Expr::NumLit {
-                            value: 2.0,
+                            value: if method.contains("32") {
+                                4.0
+                            } else if method.contains("16") {
+                                2.0
+                            } else {
+                                1.0
+                            },
                             spelling: None,
                             r#type: Type::F64,
                             loc: self.loc(node),
@@ -1405,20 +1547,84 @@ impl Lowerer<'_> {
                         .collect::<Result<Vec<_>, _>>()?;
                     ("writeString", Type::F64, values)
                 }
-                "writeUInt16BE" if args.len() == 2 => (
+                // `output.writeUInt8(0, 0)` (grpc-js's message framing): Node's
+                // writeUInt8/16BE/32BE are writeUIntBE's per-width writers; an
+                // omitted offset is 0.
+                "writeUInt8" | "writeUint8" | "writeUInt16BE" | "writeUint16BE"
+                | "writeUInt32BE" | "writeUint32BE"
+                    if (1..=2).contains(&args.len()) =>
+                (
                     "writeUIntBE",
                     Type::F64,
                     vec![
                         self.expected_expression(args[0], Type::F64)?,
-                        self.expected_expression(args[1], Type::F64)?,
+                        match args.get(1) {
+                            Some(offset) => self.expected_expression(*offset, Type::F64)?,
+                            None => Expr::NumLit {
+                                value: 0.0,
+                                spelling: None,
+                                r#type: Type::F64,
+                                loc: self.loc(node),
+                            },
+                        },
                         Expr::NumLit {
-                            value: 2.0,
+                            value: if method.contains("32") {
+                                4.0
+                            } else if method.contains("16") {
+                                2.0
+                            } else {
+                                1.0
+                            },
                             spelling: None,
                             r#type: Type::F64,
                             loc: self.loc(node),
                         },
                     ],
                 ),
+                // `iv.writeBigUInt64BE(BigInt(mediaSequence), 8)` (Recker's HLS
+                // AES-128 IV): BigInt 64-bit writes and reads; an omitted
+                // offset is 0.
+                "writeBigUInt64BE" | "writeBigUInt64LE" | "writeBigInt64BE" | "writeBigInt64LE"
+                | "writeBigUint64BE" | "writeBigUint64LE"
+                    if ty == Type::bytes() && (1..=2).contains(&args.len()) =>
+                {
+                    let canonical = match method {
+                        "writeBigUint64BE" => "writeBigUInt64BE",
+                        "writeBigUint64LE" => "writeBigUInt64LE",
+                        other => other,
+                    };
+                    let value = self.expected_expression(args[0], Type::Bigint)?;
+                    let offset = match args.get(1) {
+                        Some(offset) => self.expected_expression(*offset, Type::F64)?,
+                        None => Expr::NumLit {
+                            value: 0.0,
+                            spelling: None,
+                            r#type: Type::F64,
+                            loc: self.loc(node),
+                        },
+                    };
+                    (canonical, Type::F64, vec![value, offset])
+                }
+                "readBigUInt64BE" | "readBigUInt64LE" | "readBigInt64BE" | "readBigInt64LE"
+                | "readBigUint64BE" | "readBigUint64LE"
+                    if ty == Type::bytes() && args.len() <= 1 =>
+                {
+                    let canonical = match method {
+                        "readBigUint64BE" => "readBigUInt64BE",
+                        "readBigUint64LE" => "readBigUInt64LE",
+                        other => other,
+                    };
+                    let offset = match args.first() {
+                        Some(offset) => self.expected_expression(*offset, Type::F64)?,
+                        None => Expr::NumLit {
+                            value: 0.0,
+                            spelling: None,
+                            r#type: Type::F64,
+                            loc: self.loc(node),
+                        },
+                    };
+                    (canonical, Type::Bigint, vec![offset])
+                }
                 "writeUIntBE" if args.len() == 3 => (
                     "writeUIntBE",
                     Type::F64,
@@ -1436,12 +1642,68 @@ impl Lowerer<'_> {
                     );
                     ("copy", Type::F64, values)
                 }
-                "utf8Slice" | "ucs2Slice" if ty == Type::bytes() && args.len() <= 2 => {
+                // Buffer.prototype's per-encoding internals (`utf8Write`,
+                // `latin1Write`, ...): `write(string, offset, length, enc)`.
+                "utf8Write" | "ucs2Write" | "latin1Write" | "asciiWrite" | "hexWrite"
+                | "base64Write" | "base64urlWrite"
+                    if ty == Type::bytes()
+                        && (1..=3).contains(&args.len())
+                        && args.iter().all(|arg| arg.kind() != SyntaxKind::SpreadElement) =>
+                {
+                    let mut values = args
+                        .iter()
+                        .map(|arg| self.expected_expression(*arg, Type::Dyn))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    // An omitted offset is 0 (not undefined, which `write`
+                    // would read as "default encoding").
+                    if values.len() == 1 {
+                        values.push(Expr::DynFrom {
+                            value: Box::new(Expr::NumLit {
+                                value: 0.0,
+                                spelling: None,
+                                r#type: Type::F64,
+                                loc: self.loc(node),
+                            }),
+                            r#type: Type::Dyn,
+                            loc: self.loc(node),
+                        });
+                    }
+                    if values.len() == 2 {
+                        values.push(Expr::DynFrom {
+                            value: Box::new(Expr::UnitLit {
+                                unit: "undefined",
+                                r#type: Type::Undefined,
+                                loc: self.loc(node),
+                            }),
+                            r#type: Type::Dyn,
+                            loc: self.loc(node),
+                        });
+                    }
+                    let encoding = match method {
+                        "utf8Write" => "utf8",
+                        "ucs2Write" => "utf16le",
+                        other => other.trim_end_matches("Write"),
+                    };
+                    values.push(Expr::DynFrom {
+                        value: Box::new(Expr::StrLit {
+                            value: encoding.into(),
+                            r#type: Type::String,
+                            loc: self.loc(node),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: self.loc(node),
+                    });
+                    ("writeString", Type::F64, values)
+                }
+                "utf8Slice" | "ucs2Slice" | "latin1Slice" | "asciiSlice" | "hexSlice"
+                | "base64Slice" | "base64urlSlice"
+                    if ty == Type::bytes() && args.len() <= 2 =>
+                {
                     let mut values = vec![Expr::StrLit {
-                        value: if method == "utf8Slice" {
-                            "utf8"
-                        } else {
-                            "utf16le"
+                        value: match method {
+                            "utf8Slice" => "utf8",
+                            "ucs2Slice" => "utf16le",
+                            other => other.trim_end_matches("Slice"),
                         }
                         .into(),
                         r#type: Type::String,
@@ -1469,6 +1731,28 @@ impl Lowerer<'_> {
                     });
                     ("toStringRange", Type::String, values)
                 }
+                "fill"
+                    if ty == Type::bytes()
+                        && (1..=3).contains(&args.len())
+                        && self.ty(args[0]).ok() == Some(Type::F64) =>
+                {
+                    // `key.fill(0)` (ssh2's keygen wipes key material): a
+                    // numeric byte value with optional offset and end.
+                    (
+                        "fillNum",
+                        ty.clone(),
+                        args.iter()
+                            .map(|a| self.expected_expression(*a, Type::F64))
+                            .collect::<Result<Vec<_>, _>>()?,
+                    )
+                }
+                "copyWithin" if ty == Type::bytes() && (2..=3).contains(&args.len()) => (
+                    "copyWithin",
+                    ty.clone(),
+                    args.iter()
+                        .map(|a| self.expected_expression(*a, Type::F64))
+                        .collect::<Result<Vec<_>, _>>()?,
+                ),
                 "join" if args.len() <= 1 => (
                     "join",
                     Type::String,

@@ -29,6 +29,87 @@ fn ambient(checker: &mut Checker, node: Node) -> bool {
         || is_declaration(&source_file_info(get_source_file_of_node(declaration)).file_name)
 }
 
+/// Whether `file` contains @protobufjs/inquire's bundler-proof require,
+/// `eval("quire".replace(/^/, "re"))` (or `eval("require")`).
+pub(crate) fn has_disguised_require(file: Node) -> bool {
+    fn visit(node: Node, found: &mut bool) {
+        if *found {
+            return;
+        }
+        if node.kind() == SyntaxKind::CallExpression
+            && node.expression().kind() == SyntaxKind::Identifier
+            && node.expression().text() == "eval"
+            && disguised_require_source(node)
+        {
+            *found = true;
+            return;
+        }
+        node.for_each_child(&mut |child| {
+            visit(child, found);
+            false
+        });
+    }
+    let mut found = false;
+    visit(file, &mut found);
+    found
+}
+
+/// The folded source of `eval(...)` is the string "require".
+pub(crate) fn disguised_require_source(eval_call: Node) -> bool {
+    let args = eval_call.arguments().into_iter().collect::<Vec<_>>();
+    let [source] = args.as_slice() else {
+        return false;
+    };
+    let source = super::primitives::primitive_source(*source);
+    if source.kind() == SyntaxKind::StringLiteral {
+        return source.text() == "require";
+    }
+    if source.kind() != SyntaxKind::CallExpression
+        || source.expression().kind() != SyntaxKind::PropertyAccessExpression
+        || source.expression().name().text() != "replace"
+        || source.expression().expression().kind() != SyntaxKind::StringLiteral
+    {
+        return false;
+    }
+    let replace_args = source.arguments().into_iter().collect::<Vec<_>>();
+    matches!(replace_args.as_slice(), [pattern, prefix]
+        if pattern.kind() == SyntaxKind::RegularExpressionLiteral
+            && pattern.text() == "/^/"
+            && prefix.kind() == SyntaxKind::StringLiteral
+            && format!("{}{}", prefix.text(), source.expression().expression().text()) == "require")
+}
+
+/// The module names an inquire-style loader can receive in this closed
+/// program: the string literals passed to `inquire(...)` / `x.inquire(...)`.
+pub(crate) fn disguised_require_candidates(files: &[Node]) -> Vec<String> {
+    fn collect(node: Node, names: &mut Vec<String>) {
+        if node.kind() == SyntaxKind::CallExpression {
+            let callee = node.expression();
+            let inquire = (callee.kind() == SyntaxKind::Identifier && callee.text() == "inquire")
+                || (callee.kind() == SyntaxKind::PropertyAccessExpression
+                    && callee.name().text() == "inquire");
+            if inquire
+                && let Some(first) = node.arguments().into_iter().next()
+                && first.kind() == SyntaxKind::StringLiteral
+                && !names.iter().any(|name| name == first.text())
+            {
+                names.push(first.text().to_string());
+            }
+        }
+        node.for_each_child(&mut |child| {
+            collect(child, names);
+            false
+        });
+    }
+    let mut names = Vec::new();
+    for file in files {
+        if !is_declaration(&source_file_info(*file).file_name) {
+            collect(*file, &mut names);
+        }
+    }
+    names
+}
+
 pub(super) fn require_calls(
     checker: &mut Checker,
     file: Node,
@@ -1536,6 +1617,143 @@ impl Lowerer<'_> {
     /// loader, so every call reports MODULE_NOT_FOUND for its specifier after
     /// evaluating it, exactly as Node does for a missing target. Statically
     /// linked `require()` sites keep their ordinary CommonJS lowering.
+    /// `eval("quire".replace(/^/, "re"))(moduleName)`: @protobufjs/inquire's
+    /// bundler-proof `require`. The native program is closed, so the names it
+    /// can load are the literals passed to `inquire` calls in the program.
+    /// Each resolves from the evaluating file exactly as `require` would:
+    /// builtins yield their namespace, a loaded CommonJS module its exports,
+    /// an unresolvable name Node's MODULE_NOT_FOUND. Any other runtime name
+    /// throws SC1031.
+    pub(super) fn disguised_require_call(&mut self, node: Node) -> Result<Option<Expr>, String> {
+        if node.kind() != SyntaxKind::CallExpression || !parameter_abi::is_javascript(node) {
+            return Ok(None);
+        }
+        let callee = primitives::primitive_source(node.expression());
+        if callee.kind() != SyntaxKind::CallExpression
+            || callee.expression().kind() != SyntaxKind::Identifier
+            || callee.expression().text() != "eval"
+            || !ambient(self.checker, callee.expression())
+        {
+            return Ok(None);
+        }
+        if !disguised_require_source(callee) {
+            return Ok(None);
+        }
+        let args = node.arguments().into_iter().collect::<Vec<_>>();
+        let [argument] = args.as_slice() else {
+            return Err(self.refuse(node, "a disguised require takes one module name"));
+        };
+        self.ensure_exception_classes(node)?;
+        let loc = self.loc(node);
+        let files = program::source_files().into_iter().collect::<Vec<_>>();
+        let mut candidates = disguised_require_candidates(&files);
+        if argument.kind() == SyntaxKind::StringLiteral
+            && !candidates.iter().any(|name| name == argument.text())
+        {
+            candidates.push(argument.text().to_string());
+        }
+        let importer = source_file_info(get_source_file_of_node(node)).file_name.to_string();
+        let mut helper = helpers::Helper::new(
+            "native_disguised_require",
+            vec![Type::String],
+            Type::Dyn,
+            loc.clone(),
+        );
+        let name = helper.read(&helper.param(0));
+        for candidate in candidates {
+            let value = if let Some(module) = builtins::module(&candidate) {
+                self.native_module_namespace_value(node, module)?
+            } else if let Some(path) =
+                crate::project::resolve_runtime_module(&importer, &candidate, "")
+            {
+                let path = path.replace('\\', "/");
+                match self.commonjs.files.get(&path).copied() {
+                    Some(index) => {
+                        let exports = self.commonjs_call(index, node);
+                        self.coerce(exports, Type::Dyn, node)?
+                    }
+                    None => Expr::LibCall {
+                        r#fn: "dyn.unportedConstruct".into(),
+                        args: vec![Expr::DynFrom {
+                            value: Box::new(Expr::StrLit {
+                                value: format!("require of {candidate:?} outside the compiled program"),
+                                r#type: Type::String,
+                                loc: loc.clone(),
+                            }),
+                            r#type: Type::Dyn,
+                            loc: loc.clone(),
+                        }],
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    },
+                }
+            } else {
+                Expr::Intrinsic {
+                    name: "module.require.missing".into(),
+                    args: vec![Expr::StrLit {
+                        value: candidate.clone(),
+                        r#type: Type::String,
+                        loc: loc.clone(),
+                    }],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }
+            };
+            helper.function.body.push(Stmt::If {
+                cond: Expr::StrEq {
+                    left: Box::new(name.clone()),
+                    right: Box::new(Expr::StrLit {
+                        value: candidate,
+                        r#type: Type::String,
+                        loc: loc.clone(),
+                    }),
+                    negated: false,
+                    r#type: Type::Bool,
+                    loc: loc.clone(),
+                },
+                then: vec![Stmt::Return {
+                    value: Some(value),
+                    loc: loc.clone(),
+                }],
+                else_: None,
+                loc: loc.clone(),
+            });
+        }
+        let unknown = self.string_concat(
+            Expr::StrLit {
+                value: "dynamic require of ".into(),
+                r#type: Type::String,
+                loc: loc.clone(),
+            },
+            name,
+            node,
+        );
+        let unknown = self.coerce(unknown, Type::Dyn, node)?;
+        helper.function.body.push(Stmt::Return {
+            value: Some(Expr::LibCall {
+                r#fn: "dyn.unportedConstruct".into(),
+                args: vec![unknown],
+                r#type: Type::Dyn,
+                loc: loc.clone(),
+            }),
+            loc: loc.clone(),
+        });
+        let callee = self.install_helper(helper.function);
+        let argument = self.expression(*argument)?;
+        let argument = self.coerce(argument, Type::Dyn, node)?;
+        let argument = Expr::ToString {
+            operand: Box::new(argument),
+            r#type: Type::String,
+            loc: loc.clone(),
+        };
+        Ok(Some(Expr::Call {
+            callee,
+            args: vec![argument],
+            r#type: Type::Dyn,
+            loc,
+        }))
+    }
+
     pub(super) fn module_create_require(&mut self, node: Node) -> Result<Expr, String> {
         let arguments = node.arguments().into_iter().collect::<Vec<_>>();
         if arguments.len() != 1 {

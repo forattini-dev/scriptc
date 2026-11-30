@@ -101,8 +101,44 @@ impl Lowerer<'_> {
         }
     }
 
+    /// The ambient `WebAssembly` namespace (declared only by the lib
+    /// declaration files): a runtime object over the native wasm
+    /// interpreter, so every value rooted at it is dynamic.
+    pub(super) fn webassembly_global(&mut self, node: Node) -> bool {
+        if node.kind() != SyntaxKind::Identifier || node.text() != "WebAssembly" {
+            return false;
+        }
+        let symbol = self.symbol(node);
+        if symbol == 0 {
+            return true;
+        }
+        let declarations = self
+            .checker
+            .sym(source_frontend::prelude::SymbolId(symbol))
+            .declarations
+            .clone();
+        declarations.iter().all(|declaration| {
+            !declaration.is_nil()
+                && source_file_info(source_frontend::prelude::get_source_file_of_node(*declaration))
+                    .file_name
+                    .ends_with(".d.ts")
+        })
+    }
+
+    /// Whether `node` is `WebAssembly` or a member chain rooted at it.
+    pub(super) fn webassembly_rooted(&mut self, node: Node) -> bool {
+        let mut root = node;
+        while matches!(
+            root.kind(),
+            SyntaxKind::PropertyAccessExpression | SyntaxKind::ElementAccessExpression
+        ) {
+            root = root.expression();
+        }
+        self.webassembly_global(root)
+    }
+
     pub(super) fn unavailable_ambient_typeof(&mut self, node: Node) -> bool {
-        if node.kind() != SyntaxKind::Identifier {
+        if node.kind() != SyntaxKind::Identifier || self.webassembly_global(node) {
             return false;
         }
         let name = node.text().to_string();
@@ -120,10 +156,30 @@ impl Lowerer<'_> {
         // Host facilities without a native runtime (shared memory, Atomics,
         // WebAssembly) are reported absent so feature detection selects the
         // package's portable fallback.
-        if !matches!(
+        let listed = matches!(
             name.as_str(),
-            "File" | "define" | "self" | "window" | "SharedArrayBuffer" | "Atomics" | "WebAssembly"
-        ) {
+            "File" | "define" | "self" | "window" | "SharedArrayBuffer" | "Atomics"
+        );
+        // Browser-only globals (`document`, `importScripts`, ...) exist only
+        // in the DOM/WebWorker lib declarations; Node has no such binding.
+        let browser_only = !listed && {
+            let declarations = self
+                .checker
+                .sym(source_frontend::prelude::SymbolId(symbol))
+                .declarations
+                .clone();
+            !declarations.is_empty()
+                && declarations.iter().all(|declaration| {
+                    !declaration.is_nil() && {
+                        let file = source_file_info(source_frontend::prelude::get_source_file_of_node(*declaration))
+                            .file_name
+                            .to_string();
+                        let base = file.rsplit('/').next().unwrap_or(&file).to_string();
+                        base.starts_with("lib.dom") || base.starts_with("lib.webworker")
+                    }
+                })
+        };
+        if !listed && !browser_only {
             return false;
         }
         if self.bindings.contains_key(&symbol)
@@ -163,7 +219,44 @@ impl Lowerer<'_> {
         if matches!(node.text().as_ref(), "TextEncoder" | "TextDecoder") {
             return self.standard_codec_symbol(symbol).is_some();
         }
-        if !matches!(node.text().as_ref(), "Function" | "Map" | "Set" | "Date") {
+        // ES global constructors are functions in every Node realm
+        // (`typeof Symbol === 'function'` feature probes in readable-stream).
+        if !matches!(
+            node.text().as_ref(),
+            "Function"
+                | "Map"
+                | "Set"
+                | "Date"
+                | "Symbol"
+                | "Object"
+                | "Array"
+                | "String"
+                | "Number"
+                | "Boolean"
+                | "Promise"
+                | "RegExp"
+                | "Error"
+                | "TypeError"
+                | "RangeError"
+                | "WeakMap"
+                | "WeakSet"
+                | "Proxy"
+                | "ArrayBuffer"
+                | "Uint8Array"
+                // Typed-array feature probes (`typeof Float32Array !==
+                // "undefined"` in @protobufjs/float).
+                | "Int8Array"
+                | "Uint8ClampedArray"
+                | "Int16Array"
+                | "Uint16Array"
+                | "Int32Array"
+                | "Uint32Array"
+                | "Float32Array"
+                | "Float64Array"
+                | "BigInt64Array"
+                | "BigUint64Array"
+                | "DataView"
+        ) {
             return false;
         }
         let info = self.checker.sym(source_frontend::prelude::SymbolId(symbol));
@@ -664,14 +757,67 @@ impl Lowerer<'_> {
                     } if value.ty() == Type::Dyn => (*value, Some(target.clone())),
                     source => (source, None),
                 };
-                if matches!(source.ty(), Type::Generator { r#async: false, .. }) {
+                if matches!(source.ty(), Type::Generator { r#async: false, .. })
+                    && matches!(target, Type::Array { .. })
+                {
                     // A declaration-only `Iterable<T>` is represented by the
                     // generator protocol type, while a reachable JavaScript
-                    // implementation may still return an ordinary array. Keep
-                    // the owning value and select the concrete array arm at
-                    // this runtime `Array.from` boundary.
-                    source = self.coerce(source, Type::Dyn, arguments[0])?;
-                    checked_array = Some(target.clone());
+                    // implementation may still return an ordinary array.
+                    // Select the live arm at this `Array.from` boundary: an
+                    // array is cloned, a generator is drained in order.
+                    let generator_type = source.ty();
+                    let erased = self.coerce(source, Type::Dyn, arguments[0])?;
+                    let local = self.construction_local(Type::Dyn, false);
+                    let read = self.construction_read(&local, arguments[0]);
+                    let array = self.coerce(
+                        read.clone(),
+                        Type::Array {
+                            elem: Box::new(Type::Dyn),
+                        },
+                        arguments[0],
+                    )?;
+                    let cloned = Expr::ArrayIntrinsic {
+                        method: "slice".into(),
+                        r#type: array.ty(),
+                        receiver: Box::new(array),
+                        args: vec![],
+                        loc: self.loc(node),
+                    };
+                    let cloned = if cloned.ty() != target {
+                        self.array_checked_projection(arguments[0], cloned, target.clone())?
+                    } else {
+                        cloned
+                    };
+                    let cloned = self.coerce(cloned, target.clone(), arguments[0])?;
+                    let generator = self.coerce(read.clone(), generator_type, arguments[0])?;
+                    let empty = Expr::ArrayLit {
+                        elems: vec![],
+                        r#type: target.clone(),
+                        loc: self.loc(node),
+                    };
+                    let drained = self.generator_extend(node, empty, generator)?;
+                    return Ok(Some(Expr::Sequence {
+                        stmts: vec![Stmt::VarDecl {
+                            local_id: local.id.clone(),
+                            init: erased,
+                            loc: self.loc(node),
+                        }],
+                        result: Box::new(Expr::Ternary {
+                            cond: Box::new(Expr::DynTest {
+                                value: Box::new(read),
+                                test: "array".into(),
+                                negated: false,
+                                r#type: Type::Bool,
+                                loc: self.loc(node),
+                            }),
+                            then: Box::new(cloned),
+                            else_: Box::new(drained),
+                            r#type: target.clone(),
+                            loc: self.loc(node),
+                        }),
+                        r#type: target,
+                        loc: self.loc(node),
+                    }));
                 }
                 if source.ty() == Type::Dyn {
                     if checked_array.is_none() {
@@ -960,6 +1106,15 @@ impl Lowerer<'_> {
         if !matches!(&ty, Type::Array { .. }) {
             return Err(self.refuse(node, "Array constructor requires a represented array type"));
         }
+        // `Array(padding)` where `padding` is a number planned with an absent
+        // arm (tuiuiu's valignLines): a numeric union is a dynamic length.
+        let numeric_union = matches!(length.ty(), Type::Union { union_id }
+            if self.unions[union_id].arms.contains(&Type::F64));
+        let length = if numeric_union {
+            self.coerce(length, Type::Dyn, arguments[0])?
+        } else {
+            length
+        };
         let dynamic = length.ty() == Type::Dyn;
         if length.ty() != Type::F64 && !dynamic {
             return Err(self.refuse(
@@ -967,7 +1122,10 @@ impl Lowerer<'_> {
                 "Array constructor requires a numeric or dynamic argument",
             ));
         }
-        if dynamic && !matches!(&ty, Type::Array { elem } if **elem == Type::Dyn) {
+        // With typed elements, a non-number argument (`Array(x)` producing
+        // `[x]`) has no representation: it throws SC1031 when it occurs.
+        let typed_elements = !matches!(&ty, Type::Array { elem } if **elem == Type::Dyn);
+        if dynamic && typed_elements && !numeric_union {
             return Err(self.refuse(node, "dynamic Array constructor requires dynamic elements"));
         }
         let mut helper = Helper::new(
@@ -1011,18 +1169,35 @@ impl Lowerer<'_> {
                 r#type: Type::Bool,
                 loc: helper.loc(),
             };
-            let push = Expr::ArrayIntrinsic {
-                method: "push".into(),
-                receiver: Box::new(helper.read(&array)),
-                args: vec![helper.read(&length_slot)],
-                r#type: Type::F64,
-                loc: helper.loc(),
+            let otherwise = if typed_elements {
+                Expr::LibCall {
+                    r#fn: "dyn.unportedConstruct".into(),
+                    args: vec![Expr::DynFrom {
+                        value: Box::new(Expr::StrLit {
+                            value: "Array(value) with a non-number value for typed elements".into(),
+                            r#type: Type::String,
+                            loc: helper.loc(),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: helper.loc(),
+                    }],
+                    r#type: Type::Dyn,
+                    loc: helper.loc(),
+                }
+            } else {
+                Expr::ArrayIntrinsic {
+                    method: "push".into(),
+                    receiver: Box::new(helper.read(&array)),
+                    args: vec![helper.read(&length_slot)],
+                    r#type: Type::F64,
+                    loc: helper.loc(),
+                }
             };
             helper.function.body.push(Stmt::If {
                 cond,
                 then: vec![set_length],
                 else_: Some(vec![Stmt::Expression {
-                    expr: push,
+                    expr: otherwise,
                     loc: helper.loc(),
                 }]),
                 loc: helper.loc(),
@@ -1045,6 +1220,44 @@ impl Lowerer<'_> {
         }
         if let Some(value) = self.spawn_sync_function_value(node)? {
             return Ok(Some(value));
+        }
+        if self.standard_base64_global(node) {
+            // `var ra = "function" === typeof atob ? atob : polyfill` (Emscripten
+            // glue): the global itself as a first-class value. The helper applies
+            // the same ToString + base64 intrinsic as a direct call.
+            let method = node.text().to_string();
+            let mut helper = Helper::new(
+                &format!("standard_{method}_value"),
+                vec![Type::Dyn],
+                Type::String,
+                self.loc(node),
+            );
+            let input = helper.param(0);
+            let receiver = Expr::ToString {
+                operand: Box::new(helper.read(&input)),
+                r#type: Type::String,
+                loc: helper.loc(),
+            };
+            helper.function.body.push(Stmt::Return {
+                value: Some(Expr::StringIntrinsic {
+                    method,
+                    receiver: Box::new(receiver),
+                    args: vec![],
+                    r#type: Type::String,
+                    loc: helper.loc(),
+                }),
+                loc: helper.loc(),
+            });
+            return Ok(Some(Expr::Closure {
+                fn_name: self.install_helper(helper.function),
+                captures: vec![],
+                r#type: Type::Func {
+                    rest: false,
+                    params: vec![Type::Dyn],
+                    ret: Box::new(Type::String),
+                },
+                loc: self.loc(node),
+            }));
         }
         if node.kind() == SyntaxKind::PropertyAccessExpression
             && node.name().text() == "markResourceTiming"
@@ -1515,19 +1728,33 @@ impl Lowerer<'_> {
                     && self.primitive_symbol(member, node.name().text(), Some("Math"))
             }
             && let Some(operation) = crate::builtins::get("Math", node.name().text())
-            && operation.args == [Type::F64]
             && operation.result == Type::F64
+            && (operation.args.iter().all(|arg| *arg == Type::F64)
+                || operation.args
+                    == [Type::Array {
+                        elem: Box::new(Type::F64),
+                    }])
+            && !operation.args.is_empty()
         {
+            // `var abs = Math.abs, pow = Math.pow, min = Math.min` snapshots
+            // (the typedarray polyfill): numeric Math members as function
+            // values; array-lowered members (min/max/hypot) are variadic.
+            let variadic = operation.args[0] != Type::F64;
+            let params = operation.args.clone();
             let mut helper = Helper::new(
                 &format!("math_{}_value", node.name().text()),
-                vec![Type::F64],
+                params.clone(),
                 Type::F64,
                 self.loc(node),
             );
+            helper.function.rest = variadic;
+            let args = (0..params.len())
+                .map(|index| helper.read(&helper.param(index)))
+                .collect();
             helper.function.body.push(Stmt::Return {
                 value: Some(Expr::LibCall {
                     r#fn: operation.ir.into(),
-                    args: vec![helper.read(&helper.param(0))],
+                    args,
                     r#type: Type::F64,
                     loc: helper.loc(),
                 }),
@@ -1537,9 +1764,9 @@ impl Lowerer<'_> {
                 fn_name: self.install_helper(helper.function),
                 captures: vec![],
                 r#type: Type::Func {
-                    params: vec![Type::F64],
+                    params,
                     ret: Box::new(Type::F64),
-                    rest: false,
+                    rest: variadic,
                 },
                 loc: self.loc(node),
             }));

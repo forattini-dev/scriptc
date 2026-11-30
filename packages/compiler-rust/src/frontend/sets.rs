@@ -188,7 +188,10 @@ impl Lowerer<'_> {
         // payload (`undefined`, `null`, or `never`). Route those values through
         // NativeValue instead of rejecting a valid Set such as Zod's
         // `new Set([undefined])`.
-        let elem = self.aggregate_slot_type(args[0])?;
+        // An element type with no closed layout at this point (Recker's
+        // `Set<HTMLElement>` field, typed while the element class is still
+        // being laid out) is still a native Set of owning values.
+        let elem = self.aggregate_slot_type(args[0]).unwrap_or(Type::Dyn);
         // Portable Sets keep heterogeneous union values in the owning tagged
         // slot. Membership consumes values; no unchecked element is projected.
         let elem = if matches!(elem, Type::Bigint | Type::Union { .. }) {
@@ -408,6 +411,28 @@ impl Lowerer<'_> {
                 callee,
                 args: vec![receiver, key],
                 r#type: result,
+                loc: self.loc(node),
+            });
+        }
+        if method == "forEach"
+            && (1..=2).contains(&arguments.len())
+            && arguments.iter().all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+        {
+            // `this.dataWatchers.forEach(watcher => ...)` (grpc-js's ORCA
+            // client): the live typed Set is iterated through its erased view.
+            let receiver = self.coerce(receiver, Type::Dyn, node)?;
+            let mut args = Vec::new();
+            for argument in arguments {
+                let value = self.expression(argument)?;
+                args.push(self.coerce(value, Type::Dyn, argument)?);
+            }
+            return Ok(Expr::DynInvoke {
+                recv: Box::new(receiver),
+                method: "forEach".into(),
+                callee_name: "forEach".into(),
+                optional: false,
+                args,
+                r#type: Type::Dyn,
                 loc: self.loc(node),
             });
         }

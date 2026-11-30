@@ -169,6 +169,7 @@ mod tests {
             records: vec![],
             unions: vec![],
             globals: vec![],
+            function_names: Default::default(),
             classes: vec![Class {
                 name: "Box".into(),
                 js_name: "Box".into(),

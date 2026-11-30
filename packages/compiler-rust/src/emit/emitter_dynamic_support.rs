@@ -61,7 +61,8 @@ fn native_emitter_method(recv: &NativeValue, method: &str) -> bool {
     if native_weak_map_owner(recv).is_some() {
         return matches!(method, "get" | "set" | "has" | "delete");
     }
-    native_emitter_owner(recv).is_some()
+    native_emitter_owner(recv)
+        .is_some_and(|owner| !native_class_has_method(owner.with(|object| object.class), method))
         && matches!(
             method,
             "on" | "addListener"
@@ -150,8 +151,11 @@ fn native_emitter_method_name(index: u8) -> &'static str {
 /// `this.emit` read as a value on an EventEmitter instance: a callable bound
 /// to the instance's native emitter (so `.bind`, `.call` and storing work).
 fn native_emitter_property(value: &NativeValue, key: &runtime::JsString) -> Option<NativeValue> {
-    native_emitter_owner(value)?;
+    let owner = native_emitter_owner(value)?;
     let name = key.well_formed_utf8()?;
+    if native_class_has_method(owner.with(|object| object.class), name) {
+        return None;
+    }
     let index = NATIVE_EMITTER_METHODS.iter().position(|method| *method == name)?;
     Some(NativeValue::EmitterMethod(Box::new(value.clone()), index as u8))
 }

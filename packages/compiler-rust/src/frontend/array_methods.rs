@@ -257,17 +257,29 @@ impl Lowerer<'_> {
                     unreachable!("validated array receiver")
                 };
                 let arguments = node.arguments();
-                let accumulator = if arguments.len() > 1 {
+                let literal_seed = parameter_abi::is_javascript(node)
+                    && arguments.len() == 2
+                    && matches!(
+                        primitives::primitive_source(arguments.get(1)).kind(),
+                        SyntaxKind::ArrayLiteralExpression | SyntaxKind::ObjectLiteralExpression
+                    );
+                let numeric_union = self.javascript_numeric_union_elements(node, &elem);
+                let accumulator = if literal_seed || numeric_union {
+                    // See array_reduce_values: the literal seed's accumulator,
+                    // or a `number | bigint` element the checker calls number.
+                    Type::Dyn
+                } else if arguments.len() > 1 {
                     self.ty(node).unwrap_or_else(|_| (*elem).clone())
                 } else {
                     (*elem).clone()
                 };
+                let element = if numeric_union { Type::Dyn } else { (*elem).clone() };
                 self.closure(
                     argument,
                     Some(Type::Func {
                         params: vec![
                             accumulator.clone(),
-                            (*elem).clone(),
+                            element,
                             Type::F64,
                             values[0].ty(),
                         ],
@@ -430,6 +442,16 @@ impl Lowerer<'_> {
         })
     }
 
+    /// JavaScript arithmetic on unannotated operands produces `number | bigint`
+    /// elements that the checker reports as `number`; a reduce over them
+    /// keeps the accumulator and element dynamic so `+` follows the live
+    /// operands (including the BigInt mixing TypeError).
+    fn javascript_numeric_union_elements(&self, node: Node, elem: &Type) -> bool {
+        parameter_abi::is_javascript(node)
+            && matches!(elem, Type::Union { union_id }
+                if self.unions[*union_id].arms.contains(&Type::Bigint))
+    }
+
     // Snapshot the initial length, but find each next live own index after the
     // callback. This skips holes and observes deletion or filling of later slots.
     fn array_reduce_values(
@@ -438,7 +460,22 @@ impl Lowerer<'_> {
         values: Vec<Expr>,
         reverse: bool,
     ) -> Result<Expr, String> {
-        let initial_type = if values.len() >= 3 {
+        // A literal seed in JavaScript (`reduce(cb, [])`): TypeScript's
+        // inference names the element type through the `initial: T`
+        // overload, but the accumulator is the value the literal starts.
+        let literal_seed = parameter_abi::is_javascript(node)
+            && node.arguments().len() == 2
+            && matches!(
+                primitives::primitive_source(node.arguments().get(1)).kind(),
+                SyntaxKind::ArrayLiteralExpression | SyntaxKind::ObjectLiteralExpression
+            );
+        let numeric_union = match values.first().map(Expr::ty) {
+            Some(Type::Array { elem }) => self.javascript_numeric_union_elements(node, &elem),
+            _ => false,
+        };
+        let initial_type = if (values.len() >= 3 && literal_seed) || numeric_union {
+            Type::Dyn
+        } else if values.len() >= 3 {
             self.ty(node).unwrap_or_else(|_| values[2].ty())
         } else if let Some(array) = values.first() {
             match array.ty() {
@@ -450,19 +487,33 @@ impl Lowerer<'_> {
         };
         let supported_accumulator = matches!(
             initial_type,
-            Type::F64 | Type::String | Type::Dyn | Type::Array { .. } | Type::Set { .. }
+            Type::F64
+                | Type::String
+                | Type::Dyn
+                | Type::Array { .. }
+                | Type::Set { .. }
+                // Middleware composition folds functions into a function.
+                | Type::Func { .. }
         ) || matches!(initial_type, Type::Record { shape_id }
             if !self.records[shape_id].tuple
                 && self.dynamic_erasure_reason(&initial_type).is_none())
             || matches!(initial_type, Type::Union { union_id }
             if self.unions[union_id].arms.iter().all(|arm| matches!(
                 arm,
-                Type::F64 | Type::String | Type::Bool | Type::Null | Type::Undefined
+                // `number | bigint` comes from JavaScript arithmetic on
+                // unannotated operands (grpc-js's outlier-detection means).
+                Type::F64 | Type::Bigint | Type::String | Type::Bool | Type::Null | Type::Undefined
             )));
         if values.len() < 2 || !supported_accumulator {
+            let represented = match &initial_type {
+                Type::Union { union_id } => {
+                    format!("{initial_type:?}, arms: {:?}", self.unions[*union_id].arms)
+                }
+                other => format!("{other:?}"),
+            };
             return Err(self.refuse(
                 node,
-                "array.reduce requires a scalar, collection, plain record or dynamic accumulator",
+                &format!("array.reduce requires a scalar, collection, plain record or dynamic accumulator (got {represented})"),
             ));
         }
         let Type::Func { params, ret, rest } = values[1].ty() else {

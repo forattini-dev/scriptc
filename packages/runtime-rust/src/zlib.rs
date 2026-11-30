@@ -429,3 +429,151 @@ fn zlib_with_input<R>(input: &JsBytes<u8>, body: impl FnOnce(&[u8]) -> R) -> R {
 #[cfg(test)]
 #[path = "zlib.test.rs"]
 mod zlib_input_tests;
+
+/// Node's internal zlib binding handle (`createInflate()._handle.constructor`),
+/// which ssh2 drives directly: `init`, `writeSync` reporting the remaining
+/// output and input space, `reset` and `close`. DEFLATE/INFLATE (zlib
+/// wrapper) and DEFLATERAW/INFLATERAW with Node's default window, memory
+/// level and strategy are supported; other modes and parameters are refused.
+enum ZlibCodec {
+    Deflate(Compress),
+    Inflate(Decompress),
+}
+
+pub struct ZlibHandleData {
+    mode: u8,
+    level: u32,
+    codec: Option<ZlibCodec>,
+}
+
+impl Trace for ZlibHandleData {
+    fn trace(&self, _tracer: &mut Tracer<'_>) {}
+}
+
+impl ClearEdges for ZlibHandleData {
+    fn clear_edges(&mut self) {
+        self.codec = None;
+    }
+}
+
+pub type JsZlibHandle = Gc<ZlibHandleData>;
+
+fn zlib_handle_unported(what: &str) -> ! {
+    throw_error_code(format!("scriptc: zlib handle {what} is not ported"), "SC1031")
+}
+
+pub fn zlib_handle_new(mode: f64) -> JsZlibHandle {
+    if !(1.0..=11.0).contains(&mode) || mode.fract() != 0.0 {
+        throw_type_error("Bad argument".to_owned());
+    }
+    Gc::new(ZlibHandleData {
+        mode: mode as u8,
+        level: 6,
+        codec: None,
+    })
+}
+
+fn zlib_handle_codec(mode: u8, level: u32) -> ZlibCodec {
+    match mode {
+        1 => ZlibCodec::Deflate(Compress::new(Compression::new(level), true)),
+        2 => ZlibCodec::Inflate(Decompress::new(true)),
+        5 => ZlibCodec::Deflate(Compress::new(Compression::new(level), false)),
+        6 => ZlibCodec::Inflate(Decompress::new(false)),
+        _ => zlib_handle_unported("mode (gzip, unzip, brotli or zstd)"),
+    }
+}
+
+pub fn zlib_handle_init(handle: &JsZlibHandle, window_bits: f64, level: f64, mem_level: f64, strategy: f64) {
+    if window_bits != 15.0 || mem_level != 8.0 || strategy != 0.0 {
+        zlib_handle_unported("init with a non-default windowBits, memLevel or strategy");
+    }
+    if !(-1.0..=9.0).contains(&level) || level.fract() != 0.0 {
+        throw_range_error(format!("The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received {level}"));
+    }
+    let level = if level < 0.0 { 6 } else { level as u32 };
+    handle.with_mut(|data| {
+        data.level = level;
+        data.codec = Some(zlib_handle_codec(data.mode, level));
+    });
+}
+
+pub fn zlib_handle_reset(handle: &JsZlibHandle) {
+    handle.with_mut(|data| {
+        if data.codec.is_some() {
+            data.codec = Some(zlib_handle_codec(data.mode, data.level));
+        }
+    });
+}
+
+pub fn zlib_handle_close(handle: &JsZlibHandle) {
+    handle.with_mut(|data| data.codec = None);
+}
+
+/// One synchronous step: consume up to `in_len` bytes of `input` at `in_off`
+/// and write up to `out_len` bytes into `output` at `out_off` with the given
+/// flush flag. Returns the remaining (output, input) space, or the zlib error
+/// (message, errno, code) that Node reports through `onerror`.
+#[allow(clippy::too_many_arguments)]
+pub fn zlib_handle_write_sync(
+    handle: &JsZlibHandle,
+    flush: f64,
+    input: &JsBytes<u8>,
+    in_off: f64,
+    in_len: f64,
+    output: &JsBytes<u8>,
+    out_off: f64,
+    out_len: f64,
+) -> Result<(f64, f64), (String, f64, String)> {
+    let source = bytes_u8_values(input);
+    let in_off = in_off.max(0.0) as usize;
+    let in_len = in_len.max(0.0) as usize;
+    let out_off = out_off.max(0.0) as usize;
+    let out_len = out_len.max(0.0) as usize;
+    if in_off + in_len > source.len() || out_off as f64 + out_len as f64 > bytes_len(output) {
+        throw_range_error("zlib handle write is out of bounds".to_owned());
+    }
+    let chunk = &source[in_off..in_off + in_len];
+    let mut produced = vec![0u8; out_len];
+    let result = handle.with_mut(|data| {
+        let Some(codec) = data.codec.as_mut() else {
+            throw_error("zlib binding closed".to_owned());
+        };
+        match codec {
+            ZlibCodec::Deflate(stream) => {
+                let flush = match flush as i32 {
+                    0 => FlushCompress::None,
+                    1 => FlushCompress::Partial,
+                    2 => FlushCompress::Sync,
+                    3 => FlushCompress::Full,
+                    4 => FlushCompress::Finish,
+                    _ => zlib_handle_unported("flush mode"),
+                };
+                let (before_in, before_out) = (stream.total_in(), stream.total_out());
+                match stream.compress(chunk, &mut produced, flush) {
+                    Ok(_) => Ok(((stream.total_in() - before_in) as usize, (stream.total_out() - before_out) as usize)),
+                    Err(error) => Err((error.to_string(), -2.0, "Z_STREAM_ERROR".to_owned())),
+                }
+            }
+            ZlibCodec::Inflate(stream) => {
+                let flush = if flush as i32 == 4 { FlushDecompress::Finish } else { FlushDecompress::None };
+                let (before_in, before_out) = (stream.total_in(), stream.total_out());
+                match stream.decompress(chunk, &mut produced, flush) {
+                    Ok(Status::Ok | Status::StreamEnd | Status::BufError) => Ok((
+                        (stream.total_in() - before_in) as usize,
+                        (stream.total_out() - before_out) as usize,
+                    )),
+                    Err(error) => Err((
+                        error.to_string().trim_start_matches("deflate decompression error: ").to_owned(),
+                        -3.0,
+                        ZLIB_DATA_ERROR.to_owned(),
+                    )),
+                }
+            }
+        }
+    });
+    let (consumed, written) = result?;
+    for (index, byte) in produced[..written].iter().enumerate() {
+        bytes_set(output, (out_off + index) as f64, f64::from(*byte));
+    }
+    Ok(((out_len - written) as f64, (in_len - consumed) as f64))
+}

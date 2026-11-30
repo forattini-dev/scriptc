@@ -80,7 +80,8 @@ impl Lowerer<'_> {
             .checker
             .sym(source_frontend::prelude::SymbolId(symbol))
             .value_declaration;
-        if declaration.kind() != SyntaxKind::VariableDeclaration
+        if declaration.is_nil()
+            || declaration.kind() != SyntaxKind::VariableDeclaration
             || !declaration.parent().flags().intersects(NodeFlags::CONST)
             || declaration.end() > class.pos()
             || get_source_file_of_node(declaration) != get_source_file_of_node(class)

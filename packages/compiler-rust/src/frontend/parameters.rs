@@ -246,6 +246,27 @@ impl Lowerer<'_> {
             // name), so retain the owning dynamic argument contract.
             return Ok(Type::Dyn);
         }
+        // `callback = null` in the body (undici's connector releases its
+        // callback before invoking it): the JavaScript slot also holds null.
+        let assigned_null = parameter_abi::is_javascript(node)
+            && !matches!(ty, Type::Dyn | Type::Null)
+            && self.parameter_assigned_null(node, symbol);
+        if assigned_null
+            && node.question_token().is_nil()
+            && node.initializer().is_nil()
+            && !self.js_absence_parameters.contains(&symbol)
+        {
+            let mut arms = match ty {
+                Type::Union { union_id } => self.unions[union_id].arms.clone(),
+                _ => vec![ty],
+            };
+            if !arms.contains(&Type::Null) {
+                arms.push(Type::Null);
+            }
+            return self.intern_union(arms).ok_or_else(|| {
+                self.refuse(node, "null-assigned parameter has no native union representation")
+            });
+        }
         if node.question_token().is_nil()
             && node.initializer().is_nil()
             && !self.js_absence_parameters.contains(&symbol)
@@ -256,7 +277,7 @@ impl Lowerer<'_> {
             Type::Union { union_id } => self.unions[union_id].arms.clone(),
             _ => vec![ty],
         };
-        if self.js_null_parameters.contains(&symbol) {
+        if (self.js_null_parameters.contains(&symbol) || assigned_null) && !arms.contains(&Type::Null) {
             arms.push(Type::Null);
         }
         arms.push(Type::Undefined);
@@ -266,6 +287,36 @@ impl Lowerer<'_> {
                 "optional parameter has no native union representation",
             )
         })
+    }
+
+    /// Whether the parameter's own function assigns `null` to it.
+    pub(super) fn parameter_assigned_null(&mut self, parameter: Node, symbol: u32) -> bool {
+        fn visit(lowerer: &mut Lowerer, node: Node, symbol: u32, found: &mut bool) {
+            if *found || node.is_nil() {
+                return;
+            }
+            if node.kind() == SyntaxKind::BinaryExpression
+                && node.operator_token().kind() == SyntaxKind::EqualsToken
+                && node.left().kind() == SyntaxKind::Identifier
+                && receivers::reference_node(node.right()).kind() == SyntaxKind::NullKeyword
+                && lowerer.checker.get_symbol_at_location(node.left(), false).0 == symbol
+            {
+                *found = true;
+                return;
+            }
+            node.for_each_child(&mut |child| {
+                visit(lowerer, child, symbol, found);
+                false
+            });
+        }
+        if symbol == 0 {
+            return false;
+        }
+        let function = parameter.parent();
+        let body = function.body();
+        let mut found = false;
+        visit(self, body, symbol, &mut found);
+        found
     }
 
     fn undefined_tag(&self, ty: &Type) -> Option<(usize, usize)> {
@@ -365,6 +416,44 @@ impl Lowerer<'_> {
                 );
             }
         }
+        // `callback(null, 'callback')` where the direct target's own ABI takes
+        // fewer parameters (a non-rest JavaScript function cannot observe
+        // extras): side-effect-free trailing arguments are simply dropped.
+        fn side_effect_free(node: Node) -> bool {
+            let node = primitives::primitive_source(node);
+            match node.kind() {
+                SyntaxKind::NullKeyword
+                | SyntaxKind::TrueKeyword
+                | SyntaxKind::FalseKeyword
+                | SyntaxKind::StringLiteral
+                | SyntaxKind::NumericLiteral
+                | SyntaxKind::NoSubstitutionTemplateLiteral
+                | SyntaxKind::Identifier
+                | SyntaxKind::ThisKeyword
+                | SyntaxKind::ArrowFunction
+                | SyntaxKind::FunctionExpression => true,
+                SyntaxKind::ArrayLiteralExpression => {
+                    node.elements().into_iter().all(side_effect_free)
+                }
+                SyntaxKind::ObjectLiteralExpression => node.properties().into_iter().all(|property| {
+                    property.kind() == SyntaxKind::PropertyAssignment
+                        && property.name().kind() != SyntaxKind::ComputedPropertyName
+                        && side_effect_free(property.initializer())
+                }),
+                _ => false,
+            }
+        }
+        let droppable_extras = !rest
+            && arguments.len() > types.len()
+            && parameter_abi::is_javascript(node)
+            && arguments[types.len()..]
+                .iter()
+                .all(|argument| argument.kind() != SyntaxKind::SpreadElement && side_effect_free(*argument));
+        let arguments = if droppable_extras {
+            arguments[..types.len()].to_vec()
+        } else {
+            arguments
+        };
         if !rest && arguments.len() > types.len() {
             return Err(self.refuse(
                 node,
@@ -568,6 +657,48 @@ impl Lowerer<'_> {
                     // of projecting the checker's narrower static type.
                     self.var_types.insert(symbol, local.r#type.clone());
                     self.var_defined.remove(&symbol);
+                }
+            }
+            // `callback = null` in the body of a JavaScript function whose
+            // parameter ABI is a non-nullable contract (undici's connect is
+            // lowered against its published connector type): keep the ABI and
+            // bind the name to a nullable local slot seeded from the argument.
+            if parameter_abi::is_javascript(node)
+                && node.name().kind() == SyntaxKind::Identifier
+                && !matches!(local.r#type, Type::Dyn | Type::Null)
+                && !matches!(&local.r#type, Type::Union { union_id }
+                    if self.unions[*union_id].arms.contains(&Type::Null))
+                && self.parameter_assigned_null(node, symbol)
+            {
+                let arms = match &local.r#type {
+                    Type::Union { union_id } => {
+                        let mut arms = self.unions[*union_id].arms.clone();
+                        arms.push(Type::Null);
+                        arms
+                    }
+                    other => vec![other.clone(), Type::Null],
+                };
+                if let Some(slot_type) = self.intern_union(arms) {
+                    let incoming = Expr::VarRef {
+                        local_id: local.id.clone(),
+                        r#type: local.r#type.clone(),
+                        loc: self.loc(node),
+                    };
+                    let value = self.coerce(incoming, slot_type.clone(), node)?;
+                    let slot = Local {
+                        id: format!("{}_nullable", local.id),
+                        name: local.name.clone(),
+                        r#type: slot_type,
+                        mutable: true,
+                        boxed: false,
+                    };
+                    self.locals.push(slot.clone());
+                    self.bindings.insert(symbol, slot.clone());
+                    return Ok(vec![Stmt::VarDecl {
+                        local_id: slot.id,
+                        init: value,
+                        loc: self.loc(node),
+                    }]);
                 }
             }
             self.bindings.insert(symbol, local);

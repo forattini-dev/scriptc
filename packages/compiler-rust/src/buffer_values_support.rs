@@ -119,6 +119,21 @@ fn native_buffer_from_entry(
 fn native_buffer_byte_length_dyn(value: NativeValue, encoding: &runtime::JsString) -> f64 {
     match value {
         NativeValue::String(value) => runtime::buffer_byte_length_string(&value, encoding),
+        // `Buffer.byteLength(chunk)` with a Buffer, TypedArray or
+        // ArrayBuffer (undici's request writer): its byte length.
+        NativeValue::ArrayBuffer(storage) => runtime::bytes_len(&storage),
+        value if native_value_bytes(&value).is_some() => {
+            runtime::bytes_len(&native_value_bytes(&value).expect("checked byte view"))
+        }
+        // Wider typed arrays and ArrayBuffers report their byteLength.
+        value if !matches!(value, NativeValue::Undefined | NativeValue::Null | NativeValue::Number(_) | NativeValue::Boolean(_) | NativeValue::Symbol(_) | NativeValue::BigInt(_))
+            && matches!(native_value_get(value.clone(), runtime::string("byteLength")), NativeValue::Number(_)) =>
+        {
+            let NativeValue::Number(length) = native_value_get(value, runtime::string("byteLength")) else {
+                unreachable!("checked byteLength")
+            };
+            length
+        }
         _ => runtime::throw_type_error_code(
             "The \"string\" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an unsupported native value".into(),
             "ERR_INVALID_ARG_TYPE",
@@ -157,6 +172,11 @@ fn native_buffer_from(
     }
     if let NativeValue::String(text) = &value {
         return runtime::buffer_from_string(text, &encoding);
+    }
+    // `Buffer.from(arrayBuffer)` is a Buffer view sharing the ArrayBuffer's
+    // memory (buffer-from's fromArrayBuffer), not a copy.
+    if let NativeValue::ArrayBuffer(storage) = &value {
+        return runtime::buffer_array_buffer_view(storage, 0.0, None);
     }
     if let Some(bytes) = native_buffer_copy(&value) {
         return bytes;

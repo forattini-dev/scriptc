@@ -330,6 +330,7 @@ pub fn execution_view(mut options: ProgramOptions) -> &'static source_frontend::
         let _scope = source_frontend::core::enter_program(Some(initial));
         let mut roots = Vec::new();
         let mut jsx = HashSet::new();
+        let all_files = program::source_files().into_iter().collect::<Vec<_>>();
         for file in program::source_files() {
             let file_name = source_file_info(file).file_name.to_string();
             if is_declaration(&file_name) {
@@ -360,6 +361,38 @@ pub fn execution_view(mut options: ProgramOptions) -> &'static source_frontend::
                 ) && Path::new(&runtime).is_file()
                 {
                     roots.push(runtime);
+                }
+            }
+            // `import(name)` inside `function load(name)`: load the package
+            // body behind each literal its callers pass (planning narrows
+            // this name-based candidate set to the exact call sites).
+            for import in crate::frontend::parameter_imports::parameter_imports(file) {
+                // An unresolvable set is reported by module planning.
+                let files = all_files.clone();
+                let literals = program::with_type_checker_for_file(file, move |checker| {
+                    crate::frontend::parameter_imports::checked_literals(checker, &files, &import)
+                })
+                .unwrap_or_default();
+                for literal in literals {
+                    if let Some(runtime) =
+                        resolve_runtime_module(&source_file_info(file).file_name, literal.text(), "")
+                        && Path::new(&runtime).is_file()
+                    {
+                        roots.push(runtime);
+                    }
+                }
+            }
+            // @protobufjs/inquire's disguised require: load each candidate
+            // module resolvable from the evaluating file.
+            if crate::frontend::commonjs::has_disguised_require(file) {
+                for name in crate::frontend::commonjs::disguised_require_candidates(&all_files) {
+                    if crate::builtins::module(&name).is_none()
+                        && let Some(runtime) =
+                            resolve_runtime_module(&source_file_info(file).file_name, &name, "")
+                        && Path::new(&runtime).is_file()
+                    {
+                        roots.push(runtime);
+                    }
                 }
             }
             for (_, specifier) in crate::frontend::modules::dynamic_imports(file) {

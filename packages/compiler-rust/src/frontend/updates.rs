@@ -65,7 +65,12 @@ impl Lowerer<'_> {
             } else {
                 *element
             };
-            if target.kind() != SyntaxKind::Identifier {
+            // `[array[i], array[j]] = [array[j], array[i]]` (socks'
+            // shuffleArray): element references are also assignment targets.
+            let element_target = element.kind() != SyntaxKind::SpreadElement
+                && target.kind() == SyntaxKind::ElementAccessExpression
+                && !target.flags().intersects(NodeFlags::OPTIONAL_CHAIN);
+            if target.kind() != SyntaxKind::Identifier && !element_target {
                 return Err(self.refuse(*element, "array assignment requires identifier targets"));
             }
         }
@@ -105,6 +110,33 @@ impl Lowerer<'_> {
             } else {
                 element
             };
+            if target.kind() == SyntaxKind::ElementAccessExpression {
+                // The target reference (object, then key) is evaluated before
+                // the iterator step supplies its value, then PutValue writes.
+                let receiver = self.expression(target.expression())?;
+                let receiver = self.update_temp(receiver, &mut stmts, target.expression());
+                let key = self.expression(target.argument_expression())?;
+                let key = self.update_temp(key, &mut stmts, target.argument_expression());
+                let value = self.dynamic_get(
+                    element,
+                    self.construction_read(&items, element),
+                    Expr::StrLit {
+                        value: index.to_string(),
+                        r#type: Type::String,
+                        loc: self.loc(element),
+                    },
+                );
+                if let Type::Array { elem } = receiver.ty() {
+                    let index_value = self.coerce(key, Type::F64, target.argument_expression())?;
+                    let stored = self.coerce(value, (*elem).clone(), element)?;
+                    stmts.push(self.source_array_set(element, receiver, index_value, stored));
+                } else {
+                    let receiver = self.coerce(receiver, Type::Dyn, target.expression())?;
+                    let key = self.coerce(key, Type::Dyn, target.argument_expression())?;
+                    stmts.push(self.checked_dynamic_property_set(element, receiver, key, value)?);
+                }
+                continue;
+            }
             let symbol = self.symbol(target);
             let local = self.binding(target)?;
             if !local.mutable
@@ -261,7 +293,7 @@ impl Lowerer<'_> {
         })
     }
 
-    fn compound_numeric_operand(&mut self, value: Expr, node: Node) -> Result<Expr, String> {
+    pub(super) fn compound_numeric_operand(&mut self, value: Expr, node: Node) -> Result<Expr, String> {
         let Type::Union { union_id } = value.ty() else {
             return Ok(value);
         };
@@ -618,6 +650,19 @@ impl Lowerer<'_> {
         };
         let right = self.primitive_operand(node.right())?;
         let right = self.compound_numeric_operand(right, node.right())?;
+        let right = if !string
+            && matches!(right.ty(), Type::Union { .. })
+            && !self.numeric_operand_domain(&right.ty())
+            && parameter_abi::is_javascript(node)
+        {
+            // `flags |= rule[1]` over a `[string | RegExp, number]` tuple in
+            // JavaScript (ssh2's getCompatFlags): the element converts with
+            // ToNumeric at runtime, and the result is checked back into the
+            // numeric slot.
+            self.coerce(right, Type::Dyn, node.right())?
+        } else {
+            right
+        };
         let right_numeric = self.numeric_operand_domain(&right.ty()) || right.ty() == Type::Void;
         let right_stringable = !self.native_type_contains(&right.ty(), |ty| {
             !matches!(
@@ -712,6 +757,10 @@ impl Lowerer<'_> {
         }
         let receiver = self.expression(member.expression())?;
         let receiver = self.live_member_receiver(member.expression(), receiver);
+        if matches!(receiver.ty(), Type::Bytes { .. }) {
+            // `d[i] = a[i] = 0` on typed arrays (tweetnacl field elements).
+            return self.bytes_assignment_value(node, receiver, None);
+        }
         if let Type::Array { elem } = receiver.ty() {
             let storage = (*elem).clone();
             let loc = self.loc(node);
@@ -744,10 +793,20 @@ impl Lowerer<'_> {
                 // object; subsequent typed reads validate the live slot.
                 self.coerce(receiver, Type::Dyn, member.expression())?
             }
-            _ => {
+            // `s64[b64[i] = code] = i++` (@protobufjs/base64): a JavaScript
+            // slot holding an array (or still nullish) is written through its
+            // erased handle, which shares the array storage.
+            Type::Union { union_id }
+                if self.unions[union_id].arms.iter().all(|arm| {
+                    matches!(arm, Type::Array { .. } | Type::Undefined | Type::Null | Type::Dyn)
+                }) =>
+            {
+                self.coerce(receiver, Type::Dyn, member.expression())?
+            }
+            other => {
                 return Err(self.refuse(
                     member,
-                    "computed assignment expressions require an erased or ordinary record receiver",
+                    &format!("computed assignment expressions require an erased or ordinary record receiver (got {other:?})"),
                 ));
             }
         };
@@ -903,8 +962,41 @@ impl Lowerer<'_> {
         if name == "__proto__" {
             return Err(self.refuse(member, "ordinary prototype writes are not ported"));
         }
+        // `(__.prototype = b.prototype, new __())` in TypeScript's ES5
+        // `__extends`: a JavaScript function object's own property store,
+        // `prototype` included, is written through the function value.
+        let receiver = if matches!(receiver.ty(), Type::Func { .. })
+            && parameter_abi::is_javascript(node)
+        {
+            self.coerce(receiver, Type::Dyn, member.expression())?
+        } else {
+            receiver
+        };
         let mut stmts = Vec::new();
         let receiver = self.update_temp(receiver, &mut stmts, member);
+        if receiver.ty() == Type::Regex && name == "lastIndex" {
+            // `last = pattern.lastIndex = n` (Recker's HTML parser): store
+            // through the RegExp intrinsic; the expression yields `n` itself.
+            let loc = self.loc(node);
+            let value = self.expected_expression(node.right(), Type::F64)?;
+            let value = self.update_temp(value, &mut stmts, node.right());
+            stmts.push(Stmt::Expression {
+                expr: Expr::RegexIntrinsic {
+                    method: "setLastIndex".into(),
+                    receiver: Box::new(receiver),
+                    args: vec![value.clone()],
+                    r#type: Type::F64,
+                    loc: loc.clone(),
+                },
+                loc: loc.clone(),
+            });
+            return Ok(Expr::Sequence {
+                stmts,
+                result: Box::new(value),
+                r#type: Type::F64,
+                loc,
+            });
+        }
         enum Write {
             Record { shape_id: usize, field: String },
             Object { class_name: String, field: String },
@@ -1018,6 +1110,15 @@ impl Lowerer<'_> {
         if let Some(value) = self.compound_class_assignment(node, op)? {
             return Ok(value);
         }
+        if let Some(value) = self.dynamic_element_compound_assignment(node, op)? {
+            return Ok(value);
+        }
+        if let Some(value) = self.private_compound_assignment(node, op)? {
+            return Ok(value);
+        }
+        if let Some(value) = self.regex_compound_assignment(node, op)? {
+            return Ok(value);
+        }
         let operand = primitives::primitive_source(node.left());
         if operand.kind() != SyntaxKind::Identifier {
             return Err(self.refuse(node, "compound assignment requires a mutable native binding; property references are not ported"));
@@ -1052,6 +1153,19 @@ impl Lowerer<'_> {
         );
         let right = self.primitive_operand(node.right())?;
         let right = self.compound_numeric_operand(right, node.right())?;
+        let right = if !string
+            && matches!(right.ty(), Type::Union { .. })
+            && !self.numeric_operand_domain(&right.ty())
+            && parameter_abi::is_javascript(node)
+        {
+            // `flags |= rule[1]` over a `[string | RegExp, number]` tuple in
+            // JavaScript (ssh2's getCompatFlags): the element converts with
+            // ToNumeric at runtime, and the result is checked back into the
+            // numeric slot.
+            self.coerce(right, Type::Dyn, node.right())?
+        } else {
+            right
+        };
         let right_numeric = self.numeric_operand_domain(&right.ty()) || right.ty() == Type::Void;
         let right_stringable = !self.native_type_contains(&right.ty(), |ty| {
             !matches!(
@@ -1094,9 +1208,18 @@ impl Lowerer<'_> {
         let right = self.update_temp(right, &mut stmts, node);
         // Conversions belong after RHS GetValue. Typed numeric += cannot
         // publish a string into its already allocated storage contract.
+        // `totalSize += 4 + entry.buffer.length` in JavaScript (ssh2's kex.js):
+        // an erased right operand adds dynamically and the result is
+        // narrowed back into the numeric slot with a checked conversion, so
+        // a string result fails loudly instead of being stored as a number.
+        let checked_dynamic_add = op == "+"
+            && storage == Type::F64
+            && right.ty() == Type::Dyn
+            && parameter_abi::is_javascript(node);
         if op == "+"
             && storage != Type::Dyn
             && !string
+            && !checked_dynamic_add
             && self.numeric_domain(&right.ty(), true) & 4 != 0
         {
             let checked = self.ty(node.right()).ok();
@@ -1144,6 +1267,104 @@ impl Lowerer<'_> {
             value: stored,
             loc: loc.clone(),
         });
+        Ok(Expr::Sequence {
+            stmts,
+            result: Box::new(value),
+            r#type: result_type,
+            loc,
+        })
+    }
+
+    /// `g[i] &= 0x1fff` on an erased receiver (tweetnacl's typed arrays held
+    /// in JavaScript locals): GetValue of the element, then the RHS, then
+    /// the operator and the write, with receiver and key evaluated once.
+    fn dynamic_element_compound_assignment(
+        &mut self,
+        node: Node,
+        op: &str,
+    ) -> Result<Option<Expr>, String> {
+        let member = primitives::primitive_source(node.left());
+        if member.kind() == SyntaxKind::PropertyAccessExpression
+            && !member.flags().intersects(NodeFlags::OPTIONAL_CHAIN)
+            && member.name().kind() != SyntaxKind::PrivateIdentifier
+        {
+            // `data._pos += 4`: an ordinary own property of a typed array
+            // object (or of an erased value), read and written dynamically.
+            let receiver = self.expression(member.expression())?;
+            let receiver = self.live_member_receiver(member.expression(), receiver);
+            if !matches!(receiver.ty(), Type::Bytes { .. } | Type::Dyn) {
+                return Ok(None);
+            }
+            let key = Expr::DynFrom {
+                value: Box::new(Expr::StrLit {
+                    value: member.name().text().to_string(),
+                    r#type: Type::String,
+                    loc: self.loc(member.name()),
+                }),
+                r#type: Type::Dyn,
+                loc: self.loc(member.name()),
+            };
+            let receiver = self.coerce(receiver, Type::Dyn, member.expression())?;
+            return self.dynamic_compound_update(node, op, member, receiver, key).map(Some);
+        }
+        if member.kind() != SyntaxKind::ElementAccessExpression
+            || !member.question_dot_token().is_nil()
+        {
+            return Ok(None);
+        }
+        let receiver = self.expression(member.expression())?;
+        let receiver = self.live_member_receiver(member.expression(), receiver);
+        let receiver = match receiver.ty() {
+            // `var g = new Uint16Array(10)`: the binding's planned storage hid
+            // the typed array from bytes_assignment; the lowered value is one.
+            Type::Bytes { .. } => {
+                return self.bytes_assignment_value(node, receiver, Some(op)).map(Some);
+            }
+            Type::Dyn => receiver,
+            Type::Record { shape_id }
+                if !self.records[shape_id].tuple
+                    && !self.enum_shape(shape_id)
+                    && !self.callables.contains_key(&shape_id) =>
+            {
+                self.coerce(receiver, Type::Dyn, member.expression())?
+            }
+            Type::Union { .. } => self.coerce(receiver, Type::Dyn, member.expression())?,
+            _ => {
+                return Err(self.refuse(
+                    node,
+                    "compound assignment requires a mutable native binding; property references are not ported",
+                ));
+            }
+        };
+        let key = self.expression(member.argument_expression())?;
+        let key = self.coerce(key, Type::Dyn, member.argument_expression())?;
+        self.dynamic_compound_update(node, op, member, receiver, key).map(Some)
+    }
+
+    /// Receiver and key evaluated once, then read, RHS, operator and write.
+    fn dynamic_compound_update(
+        &mut self,
+        node: Node,
+        op: &str,
+        member: Node,
+        receiver: Expr,
+        key: Expr,
+    ) -> Result<Expr, String> {
+        let loc = self.loc(node);
+        let mut stmts = Vec::new();
+        let receiver = self.update_temp(receiver, &mut stmts, member.expression());
+        let key = self.update_temp(key, &mut stmts, member);
+        let old = self.dynamic_get(member, receiver.clone(), key.clone());
+        let old = self.update_temp(old, &mut stmts, member);
+        let right = self.primitive_operand(node.right())?;
+        let right = self.compound_numeric_operand(right, node.right())?;
+        let right = self.primitive_capture(right, node.right())?;
+        let right = self.update_temp(right, &mut stmts, node.right());
+        let value = self.numeric_binary(old, right, op, node)?;
+        let result_type = value.ty();
+        let value = self.update_temp(value, &mut stmts, node);
+        let stored = self.coerce(value.clone(), Type::Dyn, node)?;
+        stmts.push(self.checked_dynamic_property_set(node, receiver, key, stored)?);
         Ok(Expr::Sequence {
             stmts,
             result: Box::new(value),
@@ -1256,6 +1477,78 @@ impl Lowerer<'_> {
             stmts,
             result: Box::new(value),
             r#type: result_type,
+            loc,
+        }))
+    }
+
+    /// `indexStack[0]++` (css-select's findOne): receiver and index evaluated
+    /// once, ToNumber of the element, the +/-1 write, and the postfix (old) or
+    /// prefix (new) result, as `a[i] += 1` does for numeric and erased arrays.
+    fn array_update(&mut self, node: Node) -> Result<Option<Expr>, String> {
+        let operand = primitives::primitive_source(node.operand());
+        if operand.kind() != SyntaxKind::ElementAccessExpression
+            || operand.flags().intersects(NodeFlags::OPTIONAL_CHAIN)
+        {
+            return Ok(None);
+        }
+        let receiver_node = operand.expression();
+        let mut probe = self.diagnostic_fork();
+        // The result is a number, so any element storage with a number arm
+        // (`[1, 'x']` as `Array<number | string>`) can hold it.
+        let represented = probe.expression(receiver_node).is_ok_and(|value| {
+            matches!(value.ty(), Type::Array { ref elem } if match elem.as_ref() {
+                Type::F64 | Type::Dyn => true,
+                Type::Union { union_id } => probe.unions[*union_id].arms.contains(&Type::F64),
+                _ => false,
+            })
+        });
+        if !represented {
+            return Ok(None);
+        }
+        let receiver = self.expression(receiver_node)?;
+        let Type::Array { elem } = receiver.ty() else {
+            return Ok(None);
+        };
+        let storage = (*elem).clone();
+        let loc = self.loc(node);
+        let mut stmts = Vec::new();
+        let receiver = self.update_temp(receiver, &mut stmts, receiver_node);
+        let index = self.expected_expression(operand.argument_expression(), Type::F64)?;
+        let index = self.update_temp(index, &mut stmts, operand.argument_expression());
+        // An index past the end reads undefined (ToNumber gives NaN) and the
+        // write extends the array, so read through the property path.
+        let dynamic_receiver = self.coerce(receiver.clone(), Type::Dyn, receiver_node)?;
+        let key = Expr::ToString {
+            operand: Box::new(index.clone()),
+            r#type: Type::String,
+            loc: loc.clone(),
+        };
+        let old = self.dynamic_get(operand, dynamic_receiver, key);
+        let old = self.primitive_number(old, node)?;
+        let old = self.update_temp(old, &mut stmts, operand);
+        let new = Expr::Bin {
+            op: if node.operator() == SyntaxKind::PlusPlusToken { "+" } else { "-" }.into(),
+            left: Box::new(old.clone()),
+            right: Box::new(Expr::NumLit {
+                value: 1.0,
+                spelling: None,
+                r#type: Type::F64,
+                loc: loc.clone(),
+            }),
+            r#type: Type::F64,
+            loc: loc.clone(),
+        };
+        let new = self.update_temp(new, &mut stmts, node);
+        let stored = self.coerce(new.clone(), storage, node)?;
+        stmts.push(self.source_array_set(node, receiver, index, stored));
+        Ok(Some(Expr::Sequence {
+            stmts,
+            result: Box::new(if node.kind() == SyntaxKind::PostfixUnaryExpression {
+                old
+            } else {
+                new
+            }),
+            r#type: Type::F64,
             loc,
         }))
     }
@@ -1379,6 +1672,9 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn update_expression(&mut self, node: Node) -> Result<Expr, String> {
+        if let Some(value) = self.array_update(node)? {
+            return Ok(value);
+        }
         let operand = primitives::primitive_source(node.operand());
         let loc = self.loc(node);
         let mut stmts = Vec::new();
@@ -1406,6 +1702,12 @@ impl Lowerer<'_> {
                 (Target::Local { local, symbol }, value, storage)
             }
             SyntaxKind::PropertyAccessExpression | SyntaxKind::ElementAccessExpression => {
+                if operand.kind() == SyntaxKind::PropertyAccessExpression
+                    && operand.name().kind() == SyntaxKind::PrivateIdentifier
+                    && !operand.flags().intersects(NodeFlags::OPTIONAL_CHAIN)
+                {
+                    return self.private_update(node, operand);
+                }
                 if operand.flags().intersects(NodeFlags::OPTIONAL_CHAIN)
                     || (operand.kind() == SyntaxKind::PropertyAccessExpression
                         && operand.name().kind() == SyntaxKind::PrivateIdentifier)
@@ -1442,18 +1744,49 @@ impl Lowerer<'_> {
                     };
                     (Target::Dynamic { obj, key }, value, Type::Dyn)
                 } else {
-                    let name = if operand.kind() == SyntaxKind::PropertyAccessExpression {
-                        operand.name().text().to_string()
+                    let literal_name = if operand.kind() == SyntaxKind::PropertyAccessExpression {
+                        Some(operand.name().text().to_string())
                     } else {
                         self.literal_property_key(operand.argument_expression())
-                            .ok_or_else(|| {
-                                self.refuse(
-                                    node,
-                                    "closed record updates require a literal property key",
-                                )
-                            })?
                     };
                     let mut obj = self.expression(operand.expression())?;
+                    let computed_erasable = literal_name.is_none()
+                        && match obj.ty() {
+                            Type::Union { .. } => true,
+                            Type::Record { shape_id } => {
+                                !self.records[shape_id].tuple
+                                    && !self.enum_shape(shape_id)
+                                    && !self.callables.contains_key(&shape_id)
+                            }
+                            _ => false,
+                        };
+                    if (matches!(obj.ty(), Type::Dyn | Type::Bytes { .. }) || computed_erasable)
+                        && operand.kind() == SyntaxKind::ElementAccessExpression
+                    {
+                        // `++iv[11]` / `buf[i]--` on an erased or typed-array
+                        // receiver (ssh2's ivIncrement): receiver, then key,
+                        // each evaluated once; the element write wraps.
+                        let obj = self.coerce(obj, Type::Dyn, operand.expression())?;
+                        let obj = self.update_temp(obj, &mut stmts, operand.expression());
+                        let key = match &literal_name {
+                            Some(name) => Expr::StrLit {
+                                value: name.clone(),
+                                r#type: Type::String,
+                                loc: self.loc(operand.argument_expression()),
+                            },
+                            None => {
+                                let key = self.expression(operand.argument_expression())?;
+                                let key = self.coerce(key, Type::Dyn, operand.argument_expression())?;
+                                self.update_temp(key, &mut stmts, operand.argument_expression())
+                            }
+                        };
+                        let value = self.dynamic_get(node, obj.clone(), key.clone());
+                        let value = self.update_temp(value, &mut stmts, operand);
+                        return self.finish_dynamic_update(node, stmts, obj, key, value);
+                    }
+                    let name = literal_name.ok_or_else(|| {
+                        self.refuse(node, "closed record updates require a literal property key")
+                    })?;
                     if operand.expression().kind() == SyntaxKind::NonNullExpression
                         && let Type::Union { union_id } = obj.ty()
                     {
@@ -1481,6 +1814,17 @@ impl Lowerer<'_> {
                             };
                         }
                     }
+                    // `static getNextId() { return this.nextId++; }` (grpc-js's
+                    // BackoffTimeout): a JavaScript class value keeps its
+                    // static data in the constructor's own property store.
+                    let obj = if matches!(obj.ty(), Type::Classval { .. })
+                        && parameter_abi::is_javascript(node)
+                        && operand.kind() == SyntaxKind::PropertyAccessExpression
+                    {
+                        self.coerce(obj, Type::Dyn, operand.expression())?
+                    } else {
+                        obj
+                    };
                     if obj.ty() == Type::Dyn
                         && operand.kind() == SyntaxKind::PropertyAccessExpression
                     {
@@ -1646,6 +1990,47 @@ impl Lowerer<'_> {
             }
         };
         stmts.push(write);
+        Ok(Expr::Sequence {
+            stmts,
+            result: Box::new(if node.kind() == SyntaxKind::PostfixUnaryExpression {
+                old
+            } else {
+                new
+            }),
+            r#type: Type::F64,
+            loc,
+        })
+    }
+
+    /// The numeric tail of `++x[k]` / `x[k]--` for an erased receiver:
+    /// ToNumber of the read value, the +/-1 result, the dynamic write, and the
+    /// prefix/postfix result.
+    fn finish_dynamic_update(
+        &mut self,
+        node: Node,
+        mut stmts: Vec<Stmt>,
+        obj: Expr,
+        key: Expr,
+        value: Expr,
+    ) -> Result<Expr, String> {
+        let loc = self.loc(node);
+        let old = self.primitive_number(value, node)?;
+        let old = self.update_temp(old, &mut stmts, node);
+        let new = Expr::Bin {
+            op: if node.operator() == SyntaxKind::PlusPlusToken { "+" } else { "-" }.into(),
+            left: Box::new(old.clone()),
+            right: Box::new(Expr::NumLit {
+                value: 1.0,
+                spelling: None,
+                r#type: Type::F64,
+                loc: loc.clone(),
+            }),
+            r#type: Type::F64,
+            loc: loc.clone(),
+        };
+        let new = self.update_temp(new, &mut stmts, node);
+        let stored = self.coerce(new.clone(), Type::Dyn, node)?;
+        stmts.push(self.checked_dynamic_property_set(node, obj, key, stored)?);
         Ok(Expr::Sequence {
             stmts,
             result: Box::new(if node.kind() == SyntaxKind::PostfixUnaryExpression {

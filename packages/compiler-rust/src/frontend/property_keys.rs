@@ -89,6 +89,12 @@ impl Lowerer<'_> {
                 // symbol dispatch. A checked string cast would reject numeric
                 // loop indices carried by JavaScript/any local storage.
                 Ok(value)
+            } else if value.ty() == Type::Dyn {
+                // ToPropertyKey of an erased primitive (`x[i] = v` with a
+                // numeric JavaScript index): stringify instead of demanding
+                // an already-string key; canonical numeric strings still
+                // address typed-array elements.
+                self.string_value(value, node, strings::Context::Template)
             } else if value.ty() == Type::F64 {
                 // Object keys use NumberToString, not Map's numeric identity.
                 Ok(Expr::ToString {

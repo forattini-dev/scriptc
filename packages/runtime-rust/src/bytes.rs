@@ -1,4 +1,43 @@
-pub trait ByteElement: Copy + Default + 'static {
+/// Native-endian element bytes, for typed array views over another storage
+/// (an ArrayBuffer shared with a WebAssembly memory, a Uint8Array buffer).
+pub trait ByteElementBytes: Sized {
+    fn from_ne_slice(bytes: &[u8]) -> Self;
+    fn write_ne(self, out: &mut [u8]);
+}
+
+macro_rules! byte_element_bytes {
+    ($($ty:ty),*) => {
+        $(impl ByteElementBytes for $ty {
+            fn from_ne_slice(bytes: &[u8]) -> Self {
+                <$ty>::from_ne_bytes(bytes.try_into().expect("element width"))
+            }
+            fn write_ne(self, out: &mut [u8]) {
+                out.copy_from_slice(&self.to_ne_bytes());
+            }
+        })*
+    };
+}
+byte_element_bytes!(u8, i8, u16, i16, u32, i32, f32, f64);
+
+/// Element `index` of a view over a byte backing (`offset` counts bytes).
+fn backed_get<T: ByteElement>(backing: &ByteBacking, offset: usize, index: usize) -> f64 {
+    let width = std::mem::size_of::<T>();
+    let start = offset + index * width;
+    let bytes = (0..width).map(|k| backing.get(start + k)).collect::<Vec<_>>();
+    T::from_ne_slice(&bytes).to_number()
+}
+
+fn backed_set<T: ByteElement>(backing: &ByteBacking, offset: usize, index: usize, value: f64) {
+    let width = std::mem::size_of::<T>();
+    let start = offset + index * width;
+    let mut bytes = [0u8; 8];
+    T::from_number(value).write_ne(&mut bytes[..width]);
+    for (k, byte) in bytes[..width].iter().enumerate() {
+        backing.set(start + k, *byte);
+    }
+}
+
+pub trait ByteElement: Copy + Default + 'static + ByteElementBytes {
     fn from_number(value: f64) -> Self;
     fn to_number(self) -> f64;
     fn same_bits(self, other: Self) -> bool;
@@ -8,7 +47,9 @@ pub trait ByteElement: Copy + Default + 'static {
 #[derive(Clone)]
 pub enum ByteBacking {
     U8(Rc<RefCell<Vec<u8>>>),
+    I8(Rc<RefCell<Vec<i8>>>),
     U16(Rc<RefCell<Vec<u16>>>),
+    I16(Rc<RefCell<Vec<i16>>>),
     U32(Rc<RefCell<Vec<u32>>>),
     I32(Rc<RefCell<Vec<i32>>>),
     F32(Rc<RefCell<Vec<f32>>>),
@@ -19,7 +60,9 @@ impl ByteBacking {
     fn byte_len(&self) -> usize {
         match self {
             Self::U8(storage) => storage.borrow().len(),
+            Self::I8(storage) => storage.borrow().len(),
             Self::U16(storage) => storage.borrow().len() * 2,
+            Self::I16(storage) => storage.borrow().len() * 2,
             Self::U32(storage) => storage.borrow().len() * 4,
             Self::I32(storage) => storage.borrow().len() * 4,
             Self::F32(storage) => storage.borrow().len() * 4,
@@ -32,7 +75,9 @@ impl ByteBacking {
         let byte = index % 4;
         match self {
             Self::U8(storage) => storage.borrow()[index],
+            Self::I8(storage) => storage.borrow()[index].to_ne_bytes()[0],
             Self::U16(storage) => storage.borrow()[index / 2].to_ne_bytes()[index % 2],
+            Self::I16(storage) => storage.borrow()[index / 2].to_ne_bytes()[index % 2],
             Self::U32(storage) => storage.borrow()[element].to_ne_bytes()[byte],
             Self::I32(storage) => storage.borrow()[element].to_ne_bytes()[byte],
             Self::F32(storage) => storage.borrow()[element].to_ne_bytes()[byte],
@@ -45,6 +90,13 @@ impl ByteBacking {
         let byte = index % 4;
         match self {
             Self::U8(storage) => storage.borrow_mut()[index] = value,
+            Self::I8(storage) => storage.borrow_mut()[index] = i8::from_ne_bytes([value]),
+            Self::I16(storage) => {
+                let mut storage = storage.borrow_mut();
+                let mut bytes = storage[index / 2].to_ne_bytes();
+                bytes[index % 2] = value;
+                storage[index / 2] = i16::from_ne_bytes(bytes);
+            }
             Self::U16(storage) => {
                 let mut storage = storage.borrow_mut();
                 let mut bytes = storage[index / 2].to_ne_bytes();
@@ -121,6 +173,38 @@ impl ByteElement for u16 {
     }
 }
 
+// Int8Array / Int16Array: ToInt32, then keep the low 8 / 16 bits (the
+// spec's ToInt8 / ToInt16 modulo conversion).
+impl ByteElement for i8 {
+    fn from_number(value: f64) -> Self {
+        to_int32(value) as i8
+    }
+    fn to_number(self) -> f64 {
+        f64::from(self)
+    }
+    fn same_bits(self, other: Self) -> bool {
+        self == other
+    }
+    fn byte_backing(storage: &Rc<RefCell<Vec<Self>>>) -> ByteBacking {
+        ByteBacking::I8(storage.clone())
+    }
+}
+
+impl ByteElement for i16 {
+    fn from_number(value: f64) -> Self {
+        to_int32(value) as i16
+    }
+    fn to_number(self) -> f64 {
+        f64::from(self)
+    }
+    fn same_bits(self, other: Self) -> bool {
+        self == other
+    }
+    fn byte_backing(storage: &Rc<RefCell<Vec<Self>>>) -> ByteBacking {
+        ByteBacking::I16(storage.clone())
+    }
+}
+
 impl ByteElement for u32 {
     fn from_number(value: f64) -> Self {
         to_uint32(value)
@@ -181,16 +265,25 @@ impl ByteElement for f64 {
     }
 }
 
+/// Compiler-owned state attached to one typed array object (its ordinary
+/// JavaScript own properties), traced through the paired callback.
+pub type BytesExtension = (Rc<dyn std::any::Any>, Rc<dyn Fn(&mut Tracer<'_>)>);
+
 pub struct BytesData<T: ByteElement> {
     storage: Rc<RefCell<Vec<T>>>,
     backing: Option<ByteBacking>,
     offset: usize,
     length: usize,
     buffer: bool,
+    extension: Option<BytesExtension>,
 }
 
 impl<T: ByteElement> Trace for BytesData<T> {
-    fn trace(&self, _tracer: &mut Tracer<'_>) {}
+    fn trace(&self, tracer: &mut Tracer<'_>) {
+        if let Some((_, trace)) = &self.extension {
+            trace(tracer);
+        }
+    }
 }
 
 impl<T: ByteElement> ClearEdges for BytesData<T> {
@@ -199,7 +292,22 @@ impl<T: ByteElement> ClearEdges for BytesData<T> {
         self.backing = None;
         self.offset = 0;
         self.length = 0;
+        self.extension = None;
     }
+}
+
+/// The extension slot of this typed array object (not shared with other
+/// views over the same storage, nor copied by slice/copy).
+pub fn bytes_extension<T: ByteElement>(bytes: &JsBytes<T>) -> Option<Rc<dyn std::any::Any>> {
+    bytes.with(|data| data.extension.as_ref().map(|(value, _)| value.clone()))
+}
+
+pub fn bytes_set_extension<T: ByteElement>(
+    bytes: &JsBytes<T>,
+    value: Rc<dyn std::any::Any>,
+    trace: Rc<dyn Fn(&mut Tracer<'_>)>,
+) {
+    bytes.with_mut(|data| data.extension = Some((value, trace)));
 }
 
 pub type JsBytes<T> = Gc<BytesData<T>>;
@@ -322,6 +430,7 @@ pub fn typed_bytes_join(value: &JsTypedBytes, separator: &JsString) -> JsString 
 
 fn bytes_from_elements<T: ByteElement>(elements: Vec<T>) -> JsBytes<T> {
     Gc::new(BytesData {
+        extension: None,
         buffer: false,
         length: elements.len(),
         storage: Rc::new(RefCell::new(elements)),
@@ -341,6 +450,7 @@ pub fn bytes_alloc<T: ByteElement>(length: f64) -> JsBytes<T> {
     }
     let length = length as usize;
     Gc::new(BytesData {
+        extension: None,
         buffer: false,
         storage: Rc::new(RefCell::new(vec![T::default(); length])),
         backing: None,
@@ -371,6 +481,7 @@ pub fn bytes_copy<T: ByteElement>(bytes: &JsBytes<T>) -> JsBytes<T> {
 pub fn bytes_u8_window_view(bytes: &JsBytes<u8>) -> JsBytes<u8> {
     bytes.with(|data| {
         Gc::new(BytesData {
+            extension: None,
             storage: data.storage.clone(),
             backing: data.backing.clone(),
             offset: data.offset,
@@ -391,12 +502,137 @@ pub fn bytes_array_buffer<T: ByteElement>(bytes: &JsBytes<T>) -> JsBytes<u8> {
             .unwrap_or_else(|| T::byte_backing(&data.storage));
         let length = backing.byte_len();
         Gc::new(BytesData {
+            extension: None,
             storage: Rc::new(RefCell::new(Vec::new())),
             backing: Some(backing),
             offset: 0,
             length,
             buffer: false,
         })
+    })
+}
+
+/// `new FastBuffer(arrayBuffer, byteOffset[, length])` (Buffer's species
+/// constructor): a Buffer view sharing the ArrayBuffer's bytes, with the
+/// typed array constructor's range checks.
+pub fn buffer_array_buffer_view(source: &JsBytes<u8>, byte_offset: f64, length: Option<f64>) -> JsBytes<u8> {
+    source.with(|data| {
+        let index = |value: f64| if value.is_nan() || value <= 0.0 { 0 } else { value as usize };
+        let offset = index(byte_offset);
+        if offset > data.length {
+            throw_range_error(format!("Start offset {offset} is outside the bounds of the buffer"));
+        }
+        let length = match length {
+            Some(length) => {
+                let length = index(length);
+                if offset + length > data.length {
+                    throw_range_error(format!("Invalid typed array length: {length}"));
+                }
+                length
+            }
+            None => data.length - offset,
+        };
+        Gc::new(BytesData {
+            extension: None,
+            storage: data.storage.clone(),
+            backing: data.backing.clone(),
+            offset: data.offset + offset,
+            length,
+            buffer: true,
+        })
+    })
+}
+
+/// `new Int32Array(arrayBuffer[, byteOffset[, length]])` (any element type):
+/// a view sharing the ArrayBuffer's bytes, with the typed array constructor's
+/// alignment and range checks.
+pub fn bytes_typed_view<T: ByteElement>(buffer: &JsBytes<u8>, byte_offset: f64, length: Option<f64>) -> JsBytes<T> {
+    let width = std::mem::size_of::<T>();
+    let kind = match std::any::type_name::<T>() {
+        "i8" => "Int8Array",
+        "u16" => "Uint16Array",
+        "i16" => "Int16Array",
+        "u32" => "Uint32Array",
+        "i32" => "Int32Array",
+        "f32" => "Float32Array",
+        "f64" => "Float64Array",
+        _ => "Uint8Array",
+    };
+    buffer.with(|data| {
+        let backing = data
+            .backing
+            .clone()
+            .unwrap_or_else(|| ByteBacking::U8(data.storage.clone()));
+        let base = data.offset;
+        let total = data.length;
+        let index = |value: f64| if value.is_nan() || value <= 0.0 { 0 } else { value as usize };
+        let offset = index(byte_offset);
+        if offset % width != 0 {
+            throw_range_error(format!("start offset of {kind} should be a multiple of {width}"));
+        }
+        if offset > total {
+            throw_range_error(format!("Start offset {offset} is outside the bounds of the buffer"));
+        }
+        let length = match length {
+            Some(length) => {
+                let length = index(length);
+                if offset + length * width > total {
+                    throw_range_error(format!("Invalid typed array length: {length}"));
+                }
+                length
+            }
+            None => {
+                if (total - offset) % width != 0 {
+                    throw_range_error(format!("byte length of {kind} should be a multiple of {width}"));
+                }
+                (total - offset) / width
+            }
+        };
+        Gc::new(BytesData {
+            extension: None,
+            storage: Rc::new(RefCell::new(Vec::new())),
+            backing: Some(backing),
+            offset: base + offset,
+            length,
+            buffer: false,
+        })
+    })
+}
+
+/// An ArrayBuffer whose bytes are an externally owned shared storage (a
+/// WebAssembly linear memory). Views created over it alias that storage.
+/// `ArrayBuffer.prototype.slice(start, end)`: a new ArrayBuffer holding a
+/// copy of the relative byte range (absent `end` means the length).
+pub fn array_buffer_slice(bytes: &JsBytes<u8>, start: Option<f64>, end: Option<f64>) -> JsBytes<u8> {
+    let values = bytes_u8_values(bytes);
+    let length = values.len() as f64;
+    let relative = |value: f64| {
+        let value = if value.is_nan() { 0.0 } else { value.trunc() };
+        if value < 0.0 {
+            (length + value).max(0.0)
+        } else {
+            value.min(length)
+        }
+    };
+    let first = relative(start.unwrap_or(0.0));
+    let last = end.map_or(length, relative);
+    let copied = if last > first {
+        values[first as usize..last as usize].to_vec()
+    } else {
+        Vec::new()
+    };
+    let length = copied.len();
+    bytes_shared_storage(Rc::new(RefCell::new(copied)), length)
+}
+
+pub fn bytes_shared_storage(storage: Rc<RefCell<Vec<u8>>>, length: usize) -> JsBytes<u8> {
+    Gc::new(BytesData {
+        extension: None,
+        storage,
+        backing: None,
+        offset: 0,
+        length,
+        buffer: false,
     })
 }
 
@@ -492,7 +728,7 @@ pub fn bytes_get<T: ByteElement>(bytes: &JsBytes<T>, index: f64) -> f64 {
         let index =
             checked_bytes_index(index, data.length).expect("scriptc: bytes index out of bounds");
         match &data.backing {
-            Some(backing) => f64::from(backing.get(data.offset + index)),
+            Some(backing) => backed_get::<T>(backing, data.offset, index),
             None => data.storage.borrow()[data.offset + index].to_number(),
         }
     })
@@ -503,9 +739,7 @@ pub fn bytes_set<T: ByteElement>(bytes: &JsBytes<T>, index: f64, value: f64) {
         let index =
             checked_bytes_index(index, data.length).expect("scriptc: bytes index out of bounds");
         match &data.backing {
-            Some(backing) => {
-                backing.set(data.offset + index, T::from_number(value).to_number() as u8)
-            }
+            Some(backing) => backed_set::<T>(backing, data.offset, index, value),
             None => data.storage.borrow_mut()[data.offset + index] = T::from_number(value),
         }
     });
@@ -621,7 +855,7 @@ pub fn bytes_get_usize<T: ByteElement>(bytes: &JsBytes<T>, index: usize) -> f64 
     bytes.with(|data| {
         assert!(index < data.length, "scriptc: bytes index out of bounds");
         match &data.backing {
-            Some(backing) => f64::from(backing.get(data.offset + index)),
+            Some(backing) => backed_get::<T>(backing, data.offset, index),
             None => data.storage.borrow()[data.offset + index].to_number(),
         }
     })
@@ -631,9 +865,7 @@ pub fn bytes_set_usize<T: ByteElement>(bytes: &JsBytes<T>, index: usize, value: 
     bytes.with(|data| {
         assert!(index < data.length, "scriptc: bytes index out of bounds");
         match &data.backing {
-            Some(backing) => {
-                backing.set(data.offset + index, T::from_number(value).to_number() as u8)
-            }
+            Some(backing) => backed_set::<T>(backing, data.offset, index, value),
             None => data.storage.borrow_mut()[data.offset + index] = T::from_number(value),
         }
     });
@@ -717,7 +949,7 @@ pub fn bytes_to_array<T: ByteElement>(bytes: &JsBytes<T>) -> JsArray<f64> {
     array_new(elements)
 }
 
-fn bytes_u8_values(bytes: &JsBytes<u8>) -> Vec<u8> {
+pub fn bytes_u8_values(bytes: &JsBytes<u8>) -> Vec<u8> {
     bytes_values(bytes)
 }
 

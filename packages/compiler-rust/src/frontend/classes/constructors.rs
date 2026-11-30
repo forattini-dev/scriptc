@@ -73,6 +73,8 @@ impl Lowerer<'_> {
             || definition.name == node_streams::READABLE
             || definition.name == node_streams::WRITABLE
             || definition.name == node_console::CLASS
+            || definition.name == node_http_agents::HTTP
+            || definition.name == node_http_agents::HTTPS
         {
             let mut params = vec![Param {
                 local_id: "p0".into(),
@@ -159,7 +161,21 @@ impl Lowerer<'_> {
                 } else {
                     None
                 };
-                let ty = if let Some(ty) = planned {
+                let contract = self
+                    .class_contract(definition.node)
+                    .filter(|hint| hint.constructor_declared)
+                    .and_then(|hint| hint.params.get(i).cloned().flatten());
+                let ty = if contract.is_none()
+                    && node.name().kind() == SyntaxKind::ObjectBindingPattern
+                    && parameter_abi::is_javascript(node)
+                    && (node.type_().is_nil() || self.js_dynamic_patterns.contains(&node))
+                {
+                    // As for functions: an unannotated JavaScript options
+                    // pattern (`constructor ({ resume, contentLength })` in
+                    // undici's BodyReadable) owns the caller's object; its
+                    // JSDoc shape is a hint, not a native record contract.
+                    Type::Dyn
+                } else if let Some(ty) = planned {
                     ty
                 } else if let Some(hint) = self
                     .class_contract(definition.node)
@@ -281,6 +297,8 @@ impl Lowerer<'_> {
                 | node_streams::DUPLEX
                 | node_streams::READABLE
                 | node_streams::WRITABLE
+                | node_http_agents::HTTP
+                | node_http_agents::HTTPS
         ) {
             self.request_constructor(base)?;
             if !matches!(
@@ -292,6 +310,8 @@ impl Lowerer<'_> {
                     | node_streams::DUPLEX
                     | node_streams::READABLE
                     | node_streams::WRITABLE
+                    | node_http_agents::HTTP
+                    | node_http_agents::HTTPS
             ) && !args.is_empty()
             {
                 return Err(
@@ -377,9 +397,21 @@ impl Lowerer<'_> {
                 loc: self.loc(site),
             }
         } else {
+            // The base constructor's trailing parameters are its captures;
+            // this constructor captured the same bindings (see class resolve).
+            let mut base_captures = Vec::new();
+            for (symbol, _, ty) in self.classes.definitions[base].captures.clone() {
+                let local = self.resolve_binding(symbol, site)?;
+                let value = Expr::VarRef {
+                    local_id: local.id.clone(),
+                    r#type: local.r#type.clone(),
+                    loc: self.loc(site),
+                };
+                base_captures.push(self.coerce(value, ty, site)?);
+            }
             Expr::Call {
                 callee: format!("%{}.constructor", self.classes.definitions[base].name),
-                args: std::iter::once(obj).chain(args).collect(),
+                args: std::iter::once(obj).chain(args).chain(base_captures).collect(),
                 r#type: Type::Void,
                 loc: self.loc(site),
             }
@@ -543,6 +575,8 @@ impl Lowerer<'_> {
             || definition.name == node_streams::READABLE
             || definition.name == node_streams::WRITABLE
             || definition.name == node_console::CLASS
+            || definition.name == node_http_agents::HTTP
+            || definition.name == node_http_agents::HTTPS
         {
             let mut params = vec![self.classes.object(index)];
             if definition.name.ends_with("TextDecoder") {
@@ -1307,7 +1341,11 @@ impl Lowerer<'_> {
                 }
             }
         } else if let Some(base) = base {
-            for param in params.iter().skip(1) {
+            // The implicit `constructor(...args) { super(...args) }` forwards
+            // the declared signature only; trailing class-capture parameters
+            // are already bound above.
+            let declared = definition.signature.as_ref().unwrap().len();
+            for param in params.iter().take(declared).skip(1) {
                 self.bind_parameter(None, param)?;
             }
             if !self.classes.definitions[base].node.is_nil() {
@@ -1315,6 +1353,7 @@ impl Lowerer<'_> {
             }
             let args = params
                 .iter()
+                .take(declared)
                 .skip(1)
                 .map(|p| Expr::VarRef {
                     local_id: p.local_id.clone(),

@@ -3,6 +3,214 @@ pub(super) fn apis() -> Vec<Api> {
     vec![
         Api::native(
             "crypto",
+            "sign",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.signOneShot",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_sign_value"),
+            }],
+            "One-shot sign(algorithm, data, key) for Ed25519 (algorithm null) and RSA-SHA256 PEM private keys returning a Buffer; other key types, digests, encrypted keys and the callback form throw SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "verify",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.verifyOneShot",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_verify_value"),
+            }],
+            "One-shot verify(algorithm, data, key, signature) for Ed25519 and RSA-SHA256 with PEM private or SPKI public keys; other key types and digests throw SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "randomFillSync",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.randomFillSync",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_random_fill_sync"),
+            }],
+            "randomFillSync(buffer[, offset[, size]]) over Buffer/Uint8Array views from the OS entropy source, returning the same view",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "getCiphers",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.getCiphers",
+                args: vec![],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_get_ciphers"),
+            }],
+            "The pinned Node 24 OpenSSL cipher name list (names only; createCipheriv is not ported)",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "getHashes",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.getHashes",
+                args: vec![],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_get_hashes"),
+            }],
+            "The pinned Node 24 OpenSSL digest name list",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "getCurves",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.getCurves",
+                args: vec![],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_get_curves"),
+            }],
+            "The pinned Node 24 OpenSSL curve name list",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "createVerify",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createVerifyRefused",
+                args: vec![Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_verify"),
+            }],
+            "Explicit refusal: createVerify throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "createCipheriv",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createCipherivRefused",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_cipheriv"),
+            }],
+            "Explicit refusal: createCipheriv throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "createDecipheriv",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createDecipherivRefused",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_decipheriv"),
+            }],
+            "Explicit refusal: createDecipheriv throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "createECDH",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createECDHRefused",
+                args: vec![Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_ecdh"),
+            }],
+            "Explicit refusal: createECDH throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "createDiffieHellman",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createDiffieHellmanRefused",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_diffie_hellman"),
+            }],
+            "Explicit refusal: createDiffieHellman throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "createDiffieHellmanGroup",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createDiffieHellmanGroupRefused",
+                args: vec![Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_diffie_hellman_group"),
+            }],
+            "Explicit refusal: createDiffieHellmanGroup throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "diffieHellman",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.diffieHellmanRefused",
+                args: vec![Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_diffie_hellman"),
+            }],
+            "Explicit refusal: diffieHellman throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "generateKeyPairSync",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.generateKeyPairSyncRefused",
+                args: vec![Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_generate_key_pair_sync"),
+            }],
+            "Explicit refusal: generateKeyPairSync throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "generateKeyPair",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.generateKeyPairRefused",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_generate_key_pair"),
+            }],
+            "Explicit refusal: generateKeyPair throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
+            "createPublicKey",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createPublicKeyRefused",
+                args: vec![Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_public_key"),
+            }],
+            "Explicit refusal: createPublicKey throws SC1031",
+            &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
+        ),
+        Api::native(
+            "crypto",
             "randomUUID",
             Lowering::Direct,
             vec![call!(
@@ -74,6 +282,13 @@ pub(super) fn apis() -> Vec<Api> {
                     Type::String,
                     "crypto_hash_digest_string_handle"
                 ),
+                // `.digest()` without an encoding returns the raw Buffer.
+                call!(
+                    "crypto.hashDigestBuffer",
+                    [Type::CryptoHash],
+                    Type::bytes(),
+                    "crypto_hash_digest_buffer"
+                ),
             ],
             "Fused and materialized createHash/Bun.CryptoHasher handles preserve ordered string/byte updates and digest encoding through the native Rust digest table",
             &[
@@ -134,24 +349,37 @@ pub(super) fn apis() -> Vec<Api> {
             "Fused createPrivateKey(PKCS1 PEM).export({ type: 'pkcs8', format: 'pem' }) conversion backed by native DER/PEM handling. Materialized KeyObject identity and other input/export formats remain fenced",
             &["tests/corpus/5088-crypto-private-key-export.js"],
         ),
-        Api::runtime_only(
+        // Fused `createHmac(alg, key).update(data).digest([enc])` chains lower
+        // natively (frontend crypto chain); a standalone Hmac object (ssh2's
+        // per-packet MAC) is session-time state that is not ported yet.
+        Api::native(
             "crypto",
             "createHmac",
-            Access::Call,
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.createHmacRefused",
+                args: vec![Type::Dyn, Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_create_hmac"),
+            }],
+            "Fused createHmac chains are native; a standalone Hmac object throws SC1031",
             &[
-                "crypto_hmac_new_string",
-                "crypto_hmac_new_bytes",
-                "crypto_hmac_update_string",
-                "crypto_hmac_digest_string_handle",
+                "tests/corpus/rust-native-crypto-digest-buffer/main.cjs",
+                "tests/corpus/rust-native-require-destructure-special/main.cjs",
             ],
-            "Rust HMAC handles exist; native key/bytes/encoding and owning class contracts need porting",
         ),
-        Api::runtime_only(
+        Api::native(
             "crypto",
             "timingSafeEqual",
-            Access::Call,
-            &["crypto_timing_safe_equal"],
-            "Rust bytes comparison exists; native Buffer/ArrayBuffer view contracts need porting",
+            Lowering::Direct,
+            vec![call!(
+                "crypto.timingSafeEqual",
+                [Type::bytes(), Type::bytes()],
+                Type::Bool,
+                "crypto_timing_safe_equal"
+            )],
+            "Constant-time comparison of two Buffer/Uint8Array views with Node's length RangeError",
+            &["tests/corpus/rust-native-crypto-digest-buffer/main.cjs"],
         ),
     ]
 }
@@ -170,6 +398,20 @@ pub(super) fn internal() -> Vec<Builtin> {
             [Type::String, Type::String, Type::String, Type::String],
             Type::String,
             "crypto_hmac_digest_string_key"
+        ),
+        // Fused createHmac(algorithm, key).update(data).digest([enc]) with
+        // byte key/data (string inputs are UTF-8 encoded by the frontend).
+        call!(
+            "crypto.hmacBytes",
+            [Type::String, Type::bytes(), Type::bytes(), Type::String],
+            Type::String,
+            "crypto_hmac_digest_bytes"
+        ),
+        call!(
+            "crypto.hmacBytesBuffer",
+            [Type::String, Type::bytes(), Type::bytes()],
+            Type::bytes(),
+            "crypto_hmac_buffer"
         ),
     ]
 }

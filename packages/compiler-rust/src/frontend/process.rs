@@ -251,14 +251,44 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             }));
         }
-        if member_name != "on" {
+        if member_name != "on" && !removing {
             return Ok(None);
         }
-        let operation = match event {
-            Some("unhandledRejection") => "process.onUnhandledRejection",
-            Some("uncaughtException") => "process.onUncaughtException",
+        let operation = match (event, removing) {
+            (Some("unhandledRejection"), false) => "process.onUnhandledRejection",
+            (Some("uncaughtException"), false) => "process.onUncaughtException",
+            (Some("unhandledRejection"), true) => "process.offUnhandledRejection",
+            (Some("uncaughtException"), true) => "process.offUncaughtException",
             _ => return Ok(None),
         };
+        // A listener held in a variable (`process.on('uncaughtException',
+        // uncaughtHandler)` and the matching `process.off` in tuiuiu's
+        // cursor cleanup) is registered by identity, like an exit listener.
+        if node.parent().kind() == SyntaxKind::ExpressionStatement
+            && args.len() == 2
+            && (removing || args[1].kind() != SyntaxKind::ArrowFunction)
+        {
+            self.ensure_exception_classes(node)?;
+            let callback = self.expression(args[1])?;
+            if !matches!(callback.ty(), Type::Func { .. } | Type::Dyn) {
+                return Err(self.refuse(args[1], "process exception listener must be callable"));
+            }
+            let callback = self.coerce(callback, Type::Dyn, args[1])?;
+            let mut lowered = vec![callback];
+            if !removing {
+                lowered.push(Expr::BoolLit {
+                    value: false,
+                    r#type: Type::Bool,
+                    loc: self.loc(node),
+                });
+            }
+            return Ok(Some(Expr::LibCall {
+                r#fn: operation.into(),
+                args: lowered,
+                r#type: Type::Void,
+                loc: self.loc(node),
+            }));
+        }
         if node.parent().kind() != SyntaxKind::ExpressionStatement
             || args.len() != 2
             || args[1].kind() != SyntaxKind::ArrowFunction
@@ -335,7 +365,9 @@ impl Lowerer<'_> {
         let info = self.checker.sym(symbol);
         matches!(
             info.name.as_ref(),
-            "Readable" | "Writable" | "ReadStream" | "WriteStream"
+            // A `Duplex` annotation (ws's `@param {Duplex} socket`) is usually
+            // a net.Socket at runtime: the same open owner as Readable/Writable.
+            "Readable" | "Writable" | "Duplex" | "ReadStream" | "WriteStream"
         ) && info
             .flags
             .intersects(SymbolFlags::CLASS | SymbolFlags::INTERFACE)

@@ -40,6 +40,12 @@ fn native_is_frozen_value(value: NativeValue) -> bool {
         | NativeValue::BigInt(_) | NativeValue::Boolean(_) | NativeValue::String(_)
         | NativeValue::Symbol(_) => true,
         NativeValue::Object(_) | NativeValue::Record(_, _) => native_object_frozen(&value),
+        _ if native_value_array_is_frozen(&value).is_some() => {
+            native_value_array_is_frozen(&value).unwrap_or(false)
+        }
+        // Class instances cannot be frozen, sealed or made non-extensible
+        // natively (those operations throw SC1031), so they never are.
+        _ if native_value_is_instance(&value) => false,
         _ => runtime::throw_error_code(
             "scriptc SC1031: Object.isFrozen requires native object integrity semantics".into(),
             "SC1031",

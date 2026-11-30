@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2022",
+    "strict": true,
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "../../../node_modules/@types"
+    ],
+    "allowJs": true
+  },
+  "include": [
+    "main.mts",
+    "refusal.mts"
+  ]
+}

@@ -19,6 +19,9 @@ pub struct WebStreamData<T: HeapValue> {
     error: Option<WebStreamFailure<T>>,
     disturbed: bool,
     bun_pipe: bool,
+    // Node's internal kIsClosedPromise, created on demand by `finished`:
+    // fulfilled on close or cancel, rejected with the stream's error.
+    closed_watch: Option<JsPromise<()>>,
 }
 
 // Keep dynamic rejection values traceable instead of hiding their edges in Any.
@@ -95,6 +98,7 @@ impl<T: HeapValue> Trace for WebStreamData<T> {
         if let Some(reader) = &self.reader { tracer.edge(reader); }
         if let Some(source) = &self.source { source.trace(tracer); }
         if let Some(WebStreamFailure::Value(value)) = &self.error { value.trace_value(tracer); }
+        if let Some(closed) = &self.closed_watch { tracer.edge(closed); }
     }
 }
 
@@ -104,6 +108,7 @@ impl<T: HeapValue> ClearEdges for WebStreamData<T> {
         self.reader = None;
         self.source = None;
         self.error = None;
+        self.closed_watch = None;
     }
 }
 
@@ -134,7 +139,7 @@ pub fn web_stream_manual<T: HeapValue>() -> JsWebStream<T> {
     Gc::new(WebStreamData {
         queue: VecDeque::new(), reader: None, source: None, started: true,
         pulling: false, prefetch: true, pull_again: false, close_requested: false,
-        closed: false, error: None, disturbed: false, bun_pipe: false,
+        closed: false, error: None, disturbed: false, bun_pipe: false, closed_watch: None,
     })
 }
 
@@ -143,7 +148,7 @@ fn web_stream_new_with_prefetch<T: HeapValue>(
 ) -> JsWebStream<T> {
     Gc::new(WebStreamData {
         queue: VecDeque::new(), reader: None, source: Some(source), started: false,
-        pulling: false, prefetch, pull_again: false, close_requested: false, closed: false, error: None, disturbed: false, bun_pipe: false,
+        pulling: false, prefetch, pull_again: false, close_requested: false, closed: false, error: None, disturbed: false, bun_pipe: false, closed_watch: None,
     })
 }
 
@@ -207,7 +212,8 @@ fn web_stream_pull<T: HeapValue>(stream: &JsWebStream<T>) {
 }
 
 fn web_stream_finish<T: HeapValue>(stream: &JsWebStream<T>) {
-    stream.with_mut(|s| { s.closed = true; s.source = None; });
+    let watch = stream.with_mut(|s| { s.closed = true; s.source = None; s.closed_watch.clone() });
+    if let Some(watch) = watch { let _ = promise_fulfill(&watch, ()); }
     if let Some(reader) = web_stream_reader(stream) {
         let _ = promise_fulfill(&web_reader_closed(&reader), ());
         let pending = reader.with_mut(|r| std::mem::take(&mut r.pending));
@@ -244,6 +250,9 @@ pub fn web_stream_error<T: HeapValue>(stream: &JsWebStream<T>, error: Caught) {
         s.queue.clear(); s.source = None; s.error = Some(if caught_is::<T>(&error) { WebStreamFailure::Value(caught_narrow::<T>(&error)) }
             else { WebStreamFailure::Native(error.clone()) }); true
     });
+    if changed && let Some(watch) = stream.with(|s| s.closed_watch.clone()) {
+        let _ = promise_reject(&watch, error.clone());
+    }
     if changed && let Some(reader) = web_stream_reader(stream) {
         let _ = promise_reject(&web_reader_closed(&reader), error.clone());
         let pending = reader.with_mut(|r| std::mem::take(&mut r.pending));
@@ -332,4 +341,16 @@ pub fn web_reader_release<T: HeapValue>(reader: &JsWebReader<T>) {
 
 pub fn web_reader_closed<T: HeapValue>(reader: &JsWebReader<T>) -> JsPromise<()> {
     reader.with(|r| r.closed_promise.as_ref().expect("scriptc: cleared reader").clone())
+}
+
+/// The stream's closed promise without acquiring a reader (`stream.finished`
+/// on a WHATWG stream): settled now when the stream already ended.
+pub fn web_stream_closed<T: HeapValue>(stream: &JsWebStream<T>) -> JsPromise<()> {
+    if let Some(watch) = stream.with(|s| s.closed_watch.clone()) { return watch; }
+    let watch = promise_new();
+    let _ = promise_poll(&watch); // Handled like Node's kIsClosedPromise.
+    if let Some(error) = stream.with(|s| s.error.as_ref().map(WebStreamFailure::caught)) { promise_reject(&watch, error); }
+    else if stream.with(|s| s.closed) { promise_fulfill(&watch, ()); }
+    stream.with_mut(|s| s.closed_watch = Some(watch.clone()));
+    watch
 }

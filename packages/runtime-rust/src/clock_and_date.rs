@@ -69,6 +69,12 @@ pub fn process_uptime() -> f64 {
     process_elapsed().as_secs_f64()
 }
 
+/// `process.hrtime()`'s `[seconds, nanoseconds]` since native process creation.
+pub fn process_hrtime_pair() -> (f64, f64) {
+    let elapsed = process_elapsed();
+    (elapsed.as_secs() as f64, f64::from(elapsed.subsec_nanos()))
+}
+
 pub fn performance_now() -> f64 {
     process_elapsed().as_secs_f64() * 1000.0
 }

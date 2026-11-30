@@ -59,6 +59,8 @@ x509-parser = "=0.18.1"
 rustix = { version = "=1.1.4", default-features = false, features = ["event", "fs", "net", "process", "std", "termios"] }
 
 [target.'cfg(not(target_os = "wasi"))'.dependencies]
+# SO_REUSEADDR, SO_RCVBUF/SO_SNDBUF and IPv6 multicast hops for node:dgram.
+socket2 = "=0.6.5"
 terminal_size = "=0.4.4"
 toml_edit = "=0.25.13"
 

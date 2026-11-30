@@ -43,6 +43,24 @@ impl Lowerer<'_> {
         let method = member.kind() == SyntaxKind::PropertyAccessExpression
             && member.name().text() == "toString"
             && self.ty(member.expression()).ok() == Some(Type::Bigint);
+        // `BigInt.asIntN(32, value)` (long.js's Long.fromBigInt).
+        if member.kind() == SyntaxKind::PropertyAccessExpression
+            && matches!(member.name().text(), "asIntN" | "asUintN")
+            && self.standard_bigint_value(member.expression())
+        {
+            let args = node.arguments().into_iter().collect::<Vec<_>>();
+            if args.len() != 2 || args.iter().any(|arg| arg.kind() == SyntaxKind::SpreadElement) {
+                return Err(self.refuse(
+                    node,
+                    "BigInt.asIntN/asUintN require a bit count and a BigInt",
+                ));
+            }
+            self.ensure_exception_classes(node)?;
+            let bits = self.expected_expression(args[0], Type::F64)?;
+            let value = self.expected_expression(args[1], Type::Bigint)?;
+            let operation = format!("bigint.{}", member.name().text());
+            return Ok(Some(self.bigint_operation(&operation, vec![bits, value], node)));
+        }
         if !constructor && !method {
             return Ok(None);
         }

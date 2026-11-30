@@ -29,9 +29,23 @@ impl Lowerer<'_> {
                             | SyntaxKind::GreaterThanGreaterThanGreaterThanToken
                     )
             {
-                return Err(
-                    self.refuse(node, "typed array writes require a represented numeric key")
-                );
+                // Unchecked JavaScript index variables (`var i; i = this.leftover;
+                // g[i] = ...`, tweetnacl) are erased; numbers and canonical
+                // numeric strings index the view, undefined fails explicitly.
+                let javascript_key = parameter_abi::is_javascript(node)
+                    && matches!(
+                        source.kind(),
+                        SyntaxKind::Identifier
+                            | SyntaxKind::PropertyAccessExpression
+                            | SyntaxKind::ElementAccessExpression
+                            | SyntaxKind::PostfixUnaryExpression
+                            | SyntaxKind::PrefixUnaryExpression
+                    );
+                if !javascript_key {
+                    return Err(
+                        self.refuse(node, "typed array writes require a represented numeric key")
+                    );
+                }
             }
             return Ok(Expr::LibCall {
                 r#fn: "dyn.typedArrayNumericIndex".into(),
@@ -44,6 +58,18 @@ impl Lowerer<'_> {
             return Err(self.refuse(node, "typed array writes require a represented numeric key"));
         };
         let arms = self.unions[union_id].arms.clone();
+        if arms.contains(&Type::F64) && arms.iter().all(|arm| matches!(arm, Type::F64 | Type::Undefined)) {
+            // `var i;` later used as a loop index: the uninitialized slot
+            // owns an undefined arm. A number key converts as usual; an
+            // undefined key fails the numeric-index invariant explicitly.
+            let value = self.coerce(value, Type::Dyn, node)?;
+            return Ok(Expr::LibCall {
+                r#fn: "dyn.typedArrayNumericIndex".into(),
+                args: vec![value],
+                r#type: Type::F64,
+                loc: self.loc(node),
+            });
+        }
         if arms.len() != 2 || !arms.contains(&Type::F64) || !arms.contains(&Type::Bigint) {
             return Err(self.refuse(node, "typed array writes require a represented numeric key"));
         }

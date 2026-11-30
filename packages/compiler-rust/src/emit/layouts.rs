@@ -250,6 +250,7 @@ mod tests {
                 },
             ],
             globals: vec![],
+            function_names: Default::default(),
             classes: vec![],
             functions: vec![],
         };

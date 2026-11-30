@@ -57,7 +57,7 @@ pub(super) fn definitions(module: &Emission<'_>, out: &mut String) {
     }
 }
 
-fn key_equality(ty: &Type) -> &'static str {
+pub(super) fn key_equality(ty: &Type) -> &'static str {
     if *ty == Type::Dyn {
         "native_value_same_key(a, b)"
     } else if *ty == Type::F64 {
@@ -115,7 +115,7 @@ fn dynamic_map(ty: &Type) -> bool {
     matches!(ty, Type::Map { key, value } if **key == Type::Dyn && **value == Type::Dyn)
 }
 
-fn typed_map_view(value: &Type, storage: &str, module: &Emission<'_>) -> String {
+pub(super) fn typed_map_view(value: &Type, storage: &str, module: &Emission<'_>) -> String {
     let read = values::checked_value(value, "value.clone()", module);
     let write = values::boxed(value, "value", module);
     format!("NativeTypedMap {{ storage: {storage}, read: |value| {read}, write: |value| {write} }}")
@@ -459,6 +459,14 @@ pub(super) fn expression(
                     "{{ let array = {}; runtime::array_reverse(&array) }}",
                     expr(receiver, function, module)
                 )
+            } else if method == "spliceSpread" {
+                let start = expr(&args[0], function, module);
+                let delete_count = expr(&args[1], function, module);
+                let items = expr(&args[2], function, module);
+                format!(
+                    "{{ let array = {}; let start = {start}; let delete_count = {delete_count}; let items = runtime::array_values(&({items})); runtime::array_splice_with_items(&array, start, delete_count, items) }}",
+                    expr(receiver, function, module)
+                )
             } else if method == "splice" {
                 let start = expr(&args[0], function, module);
                 let delete_count = expr(&args[1], function, module);
@@ -484,6 +492,21 @@ pub(super) fn expression(
                 let right = values::box_value(&elem, "right.clone()", module);
                 format!(
                     "{{ let array = {}; let needle = {needle}; let start = {start}; runtime::array_index_of_from_by(&array, &needle, start, |left, right| native_value_eq(&({left}), &({right}))) }}",
+                    expr(receiver, function, module)
+                )
+            } else if method == "lastIndexOf" {
+                let Type::Array { elem } = receiver.ty() else {
+                    unreachable!("validated array")
+                };
+                let needle = expr(&args[0], function, module);
+                let start = args
+                    .get(1)
+                    .map(|arg| format!("Some({})", expr(arg, function, module)))
+                    .unwrap_or_else(|| "None".into());
+                let left = values::box_value(&elem, "left.clone()", module);
+                let right = values::box_value(&elem, "right.clone()", module);
+                format!(
+                    "{{ let array = {}; let needle = {needle}; let start: Option<f64> = {start}; runtime::array_last_index_of_from_by(&array, &needle, start, |left, right| native_value_eq(&({left}), &({right}))) }}",
                     expr(receiver, function, module)
                 )
             } else if method == "entriesToArray" {

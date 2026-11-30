@@ -31,6 +31,14 @@ pub(super) fn expression(
     module: &Emission<'_>,
 ) -> Option<String> {
     if let Expr::LibCall { r#fn, args, .. } = value
+        && r#fn == "process.binding"
+    {
+        return Some(format!(
+            "{{ let _name = {}; runtime::throw_error_code(\"scriptc: process.binding is an internal Node.js API that native binaries do not provide\".into(), \"SC1031\") }}",
+            expr(&args[0], function, module)
+        ));
+    }
+    if let Expr::LibCall { r#fn, args, .. } = value
         && r#fn == "process.emitWarning"
     {
         return Some(format!(
@@ -62,6 +70,8 @@ pub(super) fn expression(
             r#fn.as_str(),
             "process.onExit"
                 | "process.offExit"
+                | "process.offUncaughtException"
+                | "process.offUnhandledRejection"
                 | "process.onUncaughtMonitor"
                 | "process.offUncaughtMonitor"
         )
@@ -69,6 +79,8 @@ pub(super) fn expression(
         let helper = match r#fn.as_str() {
             "process.onExit" => "native_process_on_exit",
             "process.offExit" => "native_process_off_exit",
+            "process.offUncaughtException" => "native_process_off_uncaught_exception",
+            "process.offUnhandledRejection" => "native_process_off_unhandled_rejection",
             "process.onUncaughtMonitor" => "native_process_on_uncaught_monitor",
             "process.offUncaughtMonitor" => "native_process_off_uncaught_monitor",
             _ => unreachable!(),

@@ -408,9 +408,25 @@ impl Lowerer<'_> {
                 // Type assertions are runtime-transparent. Preserve the host
                 // brand of a Headers/URLSearchParams source even when a caller
                 // casts it through `any` to satisfy an older lib declaration.
-                let input = primitives::primitive_source(arguments[0]);
-                let input_type = self.checker.get_type_at_location(input);
-                let entries = self.expression(arguments[0])?;
+                let mut input = primitives::primitive_source(arguments[0]);
+                let mut input_type = self.checker.get_type_at_location(input);
+                // `params.entries()` / `headers.entries()` yields exactly the
+                // pairs the host object iterates, so read the owner directly.
+                if input.kind() == SyntaxKind::CallExpression
+                    && input.arguments().is_empty()
+                    && input.expression().kind() == SyntaxKind::PropertyAccessExpression
+                    && input.expression().name().text() == "entries"
+                {
+                    let owner = primitives::primitive_source(input.expression().expression());
+                    let owner_type = self.checker.get_type_at_location(owner);
+                    if self.standard_search_params_type(owner_type)
+                        || self.standard_headers_type(owner_type)
+                    {
+                        input = owner;
+                        input_type = owner_type;
+                    }
+                }
+                let entries = self.expression(input)?;
                 let operation = match entries.ty() {
                     Type::Array { elem } => match *elem {
                         Type::Record { shape_id }
@@ -670,20 +686,34 @@ impl Lowerer<'_> {
         }
         let member = node.expression();
         if member.kind() != SyntaxKind::PropertyAccessExpression
-            || member.name().text() != "isFrozen"
+            || !matches!(member.name().text(), "isFrozen" | "isExtensible")
             || !self.standard_object(member.expression())
         {
             return Ok(None);
         }
+        let method = member.name().text().to_string();
         let args = node.arguments().into_iter().collect::<Vec<_>>();
         if args.len() != 1 || args[0].kind() == SyntaxKind::SpreadElement {
-            return Err(self.refuse(node, "Object.isFrozen requires one native value"));
+            return Err(self.refuse(node, &format!("Object.{method} requires one native value")));
         }
         let value = self.expression(args[0])?;
         let value = self.coerce(value, Type::Dyn, args[0])?;
-        Ok(Some(Expr::LibCall {
+        let frozen = Expr::LibCall {
             r#fn: "dyn.isFrozenValue".into(),
             args: vec![value],
+            r#type: Type::Bool,
+            loc: self.loc(node),
+        };
+        if method == "isFrozen" {
+            return Ok(Some(frozen));
+        }
+        // `Object.isExtensible(error)` (Recker's tryFn): primitives are frozen
+        // and never extensible, and `Object.freeze` is the only native way to
+        // make an object non-extensible (seal/preventExtensions are refused),
+        // so extensibility is exactly the negated frozen state.
+        Ok(Some(Expr::Unary {
+            op: "!".into(),
+            operand: Box::new(frozen),
             r#type: Type::Bool,
             loc: self.loc(node),
         }))
@@ -838,6 +868,40 @@ impl Lowerer<'_> {
                 Some(ty) => ty.clone(),
                 None => self.ty(node)?,
             };
+            // `Object.assign({}, defaultResponseHeaders)` (grpc-js): a target
+            // keyed by computed names is a dictionary record; copy into an
+            // ordinary erased object and view it as that dictionary.
+            if let Type::Record { shape_id } = ty
+                && arguments[0].properties().is_empty()
+                && (self.records[shape_id].index_value.is_some()
+                    || self.records[shape_id].tuple
+                    || self.enum_shape(shape_id))
+            {
+                let loc = self.loc(node);
+                let mut stmts = Vec::new();
+                let target = Expr::DynObjLit {
+                    fields: vec![],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                };
+                let target = self.update_temp(target, &mut stmts, arguments[0]);
+                for source in arguments.iter().skip(1).copied() {
+                    let value = self.expected_expression(source, Type::Dyn)?;
+                    let value = self.update_temp(value, &mut stmts, source);
+                    let copy = self.dynamic_assign_values(node, target.clone(), value)?;
+                    stmts.push(Stmt::Expression {
+                        expr: copy,
+                        loc: loc.clone(),
+                    });
+                }
+                let result = self.coerce(target, ty.clone(), node)?;
+                return Ok(Some(Expr::Sequence {
+                    stmts,
+                    result: Box::new(result),
+                    r#type: ty,
+                    loc,
+                }));
+            }
             if let Type::Record { shape_id } = ty
                 && !self.callables.contains_key(&shape_id)
             {
@@ -989,6 +1053,33 @@ impl Lowerer<'_> {
             {
                 let source = self.expected_expression(arguments[1], Type::Dyn)?;
                 return self.dynamic_assign_values(node, target, source).map(Some);
+            }
+            // `Object.assign(info.metadata!, extra)` (Recker's header parser):
+            // an object target that may still be nullish at runtime is copied
+            // into through its erased handle, which keeps record identity and
+            // raises Object.assign's TypeError for an absent target.
+            let nullable_object = match target.ty() {
+                Type::Union { union_id } => {
+                    let arms = &self.unions[union_id].arms;
+                    arms.iter().any(|arm| matches!(arm, Type::Object { .. } | Type::Record { .. }))
+                        && arms.iter().all(|arm| {
+                            matches!(
+                                arm,
+                                Type::Object { .. } | Type::Record { .. } | Type::Undefined | Type::Null
+                            )
+                        })
+                }
+                _ => false,
+            };
+            if nullable_object {
+                let result_type = match expected {
+                    Some(ref ty) => ty.clone(),
+                    None => self.ty(node)?,
+                };
+                let target = self.coerce(target, Type::Dyn, arguments[0])?;
+                let source = self.expected_expression(arguments[1], Type::Dyn)?;
+                let assigned = self.dynamic_assign_values(node, target, source)?;
+                return self.coerce(assigned, result_type, node).map(Some);
             }
         }
         if arguments.len() != 2 || arguments[1].kind() != SyntaxKind::ObjectLiteralExpression {

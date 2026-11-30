@@ -14,10 +14,58 @@ impl Lowerer<'_> {
         {
             return false;
         }
-        matches!(storage,
+        if matches!(storage,
             Ok(Type::Record { shape_id })
                 if self.records[*shape_id].index_value.is_some()
                     || !self.records[*shape_id].fields.is_empty())
+        {
+            return true;
+        }
+        matches!(storage, Ok(Type::Record { .. })) && self.empty_object_dictionary(declaration)
+    }
+
+    /// `var installedModules = {}` used as a dictionary through computed keys
+    /// (`installedModules[moduleId]`, the webpack bootstrap) in its scope: an
+    /// empty closed record cannot hold those entries, so the slot is open.
+    pub(super) fn empty_object_dictionary(&self, declaration: Node) -> bool {
+        if !parameter_abi::is_javascript(declaration)
+            || declaration.initializer().is_nil()
+            || declaration.initializer().kind() != SyntaxKind::ObjectLiteralExpression
+            || !declaration.initializer().properties().is_empty()
+        {
+            return false;
+        }
+        let name = declaration.name();
+        if name.kind() != SyntaxKind::Identifier {
+            return false;
+        }
+        let mut scope = declaration.parent();
+        while !scope.is_nil()
+            && !matches!(
+                scope.kind(),
+                SyntaxKind::SourceFile
+                    | SyntaxKind::FunctionDeclaration
+                    | SyntaxKind::FunctionExpression
+                    | SyntaxKind::ArrowFunction
+            )
+        {
+            scope = scope.parent();
+        }
+        fn computed_use(node: Node, name: &str) -> bool {
+            if node.kind() == SyntaxKind::ElementAccessExpression {
+                let receiver = primitives::primitive_source(node.expression());
+                if receiver.kind() == SyntaxKind::Identifier && receiver.text() == name {
+                    return true;
+                }
+            }
+            let mut found = false;
+            node.for_each_child(&mut |child| {
+                found = found || computed_use(child, name);
+                found
+            });
+            found
+        }
+        !scope.is_nil() && computed_use(scope, &name.text())
     }
 
     fn module_assignment_nodes(&mut self, node: Node, symbol: u32, out: &mut Vec<Node>) {

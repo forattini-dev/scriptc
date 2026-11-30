@@ -45,13 +45,22 @@ impl Lowerer<'_> {
                     && self.unions[*union_id].arms.iter().all(|arm| {
                         matches!(arm, Type::Record { .. } | Type::Null | Type::Undefined)
                     });
-                if arms.len() != 1 || (node.initializer().is_nil() && !nullable_record) {
+                let refused = arms.len() != 1 || (node.initializer().is_nil() && !nullable_record);
+                if refused && parameter_abi::is_javascript(node) {
+                    // `function buildConnector ({ allowH2, ...opts })` (undici),
+                    // whose declared options are a union of connection shapes:
+                    // destructure the incoming value through its dynamic
+                    // property store, which throws for null/undefined exactly as
+                    // JavaScript does.
+                    Type::Dyn
+                } else if refused {
                     return Err(self.refuse(
                         node,
                         "object parameter unions require a default and one native data-record arm",
                     ));
+                } else {
+                    arms[0].clone()
                 }
-                arms[0].clone()
             }
             ty => ty.clone(),
         };

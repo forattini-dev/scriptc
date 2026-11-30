@@ -561,6 +561,7 @@ mod tests {
             entry: "fa".into(),
             records: vec![],
             unions: vec![],
+            function_names: Default::default(),
             classes: vec![],
             globals: vec![Global {
                 id: "%g.a".into(),

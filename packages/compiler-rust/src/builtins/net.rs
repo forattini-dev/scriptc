@@ -74,13 +74,23 @@ pub fn apis() -> Vec<Api> {
             "net",
             "createConnection",
             Lowering::Direct,
-            vec![Builtin {
-                ir: "net.createConnectionPath",
-                args: vec![Type::String],
-                result: Type::Dyn,
-                implementation: Implementation::Emitter("network"),
-            }],
-            "One local-domain socket path; returns the shared native Socket view",
+            vec![
+                Builtin {
+                    ir: "net.createConnectionPath",
+                    args: vec![Type::String],
+                    result: Type::Dyn,
+                    implementation: Implementation::Emitter("network"),
+                },
+                // `createConnection({ host, port, timeout })` (Recker's MCP
+                // tcping tool): the options connection shared with net.connect.
+                Builtin {
+                    ir: "net.connectOptions",
+                    args: vec![Type::Dyn],
+                    result: Type::Dyn,
+                    implementation: Implementation::Emitter("network"),
+                },
+            ],
+            "One local-domain socket path, or host/port options with an optional idle timeout; other options throw SC1031; returns the shared native Socket view",
             &["tests/corpus/rust-native-net-local/main.ts"],
         ),
         Api::native(

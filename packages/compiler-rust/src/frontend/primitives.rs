@@ -5,7 +5,20 @@ use source_frontend::prelude::{SymbolId, get_source_file_of_node};
 
 impl Lowerer<'_> {
     pub(super) fn standard_performance_value(&mut self, node: Node) -> bool {
-        if node.kind() != SyntaxKind::Identifier || node.text() != "performance" {
+        if node.kind() != SyntaxKind::Identifier {
+            return false;
+        }
+        // `import { performance } from 'perf_hooks'` (under any local name)
+        // is the same object as the global `performance`.
+        let native = self.native_symbol(node);
+        if self
+            .native_functions
+            .get(&native)
+            .is_some_and(|(module, member)| *module == "perf_hooks" && member == "performance")
+        {
+            return true;
+        }
+        if node.text() != "performance" {
             return false;
         }
         let id = self.checker.get_symbol_at_location(node, false);
@@ -174,6 +187,17 @@ impl Lowerer<'_> {
             ));
         }
         let separator = self.primitive_operand(arguments[0])?;
+        // A regex held in a hoisted `var` (protobufjs's tokenize
+        // `setCommentSplitRe`) keeps a `RegExp | undefined` slot; the checker
+        // proves the RegExp arm.
+        let separator = if let Type::Union { union_id } = separator.ty()
+            && self.unions[union_id].arms.contains(&Type::Regex)
+            && self.ty(arguments[0]).ok() == Some(Type::Regex)
+        {
+            self.coerce(separator, Type::Regex, arguments[0])?
+        } else {
+            separator
+        };
         let separator = self.checked_scalar_operand(separator, arguments[0], Type::String)?;
         let is_regex = separator.ty() == Type::Regex;
         if is_regex && !self.regex_split_strings_only(arguments[0]) {
@@ -837,6 +861,27 @@ impl Lowerer<'_> {
         } {
             proven_string = false;
         }
+        // `path.slice(1)` on `string | string[]` (protobufjs's Namespace
+        // lookup): the method resolves on both arms, so an erased receiver is
+        // dispatched on its live value rather than forced to a string.
+        let mut union_dispatch = false;
+        if proven_string && {
+            let checked = self.checker.get_type_at_location(member.expression());
+            self.checker.ty(checked).flags.intersects(TypeFlags::UNION)
+                && matches!(self.ty(member.expression()).ok(), Some(Type::Dyn | Type::Union { .. }))
+                && self.checker.ty(checked).types().to_vec().into_iter().any(|arm| {
+                    !self.checker.ty(arm).flags.intersects(
+                        TypeFlags::STRING_LIKE | TypeFlags::UNDEFINED | TypeFlags::NULL,
+                    )
+                })
+        } {
+            proven_string = false;
+            union_dispatch = true;
+        }
+        if union_dispatch && !math {
+            // The live value chooses the method (String or the other arm).
+            return Ok(None);
+        }
         if name == "toString" && node.arguments().is_empty() {
             let checked = self.checker.get_type_at_location(member.expression());
             if self.standard_string_or_url_type(checked) {
@@ -851,7 +896,7 @@ impl Lowerer<'_> {
                 }
             }
         }
-        if string_candidate && !proven_string {
+        if string_candidate && !proven_string && !union_dispatch {
             // JavaScript dependencies frequently expose `any` at the checker
             // boundary even though their already-lowered record field has an
             // exact native string ABI. Prefer that concrete IR representation
@@ -981,9 +1026,24 @@ impl Lowerer<'_> {
                 self.ensure_exception_classes(node)?;
             }
         }
-        for arg in arguments {
+        for (index, arg) in arguments.iter().copied().enumerate() {
             let value = self.primitive_operand(arg)?;
             let value = self.primitive_capture(value, arg)?;
+            // `prop.replace(safePropBackslashRe, ...)` (protobufjs): a regex
+            // held in a hoisted `var` keeps a `RegExp | undefined` slot; the
+            // checker proves the RegExp arm, so select it (checked) and keep
+            // the regex overload instead of ToString(search).
+            let value = if index == 0
+                && string.is_some()
+                && matches!(name, "replace" | "replaceAll")
+                && let Type::Union { union_id } = value.ty()
+                && self.unions[union_id].arms.contains(&Type::Regex)
+                && self.ty(arg).ok() == Some(Type::Regex)
+            {
+                self.coerce(value, Type::Regex, arg)?
+            } else {
+                value
+            };
             values.push(value);
         }
         // Evaluate the receiver and ALL arguments before conversions, errors or

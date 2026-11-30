@@ -726,6 +726,100 @@ pub fn path_win32_basename(path: &JsString, suffix: &JsString) -> JsString {
     }
 }
 
+/// `path.win32.parse(path)` as `[root, dir, base, ext, name]` (Node's
+/// lib/path.js algorithm: UNC, device and drive roots).
+pub fn path_win32_parse(path: &JsString) -> [JsString; 5] {
+    let bytes = path.as_bytes();
+    let mut parts = [
+        empty_string(),
+        empty_string(),
+        empty_string(),
+        empty_string(),
+        empty_string(),
+    ];
+    if bytes.is_empty() {
+        return parts;
+    }
+    if bytes.len() == 1 {
+        if windows_path_separator(bytes[0]) {
+            parts[0] = path.clone();
+            parts[1] = path.clone();
+        } else {
+            parts[2] = path.clone();
+            parts[4] = path.clone();
+        }
+        return parts;
+    }
+    let length = bytes.len();
+    let mut root_end = 0usize;
+    if windows_path_separator(bytes[0]) {
+        root_end = 1;
+        if windows_path_separator(bytes[1]) {
+            let mut index = 2usize;
+            let mut last = index;
+            while index < length && !windows_path_separator(bytes[index]) {
+                index += 1;
+            }
+            if index < length && index != last {
+                last = index;
+                while index < length && windows_path_separator(bytes[index]) {
+                    index += 1;
+                }
+                if index < length && index != last {
+                    last = index;
+                    while index < length && !windows_path_separator(bytes[index]) {
+                        index += 1;
+                    }
+                    if index == length {
+                        root_end = index;
+                    } else if index != last {
+                        root_end = index + 1;
+                    }
+                }
+            }
+        }
+    } else if windows_device_root(bytes[0]) && bytes[1] == b':' {
+        if length <= 2 {
+            parts[0] = path.clone();
+            parts[1] = path.clone();
+            return parts;
+        }
+        root_end = 2;
+        if windows_path_separator(bytes[2]) {
+            if length == 3 {
+                parts[0] = path.clone();
+                parts[1] = path.clone();
+                return parts;
+            }
+            root_end = 3;
+        }
+    }
+    if root_end > 0 {
+        parts[0] = JsString::from(&path[..root_end]);
+    }
+    let (start_part, tail) =
+        crate::path_parse_tail(bytes, root_end, root_end, windows_path_separator);
+    if let Some((start, end, extension)) = tail {
+        match extension {
+            Some(dot) => {
+                parts[4] = JsString::from(&path[start..dot]);
+                parts[2] = JsString::from(&path[start..end]);
+                parts[3] = JsString::from(&path[dot..end]);
+            }
+            None => {
+                parts[2] = JsString::from(&path[start..end]);
+                parts[4] = parts[2].clone();
+            }
+        }
+    }
+    parts[1] = if start_part > 0 && start_part != root_end {
+        JsString::from(&path[..start_part - 1])
+    } else {
+        parts[0].clone()
+    };
+    parts
+}
+
 pub fn path_win32_extname(path: &JsString) -> JsString {
     let bytes = path.as_bytes();
     let mut start = 0usize;

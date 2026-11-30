@@ -1,0 +1,11 @@
+open true true false :memory:
+insert {"changes":1,"lastInsertRowid":1} INSERT INTO pages (url, status, body) VALUES (?, ?, ?) false
+many 2 false
+rolled back rollback me
+all [{"url":"https://b.test/","status":404},{"url":"https://c.test/","status":301}]
+get https://a.test/ true hi
+missing undefined
+count 3
+pragma 0 ["id","url","status","body"]
+TypeError SQLite3 can only bind numbers, strings, bigints, buffers, and null
+closed false

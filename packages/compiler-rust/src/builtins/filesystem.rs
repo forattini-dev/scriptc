@@ -17,6 +17,7 @@ pub(super) fn internal() -> Vec<Builtin> {
         ("fs.callbackClose", "native_fs_callback_close"),
         ("fs.callbackFsync", "native_fs_callback_fsync"),
         ("fs.callbackMkdir", "native_fs_callback_mkdir"),
+        ("fs.callbackReadFile", "native_fs_callback_read_file"),
         ("fs.dynamicWriteSync", "native_fs_dynamic_write_sync"),
         ("fs.dynamicFsyncSync", "native_fs_dynamic_fsync_sync"),
     ] {
@@ -827,6 +828,13 @@ fn stat_api(member: &'static str, ir: &'static str, runtime: &'static str) -> Ap
                 args: vec![String],
                 result: Type::Stats,
                 implementation: Implementation::Runtime(runtime),
+            },
+            // `{ throwIfNoEntry: false }`: Stats or undefined for ENOENT.
+            Builtin {
+                ir: if member == "statSync" { "fs.statSyncNoEntry" } else { "fs.lstatSyncNoEntry" },
+                args: vec![String],
+                result: Type::Dyn,
+                implementation: Implementation::Emitter("values"),
             },
             call!("stats.size", [Type::Stats], Type::F64, "stats_size"),
             call!("stats.mode", [Type::Stats], Type::F64, "stats_mode"),

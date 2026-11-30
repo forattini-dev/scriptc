@@ -80,6 +80,18 @@ impl Lowerer<'_> {
         let Some((_, declaration)) = self.classes.abstract_property(index, name) else {
             return Ok(None);
         };
+        // The receiver's own class implements the abstract member
+        // (`public rawTagName: string` on Recker's HTMLElement over the
+        // abstract `Node`): an ordinary field or accessor read.
+        self.layout_class(index)?;
+        if self.field_type(&class_name, name).is_some()
+            || self
+                .classes
+                .accessor(index, name)
+                .is_some_and(|(_, getter, _)| !getter.is_nil())
+        {
+            return Ok(None);
+        }
         let result = self.ty(declaration.name())?;
         enum Implementation {
             Accessor(usize, Signature),
@@ -108,13 +120,10 @@ impl Lowerer<'_> {
                 if getter.is_nil() {
                     return Err(self.refuse(site, "abstract property implementation is write-only"));
                 }
+                // Each implementation's own getter ABI (Recker's TextNode and
+                // HTMLElement `text` getters) is converted to the abstract
+                // declaration's view at the dispatch, as fields already are.
                 let signature = self.request_accessor(owner, name, false, getter)?;
-                if signature.return_type != result {
-                    return Err(self.refuse(
-                        getter,
-                        "abstract property getter has a different native result ABI",
-                    ));
-                }
                 variants.push((child, Implementation::Accessor(owner, signature)));
                 continue;
             }
@@ -169,12 +178,13 @@ impl Lowerer<'_> {
                             loc: helper.loc(),
                         }
                     };
-                    Expr::Call {
+                    let call = Expr::Call {
                         callee: signature.name,
                         args: vec![receiver],
                         r#type: signature.return_type,
                         loc: helper.loc(),
-                    }
+                    };
+                    self.coerce(call, result.clone(), site)?
                 }
                 Implementation::Field(owner, storage) => {
                     let value = Expr::FieldGet {

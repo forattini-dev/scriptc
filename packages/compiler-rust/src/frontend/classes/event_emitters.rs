@@ -119,7 +119,7 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let receiver = member.expression();
-        if self.net_socket_type(receiver) {
+        if self.net_socket_type(receiver) || self.dgram_socket_type(receiver) {
             return Ok(None);
         }
         let represented = if matches!(
@@ -142,9 +142,28 @@ impl Lowerer<'_> {
             false
         };
         if !inherited_interface
-            && !matches!(represented, Some(Type::Object { class_name }) if self.classes.subclass(&class_name, CLASS))
+            && !matches!(&represented, Some(Type::Object { class_name }) if self.classes.subclass(class_name, CLASS))
         {
             return Ok(None);
+        }
+        // A subclass that overrides the method (`on (event, listener) { ...;
+        // return super.on(event, listener) }` in undici's BodyReadable) is
+        // called as an ordinary method; `super.on` starts at the base class.
+        if let Some(Type::Object { class_name }) = &represented
+            && let Some(index) = self
+                .classes
+                .definitions
+                .iter()
+                .position(|definition| definition.name == *class_name)
+        {
+            let start = if receiver.kind() == SyntaxKind::SuperKeyword {
+                self.classes.definitions[index].base
+            } else {
+                Some(index)
+            };
+            if start.is_some_and(|start| self.classes.method(start, member.name().text()).is_some()) {
+                return Ok(None);
+            }
         }
         let operation = match member.name().text() {
             "on" | "addListener" => "events.instanceOn",
@@ -156,11 +175,22 @@ impl Lowerer<'_> {
             _ => return Ok(None),
         };
         let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+        // `this.emit('keyboard-interactive', ...args)` (ssh2's client): the
+        // payload tail may spread; the event name itself stays fixed.
+        let spread_emit = operation == "events.instanceEmit"
+            && arguments
+                .first()
+                .is_some_and(|event| event.kind() != SyntaxKind::SpreadElement)
+            && arguments
+                .iter()
+                .skip(1)
+                .any(|argument| argument.kind() == SyntaxKind::SpreadElement);
         if arguments.is_empty()
             || (operation != "events.instanceEmit" && arguments.len() != 2)
-            || arguments
-                .iter()
-                .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
+            || (!spread_emit
+                && arguments
+                    .iter()
+                    .any(|argument| argument.kind() == SyntaxKind::SpreadElement))
         {
             return Err(self.refuse(node, "EventEmitter method requires fixed native arguments"));
         }
@@ -169,7 +199,10 @@ impl Lowerer<'_> {
         } else {
             self.expression(receiver)?
         };
-        let owner = if inherited_interface {
+        let owner = if inherited_interface || owner.ty() == Type::Dyn {
+            // The represented probe saw an EventEmitter object; an erased
+            // final lowering (a captured `this` in ssh2's client) is checked
+            // back into that layout.
             self.coerce(
                 owner,
                 Type::Object {
@@ -181,6 +214,21 @@ impl Lowerer<'_> {
             owner
         };
         let event = self.expected_expression(arguments[0], Type::String)?;
+        if spread_emit {
+            let payloads = self.array_spread_elements(
+                node,
+                arguments[1..].to_vec(),
+                Type::Array {
+                    elem: Box::new(Type::Dyn),
+                },
+            )?;
+            return Ok(Some(Expr::LibCall {
+                r#fn: "events.instanceEmitSpread".into(),
+                args: vec![owner, event, payloads],
+                r#type: Type::Bool,
+                loc: self.loc(node),
+            }));
+        }
         let mut args = vec![owner.clone(), event];
         for argument in arguments.iter().skip(1) {
             let value = self.expression(*argument)?;

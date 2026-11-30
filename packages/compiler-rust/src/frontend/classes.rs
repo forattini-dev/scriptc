@@ -118,6 +118,10 @@ impl ClassGraph {
                 self.method(*owner, name)
                     .map(|(owner, node)| (owner, name.clone(), node))
             })
+            // `abstract toString(): string` (Recker's scrape Node) has no
+            // implementation of its own: erased dispatch reaches the concrete
+            // overrides, which are requested as their own candidates.
+            .filter(|(_, _, node)| !node.modifier_flags().intersects(ModifierFlags::ABSTRACT))
             .collect::<Vec<_>>();
         pending.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
         pending
@@ -240,6 +244,10 @@ impl ClassGraph {
             for index in 0..self.definitions.len() {
                 if self.subclass(&self.definitions[index].name, &class_name)
                     && let Some((_, method)) = self.method_candidate(index, name)
+                    // `protected abstract getEnvApiKey()` (Recker's AI
+                    // providers) has no implementation; the subclasses'
+                    // overrides are the candidates erased dispatch reaches.
+                    && !method.modifier_flags().intersects(ModifierFlags::ABSTRACT)
                     && !demanded.contains(&method)
                 {
                     demanded.push(method);
@@ -1391,11 +1399,15 @@ impl Lowerer<'_> {
         {
             declaration = declaration.initializer();
         }
-        if let Some(index) = self
-            .classes
-            .definitions
-            .iter()
-            .position(|definition| definition.node == declaration)
+        // Builtin class definitions have no source node: a nil declaration
+        // (`URL` destructured from `require('node:url')`) must not match the
+        // first of them (an EventEmitter registered by another module).
+        if !declaration.is_nil()
+            && let Some(index) = self
+                .classes
+                .definitions
+                .iter()
+                .position(|definition| definition.node == declaration)
         {
             return Some(self.classes.definitions[index].name.clone());
         }
@@ -1464,8 +1476,11 @@ impl Lowerer<'_> {
             ) || (expression.kind() == SyntaxKind::PropertyAccessExpression
                 && (self.module_namespace(expression.expression())
                     || self.commonjs_namespace_alias(expression.expression())));
+            // A loop variable over listed classes lays out on their common
+            // ancestor; the iteration's class becomes the runtime parent.
             let heritage = self
-                .class_symbol(expression)
+                .loop_class_heritage(expression)
+                .or_else(|| self.class_symbol(expression))
                 .or_else(|| self.commonjs_wrapped_default_class(expression))
                 .or_else(|| self.effectful_heritage_class(expression))
                 .or_else(|| self.guarded_optional_class_heritage(node, expression));
@@ -1583,6 +1598,52 @@ impl Lowerer<'_> {
                     };
                     if !root.is_nil() {
                         collect(self, root, node, &mut captures);
+                    }
+                }
+                // A base class's constructor takes its own captures after its
+                // parameters (ssh2's KeyExchange subclasses inside one IIFE).
+                // The derived class captures the same bindings so its super
+                // call can pass them; they must be lexically visible here.
+                if let Some(base) = base {
+                    let inherited = self.classes.definitions[base].captures.clone();
+                    for (symbol, reference, ty) in inherited {
+                        if captures.iter().any(|capture| capture.0 == symbol) {
+                            continue;
+                        }
+                        let declaration = self
+                            .checker
+                            .sym(source_frontend::prelude::SymbolId(symbol))
+                            .value_declaration;
+                        let mut scope = if declaration.is_nil() {
+                            Node::NIL
+                        } else {
+                            declaration.parent()
+                        };
+                        while !scope.is_nil()
+                            && !matches!(
+                                scope.kind(),
+                                SyntaxKind::Block
+                                    | SyntaxKind::SourceFile
+                                    | SyntaxKind::CaseBlock
+                                    | SyntaxKind::FunctionDeclaration
+                                    | SyntaxKind::FunctionExpression
+                                    | SyntaxKind::ArrowFunction
+                                    | SyntaxKind::MethodDeclaration
+                            )
+                        {
+                            scope = scope.parent();
+                        }
+                        let mut ancestor = node.parent();
+                        while !ancestor.is_nil() && ancestor != scope {
+                            ancestor = ancestor.parent();
+                        }
+                        if scope.is_nil() || ancestor.is_nil() {
+                            return Err(self.refuse(
+                                node,
+                                "subclass of a capturing class outside the captured scope is not ported",
+                            ));
+                        }
+                        captures.push((symbol, reference, ty));
                     }
                 }
                 self.classes.definitions[index].captures = captures;
@@ -2742,6 +2803,14 @@ impl Lowerer<'_> {
                 ty
             } else if let Some((_, ty)) = contract
                 .as_ref()
+                // A private field (`private providers: Map<...> = new Map()`
+                // in Recker's AI client) is not part of the published class
+                // surface: its own declared type owns the layout.
+                .filter(|_| {
+                    !(field.kind() == SyntaxKind::PropertyDeclaration
+                        && (field.modifier_flags().intersects(ModifierFlags::PRIVATE)
+                            || field.name().kind() == SyntaxKind::PrivateIdentifier))
+                })
                 .and_then(|c| c.fields.iter().find(|(n, _)| *n == name))
             {
                 ty.clone().ok_or_else(|| {
@@ -2813,7 +2882,10 @@ impl Lowerer<'_> {
                 })?
             };
             if let Some(inherited) = layout.fields.iter().find(|f| f.name == name) {
-                if inherited.r#type != ty {
+                // A JavaScript subclass assigning `this._step = 1` writes the
+                // inherited own property; it does not declare a new field.
+                // Keep the inherited slot (writes coerce to it at each site).
+                if inherited.r#type != ty && !parameter_abi::is_javascript(field) {
                     return Err(self.refuse(
                         field,
                         "field override layout/undefined initialization is not ported",
@@ -2962,6 +3034,64 @@ impl Lowerer<'_> {
                     }
                 }
             }
+            // `(node as TextNode).value` on a base `ASTNode` (Recker's template
+            // engine): a downcast between interfaces needs the value's own
+            // fields, which a closed base record view would drop. Both the
+            // base and the derived interface hold owning values.
+            if matches!(
+                node.kind(),
+                SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression
+            ) {
+                // Only program-declared interfaces: standard-library ones
+                // (Array, DOM Node/HTMLElement, iterators) keep their native
+                // representations, and classes keep their nominal layouts.
+                let interface_declared = |lowerer: &mut Lowerer<'_>, id: TypeId| {
+                    let symbol = lowerer.checker.ty(id).symbol();
+                    if symbol.0 == 0 {
+                        return None;
+                    }
+                    let data = lowerer.checker.sym(symbol);
+                    let user_interface = data.flags.intersects(SymbolFlags::INTERFACE)
+                        && !data.flags.intersects(SymbolFlags::CLASS)
+                        && !data.declarations.is_empty()
+                        && data.declarations.iter().all(|declaration| {
+                            !declaration.is_nil()
+                                && declaration.kind() == SyntaxKind::InterfaceDeclaration
+                                && source_frontend::frontend::bundled::bundled_lib_name(
+                                    &source_file_info(get_source_file_of_node(*declaration)).file_name,
+                                )
+                                .is_none()
+                        });
+                    user_interface.then(|| lowerer.checker.get_declared_type_of_symbol(symbol))
+                };
+                let target = lowerer.checker.get_type_at_location(node);
+                let source = lowerer.checker.get_type_at_location(node.expression());
+                if let (Some(target), Some(source)) = (
+                    interface_declared(lowerer, target),
+                    interface_declared(lowerer, source),
+                ) && target != source
+                {
+                    let mut pending = vec![target];
+                    let mut seen = HashSet::new();
+                    let mut extends = false;
+                    while let Some(current) = pending.pop() {
+                        if !seen.insert(current) {
+                            continue;
+                        }
+                        for base in lowerer.checker.get_base_types(current).to_vec() {
+                            let base = interface_declared(lowerer, base).unwrap_or(base);
+                            if base == source {
+                                extends = true;
+                            }
+                            pending.push(base);
+                        }
+                    }
+                    if extends {
+                        lowerer.data_types.insert(target);
+                        lowerer.data_types.insert(source);
+                    }
+                }
+            }
             // `new (...) => Like`: instances reach the annotation from a
             // runtime constructor value, so `Like` holds owning instances.
             if node.kind() == SyntaxKind::ConstructorType {
@@ -3098,6 +3228,7 @@ mod dom_events;
 mod event_emitters;
 mod methods;
 mod node_console;
+mod node_http_agents;
 mod node_streams;
 mod private_slots;
 mod static_methods;

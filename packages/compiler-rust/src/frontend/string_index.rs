@@ -171,6 +171,11 @@ impl Lowerer<'_> {
             }
         } else {
             let key = self.ty(primitives::primitive_source(node.argument_expression()))?;
+            if key == Type::Symbol && parameter_abi::is_javascript(node) {
+                // `input[Symbol.toPrimitive]` (Babel's _toPrimitive) on a
+                // string: a symbol-keyed member read through the value.
+                return Ok(Type::Dyn);
+            }
             if self.native_type_contains(&key, |ty| {
                 !matches!(
                     ty,
@@ -200,6 +205,10 @@ impl Lowerer<'_> {
         } else {
             let source = primitives::primitive_source(node.argument_expression());
             let value = self.primitive_operand(source)?;
+            if value.ty() == Type::Symbol && parameter_abi::is_javascript(node) {
+                let object = self.coerce(receiver, Type::Dyn, node)?;
+                return Ok(self.dynamic_get(node, object, value));
+            }
             self.string_value(value, source, strings::Context::Template)?
         };
         let object = self.coerce(receiver, Type::Dyn, node)?;

@@ -370,6 +370,80 @@ impl Lowerer<'_> {
         Ok(result)
     }
 
+    /// A labeled non-loop statement that some `break <label>` leaves
+    /// (`a: { try { ...; break a } catch {} ... }`). It lowers to a single
+    /// default-case switch, a break-only jump target, so its breaks keep the
+    /// IR's ordinary depth-counted jumps. Labeled statements no break targets
+    /// stay plain statements.
+    pub(super) fn labeled_block_target(&self, node: Node) -> bool {
+        if node.kind() != SyntaxKind::LabeledStatement {
+            return false;
+        }
+        let statement = node.statement();
+        if matches!(
+            statement.kind(),
+            SyntaxKind::WhileStatement
+                | SyntaxKind::DoStatement
+                | SyntaxKind::ForStatement
+                | SyntaxKind::ForInStatement
+                | SyntaxKind::ForOfStatement
+                | SyntaxKind::LabeledStatement
+        ) {
+            return false;
+        }
+        Self::contains_labeled_break(statement, &node.label().text())
+    }
+
+    fn contains_labeled_break(node: Node, label: &str) -> bool {
+        if node.kind() == SyntaxKind::BreakStatement
+            && !node.label().is_nil()
+            && &*node.label().text() == label
+        {
+            return true;
+        }
+        if matches!(
+            node.kind(),
+            SyntaxKind::FunctionDeclaration
+                | SyntaxKind::FunctionExpression
+                | SyntaxKind::ArrowFunction
+                | SyntaxKind::MethodDeclaration
+                | SyntaxKind::Constructor
+                | SyntaxKind::GetAccessor
+                | SyntaxKind::SetAccessor
+                | SyntaxKind::ClassDeclaration
+                | SyntaxKind::ClassExpression
+        ) {
+            return false;
+        }
+        let mut found = false;
+        node.for_each_child(&mut |child| {
+            found |= Self::contains_labeled_break(child, label);
+            found
+        });
+        found
+    }
+
+    pub(super) fn labeled_block_statement(&mut self, node: Node) -> Result<Vec<Stmt>, String> {
+        let body = self.statement(node.statement())?;
+        let loc = self.loc(node);
+        Ok(vec![Stmt::Switch {
+            disc: Expr::NumLit {
+                value: 0.0,
+                spelling: None,
+                r#type: Type::F64,
+                loc: loc.clone(),
+            },
+            cases: vec![crate::ir::SwitchCase {
+                test: None,
+                body: vec![Stmt::Block {
+                    body,
+                    loc: loc.clone(),
+                }],
+            }],
+            loc,
+        }])
+    }
+
     pub(super) fn loop_jump(&self, node: Node) -> Result<Stmt, String> {
         if !node.label().is_nil() {
             let label = node.label().text();
@@ -402,6 +476,18 @@ impl Lowerer<'_> {
                         }
                     });
                 }
+                if self.labeled_block_target(parent) {
+                    if parent.label().text() == label {
+                        // `continue` to a non-loop label is a syntax error.
+                        return Ok(Stmt::Break {
+                            target_depth,
+                            loc: self.loc(node),
+                        });
+                    }
+                    if node.kind() == SyntaxKind::BreakStatement {
+                        target_depth += 1;
+                    }
+                }
                 if break_target || loop_target {
                     target_depth += 1;
                 }
@@ -422,12 +508,22 @@ impl Lowerer<'_> {
             }
             return Err(self.refuse(node, "labeled loop jump has no represented target"));
         }
+        // Unlabeled jumps skip labeled blocks; a break still counts each one
+        // it crosses because the block is a break-only target.
+        let mut target_depth = 0;
         let mut parent = node.parent();
         while !parent.is_nil() {
             match parent.kind() {
+                SyntaxKind::LabeledStatement
+                    if node.kind() == SyntaxKind::BreakStatement
+                        && self.labeled_block_target(parent) =>
+                {
+                    target_depth += 1;
+                    parent = parent.parent();
+                }
                 SyntaxKind::SwitchStatement if node.kind() == SyntaxKind::BreakStatement => {
                     return Ok(Stmt::Break {
-                        target_depth: 0,
+                        target_depth,
                         loc: self.loc(node),
                     });
                 }
@@ -438,7 +534,7 @@ impl Lowerer<'_> {
                 | SyntaxKind::ForOfStatement => {
                     return Ok(if node.kind() == SyntaxKind::BreakStatement {
                         Stmt::Break {
-                            target_depth: 0,
+                            target_depth,
                             loc: self.loc(node),
                         }
                     } else {

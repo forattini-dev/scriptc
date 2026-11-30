@@ -759,6 +759,22 @@ pub fn fs_stat_promise(path: &JsString) -> JsPromise<JsStats> {
     promise_from_sync(move || fs_stat_sync(&path))
 }
 
+/// `fs.statSync(path, { throwIfNoEntry: false })` (and lstat): ENOENT
+/// yields no Stats; every other failure throws as usual.
+pub fn fs_stat_sync_no_entry(path: &JsString, follow: bool) -> Option<JsStats> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fs_stat(path, follow))) {
+        Ok(stats) => Some(stats),
+        Err(payload) => {
+            let caught = caught_from_panic(payload);
+            if caught_error_code(&caught).is_some_and(|code| code == "ENOENT") {
+                None
+            } else {
+                rethrow_caught(caught)
+            }
+        }
+    }
+}
+
 pub fn fs_lstat_sync(path: &JsString) -> JsStats {
     fs_stat(path, false)
 }
@@ -1137,6 +1153,101 @@ pub fn path_basename(path: &JsString, suffix: &JsString) -> JsString {
         basename = &basename[..basename.len() - suffix.len()];
     }
     JsString::from(basename)
+}
+
+/// Node's `parse` non-directory scan (shared by posix and win32): returns
+/// `(start_part, base, ext, name)` byte offsets for `bytes[floor..]`.
+pub(crate) fn path_parse_tail(
+    bytes: &[u8],
+    floor: usize,
+    initial_start_part: usize,
+    separator: fn(u8) -> bool,
+) -> (usize, Option<(usize, usize, Option<usize>)>) {
+    let mut start_dot: Option<usize> = None;
+    let mut start_part = initial_start_part;
+    let mut end: Option<usize> = None;
+    let mut matched_slash = true;
+    // 0: no dot seen yet / a dot directly follows the part start;
+    // 1: a second dot; -1: a non-dot precedes the extension dot.
+    let mut pre_dot_state = 0i8;
+    for index in (floor..bytes.len()).rev() {
+        let byte = bytes[index];
+        if separator(byte) {
+            if !matched_slash {
+                start_part = index + 1;
+                break;
+            }
+            continue;
+        }
+        if end.is_none() {
+            matched_slash = false;
+            end = Some(index + 1);
+        }
+        if byte == b'.' {
+            if start_dot.is_none() {
+                start_dot = Some(index);
+            } else if pre_dot_state != 1 {
+                pre_dot_state = 1;
+            }
+        } else if start_dot.is_some() {
+            pre_dot_state = -1;
+        }
+    }
+    let Some(end) = end else {
+        return (start_part, None);
+    };
+    let extension = match start_dot {
+        Some(dot)
+            if pre_dot_state != 0
+                && !(pre_dot_state == 1 && dot + 1 == end && dot == start_part + 1) =>
+        {
+            Some(dot)
+        }
+        _ => None,
+    };
+    (start_part, Some((start_part, end, extension)))
+}
+
+/// `path.posix.parse(path)` as `[root, dir, base, ext, name]` (Node's
+/// lib/path.js algorithm).
+pub fn path_posix_parse(path: &JsString) -> [JsString; 5] {
+    let bytes = path.as_bytes();
+    let mut parts = [
+        empty_string(),
+        empty_string(),
+        empty_string(),
+        empty_string(),
+        empty_string(),
+    ];
+    if bytes.is_empty() {
+        return parts;
+    }
+    let absolute = bytes[0] == b'/';
+    if absolute {
+        parts[0] = string("/");
+    }
+    let (start_part, tail) =
+        path_parse_tail(bytes, usize::from(absolute), 0, |byte| byte == b'/');
+    if let Some((part, end, extension)) = tail {
+        let start = if part == 0 && absolute { 1 } else { part };
+        match extension {
+            Some(dot) => {
+                parts[4] = JsString::from(&path[start..dot]);
+                parts[2] = JsString::from(&path[start..end]);
+                parts[3] = JsString::from(&path[dot..end]);
+            }
+            None => {
+                parts[2] = JsString::from(&path[start..end]);
+                parts[4] = parts[2].clone();
+            }
+        }
+    }
+    if start_part > 0 {
+        parts[1] = JsString::from(&path[..start_part - 1]);
+    } else if absolute {
+        parts[1] = string("/");
+    }
+    parts
 }
 
 pub fn path_extname(path: &JsString) -> JsString {

@@ -248,6 +248,20 @@ impl Lowerer<'_> {
                     loc: self.loc(node),
                 }))
             }
+            "end"
+                if args.len() == 1
+                    && args[0].kind() != SyntaxKind::SpreadElement
+                    && !optional_end =>
+            {
+                // ssh2's Pageant agent: `proc.stdin.end(data)` with a Buffer.
+                let data = self.expected_expression(args[0], Type::bytes())?;
+                Ok(Some(Expr::LibCall {
+                    r#fn: "child.stdinEndData".into(),
+                    args: vec![child, data],
+                    r#type: Type::Void,
+                    loc: self.loc(node),
+                }))
+            }
             "end" if args.is_empty() => Ok(Some(Expr::LibCall {
                 r#fn: if optional_end {
                     "child.stdinEndOptional"

@@ -157,6 +157,17 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+        if arguments.is_empty() && member.name().text() == "digest" {
+            // `const exchangeHash = hash.digest()` (ssh2's kex): the raw digest
+            // as a Buffer.
+            let hash = self.expected_expression(member.expression(), Type::CryptoHash)?;
+            return Ok(Some(Expr::LibCall {
+                r#fn: "crypto.hashDigestBuffer".into(),
+                args: vec![hash],
+                r#type: Type::bytes(),
+                loc: self.loc(node),
+            }));
+        }
         if !matches!(arguments.as_slice(), [argument] if argument.kind() != SyntaxKind::SpreadElement)
         {
             return Err(self.refuse(node, "native hash methods require exactly one argument"));
@@ -456,6 +467,66 @@ impl Lowerer<'_> {
         result
     }
 
+    /// A hash/HMAC input as bytes: a Buffer as is, a string UTF-8 encoded
+    /// (Node's default input encoding), and an erased value by its live kind.
+    fn crypto_input_bytes(&mut self, node: Node) -> Result<Expr, String> {
+        let value = self.expression(node)?;
+        match value.ty() {
+            Type::Bytes { ref elem } if elem == "u8" => Ok(value),
+            Type::String => Ok(self.crypto_utf8_bytes(value, node)),
+            _ => {
+                let value = self.coerce(value, Type::Dyn, node)?;
+                let local = self.construction_local(Type::Dyn, false);
+                let read = self.construction_read(&local, node);
+                let bytes = self.coerce(read.clone(), Type::bytes(), node)?;
+                let text = self.coerce(read.clone(), Type::String, node)?;
+                let text = self.crypto_utf8_bytes(text, node);
+                Ok(Expr::Sequence {
+                    stmts: vec![Stmt::VarDecl {
+                        local_id: local.id.clone(),
+                        init: value,
+                        loc: self.loc(node),
+                    }],
+                    result: Box::new(Expr::Ternary {
+                        cond: Box::new(Expr::DynTest {
+                            value: Box::new(read),
+                            test: "bytes".into(),
+                            negated: false,
+                            r#type: Type::Bool,
+                            loc: self.loc(node),
+                        }),
+                        then: Box::new(bytes),
+                        else_: Box::new(text),
+                        r#type: Type::bytes(),
+                        loc: self.loc(node),
+                    }),
+                    r#type: Type::bytes(),
+                    loc: self.loc(node),
+                })
+            }
+        }
+    }
+
+    fn crypto_utf8_bytes(&self, text: Expr, node: Node) -> Expr {
+        Expr::BytesNew {
+            source: Some(Box::new(Expr::LibCall {
+                r#fn: "buffer.fromStr".into(),
+                args: vec![
+                    text,
+                    Expr::StrLit {
+                        value: "utf8".into(),
+                        r#type: Type::String,
+                        loc: self.loc(node),
+                    },
+                ],
+                r#type: Type::bytes(),
+                loc: self.loc(node),
+            })),
+            r#type: Type::bytes(),
+            loc: self.loc(node),
+        }
+    }
+
     pub(super) fn crypto_hash_chain(&mut self, node: Node) -> Result<Option<Expr>, String> {
         let digest_member = node.expression();
         if digest_member.kind() != SyntaxKind::PropertyAccessExpression
@@ -490,18 +561,60 @@ impl Lowerer<'_> {
             // string key and at most one string update.
             let create_args = create_call.arguments().into_iter().collect::<Vec<_>>();
             let digest_args = node.arguments().into_iter().collect::<Vec<_>>();
-            if create_args.len() != 2
-                || digest_args.len() != 1
-                || update_nodes.len() > 1
+            let string_chain = digest_args.len() == 1
+                && create_args.len() == 2
+                && self.ty(create_args[1]).ok() == Some(Type::String)
+                && update_nodes
+                    .first()
+                    .is_none_or(|update| self.ty(*update).ok() == Some(Type::String));
+            if !string_chain
+                && create_args.len() == 2
+                && digest_args.len() <= 1
+                && update_nodes.len() <= 1
+                && create_args
+                    .iter()
+                    .chain(&digest_args)
+                    .chain(&update_nodes)
+                    .all(|arg| arg.kind() != SyntaxKind::SpreadElement)
+            {
+                // Byte keys/data (ssh2's PPK MAC: a Buffer key from a hash
+                // digest) and `.digest()` returning the raw Buffer.
+                let algorithm = self.expected_expression(create_args[0], Type::String)?;
+                let key = self.crypto_input_bytes(create_args[1])?;
+                let data = match update_nodes.first() {
+                    Some(update) => self.crypto_input_bytes(*update)?,
+                    None => self.crypto_utf8_bytes(
+                        Expr::StrLit {
+                            value: String::new(),
+                            r#type: Type::String,
+                            loc: self.loc(node),
+                        },
+                        node,
+                    ),
+                };
+                return Ok(Some(if let Some(encoding) = digest_args.first() {
+                    let encoding = self.expected_expression(*encoding, Type::String)?;
+                    Expr::LibCall {
+                        r#fn: "crypto.hmacBytes".into(),
+                        args: vec![algorithm, key, data, encoding],
+                        r#type: Type::String,
+                        loc: self.loc(node),
+                    }
+                } else {
+                    Expr::LibCall {
+                        r#fn: "crypto.hmacBytesBuffer".into(),
+                        args: vec![algorithm, key, data],
+                        r#type: Type::bytes(),
+                        loc: self.loc(node),
+                    }
+                }));
+            }
+            if !string_chain
                 || create_args
                     .iter()
                     .chain(&digest_args)
                     .chain(&update_nodes)
                     .any(|arg| arg.kind() == SyntaxKind::SpreadElement)
-                || self.ty(create_args[1]).ok() != Some(Type::String)
-                || update_nodes
-                    .first()
-                    .is_some_and(|update| self.ty(*update).ok() != Some(Type::String))
             {
                 return Err(self.refuse(
                     node,
@@ -536,7 +649,7 @@ impl Lowerer<'_> {
         let create_args = create_call.arguments().into_iter().collect::<Vec<_>>();
         let digest_args = node.arguments().into_iter().collect::<Vec<_>>();
         if create_args.len() != 1
-            || digest_args.len() != 1
+            || digest_args.len() > 1
             || create_args
                 .iter()
                 .chain(&digest_args)
@@ -549,7 +662,10 @@ impl Lowerer<'_> {
         }
 
         let algorithm_node = receivers::reference_node(create_args[0]);
-        let encoding_node = receivers::reference_node(digest_args[0]);
+        let encoding_node = digest_args
+            .first()
+            .map(|argument| receivers::reference_node(*argument))
+            .unwrap_or(Node::NIL);
         // A literal must name a lowered digest; a computed name (for example
         // a template helper's `algorithm` argument) is validated at runtime
         // with Node's "Digest method not supported".
@@ -562,12 +678,50 @@ impl Lowerer<'_> {
                 algorithm_node.text(),
                 "md5" | "sha1" | "sha256" | "sha384" | "sha512"
             ))
-            || (!literal_algorithm && self.ty(create_args[0]).ok() != Some(Type::String))
+            || (!literal_algorithm
+                && !matches!(self.ty(create_args[0]).ok(), Some(Type::String))
+                // `createHash(hashName)` in JavaScript (ssh2's generateKEXVal):
+                // the erased name is checked as a string when the hash is built.
+                && !(parameter_abi::is_javascript(create_args[0])
+                    && self.ty(create_args[0]).ok() == Some(Type::Dyn)))
         {
             return Err(self.refuse(
                 create_args[0],
                 "native hash construction requires a supported literal algorithm",
             ));
+        }
+        if digest_args.is_empty() {
+            // `.digest()`: the raw digest as a Buffer, through the ordered
+            // materialized handle (string, Buffer or erased updates).
+            let algorithm = self.expected_expression(create_args[0], Type::String)?;
+            let mut hash = Expr::LibCall {
+                r#fn: "crypto.hashNew".into(),
+                args: vec![algorithm],
+                r#type: Type::CryptoHash,
+                loc: self.loc(node),
+            };
+            for update in &update_nodes {
+                let (operation, data) = if self.ty(*update).ok() == Some(Type::String) {
+                    (
+                        "crypto.hashUpdateString",
+                        self.expected_expression(*update, Type::String)?,
+                    )
+                } else {
+                    ("crypto.hashUpdateBytes", self.crypto_input_bytes(*update)?)
+                };
+                hash = Expr::LibCall {
+                    r#fn: operation.into(),
+                    args: vec![hash, data],
+                    r#type: Type::CryptoHash,
+                    loc: self.loc(*update),
+                };
+            }
+            return Ok(Some(Expr::LibCall {
+                r#fn: "crypto.hashDigestBuffer".into(),
+                args: vec![hash],
+                r#type: Type::bytes(),
+                loc: self.loc(node),
+            }));
         }
         if !matches!(
             encoding_node.kind(),

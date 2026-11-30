@@ -95,8 +95,9 @@ impl Lowerer<'_> {
             let declaration = self.checker.sym(SymbolId(symbol)).value_declaration;
             if declaration.is_nil()
                 || declaration.kind() != SyntaxKind::VariableDeclaration
-                || !declaration.parent().flags().intersects(NodeFlags::CONST)
                 || declaration.initializer().is_nil()
+                || (!declaration.parent().flags().intersects(NodeFlags::CONST)
+                    && !never_reassigned(declaration))
             {
                 return false;
             }
@@ -450,6 +451,61 @@ impl Lowerer<'_> {
             loc: self.loc(node),
         }))
     }
+    /// `xmlReplacer.lastIndex += n` (entities' encodeXML, used as a value):
+    /// the receiver is evaluated once, `lastIndex` is read, combined with the
+    /// right-hand side, written back, and the new index is the result.
+    pub(super) fn regex_compound_assignment(
+        &mut self,
+        node: Node,
+        op: &str,
+    ) -> Result<Option<Expr>, String> {
+        let member = primitives::primitive_source(node.left());
+        if member.kind() != SyntaxKind::PropertyAccessExpression
+            || member.name().text() != "lastIndex"
+            || self.ty(member.expression()).ok() != Some(Type::Regex)
+        {
+            return Ok(None);
+        }
+        let receiver_node = member.expression();
+        let mut receiver = self.expression(receiver_node)?;
+        if receiver.ty() != Type::Regex {
+            receiver = self.coerce(receiver, Type::Regex, receiver_node)?;
+        }
+        let loc = self.loc(node);
+        let mut stmts = Vec::new();
+        let receiver = self.update_temp(receiver, &mut stmts, receiver_node);
+        let old = Expr::RegexIntrinsic {
+            method: "lastIndex".into(),
+            receiver: Box::new(receiver.clone()),
+            args: vec![],
+            r#type: Type::F64,
+            loc: loc.clone(),
+        };
+        let old = self.update_temp(old, &mut stmts, member);
+        let right = self.primitive_operand(node.right())?;
+        let right = self.compound_numeric_operand(right, node.right())?;
+        let right = self.update_temp(right, &mut stmts, node.right());
+        let value = self.numeric_binary(old, right, op, node)?;
+        let value = self.coerce(value, Type::F64, node)?;
+        let value = self.update_temp(value, &mut stmts, node);
+        stmts.push(Stmt::Expression {
+            expr: Expr::RegexIntrinsic {
+                method: "setLastIndex".into(),
+                receiver: Box::new(receiver),
+                args: vec![value.clone()],
+                r#type: Type::F64,
+                loc: loc.clone(),
+            },
+            loc: loc.clone(),
+        });
+        Ok(Some(Expr::Sequence {
+            stmts,
+            result: Box::new(value),
+            r#type: Type::F64,
+            loc,
+        }))
+    }
+
     pub(super) fn regex_set(&mut self, node: Node) -> Result<Option<Stmt>, String> {
         let member = node.left();
         if self.ty(member.expression()).ok() != Some(Type::Regex) {
@@ -481,4 +537,45 @@ impl Lowerer<'_> {
             loc: self.loc(node),
         }))
     }
+}
+
+/// A `var`/`let` binding no expression in its file writes after its
+/// declaration initializer (protobufjs's `var setCommentSplitRe = /.../`).
+fn never_reassigned(declaration: Node) -> bool {
+    let name = declaration.name();
+    if name.kind() != SyntaxKind::Identifier {
+        return false;
+    }
+    let text = name.text().to_string();
+    fn written(node: Node, text: &str) -> bool {
+        let target = |operand: Node| {
+            let operand = primitives::primitive_source(operand);
+            operand.kind() == SyntaxKind::Identifier && operand.text() == text
+        };
+        let hit = match node.kind() {
+            SyntaxKind::BinaryExpression => {
+                matches!(
+                    node.operator_token().kind(),
+                    SyntaxKind::EqualsToken
+                        | SyntaxKind::PlusEqualsToken
+                        | SyntaxKind::BarBarEqualsToken
+                        | SyntaxKind::AmpersandAmpersandEqualsToken
+                        | SyntaxKind::QuestionQuestionEqualsToken
+                ) && target(node.left())
+            }
+            SyntaxKind::PrefixUnaryExpression | SyntaxKind::PostfixUnaryExpression => {
+                target(node.operand())
+            }
+            _ => false,
+        };
+        let mut found = hit;
+        if !found {
+            node.for_each_child(&mut |child| {
+                found = found || written(child, text);
+                found
+            });
+        }
+        found
+    }
+    !written(get_source_file_of_node(declaration), &text)
 }

@@ -72,45 +72,6 @@ impl ClassGraph {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn generic_runtime_parameter_methods_remain_refused() {
-        std::thread::Builder::new()
-            .stack_size(32 * 1024 * 1024)
-            .spawn(|| {
-                let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../tests/fixtures/generic-method-queue");
-                for entry in [
-                    "main.ts",
-                    "overridden-index.ts",
-                    "inspect.ts",
-                    "inspect-after-search.ts",
-                    "custom-index.ts",
-                    "direct-parameter.ts",
-                ] {
-                    let input = std::fs::canonicalize(root.join(entry)).unwrap();
-                    let work = tempfile::Builder::new()
-                        .prefix("scriptc-generic-method-")
-                        .tempdir()
-                        .unwrap();
-                    let result = crate::frontend::lower(&input, work.path(), None, false);
-                    let error = match result {
-                        Ok(_) => panic!("{entry}: unsupported generic use must be refused"),
-                        Err(error) => error,
-                    };
-                    assert!(
-                        error.contains("generic and overloaded method"),
-                        "{entry}: {error}"
-                    );
-                }
-            })
-            .unwrap()
-            .join()
-            .unwrap();
-    }
-}
-
 impl Lowerer<'_> {
     pub(in crate::frontend) fn javascript_prototype_value_candidate(&mut self, node: Node) -> bool {
         if node.kind() != SyntaxKind::PropertyAccessExpression
@@ -273,7 +234,28 @@ impl Lowerer<'_> {
                         .into_iter()
                         .any(|(symbol, _, _)| self.closure_mentions(node, symbol))
                 });
-        let lexical_class = requires_lexical_class(node.body());
+        // Dynamic candidates include data-property initializers, which have no
+        // body of their own: scan the whole member for those.
+        let scanned = if matches!(
+            node.kind(),
+            SyntaxKind::MethodDeclaration
+                | SyntaxKind::GetAccessor
+                | SyntaxKind::SetAccessor
+                | SyntaxKind::Constructor
+                | SyntaxKind::FunctionDeclaration
+                | SyntaxKind::FunctionExpression
+                | SyntaxKind::ArrowFunction
+        ) {
+            node.body()
+        } else {
+            node
+        };
+        let lexical_class = !scanned.is_nil() && requires_lexical_class(scanned);
+        // `super.on(...)` (undici's BodyReadable) and private names
+        // (`this.#handler` in its WrapHandler) resolve inside the ordinary
+        // method, compiled in its class; the erased dispatcher checks the
+        // receiver before calling it. Only a `$dynamic` copy, whose receiver
+        // is erased, would lack the lexical home object.
         let async_generator_needs_view = if signature.is_async && signature.generator.is_some() {
             let checker_signature = self.checker.get_signature_from_declaration(node);
             let checker_return = self.checker.get_return_type_of_signature(checker_signature);
@@ -281,9 +263,8 @@ impl Lowerer<'_> {
         } else {
             false
         };
-        if captures_used
+        if (captures_used || lexical_class)
             && !node.body().is_nil()
-            && !lexical_class
             && !async_generator_needs_view
             && signature.generator.is_none()
         {
@@ -469,22 +450,24 @@ impl Lowerer<'_> {
             .map(|parameter| self.symbol(parameter.name()))
             .filter(|symbol| *symbol != 0)
             .collect::<HashSet<_>>();
-        let generic_runtime_parameter = !type_parameters.is_empty()
-            && receivers::parameters(node).into_iter().any(|parameter| {
-                !parameter.type_().is_nil()
-                    && references_type_parameter(self, parameter.type_(), &type_parameters)
-                    && !contains_callback_type(parameter.type_())
-            });
-        let overloaded = self.classes.definitions[owner]
-            .node
-            .members()
-            .into_iter()
-            .any(|member| {
-                member.kind() == SyntaxKind::MethodDeclaration
-                    && member.name().text() == name
-                    && member.body().is_nil()
-            });
-        if overloaded || (generic_runtime_parameter && self.declared(node).is_none()) {
+        // A method's type parameters erase as a function's do: a parameter
+        // such as `request: QueuedRequest<T>` (Recker's RequestPool) is the
+        // erased record view, and callers' concrete records keep their identity.
+        // TypeScript overloads are body-less call views of one
+        // implementation, as for functions: the implementation signature is
+        // the native ABI and each call site converts its result to the checked
+        // overload. Only a demanded declaration without a body stays refused.
+        let overloaded = node.body().is_nil()
+            && self.classes.definitions[owner]
+                .node
+                .members()
+                .into_iter()
+                .any(|member| {
+                    member.kind() == SyntaxKind::MethodDeclaration
+                        && member.name().text() == name
+                        && member.body().is_nil()
+                });
+        if overloaded {
             let source = source_frontend::prelude::source_file_info(
                 source_frontend::prelude::get_source_file_of_node(node),
             )
@@ -577,6 +560,22 @@ impl Lowerer<'_> {
                 },
             );
         }
+        // `onResponseEnd (controller, trailers)` over DecoratorHandler's
+        // `onResponseEnd (...args)` (undici): the override shares the base's
+        // rest ABI and binds its fixed parameters from that array.
+        if parameter_abi::is_javascript(node)
+            && !receivers::parameters(node)
+                .last()
+                .is_some_and(|param| !param.dot_dot_dot_token().is_nil())
+            && let Some(base) = self.classes.definitions[owner].base
+            && let Some((base_owner, base_node)) = self.classes.method(base, name)
+            && base_owner != owner
+            && receivers::parameters(base_node)
+                .last()
+                .is_some_and(|param| !param.dot_dot_dot_token().is_nil())
+        {
+            self.js_unpacked_rest_methods.insert(node);
+        }
         let file = std::mem::replace(&mut self.file, self.classes.definitions[owner].file.clone());
         let signature = self.function_signature(node, owner);
         self.file = file;
@@ -594,6 +593,99 @@ impl Lowerer<'_> {
                 r#type: self.classes.object(owner),
             },
         );
+        // A JavaScript override is reached through its base's dispatch, which
+        // passes the base's arguments: where the base slot is dynamic, the
+        // override's JSDoc-specialized parameter must accept that value too.
+        if parameter_abi::is_javascript(node)
+            && let Some(base) = self.classes.definitions[owner].base
+            && let Some((base_owner, base_node)) = self.classes.method(base, name)
+            && base_owner != owner
+        {
+            let base_signature = self.request_method(base_owner, name, base_node)?;
+            for (param, base_param) in signature
+                .params
+                .iter_mut()
+                .skip(1)
+                .zip(base_signature.params.iter().skip(1))
+            {
+                if base_param.r#type == Type::Dyn
+                    && param.r#type != Type::Dyn
+                    && !matches!(param.r#type, Type::Array { .. })
+                {
+                    param.r#type = Type::Dyn;
+                }
+            }
+        }
+        // An override that returns nothing, reached through a dynamic base
+        // result, yields undefined to those callers.
+        if parameter_abi::is_javascript(node)
+            && signature.return_type == Type::Void
+            && !signature.is_async
+            && signature.generator.is_none()
+            && let Some(base) = self.classes.definitions[owner].base
+            && let Some((base_owner, base_node)) = self.classes.method(base, name)
+            && base_owner != owner
+            && self.request_method(base_owner, name, base_node)?.return_type == Type::Dyn
+        {
+            signature.return_type = Type::Dyn;
+        }
+        // A JavaScript base method documented with a scalar result (JSDoc
+        // `@returns {boolean}` on undici's `Dispatcher#dispatch`) whose
+        // overrides return other values (SnapshotAgent's Promise or
+        // undefined): callers through the base receive whatever the override
+        // returns, so the shared dispatch result is the dynamic value.
+        if parameter_abi::is_javascript(node)
+            && matches!(signature.return_type, Type::Bool | Type::F64 | Type::String)
+            && !signature.is_async
+            && signature.generator.is_none()
+        {
+            let class_name = self.classes.definitions[owner].name.clone();
+            let overrides = (0..self.classes.definitions.len())
+                .filter(|child| {
+                    *child != owner
+                        && self
+                            .classes
+                            .subclass(&self.classes.definitions[*child].name, &class_name)
+                })
+                .filter_map(|child| {
+                    let (implementation, method) = self.classes.method(child, name)?;
+                    (implementation != owner && parameter_abi::is_javascript(method))
+                        .then_some((implementation, method))
+                })
+                .collect::<Vec<_>>();
+            for (implementation, method) in overrides {
+                let file = std::mem::replace(
+                    &mut self.file,
+                    self.classes.definitions[implementation].file.clone(),
+                );
+                let child = self.function_signature(method, implementation);
+                self.file = file;
+                if child.is_ok_and(|child| {
+                    child.return_type != signature.return_type && child.return_type != Type::Void
+                }) {
+                    signature.return_type = Type::Dyn;
+                    break;
+                }
+            }
+        }
+        // A covariant override (`clone(): HTMLElement` over `clone(): Node`
+        // in Recker's parser) returns a subclass instance, which the base's
+        // object result represents: share the base dispatch result ABI.
+        if let Type::Object { class_name: result_class } = signature.return_type.clone()
+            && !signature.is_async
+            && signature.generator.is_none()
+            && let Some(base) = self.classes.definitions[owner].base
+            && let Some((base_owner, base_node)) = self.classes.method(base, name)
+            && base_owner != owner
+        {
+            let base_result = self.request_method(base_owner, name, base_node)?.return_type;
+            if let Type::Object { class_name: base_class } = &base_result
+                && *base_class != result_class
+                && self.classes.subclass(&result_class, base_class)
+            {
+                signature.return_type = base_result;
+            }
+        }
         self.classes.methods.insert(key, signature.clone());
         self.classes.method_queue.push_back(signature.clone());
         let layout = self.classes.layouts[owner].as_mut().unwrap();
@@ -922,7 +1014,16 @@ impl Lowerer<'_> {
                         .classes
                         .definition_index_for_node(method.parent())
                         .ok_or_else(|| self.refuse(call, "prototype method has no owner"))?;
-                    self.request_dynamic_method(owner, member_name.text(), method)?;
+                    // Erased dispatch gathers every same-named method; a
+                    // candidate without an erased form (an async generator such
+                    // as Recker's `HlsPromise.stream` reached by undici's
+                    // `body.stream()`) stays out of the dynamic table instead of
+                    // failing the program.
+                    if let Err(error) = self.request_dynamic_method(owner, member_name.text(), method)
+                        && !error.contains("erased generator, super, private, capturing or dynamically created prototype methods are not ported")
+                    {
+                        return Err(error);
+                    }
                 }
             }
             return Ok(None);
@@ -958,10 +1059,51 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let is_super = receiver.kind() == SyntaxKind::SuperKeyword;
+        // `decompressor.on('end', () => { super.onResponseEnd(controller, {}) })`
+        // (undici's DecompressHandler): an arrow keeps its enclosing method's
+        // home object, so `super` names that method's class.
+        let lexical_super = if is_super && self.instance_this.is_none() {
+            let mut node = receiver.parent();
+            let mut owner = Node::NIL;
+            while !node.is_nil() && node.kind() != SyntaxKind::SourceFile {
+                match node.kind() {
+                    SyntaxKind::ArrowFunction => {}
+                    SyntaxKind::MethodDeclaration
+                    | SyntaxKind::Constructor
+                    | SyntaxKind::GetAccessor
+                    | SyntaxKind::SetAccessor
+                    | SyntaxKind::PropertyDeclaration => {
+                        if matches!(
+                            node.parent().kind(),
+                            SyntaxKind::ClassDeclaration | SyntaxKind::ClassExpression
+                        ) && !node.modifier_flags().intersects(ModifierFlags::STATIC)
+                        {
+                            owner = node.parent();
+                        }
+                        break;
+                    }
+                    SyntaxKind::FunctionExpression | SyntaxKind::FunctionDeclaration => break,
+                    _ => {}
+                }
+                node = node.parent();
+            }
+            (!owner.is_nil())
+                .then(|| {
+                    self.classes
+                        .definitions
+                        .iter()
+                        .position(|definition| definition.node == owner)
+                })
+                .flatten()
+                .map(|index| self.classes.object(index))
+        } else {
+            None
+        };
         let ty = if is_super || receiver.kind() == SyntaxKind::ThisKeyword {
             self.instance_this
                 .as_ref()
                 .map(|local| local.r#type.clone())
+                .or(lexical_super)
         } else if receiver.kind() == SyntaxKind::Identifier {
             let symbol = self.symbol(receiver);
             let storage = self
@@ -1050,15 +1192,76 @@ impl Lowerer<'_> {
         };
         self.resolve_class(index)?;
         let name = member_name.text();
-        let node_stream = matches!(
-            class_name.as_str(),
-            node_streams::TRANSFORM
-                | node_streams::DUPLEX
-                | node_streams::READABLE
-                | node_streams::WRITABLE
-        );
+        let stream_class = |name: &str| {
+            matches!(
+                name,
+                node_streams::TRANSFORM
+                    | node_streams::DUPLEX
+                    | node_streams::READABLE
+                    | node_streams::WRITABLE
+            )
+        };
+        let mut stream_name = stream_class(&class_name).then(|| class_name.clone());
+        // `super.push(chunk)` in a source subclass (undici's BodyReadable)
+        // reaches the native stream method unless a source base overrides it.
+        if is_super && stream_name.is_none() {
+            let mut current = self.classes.definitions[index].base;
+            if !current.is_some_and(|base| self.classes.method(base, name).is_some()) {
+                while let Some(base) = current {
+                    if stream_class(&self.classes.definitions[base].name) {
+                        stream_name = Some(self.classes.definitions[base].name.clone());
+                        break;
+                    }
+                    current = self.classes.definitions[base].base;
+                }
+            }
+        }
+        let node_stream = stream_name.is_some();
+        // Node's stream state machine (buffering, flowing mode, backpressure)
+        // is not ported: these methods throw SC1031 when called.
+        let stream_refusal = |loc: Loc| Stmt::Expression {
+            expr: Expr::LibCall {
+                r#fn: "dyn.unportedConstruct".into(),
+                args: vec![Expr::DynFrom {
+                    value: Box::new(Expr::StrLit {
+                        value: format!(
+                            "{}.prototype.{name}",
+                            stream_name
+                                .as_deref()
+                                .unwrap_or_default()
+                                .trim_start_matches("native_builtin_")
+                        ),
+                        r#type: Type::String,
+                        loc: loc.clone(),
+                    }),
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }],
+                r#type: Type::Dyn,
+                loc: loc.clone(),
+            },
+            loc,
+        };
         if node_stream && matches!(name, "destroy" | "pause" | "resume") {
-            let object = self.expression(receiver)?;
+            let object = if is_super {
+                self.this_expression(receiver)?
+            } else {
+                self.expression(receiver)?
+            };
+            // A stream reached through an open annotation (a JSDoc
+            // `Transform & Zlib` intersection) is checked as the stream class.
+            let object = if object.ty() == Type::Dyn {
+                let stream = stream_name.clone().unwrap_or_else(|| class_name.clone());
+                let index = self
+                    .classes
+                    .definitions
+                    .iter()
+                    .position(|definition| definition.name == stream)
+                    .ok_or_else(|| self.refuse(receiver, "native stream receiver has no class identity"))?;
+                self.coerce(object, self.classes.object(index), receiver)?
+            } else {
+                object
+            };
             if name == "destroy" {
                 let args = call.arguments();
                 if args.len() > 1
@@ -1111,6 +1314,8 @@ impl Lowerer<'_> {
                 result.clone(),
                 self.loc(call),
             );
+            let refusal = stream_refusal(helper.loc());
+            helper.function.body.push(refusal);
             helper.function.body.push(Stmt::Return {
                 value: Some(helper.read(&helper.param(0))),
                 loc: helper.loc(),
@@ -1128,7 +1333,25 @@ impl Lowerer<'_> {
                 "write" | "push" | "end" | "cork" | "uncork" | "isPaused"
             )
         {
-            let object = self.expression(receiver)?;
+            let object = if is_super {
+                self.this_expression(receiver)?
+            } else {
+                self.expression(receiver)?
+            };
+            // A stream reached through an open annotation (a JSDoc
+            // `Transform & Zlib` intersection) is checked as the stream class.
+            let object = if object.ty() == Type::Dyn {
+                let stream = stream_name.clone().unwrap_or_else(|| class_name.clone());
+                let index = self
+                    .classes
+                    .definitions
+                    .iter()
+                    .position(|definition| definition.name == stream)
+                    .ok_or_else(|| self.refuse(receiver, "native stream receiver has no class identity"))?;
+                self.coerce(object, self.classes.object(index), receiver)?
+            } else {
+                object
+            };
             let mut values = vec![object];
             for argument in call.arguments() {
                 if argument.kind() == SyntaxKind::SpreadElement {
@@ -1179,6 +1402,8 @@ impl Lowerer<'_> {
                 "cork" | "uncork" => None,
                 _ => unreachable!(),
             };
+            let refusal = stream_refusal(helper.loc());
+            helper.function.body.push(refusal);
             helper.function.body.push(Stmt::Return {
                 value,
                 loc: helper.loc(),
@@ -1332,6 +1557,13 @@ impl Lowerer<'_> {
                     {
                         dynamic_result = true;
                     }
+                    // An erased base result (`getPublicKey()` returning
+                    // `this._public` in ssh2's KeyExchange) admits a narrower
+                    // override result: the dispatch arm boxes it into Dyn.
+                    let widened_result = signature.return_type == Type::Dyn
+                        && !callable_kind_differs
+                        && other.return_type != Type::Void
+                        && self.dynamic_erasure_reason(&other.return_type).is_none();
                     if required_extra
                         || child.iter().zip(&base).any(|(child, base)| {
                             child.r#type != base.r#type && child.r#type != Type::Dyn
@@ -1339,7 +1571,8 @@ impl Lowerer<'_> {
                         || (callable_kind_differs && !discarded_result)
                         || (other.return_type != signature.return_type
                             && !discarded_result
-                            && !can_preserve_result)
+                            && !can_preserve_result
+                            && !widened_result)
                     {
                         return Err(self.refuse(
                             node,

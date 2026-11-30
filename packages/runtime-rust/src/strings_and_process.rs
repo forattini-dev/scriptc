@@ -221,19 +221,42 @@ fn base64_value(byte: u8) -> Option<u8> {
 }
 
 pub fn string_atob(value: &JsString) -> JsString {
-    let mut encoded: Vec<u8> = value
-        .bytes()
-        .filter(|byte| !matches!(byte, b'\t' | b'\n' | 0x0c | b'\r' | b' '))
-        .collect();
-    if !encoded.is_empty() && encoded.len().is_multiple_of(4) {
-        if encoded.last() == Some(&b'=') {
-            encoded.pop();
-        }
-        if encoded.last() == Some(&b'=') {
-            encoded.pop();
+    // Node 24 `lib/buffer.js` atob: every character is validated before the
+    // forgiving-base64 length check, so an out-of-alphabet character or a
+    // misplaced `=` reports "Invalid character" ahead of a bad length.
+    fn invalid() -> ! {
+        throw_dom_exception("InvalidCharacterError", "Invalid character")
+    }
+    let mut encoded = Vec::new();
+    let mut significant = 0usize;
+    let mut equals = 0usize;
+    for byte in value.bytes() {
+        match byte {
+            b'\t' | b'\n' | 0x0c | b'\r' | b' ' => {}
+            b'=' => {
+                significant += 1;
+                equals += 1;
+                if equals > 2 {
+                    invalid();
+                }
+            }
+            byte if base64_value(byte).is_some() => {
+                if equals > 0 {
+                    invalid();
+                }
+                significant += 1;
+                encoded.push(byte);
+            }
+            _ => invalid(),
         }
     }
-    if encoded.len() % 4 == 1 {
+    let mut remainder = significant % 4;
+    if remainder == 0 {
+        remainder = (significant - equals) % 4;
+    } else if equals > 0 {
+        invalid();
+    }
+    if remainder == 1 {
         throw_dom_exception(
             "InvalidCharacterError",
             "The string to be decoded is not correctly encoded.",
@@ -244,12 +267,7 @@ pub fn string_atob(value: &JsString) -> JsString {
     let mut accumulator = 0u32;
     let mut bits = 0u32;
     for byte in encoded {
-        let Some(value) = base64_value(byte) else {
-            throw_dom_exception(
-                "InvalidCharacterError",
-                "The string to be decoded is not correctly encoded.",
-            );
-        };
+        let value = base64_value(byte).expect("validated above");
         accumulator = (accumulator << 6) | u32::from(value);
         bits += 6;
         if bits >= 8 {
@@ -858,7 +876,13 @@ pub fn process_warning_report(
     }
     eprintln!();
     if !PROCESS_WARNING_HINTED.with(|hinted| hinted.replace(true)) {
-        eprintln!("(Use `node --trace-warnings ...` to show where the warning was created)");
+        // Node names the deprecation-specific trace flag for deprecations.
+        let flag = if name.to_utf8_lossy() == "DeprecationWarning" {
+            "--trace-deprecation"
+        } else {
+            "--trace-warnings"
+        };
+        eprintln!("(Use `node {flag} ...` to show where the warning was created)");
     }
 }
 

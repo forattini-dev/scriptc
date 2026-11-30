@@ -129,14 +129,86 @@ fn native_function_prototype(constructor: NativeValue) -> NativeValue {
     let prototype = NativeValue::Object(runtime::Gc::new(NativeMap {
         null_prototype: false,
         symbol_properties: None,
-        entries: vec![(runtime::string("constructor"), constructor)],
+        entries: vec![(runtime::string("constructor"), constructor.clone())],
         hash_index: NativeHashIndex::default(),
     }));
+    // `F.prototype.constructor` is a non-enumerable own data property.
+    native_define_ordinary_data_descriptor(
+        &prototype,
+        &runtime::string("constructor"),
+        runtime::DataDescriptor {
+            value: Some(constructor),
+            writable: Some(true),
+            enumerable: Some(false),
+            configurable: Some(true),
+        },
+    );
     store.with_mut(|data| {
         data.entries
             .push((runtime::string("prototype"), prototype.clone()));
     });
     prototype
+}
+
+/// `value instanceof F` for an ordinary function: whether F.prototype is on
+/// the prototype chain `new F()` (and Object.create) linked to the object. A
+/// prototype that was never materialized can be on no chain.
+// InstanceofOperator: a function's own `Symbol.hasInstance` data property
+// (`Object.defineProperty(Writable, Symbol.hasInstance, { value })` in
+// readable-stream) decides the result by its truthiness.
+fn native_value_instanceof(value: NativeValue, constructor: NativeValue) -> bool {
+    if let NativeValue::Callable(function) = &constructor {
+        let key = runtime::PropertyKey::Symbol(runtime::symbol_well_known(runtime::WellKnownSymbol::HasInstance));
+        let hook = function.with(|function| {
+            function.properties.as_ref().and_then(|properties| {
+                properties.with(|data| {
+                    data.symbol_properties
+                        .as_ref()
+                        .and_then(|table| table.get(&key).map(|property| property.value.clone()))
+                })
+            })
+        });
+        if let Some(hook) = hook
+            && !matches!(hook, NativeValue::Undefined | NativeValue::Null)
+        {
+            if !native_value_is_function(&hook) {
+                runtime::throw_type_error("Function has non-object prototype 'undefined' in instanceof check".into());
+            }
+            let result = native_value_call_with_this(hook, constructor.clone(), vec![value], "Symbol.hasInstance");
+            return native_value_test(&result, "truthy");
+        }
+    }
+    native_value_instanceof_ordinary(value, constructor)
+}
+
+fn native_ordinary_instanceof(value: &NativeValue, constructor: &NativeValue) -> bool {
+    let NativeValue::Object(object) = value else {
+        return false;
+    };
+    let Some(store) = native_function_properties(constructor) else {
+        return false;
+    };
+    let Some(NativeValue::Object(target)) = store.with(|data| {
+        data.entries
+            .iter()
+            .find(|(key, _)| key == "prototype")
+            .map(|(_, value)| value.clone())
+    }) else {
+        return false;
+    };
+    let mut current = native_instance_prototype(object);
+    let mut steps = 0;
+    while let Some(NativeValue::Object(prototype)) = current {
+        if prototype.ptr_eq(&target) {
+            return true;
+        }
+        steps += 1;
+        if steps > 10_000 {
+            return false;
+        }
+        current = native_instance_prototype(&prototype);
+    }
+    false
 }
 
 fn native_constructor_result_is_object(value: &NativeValue) -> bool {
@@ -155,6 +227,17 @@ fn native_constructor_result_is_object(value: &NativeValue) -> bool {
 fn native_construct_callable(constructor: NativeValue, args: Vec<NativeValue>) -> NativeValue {
     if matches!(constructor, NativeValue::RegexConstructor) {
         return native_regex_construct(args, true);
+    }
+    if native_buffer_is_species(&constructor) {
+        return native_fast_buffer_construct(args);
+    }
+    if let NativeValue::Wasm(NativeWasm::Static(index)) = constructor {
+        return native_wasm_construct(index, args);
+    }
+    if let NativeValue::Zlib(zlib) = &constructor
+        && let Some(value) = native_zlib_construct(zlib, args.clone())
+    {
+        return value;
     }
     if !native_value_is_function(&constructor) {
         runtime::throw_type_error("value is not a constructor".into());

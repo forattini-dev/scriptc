@@ -4,7 +4,7 @@ impl Lowerer<'_> {
     fn timer_call_with_arguments(
         &mut self,
         node: Node,
-        callee: Node,
+        name: &str,
         args: &[Node],
     ) -> Result<Expr, String> {
         let loc = self.loc(node);
@@ -140,7 +140,7 @@ impl Lowerer<'_> {
         Ok(Expr::Sequence {
             stmts: statements,
             result: Box::new(Expr::LibCall {
-                r#fn: if callee.text() == "setInterval" {
+                r#fn: if name == "setInterval" {
                     "timers.setInterval"
                 } else {
                     "timers.setTimeout"
@@ -272,9 +272,21 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             }));
         }
+        // `const { setTimeout, clearTimeout } = require('node:timers')` (undici's
+        // snapshot recorder) binds the same functions as the globals.
+        let imported = if callee.kind() == SyntaxKind::Identifier {
+            let native = self.native_symbol(callee);
+            self.native_functions
+                .get(&native)
+                .filter(|(module, _)| *module == "timers")
+                .map(|(_, member)| member.to_string())
+        } else {
+            None
+        };
+        let name = imported.clone().unwrap_or_else(|| callee.text().to_string());
         if callee.kind() != SyntaxKind::Identifier
             || !matches!(
-                callee.text().as_ref(),
+                name.as_str(),
                 "setTimeout"
                     | "setInterval"
                     | "clearTimeout"
@@ -292,7 +304,7 @@ impl Lowerer<'_> {
         }
         let symbol = self.checker.sym(source_frontend::prelude::SymbolId(symbol));
         let declaration = symbol.value_declaration;
-        if symbol.name.as_ref() != callee.text() || declaration.is_nil() || {
+        if imported.is_none() && (symbol.name.as_ref() != callee.text() || declaration.is_nil() || {
             let path = &source_file_info(source_frontend::prelude::get_source_file_of_node(
                 declaration,
             ))
@@ -300,12 +312,19 @@ impl Lowerer<'_> {
             source_frontend::frontend::bundled::bundled_lib_name(path).is_none()
                 && !path.contains("/node_modules/@types/node/")
                 && !path.contains("/node_modules/bun-types/")
-        } {
+        }) {
             return Ok(None);
         }
+        self.timer_call_named(node, &name)
+    }
+
+    /// The global timer functions, also reached as members of `node:timers`
+    /// (`timers.setTimeout(...)` or a destructured import).
+    pub(super) fn timer_call_named(&mut self, node: Node, name: &str) -> Result<Option<Expr>, String> {
+        let name = name.to_string();
         let args = node.arguments().into_iter().collect::<Vec<_>>();
         if matches!(
-            callee.text().as_ref(),
+            name.as_str(),
             "clearTimeout" | "clearInterval" | "clearImmediate"
         ) {
             if args.len() != 1 || args[0].kind() == SyntaxKind::SpreadElement {
@@ -313,9 +332,9 @@ impl Lowerer<'_> {
             }
             let handle = self.expected_expression(args[0], Type::F64)?;
             return Ok(Some(Expr::LibCall {
-                r#fn: if callee.text() == "clearInterval" {
+                r#fn: if name == "clearInterval" {
                     "timers.clearInterval"
-                } else if callee.text() == "clearImmediate" {
+                } else if name == "clearImmediate" {
                     "timers.clearImmediate"
                 } else {
                     "timers.clearTimeout"
@@ -326,8 +345,8 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             }));
         }
-        let queue_microtask = callee.text() == "queueMicrotask";
-        let immediate = callee.text() == "setImmediate";
+        let queue_microtask = name == "queueMicrotask";
+        let immediate = name == "setImmediate";
         if !queue_microtask
             && !immediate
             && args.len() > 2
@@ -336,11 +355,44 @@ impl Lowerer<'_> {
                 .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
         {
             return self
-                .timer_call_with_arguments(node, callee, &args)
+                .timer_call_with_arguments(node, &name, &args)
                 .map(Some);
         }
+        if immediate
+            && args.len() > 1
+            && !args
+                .iter()
+                .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
+        {
+            // `setImmediate(onFinished, body.errored)` (undici): the extra
+            // arguments are evaluated now and passed to the callback later.
+            let mut values = Vec::with_capacity(args.len());
+            for argument in &args {
+                let value = self.expression(*argument)?;
+                values.push(self.coerce(value, Type::Dyn, *argument)?);
+            }
+            let callback = values.remove(0);
+            return Ok(Some(Expr::LibCall {
+                r#fn: "timers.setImmediateArgs".into(),
+                args: vec![
+                    callback,
+                    Expr::ArrayLit {
+                        elems: values,
+                        r#type: Type::Array {
+                            elem: Box::new(Type::Dyn),
+                        },
+                        loc: self.loc(node),
+                    },
+                ],
+                r#type: Type::F64,
+                loc: self.loc(node),
+            }));
+        }
         let expected_arguments = if queue_microtask || immediate { 1 } else { 2 };
-        if args.len() != expected_arguments
+        // `setTimeout(fn)` (protobufjs's Root#load): an omitted delay is
+        // undefined, which Node clamps to 1 ms exactly like 0.
+        let omitted_delay = !queue_microtask && !immediate && args.len() == 1;
+        if (args.len() != expected_arguments && !omitted_delay)
             || args
                 .iter()
                 .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
@@ -481,9 +533,18 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             }));
         }
-        let delay = self.expected_expression(args[1], Type::F64)?;
+        let delay = if omitted_delay {
+            Expr::NumLit {
+                value: 0.0,
+                spelling: None,
+                r#type: Type::F64,
+                loc: self.loc(node),
+            }
+        } else {
+            self.expected_expression(args[1], Type::F64)?
+        };
         Ok(Some(Expr::LibCall {
-            r#fn: if callee.text() == "setInterval" {
+            r#fn: if name == "setInterval" {
                 "timers.setInterval"
             } else {
                 "timers.setTimeout"

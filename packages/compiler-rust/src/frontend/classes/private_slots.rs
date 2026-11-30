@@ -184,7 +184,11 @@ impl Lowerer<'_> {
         owner: usize,
         site: Node,
     ) -> Result<Vec<Stmt>, String> {
-        let mut body = vec![];
+        // Private slots are module globals. A class expression (`module.exports
+        // = class WrapHandler { #handler }` in undici) or a class declared in a
+        // block or function is lowered where an initializing assignment is not
+        // a top-level statement, so the entry prelude creates each slot's
+        // WeakMap once for every class.
         for field in self.classes.definitions[owner].node.members() {
             if !matches!(
                 field.kind(),
@@ -197,19 +201,11 @@ impl Lowerer<'_> {
             }
             self.private_table_constructor(site)?;
             let slot = self.private_slot(field.name())?;
-            body.push(Stmt::Assign {
-                local_id: slot.global.id,
-                initializes_global: true,
-                value: Expr::New {
-                    class_name: weak_maps::CLASS.into(),
-                    args: vec![],
-                    r#type: slot.global.r#type,
-                    loc: self.loc(site),
-                },
-                loc: self.loc(site),
-            });
+            if !self.deferred_private_slots.iter().any(|(id, _)| *id == slot.global.id) {
+                self.deferred_private_slots.push((slot.global.id, slot.global.r#type));
+            }
         }
-        Ok(body)
+        Ok(Vec::new())
     }
 
     fn private_receiver(&mut self, mut node: Node) -> Result<Expr, String> {
@@ -404,6 +400,104 @@ impl Lowerer<'_> {
         } else {
             self.coerce(value, result_type, node)
         }
+    }
+
+    /// `this.#size -= entry.size` (undici's memory cache store): the receiver
+    /// is evaluated and brand-checked once, then the slot is read, the RHS is
+    /// evaluated, and the result is written back and yielded.
+    pub(in crate::frontend) fn private_compound_assignment(
+        &mut self,
+        node: Node,
+        op: &str,
+    ) -> Result<Option<Expr>, String> {
+        let member = primitives::primitive_source(node.left());
+        if member.kind() != SyntaxKind::PropertyAccessExpression
+            || member.name().kind() != SyntaxKind::PrivateIdentifier
+        {
+            return Ok(None);
+        }
+        let slot = self.private_slot(member.name())?;
+        if matches!(
+            slot.declaration.kind(),
+            SyntaxKind::MethodDeclaration | SyntaxKind::GetAccessor
+        ) {
+            return Err(self.refuse(member, "writes to private methods are not ported"));
+        }
+        let loc = self.loc(node);
+        let mut stmts = Vec::new();
+        let receiver = self.private_receiver(member.expression())?;
+        let receiver = self.update_temp(receiver, &mut stmts, member.expression());
+        let old = self.private_access(&slot, receiver.clone(), None, Access::Read, member)?;
+        let old = self.coerce(old, Type::Dyn, member)?;
+        let old = self.update_temp(old, &mut stmts, member);
+        let right = self.primitive_operand(node.right())?;
+        let right = self.compound_numeric_operand(right, node.right())?;
+        let right = self.primitive_capture(right, node.right())?;
+        let right = self.update_temp(right, &mut stmts, node.right());
+        let value = self.numeric_binary(old, right, op, node)?;
+        let result_type = value.ty();
+        let value = self.update_temp(value, &mut stmts, node);
+        let stored = self.coerce(value.clone(), Type::Dyn, node)?;
+        let write = self.private_access(&slot, receiver, Some(stored), Access::Write, member)?;
+        stmts.push(Stmt::Expression {
+            expr: write,
+            loc: loc.clone(),
+        });
+        Ok(Some(Expr::Sequence {
+            stmts,
+            result: Box::new(value),
+            r#type: result_type,
+            loc,
+        }))
+    }
+
+    /// `this.#count++` / `--this.#count`: one brand-checked receiver, ToNumber
+    /// of the slot, the +/-1 write, and the postfix (old) or prefix (new) value.
+    pub(in crate::frontend) fn private_update(&mut self, node: Node, member: Node) -> Result<Expr, String> {
+        let slot = self.private_slot(member.name())?;
+        if matches!(
+            slot.declaration.kind(),
+            SyntaxKind::MethodDeclaration | SyntaxKind::GetAccessor
+        ) {
+            return Err(self.refuse(member, "writes to private methods are not ported"));
+        }
+        let loc = self.loc(node);
+        let mut stmts = Vec::new();
+        let receiver = self.private_receiver(member.expression())?;
+        let receiver = self.update_temp(receiver, &mut stmts, member.expression());
+        let old = self.private_access(&slot, receiver.clone(), None, Access::Read, member)?;
+        let old = self.coerce(old, Type::Dyn, member)?;
+        let old = self.primitive_number(old, node)?;
+        let old = self.update_temp(old, &mut stmts, node);
+        let new = Expr::Bin {
+            op: if node.operator() == SyntaxKind::PlusPlusToken { "+" } else { "-" }.into(),
+            left: Box::new(old.clone()),
+            right: Box::new(Expr::NumLit {
+                value: 1.0,
+                spelling: None,
+                r#type: Type::F64,
+                loc: loc.clone(),
+            }),
+            r#type: Type::F64,
+            loc: loc.clone(),
+        };
+        let new = self.update_temp(new, &mut stmts, node);
+        let stored = self.coerce(new.clone(), Type::Dyn, node)?;
+        let write = self.private_access(&slot, receiver, Some(stored), Access::Write, member)?;
+        stmts.push(Stmt::Expression {
+            expr: write,
+            loc: loc.clone(),
+        });
+        Ok(Expr::Sequence {
+            stmts,
+            result: Box::new(if node.kind() == SyntaxKind::PostfixUnaryExpression {
+                old
+            } else {
+                new
+            }),
+            r#type: Type::F64,
+            loc,
+        })
     }
 
     fn private_result(&mut self, value: Expr, node: Node) -> Result<Expr, String> {

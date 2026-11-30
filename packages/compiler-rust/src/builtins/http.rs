@@ -40,5 +40,20 @@ pub(super) fn apis() -> Vec<Api> {
         "HTTP/1.1 server over the native net.Server: request listener, listen(port[, host][, callback]), address(), close(); requests expose method/url/headers/httpVersion and responses writeHead/setHeader/getHeader/removeHeader/write/end. Request bodies, upgrade and statusCode assignment are not ported",
         &["tests/corpus/rust-native-http-server/main.cjs"],
     );
-    vec![incoming, server]
+    let request = |module: &'static str| {
+        Api::native(
+            module,
+            "request",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: if module == "https" { "https.request" } else { "http.request" },
+                args: vec![Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::Emitter("network"),
+            }],
+            "Client request from a URL string/URL or an options object (protocol, hostname/host, port, path, method, headers, timeout, rejectUnauthorized, ca) with an optional response callback. ClientRequest supports response/error/close/timeout listeners, write, end, destroy([error]) and setTimeout; responses expose statusCode, statusMessage, headers and data/end/close/aborted/error. Other options, events and request(url, options) throw SC1031",
+            &["tests/corpus/rust-native-http-client/main.mjs"],
+        )
+    };
+    vec![incoming, server, request("http"), request("https")]
 }

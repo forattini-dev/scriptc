@@ -494,7 +494,13 @@ impl Lowerer<'_> {
                 .get_signatures_of_type(args[1], source_frontend::prelude::SignatureKind::CALL)
                 .is_empty())
             .then_some(Type::Dyn)
-        })?;
+        })
+        // A value type with no closed layout at this point (Recker's
+        // `Map<AIProvider, BaseAIProvider>` field, typed while the abstract
+        // provider hierarchy is still being laid out) is still a native Map:
+        // the Map owns live values and consumers check them after `get`.
+        // Falling back to the structural Map interface would never hold one.
+        .unwrap_or(Type::Dyn);
         if matches!(value, Type::Func { .. }) {
             value = Type::Dyn;
         }
@@ -884,10 +890,20 @@ impl Lowerer<'_> {
         if types.len() != arguments.len() {
             return Err(self.refuse(node, "Map method arity is not ported"));
         }
+        // The Map's key/value view is exact: a literal lowered to its own
+        // complete layout (`this.#snapshots.set(hash, { request, ... })` in
+        // undici's recorder) is projected onto the stored value record.
         let args = arguments
             .into_iter()
             .zip(types)
-            .map(|(node, ty)| self.expected_expression(node, ty))
+            .map(|(node, ty)| {
+                let value = self.expected_expression(node, ty.clone())?;
+                if value.ty() == ty {
+                    Ok(value)
+                } else {
+                    self.coerce(value, ty, node)
+                }
+            })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Expr::MapIntrinsic {
             method: match method {
@@ -915,6 +931,18 @@ impl Lowerer<'_> {
             // not part of the class's fixed string-field layout. Checked JS can
             // merge unrelated unique-symbol projections on a class; retain the
             // owning value until its actual use context selects a representation.
+            let obj = self.coerce(obj, Type::Dyn, node)?;
+            return Ok(self.dynamic_get(node, obj, key));
+        }
+        // `options[kByteLength]` (ws's Sender): a symbol-keyed slot of an
+        // ordinary record lives in the record's shared property store, never
+        // in its string-named fields.
+        if key.ty() == Type::Symbol
+            && matches!(obj.ty(), Type::Record { shape_id }
+                if !self.records[shape_id].tuple
+                    && !self.callables.contains_key(&shape_id)
+                    && !self.enum_shape(shape_id))
+        {
             let obj = self.coerce(obj, Type::Dyn, node)?;
             return Ok(self.dynamic_get(node, obj, key));
         }
@@ -1038,8 +1066,29 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             });
         }
-        if matches!(obj.ty(), Type::Object { .. })
+        // A symbol-keyed write on a record that lives in the shared property
+        // store (`this[kHTTP2Session] = null` in undici, where the checker
+        // types `this` as a JavaScript constructor-function instance): the
+        // boxed value keeps the record's identity. Direct struct layouts
+        // (tuples, closed scalar records) are excluded.
+        // Property assignment on an indexed record also lands here
+        // (`obj.name = v`), so only an element access has a key expression.
+        let shared_record_symbol_write = parameter_abi::is_javascript(node)
+            && member.kind() == SyntaxKind::ElementAccessExpression
             && self.ty(member.argument_expression()).ok() == Some(Type::Symbol)
+            && matches!(obj.ty(), Type::Record { shape_id } if {
+                let record = &self.records[shape_id];
+                let direct = record.tuple
+                    || (record.index_value.is_none()
+                        && !record.fields.is_empty()
+                        && record.fields.iter().all(|field| {
+                            matches!(field.r#type, Type::F64 | Type::Bool | Type::String | Type::Bigint)
+                        }));
+                !direct
+            });
+        if shared_record_symbol_write
+            || (matches!(obj.ty(), Type::Object { .. })
+                && self.ty(member.argument_expression()).ok() == Some(Type::Symbol))
         {
             let obj = self.coerce(obj, Type::Dyn, member)?;
             let key = self.dynamic_property_key_expression(member.argument_expression())?;
@@ -1056,6 +1105,49 @@ impl Lowerer<'_> {
             let obj = self.coerce(obj, Type::Dyn, member)?;
             let key = self.dynamic_property_key_expression(member.argument_expression())?;
             return self.dynamic_property_set(node, obj, key);
+        }
+        // `ServiceClientImpl.prototype[name] = methodFunc` (grpc-js's
+        // makeClientConstructor): native class prototypes have a fixed method
+        // table, so a computed prototype write evaluates its operands and then
+        // refuses explicitly when it runs.
+        if matches!(obj.ty(), Type::Object { .. })
+            && parameter_abi::is_javascript(node)
+            && primitives::primitive_source(member.expression()).kind()
+                == SyntaxKind::PropertyAccessExpression
+            && primitives::primitive_source(member.expression()).name().text() == "prototype"
+        {
+            let loc = self.loc(node);
+            // The prototype object has no native instance view; evaluate the
+            // class expression that owns it instead of reading it.
+            drop(obj);
+            let owner = primitives::primitive_source(member.expression()).expression();
+            let obj = self.expression(owner)?;
+            let key = self.expression(member.argument_expression())?;
+            let value = self.expression(node.right())?;
+            let refusal = Expr::LibCall {
+                r#fn: "dyn.unportedConstruct".into(),
+                args: vec![Expr::DynFrom {
+                    value: Box::new(Expr::StrLit {
+                        value: "computed class prototype write".into(),
+                        r#type: Type::String,
+                        loc: loc.clone(),
+                    }),
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }],
+                r#type: Type::Dyn,
+                loc: loc.clone(),
+            };
+            return Ok(Stmt::Block {
+                body: [obj, key, value, refusal]
+                    .into_iter()
+                    .map(|expr| Stmt::Expression {
+                        expr,
+                        loc: loc.clone(),
+                    })
+                    .collect(),
+                loc,
+            });
         }
         let Type::Record { shape_id } = obj.ty() else {
             return Err(self.refuse(

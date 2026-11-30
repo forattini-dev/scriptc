@@ -13,7 +13,9 @@ fn native_legacy_unescape(args: Vec<NativeValue>) -> NativeValue {
 }
 
 fn native_function_data_key(key: &runtime::JsString) {
-    if matches!(key.well_formed_utf8(), Some("name" | "length" | "bind" | "call" | "apply" | "caller" | "arguments" | "constructor" | "__proto__" | "toString" | "valueOf" | "hasOwnProperty" | "isPrototypeOf" | "propertyIsEnumerable" | "toLocaleString")) {
+    // `toString`/`valueOf` are ordinary writable data on a function (they live
+    // on Function.prototype); an own slot shadows them (@protobufjs/codegen).
+    if matches!(key.well_formed_utf8(), Some("name" | "length" | "bind" | "call" | "apply" | "caller" | "arguments" | "constructor" | "__proto__" | "hasOwnProperty" | "isPrototypeOf" | "propertyIsEnumerable" | "toLocaleString")) {
         runtime::throw_type_error("scriptc: intrinsic function properties require their native member contract".into());
     }
 }
@@ -45,6 +47,13 @@ fn native_prototype_get(
 }
 
 fn native_value_set(value: NativeValue, key: runtime::JsString, field: NativeValue) {
+    // `view[i] = x` on an erased typed array: canonical integer keys store
+    // the element (out-of-range writes are ignored, as for typed arrays).
+    if let Some(index) = key.well_formed_utf8().and_then(|text| text.parse::<usize>().ok().filter(|index| index.to_string() == text))
+        && native_typed_array_set(&value, index as f64, &field)
+    {
+        return;
+    }
     if native_net_socket_property(&value, &key).is_some() {
         runtime::throw_error_code(
             "scriptc: assigning socket state properties is not supported yet".into(),
@@ -70,6 +79,19 @@ fn native_value_set(value: NativeValue, key: runtime::JsString, field: NativeVal
     }
     if key == "undefined" && let Some(owner) = native_bytes_property_key(&value) {
         runtime::weak_map_set(&owner, &owner, field);
+        return;
+    }
+    if native_bytes_expando_store(&value, &key, &field) {
+        return;
+    }
+    if let NativeValue::Wasm(wasm) = &value
+        && native_wasm_set(wasm, &key, &field)
+    {
+        return;
+    }
+    if let NativeValue::Zlib(zlib) = &value
+        && native_zlib_set(zlib, &key, &field)
+    {
         return;
     }
     if native_instance_property_set(&value, &key, &field) {

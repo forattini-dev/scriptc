@@ -141,6 +141,38 @@ impl Lowerer<'_> {
         }))
     }
 
+    /// `Object.getOwnPropertyDescriptors(source)` (Babel's `_objectSpread`):
+    /// one data or accessor descriptor per own string and symbol key.
+    pub(super) fn object_get_own_property_descriptors(
+        &mut self,
+        node: Node,
+    ) -> Result<Option<Expr>, String> {
+        let member = node.expression();
+        if member.kind() != SyntaxKind::PropertyAccessExpression
+            || member.name().text() != "getOwnPropertyDescriptors"
+            || !self.standard_object(member.expression())
+        {
+            return Ok(None);
+        }
+        let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+        if !matches!(arguments.as_slice(), [argument] if argument.kind() != SyntaxKind::SpreadElement)
+        {
+            return Err(self.refuse(
+                node,
+                "Object.getOwnPropertyDescriptors requires one represented native object",
+            ));
+        }
+        let value = self.expression(arguments[0])?;
+        let value = self.primitive_capture(value, arguments[0])?;
+        let value = self.coerce(value, Type::Dyn, arguments[0])?;
+        Ok(Some(Expr::LibCall {
+            r#fn: "dyn.getOwnPropertyDescriptors".into(),
+            args: vec![value],
+            r#type: Type::Dyn,
+            loc: self.loc(node),
+        }))
+    }
+
     pub(super) fn object_define_properties(&mut self, node: Node) -> Result<Option<Expr>, String> {
         let member = node.expression();
         if member.kind() != SyntaxKind::PropertyAccessExpression
@@ -506,8 +538,29 @@ impl Lowerer<'_> {
         if has_setter {
             return self.object_define_setter(node, args).map(Some);
         }
-        if args[2].kind() != SyntaxKind::ObjectLiteralExpression {
+        // Babel's `_createClass` helpers in JavaScript: a computed descriptor
+        // (`_defineProperties(target, props)`), or an attribute-only one
+        // (`Object.defineProperty(Constructor, "prototype", { writable:
+        // false })`) that keeps the existing value.
+        let attribute_only = parameter_abi::is_javascript(node)
+            && args[2].kind() == SyntaxKind::ObjectLiteralExpression
+            && args[2].properties().into_iter().all(|property| {
+                property.kind() == SyntaxKind::PropertyAssignment
+                    && matches!(
+                        property.name().text(),
+                        "writable" | "enumerable" | "configurable"
+                    )
+            });
+        if args[2].kind() != SyntaxKind::ObjectLiteralExpression || attribute_only {
             let target = self.expression(args[0])?;
+            let target = if target.ty() != Type::Dyn
+                && parameter_abi::is_javascript(node)
+                && self.dynamic_erasure_reason(&target.ty()).is_none()
+            {
+                self.coerce(target, Type::Dyn, args[0])?
+            } else {
+                target
+            };
             if target.ty() != Type::Dyn {
                 return Err(self.refuse(
                     args[0],
@@ -685,10 +738,24 @@ impl Lowerer<'_> {
             // standard `name` rewrite used by class factories belong on the
             // same dynamic descriptor path as ordinary functions.
             Type::Dyn | Type::Object { .. } | Type::Classval { .. } => None,
+            // Ordinary JavaScript functions own a property store too
+            // (readable-stream defines `Symbol.hasInstance` on Writable).
+            Type::Func { .. } if parameter_abi::is_javascript(node) => None,
             Type::Array { .. } if self.array_excluded_by_guard(node, args[0]) => None,
+            // `var _a` holding a class (grpc-js's compiled decorators define
+            // `Symbol.metadata` on it) is a class-or-undefined slot.
             Type::Union { union_id }
                 if self.unions[union_id].arms.iter().all(|arm| {
-                    matches!(arm, Type::Dyn | Type::Array { .. } | Type::Record { .. })
+                    matches!(
+                        arm,
+                        Type::Dyn
+                            | Type::Array { .. }
+                            | Type::Record { .. }
+                            | Type::Classval { .. }
+                            | Type::Object { .. }
+                            | Type::Undefined
+                            | Type::Null
+                    ) || (matches!(arm, Type::Func { .. }) && parameter_abi::is_javascript(node))
                 }) =>
             {
                 // Control-flow guards such as `Array.isArray(parent)` select
@@ -711,9 +778,31 @@ impl Lowerer<'_> {
             if name == "__proto__" {
                 return Err(self.refuse(args[1], "prototype property descriptors are not ported"));
             }
-            self.expected_expression(args[1], Type::String)?
+            if primitives::primitive_source(args[1]).kind() == SyntaxKind::NumericLiteral {
+                // A numeric literal key is its canonical property-key string.
+                Expr::StrLit {
+                    value: name.to_string(),
+                    r#type: Type::String,
+                    loc: self.loc(args[1]),
+                }
+            } else {
+                self.expected_expression(args[1], Type::String)?
+            }
         } else {
             let key = self.expression(args[1])?;
+            // ToPropertyKey of a primitive non-symbol key is its string
+            // (`Symbol.metadata`, absent in Node 24, keys "undefined").
+            let key = if matches!(key.ty(), Type::Undefined | Type::Null | Type::F64 | Type::Bool) {
+                let loc = self.loc(args[1]);
+                let key = self.coerce(key, Type::Dyn, args[1])?;
+                Expr::ToString {
+                    operand: Box::new(key),
+                    r#type: Type::String,
+                    loc,
+                }
+            } else {
+                key
+            };
             if !matches!(key.ty(), Type::String | Type::Symbol | Type::Dyn) {
                 return Err(self.refuse(
                     args[1],
@@ -831,10 +920,15 @@ impl Lowerer<'_> {
                     if property.name().text() == "get" && getter.is_none() =>
                 {
                     let value = primitives::primitive_source(property.initializer());
-                    if !matches!(
+                    let literal = matches!(
                         value.kind(),
                         SyntaxKind::ArrowFunction | SyntaxKind::FunctionExpression
-                    ) || !value.parameters().is_empty()
+                    );
+                    // JavaScript may compute the getter (`get: deprecate(fn,
+                    // message)` in readable-stream): the runtime calls the
+                    // live function value with the receiver.
+                    if (!literal && !parameter_abi::is_javascript(property))
+                        || (literal && !value.parameters().is_empty())
                     {
                         return Err(self.refuse(
                             property,
@@ -980,10 +1074,15 @@ impl Lowerer<'_> {
                 }
                 SyntaxKind::PropertyAssignment if name == "get" && getter.is_none() => {
                     let value = primitives::primitive_source(property.initializer());
-                    if !matches!(
+                    let literal = matches!(
                         value.kind(),
                         SyntaxKind::ArrowFunction | SyntaxKind::FunctionExpression
-                    ) || !value.parameters().is_empty()
+                    );
+                    // JavaScript may compute the getter (`get: deprecate(fn,
+                    // message)` in readable-stream): the runtime calls the
+                    // live function value with the receiver.
+                    if (!literal && !parameter_abi::is_javascript(property))
+                        || (literal && !value.parameters().is_empty())
                     {
                         return Err(self.refuse(
                             property,
@@ -1002,10 +1101,15 @@ impl Lowerer<'_> {
                 }
                 SyntaxKind::PropertyAssignment if name == "set" && setter.is_none() => {
                     let value = primitives::primitive_source(property.initializer());
-                    if !matches!(
+                    let literal = matches!(
                         value.kind(),
                         SyntaxKind::ArrowFunction | SyntaxKind::FunctionExpression
-                    ) || value.parameters().len() != 1
+                    );
+                    // A computed JavaScript setter (`set: util.oneOfSetter(names)`
+                    // in protobufjs) is the live function the runtime calls
+                    // with the receiver and the assigned value, as for getters.
+                    if (!literal && !parameter_abi::is_javascript(property))
+                        || (literal && value.parameters().len() != 1)
                     {
                         return Err(self.refuse(
                             property,

@@ -69,7 +69,8 @@ impl Lowerer<'_> {
                     .checker
                     .sym(source_frontend::prelude::SymbolId(symbol))
                     .value_declaration;
-                let result = declaration.kind() == SyntaxKind::VariableDeclaration
+                let result = !declaration.is_nil()
+                    && declaration.kind() == SyntaxKind::VariableDeclaration
                     && !declaration.initializer().is_nil()
                     && self.array_indices_are_defined(declaration.initializer(), active);
                 active.remove(&symbol);
@@ -133,7 +134,9 @@ impl Lowerer<'_> {
     /// observable evaluation effects; the eventual `call` supplies the real
     /// owning receiver.
     pub(super) fn array_method_value(&mut self, node: Node) -> Result<Option<Expr>, String> {
-        if node.kind() != SyntaxKind::PropertyAccessExpression
+        // `var realHasInstance;` reaches here with no initializer.
+        if node.is_nil()
+            || node.kind() != SyntaxKind::PropertyAccessExpression
             || node.name().text() != "splice"
             || node.expression().kind() != SyntaxKind::ArrayLiteralExpression
             || !node.expression().elements().is_empty()
@@ -169,7 +172,9 @@ impl Lowerer<'_> {
             .checker
             .sym(source_frontend::prelude::SymbolId(symbol))
             .value_declaration;
-        if declaration.kind() != SyntaxKind::VariableDeclaration {
+        // Native and alias bindings (`const { Readable } = require('stream')`)
+        // can have no value declaration.
+        if declaration.is_nil() || declaration.kind() != SyntaxKind::VariableDeclaration {
             return Ok(None);
         }
         let initializer = declaration.initializer();
@@ -506,7 +511,7 @@ impl Lowerer<'_> {
                     loc: helper.loc(),
                 }
             } else {
-                let receiver = self.coerce(
+                let receiver = if matches!(arm, Type::Null | Type::Undefined) {
                     Expr::UnitLit {
                         unit: if *arm == Type::Null {
                             "null"
@@ -515,10 +520,20 @@ impl Lowerer<'_> {
                         },
                         r#type: arm.clone(),
                         loc: helper.loc(),
-                    },
-                    Type::Dyn,
-                    node,
-                )?;
+                    }
+                } else {
+                    // A container-view-compatible arm (`text.match(re) || []`
+                    // keeps the RegExpMatchArray record beside the array):
+                    // read the live value's length.
+                    Expr::UnionNarrow {
+                        value: Box::new(helper.read(&input)),
+                        union_id: format!("u{union_id}"),
+                        tag,
+                        r#type: arm.clone(),
+                        loc: helper.loc(),
+                    }
+                };
+                let receiver = self.coerce(receiver, Type::Dyn, node)?;
                 let key = Expr::StrLit {
                     value: "length".into(),
                     r#type: Type::String,
@@ -637,17 +652,48 @@ impl Lowerer<'_> {
                     // Unannotated JS parameters commonly retain `any` even
                     // when every reachable call passes the path as a dynamic
                     // native array. Array-literal spread already performs an
-                    // iterable brand check at runtime; represent the supported
-                    // dynamic Array case explicitly instead of rejecting it at
-                    // the checker boundary. Other dynamic iterables remain
-                    // outside this bounded contract.
-                    self.coerce(
-                        source,
-                        Type::Array {
-                            elem: Box::new(Type::Dyn),
-                        },
-                        source_node,
-                    )?
+                    // iterable brand check at runtime; arrays and strings keep
+                    // that represented path. Any other erased value (a
+                    // FormData iterator, a user iterable) is drained through
+                    // the iterator protocol, as spread does.
+                    let loc = self.loc(source_node);
+                    let array = Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    };
+                    let mut stmts = Vec::new();
+                    let value = self.update_temp(source, &mut stmts, source_node);
+                    let represented = self.coerce(value.clone(), array.clone(), source_node)?;
+                    let drained = Expr::LibCall {
+                        r#fn: "dyn.iterableToArray".into(),
+                        args: vec![value.clone()],
+                        r#type: array.clone(),
+                        loc: loc.clone(),
+                    };
+                    let test = |kind: &str| Expr::DynTest {
+                        value: Box::new(value.clone()),
+                        test: kind.into(),
+                        negated: false,
+                        r#type: Type::Bool,
+                        loc: loc.clone(),
+                    };
+                    Expr::Sequence {
+                        stmts,
+                        result: Box::new(Expr::Ternary {
+                            cond: Box::new(Expr::Logical {
+                                op: "||".into(),
+                                left: Box::new(test("array")),
+                                right: Box::new(test("string")),
+                                r#type: Type::Bool,
+                                loc: loc.clone(),
+                            }),
+                            then: Box::new(represented),
+                            else_: Box::new(drained),
+                            r#type: array.clone(),
+                            loc: loc.clone(),
+                        }),
+                        r#type: array,
+                        loc,
+                    }
                 } else {
                     source
                 };
@@ -752,6 +798,20 @@ impl Lowerer<'_> {
                     }
                     Type::Generator { r#async: false, .. } => {
                         self.generator_extend(element, read(self.loc(element)), source)?
+                    }
+                    // `[0, ...Buffer.from(terminalType)]` (Recker's telnet
+                    // subnegotiation): a typed array iterates its elements.
+                    Type::Bytes { .. } => {
+                        let values = Expr::BytesIntrinsic {
+                            method: "toArray".into(),
+                            receiver: Box::new(source),
+                            args: vec![],
+                            r#type: Type::Array {
+                                elem: Box::new(Type::F64),
+                            },
+                            loc: self.loc(element),
+                        };
+                        self.array_extend(element, read(self.loc(element)), values)?
                     }
                     other => {
                         let represented = match other {
@@ -1224,18 +1284,29 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let prototype = push.expression();
-        if prototype.kind() != SyntaxKind::PropertyAccessExpression
-            || prototype.name().text() != "prototype"
-            || prototype.expression().kind() != SyntaxKind::Identifier
-        {
-            return Ok(None);
-        }
-        let array_symbol = self.symbol(prototype.expression());
         let push_symbol = self.symbol(push.name());
-        if !self.primitive_symbol(array_symbol, "Array", None)
-            || !self.primitive_symbol(push_symbol, "push", Some("Array"))
-        {
-            return Ok(None);
+        // `keys.push.apply(keys, symbols)` (Babel's ownKeys): an array
+        // identifier's `push` is Array.prototype.push; reading the identifier
+        // has no effects, so only the apply arguments are evaluated.
+        let array_receiver = prototype.kind() == SyntaxKind::Identifier
+            && {
+                let checked = self.checker.get_type_at_location(prototype);
+                self.checker.is_array_type(checked)
+            }
+            && self.primitive_symbol(push_symbol, "push", Some("Array"));
+        if !array_receiver {
+            if prototype.kind() != SyntaxKind::PropertyAccessExpression
+                || prototype.name().text() != "prototype"
+                || prototype.expression().kind() != SyntaxKind::Identifier
+            {
+                return Ok(None);
+            }
+            let array_symbol = self.symbol(prototype.expression());
+            if !self.primitive_symbol(array_symbol, "Array", None)
+                || !self.primitive_symbol(push_symbol, "push", Some("Array"))
+            {
+                return Ok(None);
+            }
         }
         let args = node.arguments().into_iter().collect::<Vec<_>>();
         let [target, source] = args.as_slice() else {
@@ -1246,7 +1317,14 @@ impl Lowerer<'_> {
         };
         let target = self.expression(*target)?;
         let source = self.expression(*source)?;
-        if !matches!(target.ty(), Type::Array { .. }) || !matches!(source.ty(), Type::Array { .. })
+        // Mismatched element types in JavaScript (`string[]` keys receiving
+        // `symbol[]`): the dynamic push checks each pushed element against
+        // the target's element type, so a real mismatch throws.
+        let mismatched_elements = parameter_abi::is_javascript(node)
+            && matches!((target.ty(), source.ty()), (Type::Array { elem: target }, Type::Array { elem: source }) if target != source);
+        if !matches!(target.ty(), Type::Array { .. })
+            || !matches!(source.ty(), Type::Array { .. })
+            || mismatched_elements
         {
             let target = self.coerce(target, Type::Dyn, node)?;
             let source = self.coerce(source, Type::Dyn, node)?;
@@ -1352,6 +1430,7 @@ impl Lowerer<'_> {
                 | "pop"
                 | "shift"
                 | "indexOf"
+                | "lastIndexOf"
                 | "entries"
                 | "splice"
                 | "push"
@@ -1484,7 +1563,7 @@ impl Lowerer<'_> {
         if member.name().text() == "shift" {
             return self.array_shift(node);
         }
-        if member.name().text() == "indexOf" {
+        if matches!(member.name().text(), "indexOf" | "lastIndexOf") {
             return self.array_index_of(node);
         }
         if member.name().text() == "entries" {
@@ -1581,7 +1660,9 @@ impl Lowerer<'_> {
     fn array_index_of(&mut self, node: Node) -> Result<Expr, String> {
         let member = node.expression();
         let symbol = self.symbol(member.name());
-        let standard = self.native_array_method_provenance(member.expression(), symbol, "indexOf");
+        // `indexOf` or `lastIndexOf`: same operands, opposite search direction.
+        let method = member.name().text().to_string();
+        let standard = self.native_array_method_provenance(member.expression(), symbol, &method);
         let source = node.arguments().into_iter().collect::<Vec<_>>();
         if source.is_empty()
             || source.len() > 2
@@ -1625,8 +1706,8 @@ impl Lowerer<'_> {
             }
             return Ok(Expr::DynInvoke {
                 recv: Box::new(receiver),
-                method: "indexOf".into(),
-                callee_name: "indexOf".into(),
+                method: method.clone(),
+                callee_name: method.clone(),
                 optional: false,
                 args,
                 r#type: Type::Dyn,
@@ -1638,7 +1719,7 @@ impl Lowerer<'_> {
             args.push(self.expected_expression(*start, Type::F64)?);
         }
         Ok(Expr::ArrayIntrinsic {
-            method: "indexOf".into(),
+            method,
             receiver: Box::new(receiver),
             args,
             r#type: Type::F64,
@@ -1653,13 +1734,35 @@ impl Lowerer<'_> {
             return Err(self.refuse(member, "array.splice requires its standard declaration"));
         }
         let source = node.arguments().into_iter().collect::<Vec<_>>();
-        if source
-            .iter()
-            .any(|arg| arg.kind() == SyntaxKind::SpreadElement)
+        let spread_items = source.len() > 2
+            && source[..2].iter().all(|arg| arg.kind() != SyntaxKind::SpreadElement)
+            && source[2..].iter().any(|arg| arg.kind() == SyntaxKind::SpreadElement);
+        if !spread_items
+            && source
+                .iter()
+                .any(|arg| arg.kind() == SyntaxKind::SpreadElement)
         {
             return Err(self.refuse(node, "array.splice argument spreads are not ported"));
         }
         let receiver = self.checked_array_receiver(member.expression())?;
+        if spread_items {
+            // `siblings.splice(siblings.indexOf(this), 0, ...nodes)` (Recker's
+            // HTML parser): the inserted items are the evaluated spread list.
+            let Type::Array { .. } = receiver.ty() else {
+                return Err(self.refuse(node, "array.splice requires a native array"));
+            };
+            let array = receiver.ty();
+            let start = self.expected_expression(source[0], Type::F64)?;
+            let delete_count = self.expected_expression(source[1], Type::F64)?;
+            let items = self.array_spread_elements(node, source[2..].to_vec(), array.clone())?;
+            return Ok(Expr::ArrayIntrinsic {
+                method: "spliceSpread".into(),
+                receiver: Box::new(receiver),
+                args: vec![start, delete_count, items],
+                r#type: array,
+                loc: self.loc(node),
+            });
+        }
         let Type::Array { elem } = receiver.ty() else {
             return Err(self.refuse(node, "array.splice requires a native array"));
         };
@@ -1733,11 +1836,48 @@ impl Lowerer<'_> {
         let Type::Array { .. } = receiver.ty() else {
             return Err(self.refuse(node, "array.concat requires a non-null native array"));
         };
+        // `result.concat(...bytePairs)` (grpc-js's channelz IPv6 parsing):
+        // evaluate the spread list, then Array.prototype.concat on the live
+        // receiver with those arguments.
+        if node
+            .arguments()
+            .iter()
+            .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
+        {
+            let loc = self.loc(node);
+            let mut statements = Vec::new();
+            let receiver = self.coerce(receiver, Type::Dyn, member.expression())?;
+            let receiver = self.update_temp(receiver, &mut statements, member.expression());
+            let key = Expr::StrLit {
+                value: "concat".into(),
+                r#type: Type::String,
+                loc: self.loc(member),
+            };
+            let callee = self.dynamic_get(node, receiver.clone(), key);
+            let callee = self.update_temp(callee, &mut statements, member);
+            let values = self.array_spread_elements(
+                node,
+                node.arguments().into_iter().collect(),
+                Type::Array {
+                    elem: Box::new(Type::Dyn),
+                },
+            )?;
+            let call = Expr::LibCall {
+                r#fn: "dyn.callWithThisSpread".into(),
+                args: vec![callee, receiver, values],
+                r#type: Type::Dyn,
+                loc: loc.clone(),
+            };
+            let result = self.coerce(call, array_type.clone(), node)?;
+            return Ok(Expr::Sequence {
+                stmts: statements,
+                result: Box::new(result),
+                r#type: array_type,
+                loc,
+            });
+        }
         let mut values = vec![receiver];
         for argument in node.arguments() {
-            if argument.kind() == SyntaxKind::SpreadElement {
-                return Err(self.refuse(argument, "array.concat argument spreads are not ported"));
-            }
             let planned = self.ty(argument).ok();
             let union_of_arrays = matches!(planned, Some(Type::Union { union_id })
                 if self.unions[union_id]

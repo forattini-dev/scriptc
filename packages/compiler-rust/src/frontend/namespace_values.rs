@@ -44,6 +44,9 @@ pub(super) struct NamespaceValues {
     paths: HashMap<String, usize>,
     slots: Vec<ir::Global>,
     pub layouts: Vec<ir::Class>,
+    /// Lazily built erased namespace objects, one per namespace capsule, so
+    /// every erasure of the same namespace observes one object identity.
+    snapshots: Vec<(Type, ir::Global)>,
 }
 
 fn namespace_class_name(path: &str) -> String {
@@ -158,7 +161,8 @@ impl Lowerer<'_> {
             let stable = !declaration.is_nil()
                 && (declaration.kind() == SyntaxKind::FunctionDeclaration
                     || (declaration.kind() == SyntaxKind::VariableDeclaration
-                        && declaration.parent().flags().intersects(NodeFlags::CONST)));
+                        && (declaration.parent().flags().intersects(NodeFlags::CONST)
+                            || self.module_evaluation_binding(declaration, symbol))));
             if !stable {
                 return Err(self.refuse(
                     node,
@@ -207,6 +211,79 @@ impl Lowerer<'_> {
             r#type: Type::Dyn,
             loc: self.loc(node),
         }))
+    }
+
+    /// A `var`/`let` export written only by its module's top-level code (the
+    /// compiled TypeScript enum pattern `export var E; (function (E) {..})(E
+    /// || (E = {}))`) holds its final value once that module has evaluated,
+    /// which is when importers observe the namespace.
+    fn module_evaluation_binding(&mut self, declaration: Node, symbol: source_frontend::prelude::SymbolId) -> bool {
+        let name = declaration.name();
+        if name.is_nil() || name.kind() != SyntaxKind::Identifier {
+            return false;
+        }
+        let file = source_frontend::prelude::get_source_file_of_node(declaration);
+        let text = name.text().to_string();
+        let mut stable = true;
+        let mut stack = vec![file];
+        while let Some(node) = stack.pop() {
+            if !stable {
+                break;
+            }
+            if node.kind() == SyntaxKind::Identifier && node.text() == text && node != name {
+                let parent = node.parent();
+                let written = match parent.kind() {
+                    SyntaxKind::BinaryExpression => {
+                        parent.left() == node
+                            && matches!(
+                                parent.operator_token().kind(),
+                                SyntaxKind::EqualsToken
+                                    | SyntaxKind::PlusEqualsToken
+                                    | SyntaxKind::MinusEqualsToken
+                                    | SyntaxKind::BarBarEqualsToken
+                                    | SyntaxKind::AmpersandAmpersandEqualsToken
+                                    | SyntaxKind::QuestionQuestionEqualsToken
+                            )
+                    }
+                    SyntaxKind::PrefixUnaryExpression | SyntaxKind::PostfixUnaryExpression => true,
+                    _ => false,
+                };
+                if written {
+                    let mut target = self.checker.get_symbol_at_location(node, false);
+                    if target.0 != 0
+                        && self.checker.sym(target).flags.intersects(SymbolFlags::ALIAS)
+                    {
+                        target = self.checker.get_aliased_symbol(target);
+                    }
+                    if target == symbol {
+                        let mut owner = parent;
+                        while !owner.is_nil() && owner.kind() != SyntaxKind::SourceFile {
+                            if matches!(
+                                owner.kind(),
+                                SyntaxKind::FunctionDeclaration
+                                    | SyntaxKind::FunctionExpression
+                                    | SyntaxKind::ArrowFunction
+                                    | SyntaxKind::MethodDeclaration
+                                    | SyntaxKind::GetAccessor
+                                    | SyntaxKind::SetAccessor
+                                    | SyntaxKind::Constructor
+                                    | SyntaxKind::ClassDeclaration
+                                    | SyntaxKind::ClassExpression
+                            ) {
+                                stable = false;
+                                break;
+                            }
+                            owner = owner.parent();
+                        }
+                    }
+                }
+            }
+            node.for_each_child(&mut |child| {
+                stack.push(child);
+                false
+            });
+        }
+        stable
     }
 
     pub(super) fn standard_path_namespace_type(&self, id: TypeId) -> bool {
@@ -537,6 +614,22 @@ impl Lowerer<'_> {
         let Some(ty) = self.namespace_value_type(id) else {
             return Ok(None);
         };
+        // JavaScript stores of a namespace into an object (css-select's
+        // `{ adapter: DomUtils }`, `opts.adapter = DomUtils`) observe the
+        // namespace object itself; those slots hold its erased value.
+        let parent = node.parent();
+        let erased_store = parameter_abi::is_javascript(node)
+            && ((parent.kind() == SyntaxKind::PropertyAssignment && parent.initializer() == node)
+                || (parent.kind() == SyntaxKind::BinaryExpression
+                    && parent.operator_token().kind() == SyntaxKind::EqualsToken
+                    && parent.right() == node
+                    && matches!(
+                        parent.left().kind(),
+                        SyntaxKind::PropertyAccessExpression | SyntaxKind::ElementAccessExpression
+                    )));
+        if erased_store && let Some(value) = self.namespace_erased_value(ty.clone(), node)? {
+            return Ok(Some(value));
+        }
         let slot = self
             .namespace_values
             .slots
@@ -767,6 +860,16 @@ impl Lowerer<'_> {
                 let to = self.expected_expression(arguments[1], Type::String)?;
                 ("path.selectedRelative", vec![from, to], Type::String)
             }
+            "parse" => {
+                if arguments.len() != 1 {
+                    return Err(self.refuse(node, "path strategy parse expects one argument"));
+                }
+                (
+                    "path.selectedParse",
+                    vec![self.expected_expression(arguments[0], Type::String)?],
+                    Type::Dyn,
+                )
+            }
             _ => {
                 return Err(self.refuse(
                     node,
@@ -803,8 +906,83 @@ impl Lowerer<'_> {
         }))
     }
 
+    /// Erase a namespace capsule to its dynamic namespace object: a stable
+    /// export snapshot built on first erasure (exports must be stable, as for
+    /// computed namespace reads) and shared by later erasures.
+    pub(super) fn namespace_erased_value(
+        &mut self,
+        ty: Type,
+        node: Node,
+    ) -> Result<Option<Expr>, String> {
+        let loc = self.loc(node);
+        let global = match self
+            .namespace_values
+            .snapshots
+            .iter()
+            .find(|(owner, _)| *owner == ty)
+        {
+            Some((_, global)) => global.clone(),
+            None => {
+                let global = ir::Global {
+                    id: format!("%g.namespace.erased.{}", self.namespace_values.snapshots.len()),
+                    name: "namespace snapshot".into(),
+                    r#type: Type::Dyn,
+                    mutable: true,
+                    loc: loc.clone(),
+                };
+                self.globals.push(global.clone());
+                self.namespace_values.snapshots.push((ty, global.clone()));
+                global
+            }
+        };
+        let Some(snapshot) = self.namespace_index_snapshot(node)? else {
+            return Ok(None);
+        };
+        let read = Expr::VarRef {
+            local_id: global.id.clone(),
+            r#type: Type::Dyn,
+            loc: loc.clone(),
+        };
+        Ok(Some(Expr::Sequence {
+            stmts: vec![Stmt::If {
+                cond: Expr::DynTest {
+                    value: Box::new(read.clone()),
+                    test: "undefined".into(),
+                    negated: false,
+                    r#type: Type::Bool,
+                    loc: loc.clone(),
+                },
+                then: vec![Stmt::Assign {
+                    local_id: global.id.clone(),
+                    value: snapshot,
+                    initializes_global: false,
+                    loc: loc.clone(),
+                }],
+                else_: None,
+                loc: loc.clone(),
+            }],
+            result: Box::new(read),
+            r#type: Type::Dyn,
+            loc,
+        }))
+    }
+
     pub(super) fn namespace_prelude(&self) -> Vec<Stmt> {
-        self.namespace_values
+        let erased = self.namespace_values.snapshots.iter().map(|(_, global)| Stmt::Assign {
+            local_id: global.id.clone(),
+            initializes_global: true,
+            value: Expr::DynFrom {
+                value: Box::new(Expr::UnitLit {
+                    unit: "undefined",
+                    r#type: Type::Undefined,
+                    loc: global.loc.clone(),
+                }),
+                r#type: Type::Dyn,
+                loc: global.loc.clone(),
+            },
+            loc: global.loc.clone(),
+        });
+        erased.chain(self.namespace_values
             .slots
             .iter()
             .map(|slot| {
@@ -830,7 +1008,7 @@ impl Lowerer<'_> {
                     },
                     loc,
                 }
-            })
+            }))
             .collect()
     }
 }

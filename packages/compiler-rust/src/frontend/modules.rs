@@ -145,6 +145,8 @@ pub(super) enum ImportBinding {
         call: Node,
         declaration: Node,
         module: &'static str,
+        /// `var Buffer = require('buffer').Buffer`: the selected member.
+        member: Option<String>,
     },
     CommonJs {
         node: Node,
@@ -746,6 +748,82 @@ impl ModulePlan {
             }
             self.visit(checker, target, active, visited, allow_unsupported_lazy)?;
         }
+        // @protobufjs/inquire's disguised require: plan each candidate module
+        // the closed program loaded for this file.
+        if super::commonjs::has_disguised_require(file) {
+            let files = program::source_files().into_iter().collect::<Vec<_>>();
+            let importer = source_file_info(file).file_name.to_string();
+            for name in super::commonjs::disguised_require_candidates(&files) {
+                if builtins::module(&name).is_some() {
+                    continue;
+                }
+                let Some(path) = crate::project::resolve_runtime_module(&importer, &name, "") else {
+                    continue;
+                };
+                let path = path.replace('\\', "/");
+                if let Some(target) = files
+                    .iter()
+                    .copied()
+                    .find(|candidate| source_file_info(*candidate).file_name.replace('\\', "/") == path)
+                    && commonjs::is_module(target)
+                {
+                    self.visit(checker, target, active, visited, allow_unsupported_lazy)?;
+                }
+            }
+        }
+        // `import(name)` inside `function load(name)`: plan every literal the
+        // function's callers pass, keyed by that literal, exactly as the
+        // literal import would be planned from this file.
+        let imports = super::parameter_imports::parameter_imports(file);
+        if !imports.is_empty() {
+            let files = program::source_files().into_iter().collect::<Vec<_>>();
+            for import in imports {
+                let literals = match super::parameter_imports::checked_literals(checker, &files, &import) {
+                    Ok(literals) => literals,
+                    Err(reason) => {
+                        let error = refusal(&path, import.call, &reason);
+                        if allow_unsupported_lazy {
+                            self.planning_diagnostics.push(error);
+                            continue;
+                        }
+                        return Err(error);
+                    }
+                };
+                for literal in literals {
+                    if builtins::module(literal.text()).is_some() {
+                        continue;
+                    }
+                    let target = resolved_dynamic_target(file, literal);
+                    if !target.is_nil()
+                        && target.kind() == SyntaxKind::SourceFile
+                        && commonjs::is_module(target)
+                    {
+                        self.dynamic_commonjs
+                            .insert(declarations::Key::of(literal), target);
+                        self.visit(checker, target, active, visited, allow_unsupported_lazy)?;
+                        continue;
+                    }
+                    if target.is_nil() && caught_by_enclosing_try(import.call) {
+                        self.missing_dynamic_imports
+                            .insert(declarations::Key::of(literal));
+                        continue;
+                    }
+                    let error = refusal(
+                        &path,
+                        import.call,
+                        &format!(
+                            "dynamic import of '{}' through a specifier parameter needs a CommonJS, builtin or absent target",
+                            literal.text()
+                        ),
+                    );
+                    if allow_unsupported_lazy {
+                        self.planning_diagnostics.push(error);
+                        continue;
+                    }
+                    return Err(error);
+                }
+            }
+        }
         let mut calls = Vec::new();
         self.planning_diagnostics.extend(commonjs::require_calls(
             checker,
@@ -778,6 +856,22 @@ impl ModulePlan {
                         owner = owner.parent();
                     }
                 }
+                let mut member = None;
+                if owner.kind() == SyntaxKind::PropertyAccessExpression
+                    && owner.name().kind() == SyntaxKind::Identifier
+                {
+                    let mut declaration = owner.parent();
+                    while declaration.kind() == SyntaxKind::ParenthesizedExpression {
+                        declaration = declaration.parent();
+                    }
+                    if declaration.kind() == SyntaxKind::VariableDeclaration
+                        && declaration.name().kind() == SyntaxKind::Identifier
+                        && primitives::primitive_source(declaration.initializer()) == owner
+                    {
+                        member = Some(owner.name().text().to_string());
+                        owner = declaration;
+                    }
+                }
                 let declaration = if owner.kind() == SyntaxKind::VariableDeclaration {
                     owner
                 } else {
@@ -787,6 +881,7 @@ impl ModulePlan {
                     call,
                     declaration,
                     module,
+                    member,
                 });
                 continue;
             }

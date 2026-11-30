@@ -95,9 +95,21 @@ impl Lowerer<'_> {
             return false;
         }
         let symbol = self.checker.sym(symbol);
+        // TypeScript 5.6+ types `map.keys()` / `set.values()` as MapIterator /
+        // SetIterator (IteratorObject subtypes with `[Symbol.dispose]`); they
+        // are the same standard iteration protocol (undici's CacheStorage
+        // stores `this.#caches.keys()` before spreading it).
         matches!(
             symbol.name.as_ref(),
-            "Iterable" | "Iterator" | "IterableIterator"
+            "Iterable"
+                | "Iterator"
+                | "IterableIterator"
+                | "IteratorObject"
+                | "MapIterator"
+                | "SetIterator"
+                | "ArrayIterator"
+                | "StringIterator"
+                | "RegExpStringIterator"
         ) && symbol.declarations.iter().any(|node| {
             source_frontend::frontend::bundled::bundled_lib_name(
                 &source_file_info(source_frontend::prelude::get_source_file_of_node(*node))

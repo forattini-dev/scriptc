@@ -12,7 +12,7 @@ fn native_object_prototype_has_key(key: &runtime::JsString) -> bool {
 fn native_bytes_prototype_has_key(key: &runtime::JsString, buffer: bool) -> bool {
     let typed_array = matches!(key.well_formed_utf8(), Some(
         "at" | "buffer" | "byteLength" | "byteOffset" | "BYTES_PER_ELEMENT"
-        | "entries" | "every" | "fill" | "filter" | "find" | "findIndex"
+        | "copyWithin" | "entries" | "every" | "fill" | "filter" | "find" | "findIndex"
         | "findLast" | "findLastIndex" | "forEach" | "includes" | "indexOf"
         | "join" | "keys" | "lastIndexOf" | "length" | "map" | "reduce"
         | "reduceRight" | "reverse" | "set" | "slice" | "some" | "sort"

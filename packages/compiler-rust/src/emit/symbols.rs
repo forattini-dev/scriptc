@@ -53,6 +53,20 @@ pub(super) fn expression(
             "{{ let value = {}; match value {{ NativeValue::Undefined | NativeValue::Null => NativeValue::Object(runtime::Gc::new(NativeMap {{ null_prototype: false, symbol_properties: None, entries: Vec::new(), hash_index: NativeHashIndex::default() }})), other => other }} }}",
             arg()
         ),
+        "dyn.sloppyReceiver" => format!(
+            "{{ let value = {}; match value {{ NativeValue::Number(_) | NativeValue::String(_) | NativeValue::Boolean(_) | NativeValue::BigInt(_) | NativeValue::Symbol(_) => runtime::throw_error_code(\"scriptc: boxing a primitive receiver for a sloppy-mode function is not ported\".into(), \"SC1031\"), other => other }} }}",
+            arg()
+        ),
+        // Typed as NativeValue so a checked view can wrap the refusal.
+        "dyn.unportedValue" => format!(
+            "{{ let unported: NativeValue = runtime::throw_error_code(format!(\"scriptc: {{}} used as a function value is not ported\", native_value_string({})), \"SC1031\"); #[allow(unreachable_code)] unported }}",
+            arg()
+        ),
+        "dyn.arrayApply" => format!("native_array_apply_construct({})", arg()),
+        "dyn.unportedConstruct" => format!(
+            "{{ let unported: NativeValue = runtime::throw_error_code(format!(\"scriptc: {{}} is not ported\", native_value_string({})), \"SC1031\"); #[allow(unreachable_code)] unported }}",
+            arg()
+        ),
         "dyn.objectPrototype" => "native_object_prototype_value()".into(),
         "dyn.getPrototypeOf" => format!("native_value_get_prototype({})", arg()),
         "dyn.asyncIterator" => format!("native_value_async_iterator({})", arg()),

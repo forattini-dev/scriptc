@@ -712,6 +712,10 @@ pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String>
                 "if let Err(payload) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {}())) {{ let caught = runtime::caught_from_panic(payload); if !native_process_dispatch_uncaught(caught.clone()) {{ runtime::rethrow_caught(caught); }} }} runtime::run_event_loop_with_uncaught_handler(|caught| {{ if native_process_uncaught_active() || !native_process_dispatch_uncaught(caught.clone()) {{ runtime::rethrow_caught(caught); }} }});",
                 module.entry
             )
+        } else if full_lifecycle && commonjs_entry(module) {
+            // A CommonJS main module drains process.nextTick callbacks before
+            // promise reactions; an ES module entry runs microtasks first.
+            format!("{}(); runtime::run_event_loop_commonjs();", module.entry)
         } else if full_lifecycle {
             format!("{}(); runtime::run_event_loop();", module.entry)
         } else {
@@ -1567,6 +1571,15 @@ pub fn uses_runtime(module: &Module) -> bool {
         })
 }
 
+/// Whether the entry file itself is a CommonJS module (lowered into its own
+/// `cjsN` wrapper function).
+fn commonjs_entry(module: &Module) -> bool {
+    module.functions.iter().any(|function| {
+        function.name.strip_prefix("cjs").is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()))
+            && function.loc.file == module.source_file
+    })
+}
+
 fn needs_full_lifecycle(module: &Module) -> bool {
     if module.functions.iter().any(|function| function.is_async) {
         return true;
@@ -2134,6 +2147,11 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
                 functions::type_name(&callback_type, module),
             )
         }
+        Expr::LibCall { r#fn, args, .. } if r#fn == "timers.setImmediateArgs" => format!(
+            "{{ let callback = {}; let args = {}; if !native_value_is_function(&callback) {{ runtime::throw_type_error_code(format!(\"The \\\"callback\\\" argument must be of type function. Received {{}}\", native_util_inherits_received(&callback)), \"ERR_INVALID_ARG_TYPE\"); }} let values = runtime::array_values(&args); runtime::timer_set_immediate(Box::new(move || {{ native_value_call(callback.clone(), values.clone(), \"setImmediate\"); }})) }}",
+            expr(&args[0], function, module),
+            expr(&args[1], function, module)
+        ),
         Expr::LibCall { r#fn, args, .. } if r#fn == "timers.clearImmediate" => format!(
             "runtime::timer_clear_immediate({})",
             expr(&args[0], function, module)
@@ -2189,6 +2207,19 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
             "native_dns_lookup_promisified({})",
             expr(&args[0], function, module),
         ),
+        Expr::LibCall { r#fn, args, .. }
+            if matches!(r#fn.as_str(), "dns.promisesLookup" | "dns.promisesLookupDefault") =>
+        {
+            let options = if args.len() == 2 {
+                expr(&args[1], function, module)
+            } else {
+                "NativeValue::Undefined".to_owned()
+            };
+            format!(
+                "{{ let options = {options}; if !matches!(options, NativeValue::Undefined | NativeValue::Null | NativeValue::Number(_)) && native_value_test(&native_value_get(options.clone(), runtime::string(\"all\")), \"truthy\") {{ runtime::throw_error_code(\"scriptc: dns/promises.lookup with all: true is not ported\".into(), \"SC1031\") }} native_dns_lookup_promisified(runtime::array_new(vec![NativeValue::String({}), options])) }}",
+                expr(&args[0], function, module),
+            )
+        }
         Expr::LibCall { r#fn, args, .. }
             if matches!(r#fn.as_str(), "dns.lookup" | "dns.lookupDefault") =>
         {
@@ -3116,6 +3147,7 @@ mod tests {
             records: vec![],
             unions: vec![],
             globals: vec![],
+            function_names: Default::default(),
             classes: vec![],
             functions: vec![Function {
                 is_async: false,
@@ -3179,6 +3211,7 @@ mod tests {
             records: vec![],
             unions: vec![],
             globals: vec![],
+            function_names: Default::default(),
             classes: vec![],
             functions: vec![
                 Function {
@@ -3259,6 +3292,7 @@ mod tests {
             records: vec![],
             unions: vec![],
             globals: vec![],
+            function_names: Default::default(),
             classes: vec![],
             functions: vec![Function {
                 is_async: true,
@@ -3337,6 +3371,7 @@ mod tests {
             records: vec![],
             unions: vec![],
             globals,
+            function_names: Default::default(),
             classes: vec![],
             functions: vec![Function {
                 is_async: false,

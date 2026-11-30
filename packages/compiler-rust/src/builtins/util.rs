@@ -4,6 +4,40 @@ pub(super) fn apis() -> Vec<Api> {
     let mut apis = vec![
         Api::native(
             "util",
+            "inherits",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "util.inherits",
+                args: vec![Type::Dyn, Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_util_inherits"),
+            }],
+            "Prototype linking and non-enumerable super_ for ordinary function constructors; inheriting from a native class throws SC1031",
+            &["tests/corpus/rust-native-util-inherits/main.cjs"],
+        ),
+        Api::native(
+            "util",
+            "deprecate",
+            Lowering::Direct,
+            vec![
+                Builtin {
+                    ir: "util.deprecate",
+                    args: vec![Type::Dyn, Type::Dyn],
+                    result: Type::Dyn,
+                    implementation: Implementation::NativeHelper("native_util_deprecate_message"),
+                },
+                Builtin {
+                    ir: "util.deprecateCode",
+                    args: vec![Type::Dyn, Type::Dyn, Type::Dyn],
+                    result: Type::Dyn,
+                    implementation: Implementation::NativeHelper("native_util_deprecate"),
+                },
+            ],
+            "Wraps a function so its first call (or the first for a shared code) emits a DeprecationWarning on the next tick; the wrapper forwards this and arguments",
+            &["tests/corpus/rust-native-util-deprecate/main.cjs"],
+        ),
+        Api::native(
+            "util",
             "isDeepStrictEqual",
             Lowering::Direct,
             vec![Builtin {
@@ -65,6 +99,8 @@ pub(super) fn apis() -> Vec<Api> {
         ("isDataView", "utilTypes.isDataView"),
         ("isProxy", "utilTypes.isProxy"),
         ("isPromise", "utilTypes.isPromise"),
+        ("isDate", "utilTypes.isDate"),
+        ("isRegExp", "utilTypes.isRegExp"),
     ] {
         apis.push(Api::native(
             "util/types",

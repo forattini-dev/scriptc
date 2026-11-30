@@ -126,6 +126,38 @@ fn native_value_method(recv: NativeValue, method: &str) -> NativeValue {
     if native_value_is_async_generator(&recv) && matches!(method, "next" | "return") {
         return recv;
     }
+    if let Some(bytes) = native_value_bytes(&recv)
+        && native_bytes_has_method(&bytes, method)
+    {
+        return recv;
+    }
+    if native_typed_has_method(&recv, method) {
+        return recv;
+    }
+    if native_crypto_hash_has_method(&recv, method) {
+        return recv;
+    }
+    if matches!(&recv, NativeValue::Regex(_)) && method == "test" {
+        return recv;
+    }
+    if matches!(&recv, NativeValue::ArrayBuffer(_)) && method == "slice" {
+        return recv;
+    }
+    if matches!(&recv, NativeValue::Promise(_)) && matches!(method, "then" | "catch") {
+        return recv;
+    }
+    if native_value_is_set(&recv) && native_set_method_name(method) {
+        return recv;
+    }
+    if method == "destroy" && native_value_is_stream(&recv) {
+        return recv;
+    }
+    if native_value_is_typed_map(&recv) && matches!(method, "get" | "set" | "has" | "delete" | "clear") {
+        return recv;
+    }
+    if native_object_prototype_query(&recv, method) {
+        return recv;
+    }
     if matches!(&recv, NativeValue::ArrayIterator(_)) && method == "next" {
         return recv;
     }
@@ -233,6 +265,68 @@ fn native_value_invoke(
     }
     if let Some(value) = native_emitter_invoke(&recv, method, &args) {
         return value;
+    }
+    if let Some(bytes) = native_value_bytes(&recv)
+        && let Some(value) = native_bytes_invoke(&bytes, method, &args)
+    {
+        return value;
+    }
+    if let Some(value) = native_typed_invoke(&recv, method, &args) {
+        return value;
+    }
+    if let Some(value) = native_crypto_hash_invoke(&recv, method, &args) {
+        return value;
+    }
+    if let NativeValue::Promise(promise) = &recv
+        && matches!(method, "then" | "catch")
+    {
+        // `dispatcher.close().then(...)` on an erased Promise (undici).
+        let (fulfilled, rejected) = if method == "then" {
+            (args.first().cloned(), args.get(1).cloned())
+        } else {
+            (None, args.first().cloned())
+        };
+        return native_promise_then_call(promise.clone(), fulfilled, rejected);
+    }
+    if let NativeValue::ArrayBuffer(storage) = &recv
+        && method == "slice"
+    {
+        // buffer-from's `obj.slice(byteOffset, byteOffset + length)`.
+        let bound = |index: usize| match args.get(index) {
+            None | Some(NativeValue::Undefined) => None,
+            Some(value) => Some(native_compare_number(value)),
+        };
+        return NativeValue::ArrayBuffer(runtime::array_buffer_slice(storage, bound(0), bound(1)));
+    }
+    if let NativeValue::Regex(regex) = &recv
+        && method == "test"
+    {
+        // `rule[0].test(software)` on an erased RegExp (ssh2's
+        // getCompatFlags): ToString of the argument, then RegExp.prototype.test.
+        let text = native_value_string(args.first().cloned().unwrap_or(NativeValue::Undefined));
+        return NativeValue::Boolean(runtime::regex_test(regex, &text));
+    }
+    if let Some(value) = native_typed_map_invoke(&recv, method, &args) {
+        return value;
+    }
+    if method == "destroy"
+        && let Some(value) = native_value_stream_destroy(&recv, &args)
+    {
+        return value;
+    }
+    if let Some(value) = native_set_invoke(&recv, method, &args) {
+        return value;
+    }
+    if native_object_prototype_query(&recv, method) {
+        // Object.prototype.hasOwnProperty / propertyIsEnumerable on an
+        // erased object that does not shadow them.
+        let key = native_value_string(args.first().cloned().unwrap_or(NativeValue::Undefined));
+        let target = native_object_prototype_target(&recv);
+        return NativeValue::Boolean(if method == "hasOwnProperty" {
+            native_value_has_own(target, key)
+        } else {
+            native_value_own_keys(&target).contains(&key)
+        });
     }
     if native_value_is_async_generator(&recv) {
         return native_value_async_generator_invoke(recv, method, args);
@@ -497,5 +591,22 @@ fn native_value_invoke(
         }
     } else {
         native_value_call_with_this(recv, holder, args, name)
+    }
+}
+
+fn native_object_prototype_query(recv: &NativeValue, method: &str) -> bool {
+    matches!(method, "hasOwnProperty" | "propertyIsEnumerable")
+        && matches!(
+            recv,
+            NativeValue::Object(_) | NativeValue::Record(..) | NativeValue::BufferConstructor(_)
+        )
+        && !native_value_has_own(native_object_prototype_target(recv), runtime::string(method))
+}
+
+/// The ordinary object that holds `recv`'s own properties.
+fn native_object_prototype_target(recv: &NativeValue) -> NativeValue {
+    match recv {
+        NativeValue::BufferConstructor(store) => NativeValue::Object(store.clone()),
+        other => other.clone(),
     }
 }

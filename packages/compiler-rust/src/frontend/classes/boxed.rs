@@ -455,6 +455,41 @@ impl Lowerer<'_> {
         let known = ["Number", "String", "Boolean"]
             .iter()
             .any(|n| self.primitive_symbol(symbol, n, None));
+        // `var charCodeAt = String.prototype.charCodeAt; charCodeAt.call(s, 0)`
+        // (protobufjs's LongBits): the standard prototype methods with a native
+        // receiver-taking dispatch are the same values an erased string
+        // exposes, so `this` is supplied by `call`/`apply` or a method call.
+        if node.kind() == SyntaxKind::PropertyAccessExpression
+            && matches!(
+                node.name().text(),
+                "split" | "startsWith" | "slice" | "includes" | "endsWith" | "trim"
+                    | "trimStart" | "trimEnd" | "toLowerCase" | "toUpperCase" | "substring"
+                    | "substr" | "repeat" | "charAt" | "charCodeAt" | "codePointAt" | "indexOf"
+                    | "lastIndexOf" | "localeCompare" | "isWellFormed" | "toWellFormed"
+                    | "padStart" | "padEnd" | "match" | "replace"
+            )
+            && self.standard_string_prototype_member(node)
+        {
+            let loc = self.loc(node);
+            let receiver = Expr::DynFrom {
+                value: Box::new(Expr::StrLit {
+                    value: String::new(),
+                    r#type: Type::String,
+                    loc: loc.clone(),
+                }),
+                r#type: Type::Dyn,
+                loc: loc.clone(),
+            };
+            return Ok(Some(self.dynamic_get(
+                node,
+                receiver,
+                Expr::StrLit {
+                    value: node.name().text().to_string(),
+                    r#type: Type::String,
+                    loc,
+                },
+            )));
+        }
         if !valueof_member(node) {
             if known {
                 return Err(self.refuse(

@@ -241,8 +241,12 @@ pub fn fs_write_file(path: &JsString, data: &JsString) {
     }
 }
 
+/// `fs.readFileSync(path)` without an encoding returns a Buffer; the brand
+/// keeps erased (dynamic) receivers on Buffer semantics such as utf8 toString.
 pub fn fs_read_file_bytes(path: &JsString) -> JsBytes<u8> {
-    bytes_from_vec(fs_read_all(path))
+    let bytes = bytes_from_vec(fs_read_all(path));
+    bytes.with_mut(|data| data.buffer = true);
+    bytes
 }
 
 pub fn fs_read_file_bytes_promise(path: &JsString) -> JsPromise<JsBytes<u8>> {
@@ -259,7 +263,12 @@ pub fn fs_read_stream_chunks(path: &JsString) -> JsArray<JsBytes<u8>> {
     array_new(
         bytes
             .chunks(CHUNK_SIZE)
-            .map(|chunk| bytes_from_vec(chunk.to_vec()))
+            .map(|chunk| {
+                // File ReadStream chunks are Buffers.
+                let bytes = bytes_from_vec(chunk.to_vec());
+                bytes.with_mut(|data| data.buffer = true);
+                bytes
+            })
             .collect(),
     )
 }

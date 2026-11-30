@@ -62,6 +62,28 @@ impl Lowerer<'_> {
         }
         false
     }
+    /// `var Buffer = require('buffer').Buffer` (readable-stream, safe-buffer
+    /// consumers): a local binding initialized with the standard Buffer value.
+    pub(super) fn buffer_alias(&mut self, node: Node) -> bool {
+        let node = receivers::reference_node(node);
+        if node.kind() != SyntaxKind::Identifier {
+            return false;
+        }
+        let symbol = self.symbol(node);
+        if symbol == 0 {
+            return false;
+        }
+        let declaration = self.checker.sym(SymbolId(symbol)).value_declaration;
+        if declaration.is_nil()
+            || declaration.kind() != SyntaxKind::VariableDeclaration
+            || declaration.name().kind() != SyntaxKind::Identifier
+            || declaration.initializer().is_nil()
+        {
+            return false;
+        }
+        let initializer = declaration.initializer();
+        initializer != node && self.standard_buffer_value(initializer)
+    }
     pub(super) fn standard_buffer_type(&self, id: TypeId) -> bool {
         self.standard_buffer_symbol(self.checker.ty(id).symbol().0)
     }
@@ -71,7 +93,7 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let symbol = self.symbol(member.expression());
-        if !self.standard_buffer_symbol(symbol) {
+        if !self.standard_buffer_symbol(symbol) && !self.buffer_alias(member.expression()) {
             return Ok(None);
         }
         let method = member.name().text();
@@ -82,10 +104,13 @@ impl Lowerer<'_> {
                 | "allocUnsafe"
                 | "allocUnsafeSlow"
                 | "isBuffer"
+                | "isEncoding"
                 | "byteLength"
                 | "concat"
         ) {
-            return Err(self.refuse(node, "Buffer static is not ported"));
+            // Other members (`hasOwnProperty`, `copyBytesFrom`, ...) are calls
+            // on the runtime Buffer value.
+            return Ok(None);
         }
         let method_symbol = self.symbol(member.name());
         if method_symbol == 0
@@ -115,12 +140,51 @@ impl Lowerer<'_> {
                     "Buffer.concat requires a represented byte array and optional numeric totalLength",
                 ));
             }
-            let list = self.expected_expression(
-                args[0],
-                Type::Array {
-                    elem: Box::new(Type::bytes()),
-                },
-            )?;
+            let byte_array = Type::Array {
+                elem: Box::new(Type::bytes()),
+            };
+            let represented = {
+                let mut probe = self.diagnostic_fork();
+                probe.expression(args[0]).ok().map(|value| value.ty())
+            };
+            let erased_list = parameter_abi::is_javascript(node)
+                && represented.as_ref().is_some_and(|ty| match ty {
+                    Type::Dyn => true,
+                    Type::Array { elem } => **elem == Type::Dyn,
+                    Type::Union { union_id } => self.unions[*union_id]
+                        .arms
+                        .iter()
+                        .any(|arm| matches!(arm, Type::Array { elem } if **elem == Type::Dyn)),
+                    _ => false,
+                });
+            if erased_list {
+                // `Buffer.concat(buffers, pos)` over a JavaScript list built
+                // with `buffers = []; buffers.push(chunk)` (ssh2's SFTP
+                // readFile): elements are checked as Uint8Array views.
+                let list = self.expression(args[0])?;
+                let list = self.coerce(list, Type::Dyn, args[0])?;
+                let total = if let Some(total) = args.get(1) {
+                    let value = self.expression(*total)?;
+                    self.coerce(value, Type::Dyn, *total)?
+                } else {
+                    Expr::DynFrom {
+                        value: Box::new(Expr::UnitLit {
+                            unit: "undefined",
+                            r#type: Type::Undefined,
+                            loc: self.loc(node),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: self.loc(node),
+                    }
+                };
+                return Ok(Some(Expr::LibCall {
+                    r#fn: "buffer.concatDyn".into(),
+                    args: vec![list, total],
+                    r#type: Type::bytes(),
+                    loc: self.loc(node),
+                }));
+            }
+            let list = self.expected_expression(args[0], byte_array)?;
             let mut values = vec![list];
             if let Some(total) = args.get(1) {
                 values.push(self.expected_expression(*total, Type::F64)?);
@@ -159,6 +223,16 @@ impl Lowerer<'_> {
                 // local keeps an earlier unknown/union ABI. Check that view at
                 // this call boundary instead of rejecting the guarded value.
                 self.coerce(value, Type::String, args[0])?
+            } else if matches!(value.ty(), Type::Bytes { .. }) {
+                // A Buffer or typed array argument measures its bytes.
+                self.coerce(value, Type::Dyn, args[0])?
+            } else if matches!(value.ty(), Type::Union { .. }) {
+                // Any union (`string | Buffer` data in ws's Sender.close):
+                // `if (typeof desc !== 'string') desc = ''` (ssh2's
+                // Protocol.channelOpenFail) leaves a primitive union slot; the
+                // dynamic path measures strings and rejects other values with
+                // Node's ERR_INVALID_ARG_TYPE.
+                self.coerce(value, Type::Dyn, args[0])?
             } else {
                 value
             };
@@ -184,6 +258,64 @@ impl Lowerer<'_> {
                 args: vec![value, encoding],
                 r#type: Type::F64,
                 loc: self.loc(node),
+            }));
+        }
+        if method == "isEncoding" {
+            // ssh2's SFTP readFile validates `options.encoding` with it.
+            if args.len() != 1 || args[0].kind() == SyntaxKind::SpreadElement {
+                return Err(self.refuse(node, "Buffer.isEncoding requires one argument"));
+            }
+            let value = self.expression(args[0])?;
+            return Ok(Some(Expr::LibCall {
+                r#fn: "buffer.isEncoding".into(),
+                args: vec![self.coerce(value, Type::Dyn, args[0])?],
+                r#type: Type::Bool,
+                loc: self.loc(node),
+            }));
+        }
+        // `Buffer.alloc(size, fill[, encoding])` (grpc-js's channelz IPv6
+        // padding): allocate, then Buffer.prototype.fill with the same values.
+        if matches!(method, "alloc")
+            && (2..=3).contains(&args.len())
+            && args.iter().all(|arg| arg.kind() != SyntaxKind::SpreadElement)
+        {
+            self.ensure_exception_classes(node)?;
+            let loc = self.loc(node);
+            let mut stmts = Vec::new();
+            let size = self.expression(args[0])?;
+            let size = self.coerce(size, Type::F64, args[0])?;
+            let size = self.update_temp(size, &mut stmts, args[0]);
+            let mut fill_args = Vec::new();
+            for argument in &args[1..] {
+                let value = self.expression(*argument)?;
+                let value = self.coerce(value, Type::Dyn, *argument)?;
+                fill_args.push(self.update_temp(value, &mut stmts, *argument));
+            }
+            let buffer = Expr::LibCall {
+                r#fn: "buffer.alloc".into(),
+                args: vec![size],
+                r#type: Type::bytes(),
+                loc: loc.clone(),
+            };
+            let buffer = self.update_temp(buffer, &mut stmts, node);
+            let receiver = self.coerce(buffer.clone(), Type::Dyn, node)?;
+            stmts.push(Stmt::Expression {
+                expr: Expr::DynInvoke {
+                    recv: Box::new(receiver),
+                    method: "fill".into(),
+                    callee_name: "fill".into(),
+                    optional: false,
+                    args: fill_args,
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                },
+                loc: loc.clone(),
+            });
+            return Ok(Some(Expr::Sequence {
+                stmts,
+                result: Box::new(buffer),
+                r#type: Type::bytes(),
+                loc,
             }));
         }
         if args.len() != 1 || args[0].kind() == SyntaxKind::SpreadElement {
@@ -337,8 +469,33 @@ impl Lowerer<'_> {
 
     pub(super) fn bytes_string_call(&mut self, node: Node, receiver: Expr) -> Result<Expr, String> {
         self.ensure_exception_classes(node)?;
+        let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+        if (2..=3).contains(&arguments.len())
+            && arguments.iter().all(|arg| arg.kind() != SyntaxKind::SpreadElement)
+        {
+            // `buf.toString(encoding, start[, end])`: the encoding-checked
+            // range decoder (end defaults to the buffer's end).
+            let encoding = self.expected_expression(arguments[0], Type::String)?;
+            let start = self.expected_expression(arguments[1], Type::F64)?;
+            let end = match arguments.get(2) {
+                Some(end) => self.expected_expression(*end, Type::F64)?,
+                None => Expr::NumLit {
+                    value: f64::MAX,
+                    spelling: None,
+                    r#type: Type::F64,
+                    loc: self.loc(node),
+                },
+            };
+            return Ok(Expr::BytesIntrinsic {
+                method: "toStringRange".into(),
+                receiver: Box::new(receiver),
+                args: vec![encoding, start, end],
+                r#type: Type::String,
+                loc: self.loc(node),
+            });
+        }
         let mut values = vec![receiver];
-        if node.arguments().len() > 1 {
+        if arguments.len() > 1 {
             return Err(self.refuse(node, "Buffer.toString start/end overloads are not ported"));
         }
         for arg in node.arguments() {

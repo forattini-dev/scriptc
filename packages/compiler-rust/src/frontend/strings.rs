@@ -86,6 +86,21 @@ impl Lowerer<'_> {
             .or_else(|| self.raw_array_element(&right, node.right()))
             .or_else(|| self.raw_primitive_projection(&right))
             .unwrap_or(right);
+        // A typed array's ToPrimitive is its toString, so `x + bytes` is string
+        // concatenation with the Buffer's UTF-8 text or the joined elements.
+        let typed_string = |lowerer: &mut Self, value: Expr, operand: Node| -> Result<Expr, String> {
+            if !matches!(value.ty(), Type::Bytes { .. }) {
+                return Ok(value);
+            }
+            let value = lowerer.coerce(value, Type::Dyn, operand)?;
+            Ok(Expr::ToString {
+                operand: Box::new(value),
+                r#type: Type::String,
+                loc: lowerer.loc(operand),
+            })
+        };
+        let left = typed_string(self, left, node.left())?;
+        let right = typed_string(self, right, node.right())?;
         if left.ty() == Type::String && right.ty() == Type::String {
             return Ok(self.string_concat(left, right, node));
         }
@@ -104,6 +119,8 @@ impl Lowerer<'_> {
                         | Type::Dyn
                         | Type::Caught
                         | Type::Union { .. }
+                        // Arrays convert through Array.prototype.toString.
+                        | Type::Array { .. }
                 )
             }) {
                 return Err(
@@ -415,6 +432,16 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             }),
             Type::Array { .. } => self.join_value(value, self.string_literal(",", node), node),
+            // `${buffer}`: Buffer.prototype.toString (UTF-8), or the
+            // comma-joined elements of any other typed array.
+            Type::Bytes { .. } => {
+                let value = self.coerce(value, Type::Dyn, node)?;
+                Ok(Expr::ToString {
+                    operand: Box::new(value),
+                    r#type: Type::String,
+                    loc: self.loc(node),
+                })
+            }
             Type::Record { shape_id } if self.records[shape_id].tuple => {
                 self.join_value(value, self.string_literal(",", node), node)
             }

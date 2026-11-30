@@ -88,6 +88,41 @@ fn native_fs_operation(operation: &str, args: &[NativeValue]) -> Vec<NativeValue
             }
             vec![]
         }
+        "readFile" => {
+            // `readFile(path[, options], cb)` (ssh2's Cygwin agent socket):
+            // a Buffer, or a string for an encoding option.
+            let path = native_fs_path(args.first());
+            let options = args.get(1).cloned().unwrap_or(NativeValue::Undefined);
+            let (encoding, flag) = match &options {
+                NativeValue::Undefined | NativeValue::Null => (NativeValue::Undefined, NativeValue::Undefined),
+                NativeValue::String(_) => (options.clone(), NativeValue::Undefined),
+                _ => (
+                    native_value_get(options.clone(), runtime::string("encoding")),
+                    native_value_get(options.clone(), runtime::string("flag")),
+                ),
+            };
+            if !matches!(&flag, NativeValue::Undefined)
+                && !matches!(&flag, NativeValue::String(flag) if flag == "r")
+            {
+                runtime::throw_error_code(
+                    "scriptc: fs.readFile with a non-'r' flag is not ported".into(),
+                    "SC1031",
+                );
+            }
+            match encoding {
+                NativeValue::String(encoding) => {
+                    vec![NativeValue::String(runtime::fs_read_file_encoded(&path, &encoding))]
+                }
+                NativeValue::Undefined | NativeValue::Null => {
+                    let bytes = runtime::fs_read_file_bytes(&path);
+                    vec![native_bytes_value(runtime::buffer_from_bytes(&bytes))]
+                }
+                _ => runtime::throw_error_code(
+                    "scriptc: fs.readFile with a non-string encoding option is not ported".into(),
+                    "SC1031",
+                ),
+            }
+        }
         _ => unreachable!("registered fs callback operation"),
     }
 }
@@ -130,6 +165,10 @@ fn native_fs_callback_fsync(args: &runtime::JsArray<NativeValue>) -> NativeValue
 }
 fn native_fs_callback_mkdir(args: &runtime::JsArray<NativeValue>) -> NativeValue {
     native_fs_node_call("mkdir", runtime::array_values(args))
+}
+#[allow(dead_code)]
+fn native_fs_callback_read_file(args: &runtime::JsArray<NativeValue>) -> NativeValue {
+    native_fs_node_call("readFile", runtime::array_values(args))
 }
 fn native_fs_dynamic_write_sync(args: &runtime::JsArray<NativeValue>) -> NativeValue {
     native_fs_sync_call("writeSync", runtime::array_values(args))

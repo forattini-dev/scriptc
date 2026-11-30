@@ -133,3 +133,75 @@ fn native_stream_pipeline(
     native_stream_pipeline_read(frame);
     result
 }
+
+// `stream.finished(stream, callback)` for a WHATWG stream (Node's eosWeb):
+// the callback runs once, on the nextTick queue after the closed promise's
+// reaction, with this =
+// stream, receiving undefined after close/cancel or the stream's error. The
+// returned cleanup function is a no-op, as in Node.
+fn native_stream_finished(stream: NativeValue, callback: NativeValue) -> NativeValue {
+    if !native_value_is_function(&callback) {
+        runtime::throw_type_error_code(
+            format!(
+                "The \"callback\" argument must be of type function. Received {}",
+                native_util_inherits_received(&callback)
+            ),
+            "ERR_INVALID_ARG_TYPE",
+        );
+    }
+    let NativeValue::WebBytesStream(web) = &stream else {
+        runtime::throw_error_code(
+            "scriptc: stream.finished is ported for WHATWG ReadableStreams only".to_owned(),
+            "SC1031",
+        );
+    };
+    let closed = runtime::web_stream_closed(web);
+    runtime::promise_then(
+        &closed,
+        Box::new(move |outcome| {
+            let argument = match outcome {
+                Ok(()) => NativeValue::Undefined,
+                Err(error) => native_caught(error),
+            };
+            // eosWeb's resolver defers the callback to the nextTick queue.
+            runtime::process_next_tick(Box::new(move || {
+                let _ = native_value_call_with_this(callback, stream, vec![argument], "finished callback");
+            }));
+        }),
+    );
+    NativeValue::StringMethod(28)
+}
+
+// `stream.finished(stream, options, callback)`: Node validates the options
+// object first. WHATWG streams honour only `signal`, whose abort wiring is not
+// ported, so a signal throws SC1031; the remaining options do not apply.
+fn native_stream_finished_options(stream: NativeValue, options: NativeValue, callback: NativeValue) -> NativeValue {
+    if matches!(options, NativeValue::Null | NativeValue::Undefined) {
+        return native_stream_finished(stream, callback);
+    }
+    // validateObject: `typeof options === 'object'` (functions and primitives fail).
+    let object = !["function", "number", "string", "boolean", "bigint", "symbol"]
+        .iter()
+        .any(|kind| native_value_test(&options, kind));
+    if !object {
+        runtime::throw_type_error_code(
+            format!(
+                "The \"options\" argument must be of type object. Received {}",
+                native_util_inherits_received(&options)
+            ),
+            "ERR_INVALID_ARG_TYPE",
+        );
+    }
+    if matches!(&stream, NativeValue::WebBytesStream(_))
+        && !matches!(
+            native_value_get(options.clone(), runtime::string("signal")),
+            NativeValue::Undefined
+        )
+    {
+        runtime::throw_error_code(
+            "scriptc: stream.finished options.signal is not ported".to_owned(),
+            "SC1031",
+        );
+    }
+    native_stream_finished(stream, callback)
+}

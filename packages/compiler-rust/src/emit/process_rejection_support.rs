@@ -28,6 +28,12 @@ fn native_listener_remove(listeners: &std::cell::RefCell<Vec<NativeValue>>, list
     }
 }
 
+fn native_process_off_uncaught_exception(listener: NativeValue) {
+    NATIVE_UNCAUGHT_LISTENERS.with(|listeners| native_listener_remove(listeners, &listener));
+}
+fn native_process_off_unhandled_rejection(listener: NativeValue) {
+    NATIVE_REJECTION_LISTENERS.with(|listeners| native_listener_remove(listeners, &listener));
+}
 fn native_process_on_exit(listener: NativeValue) {
     NATIVE_EXIT_LISTENERS.with(|listeners| listeners.borrow_mut().push(listener));
 }

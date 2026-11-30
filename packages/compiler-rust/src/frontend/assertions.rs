@@ -33,8 +33,20 @@ impl Lowerer<'_> {
         let message = if let Some(message) = arguments.get(1) {
             self.expected_expression(*message, Type::String)?
         } else {
+            // Node quotes the failing call's source; a single-line call is
+            // reproduced exactly (multi-line indentation folding is not).
+            let file = source_frontend::prelude::get_source_file_of_node(node);
+            let text = source_frontend::prelude::source_file_text(file);
+            let start = source_frontend::prelude::get_token_pos_of_node(node, file, false).max(0) as usize;
+            let end = node.end().max(0) as usize;
+            let value = match text.get(start..end) {
+                Some(code) if !code.contains('\n') => {
+                    format!("The expression evaluated to a falsy value:\n\n  {code}\n")
+                }
+                _ => "The expression evaluated to a falsy value".into(),
+            };
             Expr::StrLit {
-                value: "The expression evaluated to a falsy value".into(),
+                value,
                 r#type: Type::String,
                 loc: self.loc(node),
             }

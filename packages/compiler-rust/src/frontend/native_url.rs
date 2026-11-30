@@ -127,6 +127,55 @@ impl Lowerer<'_> {
         }))
     }
 
+    /// The global WHATWG FormData (lib.dom or Node's undici-types): native
+    /// FormData values are dynamic, with a live entry list.
+    pub(super) fn standard_form_data_type(&self, id: TypeId) -> bool {
+        let symbol = self.checker.ty(id).symbol();
+        // The live iterators FormData's keys/values/entries return
+        // (undici-types `SpecIterableIterator`, lib.dom `FormDataIterator`).
+        if symbol.0 == 0
+            || !matches!(
+                self.checker.sym(symbol).name.as_ref(),
+                "FormData" | "SpecIterableIterator" | "FormDataIterator"
+            )
+        {
+            return false;
+        }
+        self.checker.sym(symbol).declarations.iter().any(|declaration| {
+            if declaration.is_nil() {
+                return false;
+            }
+            let path = source_file_info(get_source_file_of_node(*declaration))
+                .file_name
+                .replace('\\', "/");
+            source_frontend::frontend::bundled::bundled_lib_name(&path).is_some()
+                || path.contains("/undici-types/")
+        })
+    }
+
+    /// The lib constructor interfaces (`ArrayConstructor`, ...) as values
+    /// (`var Plain = Array` in protobufjs) are native constructor values.
+    pub(super) fn standard_constructor_value_type(&self, id: TypeId) -> bool {
+        let symbol = self.checker.ty(id).symbol();
+        if symbol.0 == 0
+            || !matches!(
+                self.checker.sym(symbol).name.as_ref(),
+                "ArrayConstructor" | "Uint8ArrayConstructor"
+            )
+        {
+            return false;
+        }
+        self.checker.sym(symbol).declarations.iter().any(|declaration| {
+            !declaration.is_nil()
+                && source_frontend::frontend::bundled::bundled_lib_name(
+                    &source_file_info(get_source_file_of_node(*declaration))
+                        .file_name
+                        .replace('\\', "/"),
+                )
+                .is_some()
+        })
+    }
+
     pub(super) fn standard_url_type(&self, id: TypeId) -> bool {
         let symbol = self.checker.ty(id).symbol();
         if symbol.0 == 0 || self.checker.sym(symbol).name.as_ref() != "URL" {

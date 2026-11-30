@@ -78,6 +78,7 @@ mod tests {
             entry: "__main".into(),
             functions: vec![],
             globals: vec![],
+            function_names: Default::default(),
             classes: vec![],
             records: vec![],
             unions: vec![

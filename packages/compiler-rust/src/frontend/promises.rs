@@ -107,10 +107,14 @@ impl Lowerer<'_> {
                     && builtins::property(module, member_name).is_none()
                     && !(module == "util" && member_name == "promisify")
                 {
-                    return Err(self.refuse(
-                        member,
-                        &format!("native builtin member {module}.{member_name} is not ported"),
-                    ));
+                    // Recker's websocket `pipe` fallback reads
+                    // `streamModule.Readable` and calls
+                    // `pipelineModule.pipeline(...)` from runtime-named
+                    // modules: reaching an unported member throws SC1031
+                    // where it is evaluated.
+                    self.unported_namespace_members
+                        .insert(member, format!("{module}.{member_name}"));
+                    continue;
                 }
                 let consumer = member.parent();
                 if consumer.kind() != SyntaxKind::CallExpression
@@ -242,6 +246,57 @@ impl Lowerer<'_> {
         if !self.is_async_function {
             return Err(self.refuse(awaited, "dynamic import property await requires async code"));
         }
+        if builtins::module(specifier.text()) == Some("better-sqlite3") {
+            // Recker's `(await import('better-sqlite3')).default`: the import
+            // promise keeps Node's scheduling; the namespace's default export
+            // is the native Database constructor.
+            let loc = self.loc(node);
+            let capsule = Expr::UnitLit {
+                unit: "undefined",
+                r#type: Type::Undefined,
+                loc: loc.clone(),
+            };
+            let promise = self.dynamic_import_promise(import_call, *specifier, capsule, Type::Undefined);
+            let awaited_import = Expr::Await {
+                value: Box::new(promise),
+                r#type: Type::Undefined,
+                loc: loc.clone(),
+            };
+            let export = node.name().text().to_string();
+            self.better_sqlite_used = true;
+            let value = if export == "default" {
+                Expr::LibCall {
+                    r#fn: "sqlite.betterConstructorValue".into(),
+                    args: vec![],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }
+            } else {
+                Expr::LibCall {
+                    r#fn: "dyn.unportedConstruct".into(),
+                    args: vec![Expr::DynFrom {
+                        value: Box::new(Expr::StrLit {
+                            value: format!("better-sqlite3 export {export}"),
+                            r#type: Type::String,
+                            loc: loc.clone(),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    }],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }
+            };
+            return Ok(Some(Expr::Sequence {
+                stmts: vec![Stmt::Expression {
+                    expr: awaited_import,
+                    loc: loc.clone(),
+                }],
+                result: Box::new(value),
+                r#type: Type::Dyn,
+                loc,
+            }));
+        }
         if dynamic_module_may_export_then(import_call, *specifier) {
             return Err(self.refuse(
                 import_call,
@@ -368,6 +423,111 @@ impl Lowerer<'_> {
         }))
     }
 
+    /// `import(name)` for a specifier parameter: choose among the literals the
+    /// function's call sites pass, each lowered as its planned literal import.
+    fn parameter_dynamic_import(
+        &mut self,
+        node: Node,
+        specifier: Node,
+        import: parameter_imports::ParameterImport,
+    ) -> Result<Expr, String> {
+        let files = program::source_files().into_iter().collect::<Vec<_>>();
+        let literals = parameter_imports::checked_literals(self.checker, &files, &import)
+            .map_err(|reason| self.refuse(node, &reason))?;
+        let promise = Type::Promise {
+            inner: Box::new(Type::Dyn),
+        };
+        let name = self.expected_expression(specifier, Type::String)?;
+        let mut seen = HashSet::new();
+        let literals = literals
+            .into_iter()
+            .filter(|literal| seen.insert(literal.text().to_string()))
+            .collect::<Vec<_>>();
+        // Unreachable when every call site is a checked literal; still a
+        // faithful module-not-found rejection for the observed specifier.
+        let mut chain = Expr::Intrinsic {
+            name: "module.import.missing".into(),
+            args: vec![name.clone()],
+            r#type: promise.clone(),
+            loc: self.loc(node),
+        };
+        for literal in literals.into_iter().rev() {
+            let text = literal.text().to_string();
+            let key = declarations::Key::of(literal);
+            let branch = if let Some(module) = builtins::module(&text) {
+                let capsule = self.native_module_namespace_value(node, module)?;
+                Expr::Intrinsic {
+                    name: "module.import.inert".into(),
+                    args: vec![capsule],
+                    r#type: promise.clone(),
+                    loc: self.loc(node),
+                }
+            } else if self.missing_dynamic_imports.contains(&key) {
+                Expr::Intrinsic {
+                    name: "module.import.missing".into(),
+                    args: vec![Expr::StrLit {
+                        value: text.clone(),
+                        r#type: Type::String,
+                        loc: self.loc(node),
+                    }],
+                    r#type: promise.clone(),
+                    loc: self.loc(node),
+                }
+            } else if let Some(index) = self.commonjs_dynamic_import_index(literal) {
+                let exports = self.commonjs_exports_value(index, node);
+                let exports = self.coerce(exports, Type::Dyn, node)?;
+                let target = modules::resolved_dynamic_target(get_source_file_of_node(node), literal);
+                let mut namespace_args = vec![exports];
+                namespace_args.extend(
+                    parameter_imports::commonjs_export_names(target)
+                        .into_iter()
+                        .map(|name| Expr::StrLit {
+                            value: name,
+                            r#type: Type::String,
+                            loc: self.loc(node),
+                        }),
+                );
+                Expr::Intrinsic {
+                    name: "module.import.cjs".into(),
+                    args: vec![
+                        Expr::Intrinsic {
+                            name: "module.cjsNamespace".into(),
+                            args: namespace_args,
+                            r#type: Type::Dyn,
+                            loc: self.loc(node),
+                        },
+                        self.commonjs_initializer_closure(index, node),
+                    ],
+                    r#type: promise.clone(),
+                    loc: self.loc(node),
+                }
+            } else {
+                return Err(self.refuse(
+                    node,
+                    &format!("dynamic import of '{text}' through a specifier parameter was not planned"),
+                ));
+            };
+            chain = Expr::Ternary {
+                cond: Box::new(Expr::StrEq {
+                    negated: false,
+                    left: Box::new(name.clone()),
+                    right: Box::new(Expr::StrLit {
+                        value: text,
+                        r#type: Type::String,
+                        loc: self.loc(node),
+                    }),
+                    r#type: Type::Bool,
+                    loc: self.loc(node),
+                }),
+                then: Box::new(branch),
+                else_: Box::new(chain),
+                r#type: promise.clone(),
+                loc: self.loc(node),
+            };
+        }
+        Ok(chain)
+    }
+
     pub(super) fn dynamic_import_call(
         &mut self,
         node: Node,
@@ -397,6 +557,11 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             }));
         }
+        if specifier.kind() == SyntaxKind::Identifier
+            && let Some(import) = parameter_imports::parameter_import(node)
+        {
+            return self.parameter_dynamic_import(node, *specifier, import).map(Some);
+        }
         if specifier.kind() == SyntaxKind::Identifier {
             let awaited = node.parent();
             let declaration = awaited.parent();
@@ -405,6 +570,17 @@ impl Lowerer<'_> {
                 || declaration.initializer() != awaited
                 || declaration.name().kind() != SyntaxKind::Identifier
             {
+                // `netModulePromise = import(moduleName)` cached in a
+                // `Promise<any>` and destructured elsewhere (Recker's WHOIS
+                // client): the namespace escapes, so it crosses the Promise as
+                // a real object. Ported members are callable values; members
+                // without a native value form throw SC1031 when called.
+                if let Some(resolved) = self.static_builtin_import_specifier(*specifier)
+                    && let Some(module) = builtins::module(resolved.text())
+                {
+                    let capsule = self.native_module_namespace_value(node, module)?;
+                    return Ok(Some(self.dynamic_import_promise(node, resolved, capsule, Type::Dyn)));
+                }
                 return Err(self.refuse(
                     *specifier,
                     "dynamic builtin namespace needs a local member-only binding",
@@ -471,6 +647,52 @@ impl Lowerer<'_> {
             && node.parent().parent().kind() == SyntaxKind::CallExpression;
         if !direct_destructuring && expected.is_none() && !then_chain {
             return Err(self.refuse(node, "dynamic import requires an observed namespace layout"));
+        }
+        if !direct_destructuring
+            && let Some(module) = builtins::module(specifier.text())
+            && let Some(Type::Record { shape_id }) = expected
+        {
+            // `const [{ basename }, ...] = await Promise.all([import('node:path'), ...])`
+            // (Recker's RequestPromise.write): the contextual record is the
+            // observed export snapshot; fill it from the native builtin members.
+            let record = Type::Record { shape_id: *shape_id };
+            let fields = self.records[*shape_id].fields.clone();
+            let mut values = Vec::with_capacity(fields.len());
+            for field in fields {
+                let value = match self.native_function_binding_value(node, module, &field.name)? {
+                    Some(value) => value,
+                    // A member without a native value form (`fs.createWriteStream`
+                    // as a value) refuses when the import settles: the
+                    // awaiting code observes an SC1031 rejection.
+                    None => Expr::LibCall {
+                        r#fn: "dyn.unportedConstruct".into(),
+                        args: vec![Expr::DynFrom {
+                            value: Box::new(Expr::StrLit {
+                                value: format!("{module}.{} as an imported value", field.name),
+                                r#type: Type::String,
+                                loc: self.loc(node),
+                            }),
+                            r#type: Type::Dyn,
+                            loc: self.loc(node),
+                        }],
+                        r#type: Type::Dyn,
+                        loc: self.loc(node),
+                    },
+                };
+                values.push(ir::FieldInit {
+                    name: field.name.clone(),
+                    value: self.coerce(value, field.r#type.clone(), node)?,
+                    absent: false,
+                    overflow: false,
+                });
+            }
+            let capsule = Expr::RecordLit {
+                null_prototype: false,
+                fields: values,
+                r#type: record.clone(),
+                loc: self.loc(node),
+            };
+            return Ok(Some(self.dynamic_import_promise(node, *specifier, capsule, record)));
         }
         if !direct_destructuring && builtins::module(specifier.text()).is_some() {
             // A whole builtin namespace is compile-time routing information:
@@ -829,6 +1051,26 @@ impl Lowerer<'_> {
                     r#type: Type::Dyn,
                     loc: self.loc(element),
                 }
+            } else if let Some(module) = native_module
+                && !matches!(element.name().kind(), SyntaxKind::ObjectBindingPattern | SyntaxKind::ArrayBindingPattern)
+            {
+                // `const { Readable } = await import('stream')` (Recker's
+                // client): a builtin member with no native value form rejects
+                // the import with SC1031 when it settles.
+                Expr::LibCall {
+                    r#fn: "dyn.unportedConstruct".into(),
+                    args: vec![Expr::DynFrom {
+                        value: Box::new(Expr::StrLit {
+                            value: format!("{module}.{export} as an imported value"),
+                            r#type: Type::String,
+                            loc: self.loc(element),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: self.loc(element),
+                    }],
+                    r#type: Type::Dyn,
+                    loc: self.loc(element),
+                }
             } else if let Some(value) = class {
                 value
             } else if let Some(signature) =
@@ -893,6 +1135,38 @@ impl Lowerer<'_> {
         ))
     }
 
+    /// A Promise.all entry that yields either a plain value or a promise
+    /// (`!closed && agent.close()` in undici's EnvHttpProxyAgent): box the
+    /// outcome, apply Promise.resolve, and view it as the slot's promise.
+    fn promise_all_either_entry(
+        &mut self,
+        element: Node,
+        expected: &Type,
+    ) -> Result<Option<Expr>, String> {
+        let source = primitives::primitive_source(element);
+        let either = source.kind() == SyntaxKind::ConditionalExpression
+            || (source.kind() == SyntaxKind::BinaryExpression
+                && matches!(
+                    source.operator_token().kind(),
+                    SyntaxKind::AmpersandAmpersandToken
+                        | SyntaxKind::BarBarToken
+                        | SyntaxKind::QuestionQuestionToken
+                ));
+        if !either {
+            return Ok(None);
+        }
+        let value = self.expected_expression(element, Type::Dyn)?;
+        let resolved = Expr::Intrinsic {
+            name: "promise.resolve".into(),
+            args: vec![value],
+            r#type: Type::Promise {
+                inner: Box::new(Type::Dyn),
+            },
+            loc: self.loc(element),
+        };
+        Ok(Some(self.coerce(resolved, expected.clone(), element)?))
+    }
+
     pub(super) fn promise_new_expected(
         &mut self,
         node: Node,
@@ -916,7 +1190,30 @@ impl Lowerer<'_> {
         let [executor] = args.as_slice() else {
             return Err(self.refuse(node, "Promise constructor requires one executor"));
         };
-        let result = expected.unwrap_or(self.ty(node)?);
+        // `await new Promise<T | null>(...)` in an async generator can be
+        // lowered against a non-Promise expectation (the awaited slot's view):
+        // construct the expression's own Promise and coerce it afterwards.
+        let (result, view) = match expected {
+            Some(ty @ Type::Promise { .. }) => (ty, None),
+            Some(other) => (self.ty(node)?, Some(other)),
+            None => (self.ty(node)?, None),
+        };
+        // A payload with no closed layout (`WebSocketMessage` with a
+        // `string | Uint8Array | ArrayBuffer | Blob` field) erases the whole
+        // expression: the promise is still an owning native handle whose
+        // payload is checked by the awaiting consumer.
+        let (result, view) = if matches!(result, Type::Promise { .. }) {
+            (result, view)
+        } else if result == Type::Dyn {
+            (
+                Type::Promise {
+                    inner: Box::new(Type::Dyn),
+                },
+                view.or(Some(Type::Dyn)),
+            )
+        } else {
+            (result, view)
+        };
         let Type::Promise { .. } = &result else {
             return Err(self.refuse(node, "Promise constructor needs a native Promise contract"));
         };
@@ -940,11 +1237,15 @@ impl Lowerer<'_> {
             ret: Box::new(executor_return),
         };
         let executor = self.expected_expression(*executor, executor_type)?;
-        Ok(Some(Expr::LibCall {
+        let constructed = Expr::LibCall {
             r#fn: "promise.construct".into(),
             args: vec![executor],
             r#type: result,
             loc: self.loc(node),
+        };
+        Ok(Some(match view {
+            Some(view) => self.coerce(constructed, view, node)?,
+            None => constructed,
         }))
     }
 
@@ -1795,10 +2096,57 @@ impl Lowerer<'_> {
                         .into_iter()
                         .any(|element| element.kind() == SyntaxKind::SpreadElement)
                 {
-                    return Err(self.refuse(
-                        *sequence,
-                        "native Promise.race requires a fixed array literal",
-                    ));
+                    // `Promise.race(pending.values())` (Recker's HLS downloader):
+                    // drain the iterable and race Promise.resolve of each entry.
+                    let value = self.expression(*sequence)?;
+                    if std::env::var_os("SCRIPTC_TRACE_PROMISE_RACE").is_some() {
+                        eprintln!("scriptc: Promise.race iterable {:?}", value.ty());
+                    }
+                    let dyn_array = Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    };
+                    let entries = match value.ty() {
+                        // Statically known containers convert without the
+                        // dynamic iteration protocol.
+                        Type::Array { .. } => {
+                            let boxed = self.coerce(value, Type::Dyn, *sequence)?;
+                            self.coerce(boxed, dyn_array.clone(), *sequence)?
+                        }
+                        Type::Set { elem } => {
+                            let array = Expr::SetIntrinsic {
+                                method: "toArray".into(),
+                                receiver: Box::new(value),
+                                args: vec![],
+                                r#type: Type::Array { elem },
+                                loc: self.loc(*sequence),
+                            };
+                            let boxed = self.coerce(array, Type::Dyn, *sequence)?;
+                            self.coerce(boxed, dyn_array.clone(), *sequence)?
+                        }
+                        _ => {
+                            let value = self.coerce(value, Type::Dyn, *sequence)?;
+                            Expr::LibCall {
+                                r#fn: "dyn.iterableToArray".into(),
+                                args: vec![value],
+                                r#type: dyn_array.clone(),
+                                loc: self.loc(*sequence),
+                            }
+                        }
+                    };
+                    let raced = Expr::Intrinsic {
+                        name: "promise.raceValues".into(),
+                        args: vec![entries],
+                        r#type: Type::Promise {
+                            inner: Box::new(Type::Dyn),
+                        },
+                        loc: self.loc(node),
+                    };
+                    let target = expected.unwrap_or(self.ty(node)?);
+                    return Ok(Some(if matches!(target, Type::Promise { ref inner } if **inner == Type::Dyn) {
+                        raced
+                    } else {
+                        self.coerce(raced, target, node)?
+                    }));
                 }
                 let inferred = expected.unwrap_or(self.ty(node)?);
                 let result = if matches!(inferred, Type::Promise { .. }) {
@@ -1863,6 +2211,22 @@ impl Lowerer<'_> {
                         unreachable!()
                     };
                     let values = self.expression(*sequence)?;
+                    // `Promise.all(list.map(fn))` over an erased receiver
+                    // (grpc-js's bindManyPorts): Promise.all accepts any
+                    // iterable, so drain the dynamic value by the iteration
+                    // protocol into owned entries.
+                    let values = if values.ty() == Type::Dyn {
+                        Expr::LibCall {
+                            r#fn: "dyn.iterableToArray".into(),
+                            args: vec![values],
+                            r#type: Type::Array {
+                                elem: Box::new(Type::Dyn),
+                            },
+                            loc: self.loc(*sequence),
+                        }
+                    } else {
+                        values
+                    };
                     let Type::Array { elem } = values.ty() else {
                         return Err(self.refuse(
                             *sequence,
@@ -1922,6 +2286,34 @@ impl Lowerer<'_> {
                     ));
                 }
                 let result = expected.unwrap_or(self.ty(node)?);
+                if result == Type::Dyn {
+                    // `return Promise.all([a.close(), !closed && b.close()])`
+                    // from an erased JavaScript method (undici's
+                    // EnvHttpProxyAgent): entries mix promises and plain
+                    // values, so each owned entry is resolved by the runtime
+                    // (Promise.resolve semantics) into the results array.
+                    let array = Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    };
+                    let mut elems = Vec::new();
+                    for element in sequence.elements() {
+                        let value = self.expression(element)?;
+                        elems.push(self.coerce(value, Type::Dyn, element)?);
+                    }
+                    let combined = Expr::Intrinsic {
+                        name: "promise.allValuesInput".into(),
+                        args: vec![Expr::ArrayLit {
+                            elems,
+                            r#type: array.clone(),
+                            loc: self.loc(*sequence),
+                        }],
+                        r#type: Type::Promise {
+                            inner: Box::new(array),
+                        },
+                        loc: self.loc(node),
+                    };
+                    return Ok(Some(self.coerce(combined, Type::Dyn, node)?));
+                }
                 let Type::Promise { inner } = &result else {
                     return Err(self.refuse(node, "Promise.all needs a native Promise result"));
                 };
@@ -1930,7 +2322,23 @@ impl Lowerer<'_> {
                         .elements()
                         .into_iter()
                         .map(|element| {
-                            let value = self.expression(element)?;
+                            // `!closed && agent.close()` (undici): a logical or
+                            // conditional entry yields either outcome, so box
+                            // both and let Promise.resolve adopt a promise.
+                            let source = primitives::primitive_source(element);
+                            let either = source.kind() == SyntaxKind::ConditionalExpression
+                                || (source.kind() == SyntaxKind::BinaryExpression
+                                    && matches!(
+                                        source.operator_token().kind(),
+                                        SyntaxKind::AmpersandAmpersandToken
+                                            | SyntaxKind::BarBarToken
+                                            | SyntaxKind::QuestionQuestionToken
+                                    ));
+                            let value = if either {
+                                self.expected_expression(element, Type::Dyn)?
+                            } else {
+                                self.expression(element)?
+                            };
                             if matches!(value.ty(), Type::Promise { .. }) {
                                 return Ok::<Expr, String>(value);
                             }
@@ -1957,12 +2365,13 @@ impl Lowerer<'_> {
                         .elements()
                         .into_iter()
                         .map(|element| {
-                            self.expected_expression(
-                                element,
-                                Type::Promise {
-                                    inner: elem.clone(),
-                                },
-                            )
+                            let expected = Type::Promise {
+                                inner: elem.clone(),
+                            };
+                            if let Some(resolved) = self.promise_all_either_entry(element, &expected)? {
+                                return Ok(resolved);
+                            }
+                            self.expected_expression(element, expected)
                         })
                         .collect::<Result<Vec<_>, _>>()?;
                     return Ok(Some(Expr::Intrinsic {
@@ -2000,12 +2409,17 @@ impl Lowerer<'_> {
                             .iter()
                             .find(|field| &field.name == name)
                             .expect("tuple declared field");
-                        self.expected_expression(
-                            element,
-                            Type::Promise {
-                                inner: Box::new(field.r#type.clone()),
-                            },
-                        )
+                        let expected = Type::Promise {
+                            inner: Box::new(field.r#type.clone()),
+                        };
+                        if let Some(resolved) = self.promise_all_either_entry(element, &expected)? {
+                            return Ok(resolved);
+                        }
+                        // A contextual element can still lower to a Promise of
+                        // another representation; the tuple slot needs exactly
+                        // this one.
+                        let value = self.expected_expression(element, expected.clone())?;
+                        self.coerce(value, expected, element)
                     })
                     .collect::<Result<Vec<_>, _>>()?;
                 return Ok(Some(Expr::Intrinsic {
@@ -2020,10 +2434,19 @@ impl Lowerer<'_> {
                 if args.len() > 1 {
                     return Err(self.refuse(node, "Promise.reject extra arguments are not ported"));
                 }
-                let result = expected.unwrap_or(self.ty(node)?);
-                if !matches!(result, Type::Promise { .. }) {
-                    return Err(self.refuse(node, "Promise.reject needs a native Promise contract"));
-                }
+                let requested = expected.unwrap_or(self.ty(node)?);
+                // `Promise.reject(error).then(...)` (Recker's HlsPromise.then):
+                // with no Promise expectation the rejected promise is an owning
+                // handle with a Dyn payload, viewed as the requested type.
+                let (result, view) = match requested {
+                    Type::Promise { .. } => (requested, None),
+                    other => (
+                        Type::Promise {
+                            inner: Box::new(Type::Dyn),
+                        },
+                        Some(other),
+                    ),
+                };
                 let value = if let Some(reason) = args.first() {
                     let value = self.expression(*reason)?;
                     self.coerce(value, Type::Dyn, *reason)?
@@ -2038,11 +2461,61 @@ impl Lowerer<'_> {
                         node,
                     )?
                 };
-                return Ok(Some(Expr::Intrinsic {
+                let rejected = Expr::Intrinsic {
                     name: "promise.reject".into(),
                     args: vec![value],
                     r#type: result,
                     loc: self.loc(node),
+                };
+                return Ok(Some(match view {
+                    Some(view) => self.coerce(rejected, view, node)?,
+                    None => rejected,
+                }));
+            }
+            if member.name().text() == "allSettled" {
+                // grpc-js's DNS resolver and Recker's MCP tools.
+                let args = node.arguments().into_iter().collect::<Vec<_>>();
+                let [iterable] = args.as_slice() else {
+                    return Err(self.refuse(node, "Promise.allSettled requires one iterable"));
+                };
+                self.ensure_exception_classes(node)?;
+                let array = Type::Array {
+                    elem: Box::new(Type::Dyn),
+                };
+                let source = primitives::primitive_source(*iterable);
+                let values = if source.kind() == SyntaxKind::ArrayLiteralExpression
+                    && source
+                        .elements()
+                        .into_iter()
+                        .all(|element| !matches!(element.kind(), SyntaxKind::SpreadElement | SyntaxKind::OmittedExpression))
+                {
+                    let mut elems = Vec::new();
+                    for element in source.elements() {
+                        let value = self.expression(element)?;
+                        elems.push(self.coerce(value, Type::Dyn, element)?);
+                    }
+                    Expr::ArrayLit {
+                        elems,
+                        r#type: array.clone(),
+                        loc: self.loc(*iterable),
+                    }
+                } else {
+                    let value = self.expression(*iterable)?;
+                    let value = self.coerce(value, Type::Dyn, *iterable)?;
+                    self.coerce(value, array.clone(), *iterable)?
+                };
+                let result = Type::Promise {
+                    inner: Box::new(Type::Dyn),
+                };
+                let settled = Expr::Intrinsic {
+                    name: "promise.allSettled".into(),
+                    args: vec![values],
+                    r#type: result.clone(),
+                    loc: self.loc(node),
+                };
+                return Ok(Some(match expected {
+                    Some(target) if target != result => self.coerce(settled, target.clone(), node)?,
+                    _ => settled,
                 }));
             }
             if member.name().text() != "resolve" {

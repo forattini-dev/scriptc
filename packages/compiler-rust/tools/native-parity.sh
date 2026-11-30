@@ -13,7 +13,7 @@ export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-1}
 mkdir -p "$OUT"
 status=0
 for f in "$@"; do
-  name=$(echo "$f" | tr '/.:\' '____')
+  name=$(echo "$f" | tr '/.:' '___')
   dir=$(dirname "$f"); base=$(basename "$f")
   if ! "$SCRIPTC" build "$f" --no-engine --out "$OUT/$name.exe" > "$OUT/$name.build" 2>&1; then
     echo "BUILD-FAIL $f :: $(head -c 600 "$OUT/$name.build")"; status=1; continue

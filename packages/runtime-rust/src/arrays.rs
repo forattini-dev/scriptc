@@ -259,6 +259,12 @@ pub fn template_object_storage<T: ArrayElement>(
     })
 }
 
+/// `Object.isFrozen(array)`: whether `array_freeze` (or a frozen template
+/// site) marked this array.
+pub fn array_is_frozen<T: ArrayElement>(array: &JsArray<T>) -> bool {
+    array.with(|data| matches!(data.auxiliary.as_deref(), Some(ArrayAux::FrozenTemplate { .. })))
+}
+
 /// `Object.freeze(array)`: every later mutation of this array (writes,
 /// length changes, push/pop/splice and the other mutating methods) throws a
 /// TypeError, exactly like the frozen template arrays sharing this
@@ -1066,6 +1072,63 @@ where
             .iter()
             .position(|element| equal(element, needle))
             .map_or(-1.0, |index| (start + index) as f64)
+    })
+}
+
+/// `Array.prototype.lastIndexOf`: searches backwards from `fromIndex`
+/// (default `length - 1`; negative values count from the end), skipping holes.
+pub fn array_last_index_of_from_by<T, F>(
+    array: &JsArray<T>,
+    needle: &T,
+    from_index: Option<f64>,
+    equal: F,
+) -> f64
+where
+    T: ArrayElement,
+    F: Fn(&T, &T) -> bool,
+{
+    array.with(|data| {
+        let sparse = data.sparse.is_some() && data.view.is_none();
+        let len = if sparse { data.logical_len() } else { data.elements().len() };
+        if len == 0 {
+            return -1.0;
+        }
+        let n = match from_index {
+            None => len as f64 - 1.0,
+            Some(value) if value.is_nan() => 0.0,
+            Some(value) => value.trunc(),
+        };
+        let start = if n >= 0.0 { n.min(len as f64 - 1.0) } else { len as f64 + n };
+        if start < 0.0 {
+            return -1.0;
+        }
+        let start = start as usize;
+        if sparse {
+            let tail = data.sparse.as_ref().and_then(|sparse| {
+                sparse
+                    .tail_values
+                    .range(..=start)
+                    .rev()
+                    .find(|(_, value)| equal(value, needle))
+                    .map(|(index, _)| *index as f64)
+            });
+            if let Some(index) = tail {
+                return index;
+            }
+            if data.elements.is_empty() {
+                return -1.0;
+            }
+            let dense_start = start.min(data.elements.len() - 1);
+            return (0..=dense_start)
+                .rev()
+                .find(|index| data.slot_state(*index) == ARRAY_VALUE && equal(&data.elements[*index], needle))
+                .map_or(-1.0, |index| index as f64);
+        }
+        let elements = data.elements();
+        elements[..=start]
+            .iter()
+            .rposition(|element| equal(element, needle))
+            .map_or(-1.0, |index| index as f64)
     })
 }
 

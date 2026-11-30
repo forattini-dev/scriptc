@@ -187,7 +187,7 @@ impl Lowerer<'_> {
                 || (!element.property_name().is_nil()
                     && element.property_name().kind() != SyntaxKind::ComputedPropertyName
                     && self.data_property_name(element.property_name()).is_none())
-                || (has_computed && rest)
+                || (has_computed && rest && !parameter_abi::is_javascript(*element))
             {
                 return Err(self.refuse(
                     *element,
@@ -444,6 +444,10 @@ impl Lowerer<'_> {
             }
         }
         let mut excluded = Vec::new();
+        // Computed keys evaluated before a rest element (`const {
+        // [HTTP2_HEADER_STATUS]: statusCode, ...realHeaders } = headers` in
+        // undici): the rest copy drops them after its static exclusions.
+        let mut computed_excluded = Vec::new();
         for element in elements {
             let name = element.name();
             if !element.dot_dot_dot_token().is_nil() {
@@ -455,6 +459,36 @@ impl Lowerer<'_> {
                 let raw =
                     self.coerce(self.construction_read(&source, element), Type::Dyn, element)?;
                 let value = self.object_parameter_rest(element, raw, &excluded, target)?;
+                let value = if computed_excluded.is_empty() || value.ty() != Type::Dyn {
+                    value
+                } else {
+                    let rest = self.construction_local(Type::Dyn, false);
+                    body.push(Stmt::VarDecl {
+                        local_id: rest.id.clone(),
+                        init: value,
+                        loc: self.loc(element),
+                    });
+                    for key in &computed_excluded {
+                        body.push(Stmt::Expression {
+                            expr: Expr::LibCall {
+                                r#fn: "dyn.keyDeleteComputed".into(),
+                                args: vec![
+                                    self.construction_read(&rest, element),
+                                    self.construction_read(key, element),
+                                    Expr::BoolLit {
+                                        value: true,
+                                        r#type: Type::Bool,
+                                        loc: self.loc(element),
+                                    },
+                                ],
+                                r#type: Type::Bool,
+                                loc: self.loc(element),
+                            },
+                            loc: self.loc(element),
+                        });
+                    }
+                    self.construction_read(&rest, element)
+                };
                 body.push(self.publish_binding(name, value, mutable, module, element)?);
                 continue;
             }
@@ -504,7 +538,19 @@ impl Lowerer<'_> {
                     )?
                 }
             } else {
-                let key = if computed_key {
+                let key = if computed_key && has_rest {
+                    let key = self.dynamic_read_key_expression(element.property_name().expression())?;
+                    let key = self.coerce(key, Type::Dyn, element)?;
+                    let local = self.construction_local(Type::Dyn, false);
+                    body.push(Stmt::VarDecl {
+                        local_id: local.id.clone(),
+                        init: key,
+                        loc: self.loc(element),
+                    });
+                    let read = self.construction_read(&local, element);
+                    computed_excluded.push(local);
+                    read
+                } else if computed_key {
                     self.dynamic_read_key_expression(element.property_name().expression())?
                 } else {
                     Expr::StrLit {
@@ -608,9 +654,25 @@ impl Lowerer<'_> {
                 self.var_types.insert(symbol, local.r#type.clone());
                 self.var_assignment_fact(symbol, &value);
             }
+            // `const { CIPHER_INFO } = require('./crypto.js')` in several
+            // CommonJS modules resolves every name to the one exported
+            // binding: the first module initializes its cell and later ones
+            // re-assign the same export value.
+            let initializes = self.published_module_globals.insert(local.id.clone());
+            if !initializes && local.r#type == Type::Dyn {
+                self.shared_module_globals.insert(local.id.clone());
+            }
+            if !initializes {
+                if let Some(global) = self.globals.iter_mut().find(|global| global.id == local.id) {
+                    global.mutable = true;
+                }
+                if let Some(binding) = self.module_bindings.values_mut().find(|binding| binding.id == local.id) {
+                    binding.mutable = true;
+                }
+            }
             Ok(Stmt::Assign {
                 local_id: local.id,
-                initializes_global: true,
+                initializes_global: initializes,
                 value,
                 loc: self.loc(node),
             })

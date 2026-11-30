@@ -58,3 +58,52 @@ where
     }
     result
 }
+
+/// `Promise.allSettled`: waits for every entry and never rejects; `assemble`
+/// receives each entry's outcome in input order.
+pub fn promise_all_settled<T, F>(entries: Vec<JsPromiseHandle>, assemble: F) -> JsPromise<T>
+where
+    T: HeapValue,
+    F: FnOnce(Vec<Result<Box<dyn Any>, Caught>>) -> T + 'static,
+{
+    struct State<F> {
+        outcomes: Vec<Option<Result<Box<dyn Any>, Caught>>>,
+        remaining: usize,
+        assemble: Option<F>,
+    }
+
+    let result = promise_new();
+    if entries.is_empty() {
+        promise_run_segment(&result, || { promise_fulfill(&result, assemble(Vec::new())); });
+        return result;
+    }
+    let state = Rc::new(RefCell::new(State {
+        outcomes: (0..entries.len()).map(|_| None).collect(),
+        remaining: entries.len(),
+        assemble: Some(assemble),
+    }));
+    for (index, entry) in entries.into_iter().enumerate() {
+        let state = state.clone();
+        let target = result.clone();
+        promise_handle_observe(&entry, Box::new(move |outcome| {
+            let ready = {
+                let mut state = state.borrow_mut();
+                state.outcomes[index] = Some(outcome);
+                state.remaining -= 1;
+                if state.remaining != 0 {
+                    return;
+                }
+                let outcomes = std::mem::take(&mut state.outcomes)
+                    .into_iter()
+                    .map(|outcome| outcome.expect("scriptc: missing Promise.allSettled outcome"))
+                    .collect::<Vec<_>>();
+                (state.assemble.take().expect("scriptc: missing allSettled assembler"), outcomes)
+            };
+            let (assemble, outcomes) = ready;
+            promise_run_segment(&target, || {
+                promise_fulfill(&target, assemble(outcomes));
+            });
+        }));
+    }
+    result
+}

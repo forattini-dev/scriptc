@@ -69,6 +69,11 @@ pub fn to_uint32(value: f64) -> u32 {
     to_int32(value) as u32
 }
 
+/// `Math.clz32`: leading zero bits of ToUint32(value) (32 for 0, NaN, ±Infinity).
+pub fn math_clz32(value: f64) -> f64 {
+    f64::from(to_uint32(value).leading_zeros())
+}
+
 pub fn math_imul(left: f64, right: f64) -> f64 {
     to_int32(left).wrapping_mul(to_int32(right)) as f64
 }

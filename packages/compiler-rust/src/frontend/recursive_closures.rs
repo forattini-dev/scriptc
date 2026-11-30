@@ -603,6 +603,19 @@ impl Lowerer<'_> {
                 r#type: Type::Dyn,
                 loc: self.loc(declaration),
             }
+        } else if parameter_abi::is_javascript(declaration)
+            && primitives::primitive_source(declaration.initializer()).kind() == SyntaxKind::NullKeyword
+            && !matches!(&ty, Type::Dyn | Type::Null)
+            && !matches!(&ty, Type::Union { union_id } if self.unions[*union_id].arms.contains(&Type::Null))
+        {
+            // `/** @type {ClientHttp2Stream} */ let stream = null` captured by
+            // a later closure (undici's writeH2): JSDoc names the eventual
+            // value; the cell also holds its initial null.
+            let widened = self.intern_union(vec![ty, Type::Null]).unwrap_or(Type::Dyn);
+            self.recursive_functions.insert(symbol, widened.clone());
+            self.var_types.insert(symbol, widened);
+            let value = self.expression(declaration.initializer())?;
+            self.coerce(value, Type::Dyn, declaration.initializer())?
         } else {
             let value = self.expected_expression(declaration.initializer(), ty)?;
             self.coerce(value, Type::Dyn, declaration.initializer())?
@@ -690,14 +703,46 @@ impl Lowerer<'_> {
             SyntaxKind::ArrowFunction | SyntaxKind::FunctionExpression
         );
         let deferred_tls = self.deferred_tls_initializer(initializer, symbol);
+        // `const proto = this._protocol = new Protocol({ onError: () => proto })`
+        // (ssh2's client): the value of an assignment chain is its last right.
+        let mut value_source = primitives::primitive_source(initializer);
+        while value_source.kind() == SyntaxKind::BinaryExpression
+            && value_source.operator_token().kind() == SyntaxKind::EqualsToken
+        {
+            value_source = primitives::primitive_source(value_source.right());
+        }
         let call_initializer = matches!(
-            primitives::primitive_source(initializer).kind(),
+            value_source.kind(),
             SyntaxKind::NewExpression | SyntaxKind::CallExpression
         );
+        // `const req = (req_ || { cb: () => req.len })` (ssh2's SFTP read):
+        // a logical default whose operand is an object literal or a call.
+        fn logical_operand(node: Node) -> bool {
+            let node = primitives::primitive_source(node);
+            match node.kind() {
+                SyntaxKind::ObjectLiteralExpression
+                | SyntaxKind::NewExpression
+                | SyntaxKind::CallExpression => true,
+                SyntaxKind::BinaryExpression
+                    if matches!(
+                        node.operator_token().kind(),
+                        SyntaxKind::BarBarToken
+                            | SyntaxKind::QuestionQuestionToken
+                            | SyntaxKind::AmpersandAmpersandToken
+                    ) =>
+                {
+                    logical_operand(node.left()) || logical_operand(node.right())
+                }
+                _ => false,
+            }
+        }
+        let logical_initializer = value_source.kind() == SyntaxKind::BinaryExpression
+            && logical_operand(value_source);
         let recursive = if direct_closure {
             self.closure_mentions(initializer, symbol)
         } else if initializer.kind() == SyntaxKind::ObjectLiteralExpression
             || call_initializer
+            || logical_initializer
             || self.deferred_timer_initializer(initializer)
             || deferred_tls
         {

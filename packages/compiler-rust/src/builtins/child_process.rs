@@ -37,6 +37,12 @@ pub(super) fn apis() -> Vec<Api> {
                 implementation: Implementation::Emitter("child_process"),
             },
             Builtin {
+                ir: "child.stdinEndData",
+                args: vec![Type::Child, Type::bytes()],
+                result: Type::Void,
+                implementation: Implementation::Emitter("child_process"),
+            },
+            Builtin {
                 ir: "child.stdinEndOptional",
                 args: vec![Type::Child],
                 result: Type::Void,

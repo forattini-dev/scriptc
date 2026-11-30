@@ -631,7 +631,9 @@ pub fn crypto_hash_digest_string_handle(hash: &JsCryptoHash, encoding: &JsString
 }
 
 pub fn crypto_hash_digest_buffer(hash: &JsCryptoHash) -> JsBytes<u8> {
-    bytes_from_vec(crypto_hash_finish(hash))
+    let digest = bytes_from_vec(crypto_hash_finish(hash));
+    digest.with_mut(|data| data.buffer = true);
+    digest
 }
 
 pub fn crypto_hmac_digest_string_handle(hmac: &JsCryptoHmac, encoding: &JsString) -> JsString {
@@ -639,7 +641,19 @@ pub fn crypto_hmac_digest_string_handle(hmac: &JsCryptoHmac, encoding: &JsString
 }
 
 pub fn crypto_hmac_digest_buffer(hmac: &JsCryptoHmac) -> JsBytes<u8> {
-    bytes_from_vec(crypto_hmac_finish(hmac))
+    let digest = bytes_from_vec(crypto_hmac_finish(hmac));
+    digest.with_mut(|data| data.buffer = true);
+    digest
+}
+
+/// `createHmac(algorithm, key).update(data).digest()`: the raw tag as a Buffer.
+pub fn crypto_hmac_buffer(algorithm: &JsString, key: &JsBytes<u8>, data: &JsBytes<u8>) -> JsBytes<u8> {
+    let tag = crypto_with_bytes(key, |key| {
+        crypto_with_bytes(data, |data| crypto_hmac_algorithm(algorithm).sign(key, data))
+    });
+    let digest = bytes_from_vec(tag);
+    digest.with_mut(|data| data.buffer = true);
+    digest
 }
 
 /// The composed createHmac(alg, key).update(data).digest(enc) chain. The

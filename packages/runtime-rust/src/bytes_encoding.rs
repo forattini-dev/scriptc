@@ -43,23 +43,27 @@ pub fn bytes_slice<T: ByteElement>(
     bytes.with(|data| {
         let start = bytes_relative_index(start, data.length, 0);
         let end = bytes_relative_index(end, data.length, data.length).max(start);
+        // Views over a byte backing count `offset` in bytes.
+        let width = if data.backing.is_some() { std::mem::size_of::<T>() } else { 1 };
         if view {
             Gc::new(BytesData {
+                extension: None,
                 buffer: data.buffer,
                 storage: data.storage.clone(),
                 backing: data.backing.clone(),
-                offset: data.offset + start,
+                offset: data.offset + start * width,
                 length: end - start,
             })
         } else {
             let copied = if let Some(backing) = &data.backing {
-                (data.offset + start..data.offset + end)
-                    .map(|index| T::from_number(f64::from(backing.get(index))))
+                (start..end)
+                    .map(|index| T::from_number(backed_get::<T>(backing, data.offset, index)))
                     .collect()
             } else {
                 data.storage.borrow()[data.offset + start..data.offset + end].to_vec()
             };
             Gc::new(BytesData {
+                extension: None,
                 buffer: false,
                 length: copied.len(),
                 storage: Rc::new(RefCell::new(copied)),
@@ -70,10 +74,12 @@ pub fn bytes_slice<T: ByteElement>(
     })
 }
 
+/// The view's offset within its `.buffer`. Native Buffers are not pooled, so
+/// a Buffer's absolute offset differs from the position Node's shared pool
+/// would report; it is always consistent with the same view's `.buffer`
+/// (`new FastBuffer(buf.buffer, buf.byteOffset + start, n)` addresses `buf`).
+/// Statically typed Buffer `.byteOffset` reads remain a compile-time refusal.
 pub fn bytes_byte_offset(bytes: &JsBytes<u8>) -> f64 {
-    if bytes_is_buffer(bytes) {
-        throw_type_error("scriptc: Buffer pool and byteOffset observations are not ported".into());
-    }
     bytes.with(|data| data.offset as f64)
 }
 
@@ -124,6 +130,7 @@ pub fn data_view_new<T: ByteElement>(
         total - start
     };
     Gc::new(BytesData {
+        extension: None,
         buffer: false,
         storage: Rc::new(RefCell::new(Vec::new())),
         backing: Some(backing),
@@ -547,6 +554,7 @@ pub fn string_decoder_end(encoding: &JsString, pending: f64) -> JsString {
 
 fn bytes_from_vec(values: Vec<u8>) -> JsBytes<u8> {
     Gc::new(BytesData {
+        extension: None,
         buffer: false,
         length: values.len(),
         storage: Rc::new(RefCell::new(values)),
@@ -696,6 +704,7 @@ pub fn buffer_from_bytes(value: &JsBytes<u8>) -> JsBytes<u8> {
 pub fn buffer_from_u8_window_view(value: &JsBytes<u8>) -> JsBytes<u8> {
     value.with(|data| {
         Gc::new(BytesData {
+            extension: None,
             storage: data.storage.clone(),
             backing: data.backing.clone(),
             offset: data.offset,
@@ -1057,6 +1066,7 @@ pub fn buffer_alloc(size: f64) -> JsBytes<u8> {
     }
     storage.resize(count, 0);
     Gc::new(BytesData {
+        extension: None,
         storage: Rc::new(RefCell::new(storage)),
         backing: None,
         offset: 0,
@@ -1151,4 +1161,42 @@ mod buffer_allocation_tests {
         assert_eq!(caught_error_name(&caught).as_ref(), "TypeError");
         assert!(caught_error_message(&caught).contains("not ported"));
     }
+}
+
+/// `TypedArray.prototype.copyWithin(target, start[, end])` on a byte view:
+/// relative indices clamp to the view, the move behaves like memmove, and
+/// the receiver is returned.
+pub fn bytes_copy_within(
+    bytes: &JsBytes<u8>,
+    target: f64,
+    start: f64,
+    has_end: bool,
+    end: f64,
+) -> JsBytes<u8> {
+    let length = bytes.with(|data| data.length);
+    let to = bytes_relative_index(target, length, 0);
+    let from = bytes_relative_index(start, length, 0);
+    let last = if has_end {
+        bytes_relative_index(end, length, length)
+    } else {
+        length
+    };
+    let count = last.saturating_sub(from).min(length - to);
+    if count == 0 {
+        return bytes.clone();
+    }
+    if bytes.with(|data| data.backing.is_some()) {
+        // Shared ArrayBuffer views write through their backing model.
+        let values = bytes_values(bytes);
+        for index in 0..count {
+            bytes_set_usize(bytes, to + index, values[from + index].to_number());
+        }
+    } else {
+        bytes.with(|data| {
+            let mut storage = data.storage.borrow_mut();
+            let window = &mut storage[data.offset..data.offset + data.length];
+            window.copy_within(from..from + count, to);
+        });
+    }
+    bytes.clone()
 }

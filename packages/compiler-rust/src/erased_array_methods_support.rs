@@ -17,6 +17,9 @@ fn native_array_dyn_method_index(key: &runtime::JsString) -> Option<u8> {
         "reduce" => 10,
         "concat" => 11,
         "at" => 12,
+        "shift" => 14,
+        "pop" => 15,
+        "lastIndexOf" => 16,
         _ => return None,
     })
 }
@@ -35,6 +38,10 @@ fn native_array_dyn_method_name(method: u8) -> &'static str {
         9 => "Array.prototype.slice",
         10 => "Array.prototype.reduce",
         11 => "Array.prototype.concat",
+        NATIVE_TYPED_ARRAY_FILL => "%TypedArray%.prototype.fill",
+        14 => "Array.prototype.shift",
+        15 => "Array.prototype.pop",
+        16 => "Array.prototype.lastIndexOf",
         _ => "Array.prototype.at",
     }
 }
@@ -73,9 +80,95 @@ fn native_array_dyn_flatten_into(target: &runtime::JsArray<NativeValue>, value: 
     }
 }
 
+// `%TypedArray%.prototype.fill` borrowed as a value (ssh2's utils.js:
+// `Object.getPrototypeOf(Uint8Array.prototype).fill`, then `.call(buf, ...)`).
+// It is reachable only through the typed array prototype objects below, not
+// through erased array property lookup.
+const NATIVE_TYPED_ARRAY_FILL: u8 = 13;
+
+thread_local! {
+    static NATIVE_TYPED_ARRAY_PROTOTYPES: std::cell::RefCell<Option<NativeValue>> = const { std::cell::RefCell::new(None) };
+}
+
+/// `Uint8Array.prototype`, whose prototype is `%TypedArray%.prototype`.
+fn native_uint8_array_prototype() -> NativeValue {
+    NATIVE_TYPED_ARRAY_PROTOTYPES.with(|slot| {
+        slot.borrow_mut()
+            .get_or_insert_with(|| {
+                let object = |entries: Vec<(runtime::JsString, NativeValue)>| {
+                    runtime::Gc::new(NativeMap {
+                        null_prototype: false,
+                        symbol_properties: None,
+                        entries,
+                        hash_index: NativeHashIndex::default(),
+                    })
+                };
+                let typed_array = object(vec![(
+                    runtime::string("fill"),
+                    NativeValue::ArrayDynMethod(NATIVE_TYPED_ARRAY_FILL),
+                )]);
+                let uint8 = object(vec![(
+                    runtime::string("BYTES_PER_ELEMENT"),
+                    NativeValue::Number(1.0),
+                )]);
+                native_set_instance_prototype(&uint8, NativeValue::Object(typed_array));
+                NativeValue::Object(uint8)
+            })
+            .clone()
+    })
+}
+
+fn native_typed_array_fill(receiver: NativeValue, args: Vec<NativeValue>) -> NativeValue {
+    let Some(bytes) = native_value_bytes(&receiver) else {
+        runtime::throw_type_error("this is not a typed array.".into());
+    };
+    let length = runtime::bytes_len(&bytes);
+    let value = native_compare_number(&args.first().cloned().unwrap_or(NativeValue::Undefined));
+    let start = native_array_dyn_relative(args.get(1), length, 0.0);
+    let end = native_array_dyn_relative(args.get(2), length, length);
+    let mut index = start;
+    while index < end {
+        runtime::bytes_set(&bytes, index, value);
+        index += 1.0;
+    }
+    receiver
+}
+
 fn native_array_dyn_call(receiver: NativeValue, args: Vec<NativeValue>, method: u8) -> NativeValue {
+    if method == NATIVE_TYPED_ARRAY_FILL {
+        return native_typed_array_fill(receiver, args);
+    }
+    if method == 14 || method == 15 {
+        return native_array_shift_pop(&receiver, method == 14);
+    }
     let name = native_array_dyn_method_name(method);
     let length = native_array_map_length(&receiver);
+    if method == 16 {
+        // Strict equality searched backwards from fromIndex, skipping holes.
+        if length == 0.0 {
+            return NativeValue::Number(-1.0);
+        }
+        let search = args.first().cloned().unwrap_or(NativeValue::Undefined);
+        let from = match args.get(1) {
+            None => length - 1.0,
+            Some(value) => {
+                let value = native_compare_number(value);
+                if value.is_nan() { 0.0 } else { value.trunc() }
+            }
+        };
+        let start = if from >= 0.0 { from.min(length - 1.0) } else { length + from };
+        if start < 0.0 {
+            return NativeValue::Number(-1.0);
+        }
+        for index in (0..=start as usize).rev() {
+            if let Some(value) = native_array_map_slot(&receiver, index as f64)
+                && native_value_eq(&value, &search)
+            {
+                return NativeValue::Number(index as f64);
+            }
+        }
+        return NativeValue::Number(-1.0);
+    }
     let invoke = |callback: &NativeValue, this_arg: &NativeValue, value: NativeValue, index: usize| {
         native_value_call_with_this(
             callback.clone(),

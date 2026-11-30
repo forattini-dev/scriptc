@@ -74,37 +74,6 @@ fn native_http_server_on_request(
     );
 }
 
-/// The request as an ordinary object: `method`, `url`, lower-cased
-/// `headers` and `httpVersion` (request body streaming is not exposed here).
-fn native_http_incoming_value(request: runtime::JsHttpRequest) -> NativeValue {
-    let headers = runtime::http_request_headers(&request)
-        .into_iter()
-        .map(|(name, value)| (name, NativeValue::String(value)))
-        .collect::<Vec<_>>();
-    NativeValue::Object(runtime::Gc::new(NativeMap {
-        null_prototype: false,
-        symbol_properties: None,
-        entries: vec![
-            (runtime::string("method"), NativeValue::String(runtime::http_request_method(&request))),
-            (runtime::string("url"), NativeValue::String(runtime::http_request_url(&request))),
-            (
-                runtime::string("headers"),
-                NativeValue::Object(runtime::Gc::new(NativeMap {
-                    null_prototype: false,
-                    symbol_properties: None,
-                    entries: headers,
-                    hash_index: NativeHashIndex::default(),
-                })),
-            ),
-            (
-                runtime::string("httpVersion"),
-                NativeValue::String(runtime::http_request_http_version(&request)),
-            ),
-        ],
-        hash_index: NativeHashIndex::default(),
-    }))
-}
-
 fn native_http_response_value(response: runtime::JsHttpResponse) -> NativeValue {
     let method = |index: u8| NativeValue::HttpServerResponseMethod(response.clone(), index);
     NativeValue::Object(runtime::Gc::new(NativeMap {

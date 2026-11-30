@@ -24,6 +24,34 @@ pub fn apis() -> Vec<Api> {
         "Node-style callback lookup with family, all-address and result-order options",
         &["tests/corpus/5440-dns-lookup-callback/main.ts"],
     )];
+    // `await dns.lookup(hostname, { family: 4 })` from `node:dns/promises`
+    // (Recker's timing connector): one `{ address, family }` result; the
+    // `all: true` array form throws SC1031 when it runs.
+    apis.push(Api::native(
+        "dns/promises",
+        "lookup",
+        Lowering::Direct,
+        vec![
+            Builtin {
+                ir: "dns.promisesLookup",
+                args: vec![Type::String, Type::Dyn],
+                result: Type::Promise {
+                    inner: Box::new(Type::Dyn),
+                },
+                implementation: Implementation::Emitter("dns"),
+            },
+            Builtin {
+                ir: "dns.promisesLookupDefault",
+                args: vec![Type::String],
+                result: Type::Promise {
+                    inner: Box::new(Type::Dyn),
+                },
+                implementation: Implementation::Emitter("dns"),
+            },
+        ],
+        "Promise lookup of one address with the family option; the all-address form throws SC1031",
+        &["tests/corpus/rust-native-dns-promises-lookup/main.ts"],
+    ));
     apis.extend([
         ("resolveCaa", "dns.resolveCaa"),
         ("resolveCname", "dns.resolveCname"),

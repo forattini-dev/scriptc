@@ -92,6 +92,60 @@ fn uses_static_storage(ty: &Type, module: &Emission<'_>) -> bool {
     }
     found
 }
+/// `function_index_<type>`: the IR function index behind a function value of
+/// each native function type (static targets and capturing closures), used to
+/// answer `fn.name`. Forwarded host functions have no source function.
+pub(super) fn index_definitions(module: &Emission<'_>, output: &mut String) {
+    for ty in module.function_types().iter().cloned() {
+        let name = type_name(&ty, module);
+        let targets = module
+            .functions
+            .iter()
+            .enumerate()
+            .filter(|(_, function)| {
+                module.callable_function(&function.name) && signature(function) == ty
+            })
+            .collect::<Vec<_>>();
+        // A forwarding wrapper (a value coerced into this function type)
+        // answers with the original function value.
+        let forward = if targets.is_empty() {
+            "NativeFunctionForward::Forward"
+        } else if targets.iter().all(|(_, function)| function.captures.is_none()) {
+            "NativeFunctionStatic::Forward"
+        } else {
+            ""
+        };
+        if forward.is_empty() {
+            writeln!(output, "fn function_original_{name}(function: &runtime::Gc<{name}>) -> Option<NativeValue> {{ function.with(|target| match target {{ {name}::Forward {{ original, .. }} => original.clone(), _ => None }}) }}").unwrap();
+        } else if targets.is_empty() {
+            writeln!(output, "fn function_original_{name}(function: &runtime::Gc<{name}>) -> Option<NativeValue> {{ function.with(|target| match target {{ {forward} {{ original, .. }} => original.clone() }}) }}").unwrap();
+        } else {
+            writeln!(output, "fn function_original_{name}(function: &runtime::Gc<{name}>) -> Option<NativeValue> {{ function.with(|target| match target {{ {forward} {{ original, .. }} => original.clone(), _ => None }}) }}").unwrap();
+        }
+        if targets.is_empty() {
+            writeln!(output, "fn function_index_{name}(_: &runtime::Gc<{name}>) -> Option<usize> {{ None }}").unwrap();
+        } else if targets.iter().all(|(_, function)| function.captures.is_none()) {
+            writeln!(output, "fn function_index_{name}(function: &runtime::Gc<{name}>) -> Option<usize> {{ function.with(|target| match target {{ NativeFunctionStatic::Target {{ target, .. }} => Some(*target), _ => None }}) }}").unwrap();
+        } else {
+            let mut arms = String::new();
+            if targets.iter().any(|(_, function)| function.captures.is_none()) {
+                arms.push_str(&format!("{name}::Static {{ target, .. }} => Some(*target), "));
+            }
+            for (index, _) in targets.iter().filter(|(_, function)| function.captures.is_some()) {
+                arms.push_str(&format!("{name}::F{index} {{ .. }} => Some({index}), "));
+            }
+            writeln!(output, "fn function_index_{name}(function: &runtime::Gc<{name}>) -> Option<usize> {{ function.with(|target| match target {{ {arms}_ => None }}) }}").unwrap();
+        }
+    }
+    let mut table = String::new();
+    for (index, function) in module.functions.iter().enumerate() {
+        if let Some(js_name) = module.function_names.get(&function.name) {
+            table.push_str(&format!("{index} => Some({js_name:?}), "));
+        }
+    }
+    writeln!(output, "fn native_function_js_name(index: usize) -> Option<&'static str> {{ match index {{ {table}_ => None }} }}").unwrap();
+}
+
 pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
     output.push_str("#[derive(Clone)]\nenum NativeFunctionForward { Forward { original: Option<NativeValue>, properties: Option<runtime::Gc<NativeRecordData>> } }\nimpl runtime::Trace for NativeFunctionForward { fn trace(&self, tracer: &mut runtime::Tracer<'_>) { match self { Self::Forward { original, properties } => { if let Some(value) = original { value.trace_native(tracer); } if let Some(edge) = properties { tracer.edge(edge); } } } } }\nimpl runtime::ClearEdges for NativeFunctionForward { fn clear_edges(&mut self) { match self { Self::Forward { original, properties } => { *original = None; *properties = None; } } } }\n");
     output.push_str("#[derive(Clone)]\nenum NativeFunctionStatic { Forward { original: Option<NativeValue>, properties: Option<runtime::Gc<NativeRecordData>> }, Target { target: usize, properties: Option<runtime::Gc<NativeRecordData>> } }\nimpl runtime::Trace for NativeFunctionStatic { fn trace(&self, tracer: &mut runtime::Tracer<'_>) { match self { Self::Forward { original, properties } => { if let Some(value) = original { value.trace_native(tracer); } if let Some(edge) = properties { tracer.edge(edge); } }, Self::Target { properties, .. } => { if let Some(edge) = properties { tracer.edge(edge); } } } } }\nimpl runtime::ClearEdges for NativeFunctionStatic { fn clear_edges(&mut self) { match self { Self::Forward { original, properties } => { *original = None; *properties = None; }, Self::Target { properties, .. } => { *properties = None; } } } }\n");

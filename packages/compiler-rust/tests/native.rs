@@ -73,6 +73,7 @@ fn tls_connect_matches_node_on_loopback() {
         "peer.ts",
         "repeat.ts",
         "recker-shape.ts",
+        "options-variable.ts",
     ]
     .iter()
     .enumerate()
@@ -248,6 +249,541 @@ fn tls_connect_matches_node_on_loopback() {
         assert!(String::from_utf8_lossy(&result.stderr).contains("SCN1001"));
         assert!(!output.exists());
     }
+}
+
+#[test]
+fn erased_namespace_with_function_written_export_stays_refused() {
+    // A namespace stored in a JavaScript object is erased to one memoized
+    // export snapshot; an export a function can reassign would need a live
+    // binding, so it remains a compile-time refusal.
+    let temp = tempfile::tempdir().unwrap();
+    let output = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/fixtures/js-namespace-live-export/main.mjs"))
+        .args(["--no-engine", "--emit", "ir", "--out"])
+        .arg(temp.path().join("live.ir.json"))
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("computed module namespace snapshot requires stable exports; \"count\" is mutable"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn unported_builtin_namespace_member_refuses_where_evaluated() {
+    // The corpus run (no argument) skips the branch; reaching it evaluates an
+    // unported `stream.Readable` read, which throws SC1031 at that point.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "unported-namespace-member");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-builtin-namespace-unported-member/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("reach").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "basename socket.log
+rejected SC1031 scriptc: stream.Readable is not ported
+"
+    );
+}
+
+#[test]
+fn unassigned_error_stack_refuses_until_capture_is_ported() {
+    // Native source stack capture is not ported to this compiler: an assigned
+    // stack reads back (corpus run), an unassigned one throws SC1031.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "error-stack-read");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-error-stack-read/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("capture").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&run.stdout)
+            .ends_with("SC1031 scriptc: Error stack capture is not ported
+"),
+        "{}",
+        String::from_utf8_lossy(&run.stdout)
+    );
+}
+
+#[test]
+fn builtin_import_member_without_native_value_rejects() {
+    // A destructured builtin import member with no native value form rejects
+    // the awaited import with SC1031 instead of failing a type check.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "promise-all-builtin-imports");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-promise-all-builtin-imports/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("unported").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&run.stdout).ends_with(
+            "rejected SC1031 scriptc: fs.createWriteStream as an imported value is not ported
+"
+        ),
+        "{}",
+        String::from_utf8_lossy(&run.stdout)
+    );
+}
+
+#[test]
+fn computed_class_prototype_write_refuses_when_it_runs() {
+    // Native class prototypes have fixed method tables: a computed prototype
+    // write (grpc-js's makeClientConstructor) throws SC1031 when executed.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "computed-prototype-write");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-js-computed-prototype-write/main.cjs"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("install").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "closed
+SC1031 scriptc: computed class prototype write is not ported
+"
+    );
+}
+
+#[test]
+fn function_constructor_calls_refuse_without_an_engine() {
+    // `Function(source)` and `Function.apply(null, params)` construct like
+    // `new Function`; a no-engine binary throws the same TypeError.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "function-call-codegen");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-js-function-call-codegen/main.cjs"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("codegen").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    let refusal = "TypeError Dynamic Function construction is unavailable without a JavaScript engine
+";
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        format!("function ready
+{refusal}{refusal}")
+    );
+}
+
+#[test]
+fn util_deprecate_matches_node_modulo_process_id() {
+    // DeprecationWarning lines carry the process id; everything else in
+    // stdout, stderr and the exit status matches Node byte for byte.
+    let temp = tempfile::tempdir().unwrap();
+    let input = root().join("tests/corpus/rust-native-util-deprecate/main.cjs");
+    let target = binary(temp.path(), "util-deprecate");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(&input)
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let normalize = |bytes: &[u8]| {
+        let text = String::from_utf8_lossy(bytes).replace("
+", "
+");
+        let mut out = String::new();
+        let mut rest = text.as_str();
+        while let Some(start) = rest.find("(node:") {
+            out.push_str(&rest[..start]);
+            let tail = &rest[start + 6..];
+            let digits = tail.chars().take_while(char::is_ascii_digit).count();
+            out.push_str("(node:PID");
+            rest = &tail[digits..];
+        }
+        out.push_str(rest);
+        out
+    };
+    let node = Command::new(oracle()).arg(&input).output().unwrap();
+    let native = Command::new(&target).output().unwrap();
+    assert_eq!(native.status.code(), node.status.code());
+    assert_eq!(native.stdout, node.stdout);
+    assert_eq!(normalize(&native.stderr), normalize(&node.stderr));
+}
+
+#[test]
+fn destructured_builtin_import_without_native_value_rejects() {
+    // `const { Readable } = await import('stream')`: a builtin member with no
+    // native value form rejects the awaited import with SC1031.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "builtin-import-destructure-unported");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-builtin-import-destructure-unported/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("reach").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "rejected SC1031 scriptc: stream.Readable as an imported value is not ported
+"
+    );
+}
+
+#[test]
+fn read_stream_options_refuse_when_they_run() {
+    // `fs.createReadStream(path, options)` needs Node's Readable state
+    // machine; the native port throws SC1031 when the call runs.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "read-stream-options-refusal");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-fs-read-stream-options-refusal/main.cjs"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("options").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "sync alpha beta gamma true
+read 16 beta
+SC1031 scriptc: fs.createReadStream with options is not ported
+"
+    );
+}
+
+#[test]
+fn server_side_tls_refuses_when_it_runs() {
+    // Unported TLS members (raffel's mock-proxy-server) compile; their calls
+    // and constructions throw SC1031 when executed.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "tls-server-socket-refusal");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-tls-server-socket-refusal/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    for (branch, expected) in [
+        ("intercept", "context SC1031 scriptc: tls.createSecureContext is not ported"),
+        ("socket", "socket SC1031 scriptc: tls.TLSSocket used as a function value is not ported"),
+        ("upgrade", "upgrade SC1031 scriptc: tls.connect option 'socket' is not ported"),
+    ] {
+        let run = Command::new(&target).arg(branch).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{branch}");
+        assert_eq!(
+            String::from_utf8_lossy(&run.stdout),
+            format!("loaded function function
+{expected}
+"),
+            "{branch}"
+        );
+    }
+}
+
+#[test]
+fn dns_promises_lookup_all_refuses_when_it_runs() {
+    // `dns/promises.lookup(host, { all: true })` returns an address array in
+    // Node; the native port throws SC1031 for that form.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "dns-promises-lookup");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-dns-promises-lookup/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("all").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&run.stdout)
+            .ends_with("all SC1031 scriptc: dns/promises.lookup with all: true is not ported
+"),
+        "{}",
+        String::from_utf8_lossy(&run.stdout)
+    );
+}
+
+#[test]
+fn typed_console_aggregates_refuse_when_they_run() {
+    // Node's util.inspect object formatting is not ported: a typed aggregate
+    // console argument throws SC1031 when the call runs.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "console-typed-aggregates");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-console-typed-aggregates/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("debug").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "[TIMING] total for example.com: 3.5 true
+debug SC1031 scriptc: console formatting of object values is not ported
+"
+    );
+}
+
+#[test]
+fn unported_net_connect_options_refuse_when_they_run() {
+    // Options other than host, port and timeout throw SC1031 natively instead
+    // of being ignored.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "net-create-connection-options");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-net-create-connection-options/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("nodelay").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "connect > timeout > close
+nodelay SC1031 scriptc: net.connect option 'noDelay' is not ported
+"
+    );
+}
+
+#[test]
+fn positional_tls_connect_unported_option_refuses_when_it_runs() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "tls-connect-positional");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-tls-connect-positional/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("alpn").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&run.stdout)
+            .ends_with("alpn SC1031 scriptc: tls.connect option 'ALPNProtocols' is not ported
+"),
+        "{}",
+        String::from_utf8_lossy(&run.stdout)
+    );
+}
+
+#[test]
+fn dns_resolver_class_refuses_when_constructed() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "dns-resolver-refusal");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-dns-resolver-refusal/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("custom").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "default function function
+resolver SC1031 scriptc: dns.Resolver used as a function value is not ported
+"
+    );
+}
+
+#[test]
+fn process_memory_usage_refuses_when_it_runs() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "v8-heap-refusal");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-v8-heap-refusal/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("heap").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "pid number object
+heap SC1031 scriptc: process.memoryUsage is not ported
+usage SC1031 scriptc: process.memoryUsage is not ported
+"
+    );
+}
+
+#[test]
+fn compression_streams_refuse_when_constructed() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "compression-stream-refusal");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-compression-stream-refusal/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("construct").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "function function true
+construct SC1031 scriptc: CompressionStream is not ported
+"
+    );
+}
+
+#[test]
+fn any_cast_type_lie_fails_explicitly_at_the_typed_boundary() {
+    // `return num as any` from a `: string` function: the native string ABI
+    // cannot hold the number, so the lie throws instead of diverging silently.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "any-cast-return-lie");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-any-cast-return-lie/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("numbers").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&run.stdout)
+            .ends_with("numbers TypeError scriptc: native value does not match the required type
+"),
+        "{}",
+        String::from_utf8_lossy(&run.stdout)
+    );
+}
+
+#[test]
+fn readable_from_web_refuses_when_it_runs() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "readable-from-web-refusal");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-readable-from-web-refusal/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("convert").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "loaded
+convert SC1031 scriptc: stream.Readable.fromWeb is not ported
+pipeline SC1031 scriptc: stream/promises.pipeline is not ported
+"
+    );
+}
+
+#[test]
+fn http2_calls_refuse_when_they_run() {
+    // Maintainer decision: node:http2 is not ported; its calls compile and
+    // throw SC1031 when executed.
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "http2-refusal");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-http2-refusal/main.cjs"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("connect").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "loaded object true
+SC1031 scriptc: http2.connect is not ported
+"
+    );
+}
+
+#[test]
+fn better_sqlite3_native_port_matches_recorded_addon() {
+    // better-sqlite3 is a C++ addon the corpus cannot ship, so the Node oracle
+    // output was recorded once with the official 12.8.0 prebuilt on Node
+    // 24.15.0 (`expected.stdout`); the native port must reproduce it exactly.
+    let temp = tempfile::tempdir().unwrap();
+    let fixture = root().join("tests/corpus/rust-native-better-sqlite3");
+    let build = |name: &str| {
+        let target = binary(temp.path(), name);
+        let output = Command::new(compiler())
+            .arg("build")
+            .arg(fixture.join(format!("{name}.mts")))
+            .args(["--no-engine", "--out"])
+            .arg(&target)
+            .output()
+            .unwrap();
+        success(&output);
+        let run = Command::new(&target).current_dir(temp.path()).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        assert!(run.stderr.is_empty(), "{}", String::from_utf8_lossy(&run.stderr));
+        String::from_utf8(run.stdout).unwrap()
+    };
+    let expected = fs::read_to_string(fixture.join("expected.stdout"))
+        .unwrap()
+        .replace("
+", "
+");
+    assert_eq!(build("main"), expected);
+    // Unported documented members refuse explicitly; closed handles throw the
+    // addon's own TypeError.
+    assert_eq!(
+        build("refusal"),
+        "SC1031 scriptc: better-sqlite3 Database.prototype.function is not ported
+         TypeError The database connection is not open
+"
+    );
 }
 
 #[test]
@@ -2191,6 +2727,234 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
         "rust-native-timer-method-probe/main.cjs",
         "rust-native-constructor-type-value/main.ts",
         "rust-native-write-stream-default/main.cjs",
+        "rust-native-overloaded-methods/main.ts",
+        "rust-native-narrow-callable-record-union/main.ts",
+        "rust-native-dgram/main.ts",
+        "rust-native-http-async-listener/main.mjs",
+        "rust-native-function-field-value/main.ts",
+        "rust-native-buffer-copy-within/main.cjs",
+        "rust-native-http-client/main.mjs",
+        "rust-native-optional-module-type/main.ts",
+        "rust-native-js-global-probe/main.cjs",
+        "rust-native-js-unit-var/main.cjs",
+        "rust-native-js-erased-set/main.mjs",
+        "rust-native-loop-class-heritage/main.cjs",
+        "rust-native-parameter-class-heritage/main.cjs",
+        "rust-native-buffer-values/main.cjs",
+        "rust-native-sloppy-this/main.cjs",
+        "rust-native-jsdoc-null-return/main.cjs",
+        "rust-native-instanceof-array/main.cjs",
+        "rust-native-erased-element-compound/main.cjs",
+        "rust-native-crypto-load-time/main.cjs",
+        "rust-native-base64-global-value/main.cjs",
+        "rust-native-labeled-block/main.cjs",
+        "rust-native-array-from-generator/main.ts",
+        "rust-native-loose-equality/main.ts",
+        "rust-native-buffer-expando/main.cjs",
+        "rust-native-crypto-digest-buffer/main.cjs",
+        "rust-native-require-destructure-special/main.cjs",
+        "rust-native-function-constructor/main.cjs",
+        "rust-native-assert-equal/main.cjs",
+        "rust-native-erased-element-update/main.cjs",
+        "rust-native-require-destructure-shared/main.cjs",
+        "rust-native-fast-buffer/main.cjs",
+        "rust-native-webassembly/main.cjs",
+        "rust-native-webassembly/emscripten.cjs",
+        "rust-native-webassembly/typed-methods.cjs",
+        "rust-native-perf-hooks-import/main.ts",
+        "rust-native-zlib-handle/main.cjs",
+        "rust-native-zlib-handle/raw.cjs",
+        "rust-native-for-of-retype/main.cjs",
+        "rust-native-js-inherited-field/main.cjs",
+        "rust-native-js-returned-closure/main.cjs",
+        "rust-native-bytes-template/main.cjs",
+        "rust-native-function-ctor-probe/main.cjs",
+        "rust-native-util-inherits/main.cjs",
+        "rust-native-next-tick/main.cjs",
+        "rust-native-next-tick/main.mjs",
+        "rust-native-builtin-spread/main.cjs",
+        "rust-native-js-result-contract/main.cjs",
+        "rust-native-computed-getter/main.cjs",
+        "rust-native-js-dynamic-sum/main.cjs",
+        "rust-native-hrtime/main.cjs",
+        "rust-native-js-closure-slot/main.cjs",
+        "rust-native-js-constructor-narrowing/main.cjs",
+        "rust-native-js-class-slot/main.cjs",
+        "rust-native-js-byte-length-guard/main.cjs",
+        "rust-native-js-hash-name/main.cjs",
+        "rust-native-js-buffer-review/main.cjs",
+        "rust-native-require-member-class/main.cjs",
+        "rust-native-buffer-fill-number/main.cjs",
+        "rust-native-js-tuple-flags/main.cjs",
+        "rust-native-js-union-rows/main.cjs",
+        "rust-native-child-stdin-end-data/main.cjs",
+        "rust-native-js-override-result/main.cjs",
+        "rust-native-js-hash-handle-digest/main.cjs",
+        "rust-native-buffer-is-encoding/main.cjs",
+        "rust-native-js-buffer-concat-list/main.cjs",
+        "rust-native-js-self-capture-chain/main.cjs",
+        "rust-native-emitter-emit-spread/main.cjs",
+        "rust-native-fs-read-file-callback/main.cjs",
+        "rust-native-js-buffer-or-list/main.cjs",
+        "rust-native-util-types-date/main.cjs",
+        "rust-native-class-super-captures/main.cjs",
+        "rust-native-class-implicit-ctor-captures/main.cjs",
+        "rust-native-const-undefined/main.cjs",
+        "rust-native-js-has-instance/main.cjs",
+        "rust-native-js-babel-create-class/main.cjs",
+        "rust-native-js-object-spread-helper/main.cjs",
+        "rust-native-js-async-to-generator/main.cjs",
+        "rust-native-js-arguments-through-values/main.cjs",
+        "rust-native-js-to-property-key/main.cjs",
+        "rust-native-js-math-values/main.cjs",
+        "rust-native-js-buffer-from-legacy/main.cjs",
+        "rust-native-array-buffer-slice/main.cjs",
+        "rust-native-js-concat-parts/main.cjs",
+        "rust-native-fs-stat-no-entry/main.cjs",
+        "rust-native-js-argument-shuffle/main.cjs",
+        "rust-native-js-es5-bundle-patterns/main.cjs",
+        "rust-native-js-array-apply/main.cjs",
+        "rust-native-js-error-extra-args/main.cjs",
+        "rust-native-js-caught-message-rewrite/main.cjs",
+        "rust-native-js-computed-rest/main.cjs",
+        "rust-native-buffer-byte-length-views/main.cjs",
+        "rust-native-set-immediate-args/main.cjs",
+        "rust-native-js-optional-symbol-call/main.cjs",
+        "rust-native-js-erased-private-method/main.cjs",
+        "rust-native-js-override-extra-params/main.cjs",
+        "rust-native-cjs-destructure-own-export/main.cjs",
+        "rust-native-js-indexed-record-property-write/main.cjs",
+        "rust-native-timers-module-import/main.cjs",
+        "rust-native-js-union-object-parameter/main.cjs",
+        "rust-native-stream-finished-web/main.ts",
+        "rust-native-zlib-stream-refusals/main.cjs",
+        "rust-native-js-erased-super-method/main.cjs",
+        "rust-native-js-private-compound/main.cjs",
+        "rust-native-js-private-compound/typed.ts",
+        "rust-native-stream-core-refusals/main.cjs",
+        "rust-native-js-optional-spread-call/main.cjs",
+        "rust-native-js-jsdoc-null-field/main.cjs",
+        "rust-native-js-jsdoc-null-field/aliased.cjs",
+        "rust-native-js-erased-typed-map/main.cjs",
+        "rust-native-js-jsdoc-stream-param/main.cjs",
+        "rust-native-js-arrow-super-call/main.cjs",
+        "rust-native-js-private-omitted-arg/main.cjs",
+        "rust-native-js-override-scalar-result/main.cjs",
+        "rust-native-js-override-rest-base/main.cjs",
+        "rust-native-js-jsdoc-map-records/main.cjs",
+        "rust-native-cjs-url-beside-emitter/main.cjs",
+        "rust-native-generic-methods/main.ts",
+        "rust-native-generic-methods/inspect.ts",
+        "rust-native-generic-methods/inspect-after-search.ts",
+        "rust-native-generic-methods/custom-index.ts",
+        "rust-native-generic-methods/direct-parameter.ts",
+        "rust-native-generic-methods/overridden-index-dynamic.ts",
+        "rust-native-generic-methods/request-pool.ts",
+        "rust-native-js-signal-tuple-field/main.mts",
+        "rust-native-process-exception-listener-off/main.cjs",
+        "rust-native-js-array-numeric-union/main.cjs",
+        "rust-native-js-void-inferred-getter/main.mjs",
+        "rust-native-stream-readable-writable-flags/main.cjs",
+        "rust-native-cjs-optional-addon-require/main.cjs",
+        "rust-native-js-symbol-option-key/main.cjs",
+        "rust-native-abstract-field-implementation/main.ts",
+        "rust-native-regex-last-index-compound/main.cjs",
+        "rust-native-array-element-update/main.cjs",
+        "rust-native-ts-node-adapter/main.mts",
+        "rust-native-array-swap-destructuring/main.cjs",
+        "rust-native-js-namespace-object-field/main.mjs",
+        "rust-native-array-last-index-of/main.ts",
+        "rust-native-regex-last-index-chain/main.ts",
+        "rust-native-class-method-typeof/main.ts",
+        "rust-native-class-getter-non-null/main.ts",
+        "rust-native-builtin-namespace-unported-member/main.ts",
+        "rust-native-js-static-omitted-arg/main.cjs",
+        "rust-native-dynamic-import-cached-promise/main.ts",
+        "rust-native-object-assign-optional-field/main.ts",
+        "rust-native-form-data/main.ts",
+        "rust-native-error-stack-read/main.ts",
+        "rust-native-covariant-override-result/main.ts",
+        "rust-native-promise-all-builtin-imports/main.ts",
+        "rust-native-finalization-registry-tokens/main.cjs",
+        "rust-native-nullable-callable-field-test/main.ts",
+        "rust-native-js-error-symbol-surface/main.cjs",
+        "rust-native-js-nested-element-assignment/main.cjs",
+        "rust-native-js-string-prototype-method-value/main.cjs",
+        "rust-native-js-array-constructor-value/main.cjs",
+        "rust-native-js-dotted-typedef/main.cjs",
+        "rust-native-js-string-or-array-method/main.cjs",
+        "rust-native-js-array-string-addition/main.cjs",
+        "rust-native-js-jsdoc-descriptor-map/main.cjs",
+        "rust-native-js-set-timeout-no-delay/main.cjs",
+        "rust-native-js-hoisted-regex-replace/main.cjs",
+        "rust-native-js-expando-absent-field/main.cjs",
+        "rust-native-js-computed-accessor-descriptor/main.cjs",
+        "rust-native-math-clz32/main.ts",
+        "rust-native-bigint-as-int-n/main.cjs",
+        "rust-native-symbol-metadata-absent/main.cjs",
+        "rust-native-js-define-property-class-slot/main.cjs",
+        "rust-native-js-static-counter-update/main.cjs",
+        "rust-native-js-timer-method-value/main.cjs",
+        "rust-native-js-computed-prototype-write/main.cjs",
+        "rust-native-js-typed-array-typeof-probe/main.cjs",
+        "rust-native-js-disguised-require/main.cjs",
+        "rust-native-js-function-call-codegen/main.cjs",
+        "rust-native-js-function-own-to-string/main.cjs",
+        "rust-native-promise-all-settled/main.ts",
+        "rust-native-js-reduce-spread-accumulator/main.cjs",
+        "rust-native-set-for-each/main.ts",
+        "rust-native-js-iterator-subclass-slot/main.cjs",
+        "rust-native-buffer-alloc-fill/main.cjs",
+        "rust-native-js-concat-spread/main.cjs",
+        "rust-native-js-static-class-property-new/main.cjs",
+        "rust-native-js-switch-case-destructuring/main.cjs",
+        "rust-native-js-object-assign-computed-keys/main.cjs",
+        "rust-native-array-splice-spread/main.ts",
+        "rust-native-builtin-import-destructure-unported/main.ts",
+        "rust-native-net-connect-listener/main.ts",
+        "rust-native-http2-refusal/main.cjs",
+        "rust-native-js-buffer-uint-read-write/main.cjs",
+        "rust-native-path-parse/main.cjs",
+        "rust-native-fs-read-stream-options-refusal/main.cjs",
+        "rust-native-js-promise-all-dynamic-iterable/main.cjs",
+        "rust-native-typed-array-spread/main.ts",
+        "rust-native-js-reduce-numeric-union/main.cjs",
+        "rust-native-abstract-method-erased-dispatch/main.ts",
+        "rust-native-tls-server-socket-refusal/main.ts",
+        "rust-native-regex-match-or-empty/main.ts",
+        "rust-native-instanceof-export-object-class/main.ts",
+        "rust-native-cast-instance-property-write/main.ts",
+        "rust-native-tuple-union-rest-callback/main.ts",
+        "rust-native-js-null-assigned-callback/main.cjs",
+        "rust-native-declared-callback-null-slot/main.ts",
+        "rust-native-dns-promises-lookup/main.ts",
+        "rust-native-console-typed-aggregates/main.ts",
+        "rust-native-net-create-connection-options/main.ts",
+        "rust-native-tls-connect-positional/main.ts",
+        "rust-native-generic-interface-class-implementer/main.ts",
+        "rust-native-async-generator-promise-resolver/main.ts",
+        "rust-native-js-erased-promise-all-literal/main.cjs",
+        "rust-native-promise-reject-then-thenable/main.ts",
+        "rust-native-dns-resolver-refusal/main.ts",
+        "rust-native-v8-heap-refusal/main.ts",
+        "rust-native-cached-builtin-namespace-import/main.ts",
+        "rust-native-function-name/main.ts",
+        "rust-native-string-from-char-code-spread/main.ts",
+        "rust-native-compression-stream-refusal/main.ts",
+        "rust-native-abstract-provider-map-client/main.ts",
+        "rust-native-any-cast-return-lie/main.ts",
+        "rust-native-narrowed-erased-argument/main.ts",
+        "rust-native-readable-from-web-refusal/main.ts",
+        "rust-native-js-map-iterator-local/main.cjs",
+        "rust-native-promise-race-iterable/main.ts",
+        "rust-native-buffer-bigint64/main.ts",
+        "rust-native-erased-call-async-generator-candidate/main.ts",
+        "rust-native-interface-downcast-ast/main.ts",
+        "rust-native-function-call-spread/main.ts",
+        "rust-native-computed-method-call/main.ts",
+        "rust-native-overloaded-logger-methods/main.ts",
+        "rust-native-generic-indexed-event-handler/main.ts",
+        "rust-native-match-all-iterator-local/main.ts",
         "rust-native-platform/date-now-value.ts",
         "rust-native-platform/date-parse-value.ts",
         "rust-native-platform/filesystem-function-values.ts",
@@ -10164,7 +10928,7 @@ fn buffer_boundaries_preserve_existing_artifacts() {
             "Buffer pool and byteOffset observations are not ported",
         ),
         (
-            "Buffer.alloc(1).toString('utf8', 1);",
+            "Buffer.alloc(1).toString('utf8', 0, 1, 2);",
             "Buffer.toString start/end overloads are not ported",
         ),
         (

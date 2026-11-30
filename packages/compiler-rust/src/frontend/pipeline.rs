@@ -407,17 +407,52 @@ fn lower_internal(
                     call,
                     declaration,
                     module,
+                    member,
                 } => {
                     lowerer
                         .native_require_calls
                         .insert(declarations::Key::of(*call), module);
-                    if !declaration.is_nil()
+                    if let Some(member) = member {
+                        // `var Buffer = require('buffer').Buffer` binds the
+                        // member like `const { Buffer } = require('buffer')`.
+                        lowerer
+                            .commonjs
+                            .native_declarations
+                            .insert(declarations::Key::of(*declaration));
+                        lowerer.bind_native_member(declaration.name(), module, member);
+                    } else if !declaration.is_nil()
                         && declaration.name().kind() == SyntaxKind::ObjectBindingPattern
                     {
                         lowerer
                             .commonjs
                             .native_declarations
                             .insert(declarations::Key::of(*declaration));
+                        // Each file's destructured names are its own bindings:
+                        // resolving them to the shared module export symbol
+                        // would make two modules' `const { x } = require(m)`
+                        // assign one global.
+                        fn pattern_locals(pattern: Node, names: &mut Vec<Node>) {
+                            for element in pattern.elements() {
+                                if element.kind() != SyntaxKind::BindingElement {
+                                    continue;
+                                }
+                                match element.name().kind() {
+                                    SyntaxKind::Identifier => names.push(element.name()),
+                                    SyntaxKind::ObjectBindingPattern => {
+                                        pattern_locals(element.name(), names)
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        let mut names = Vec::new();
+                        pattern_locals(declaration.name(), &mut names);
+                        for name in names {
+                            let symbol = lowerer.checker.get_symbol_at_location(name, false).0;
+                            if symbol != 0 {
+                                lowerer.commonjs.local_symbols.insert(symbol);
+                            }
+                        }
                         lowerer.bind_native_pattern(declaration.name(), module);
                     } else if !declaration.is_nil()
                         && declaration.name().kind() == SyntaxKind::Identifier
@@ -935,6 +970,7 @@ fn lower_internal(
             lowerer.lower_commonjs()
         })?);
         let mut dynamic_receivers_scanned = 0;
+        let mut skipped_dynamic_methods = HashSet::<(usize, String)>::new();
         let mut demanded_dynamic_methods = HashSet::new();
         loop {
             for (interface, names) in lowerer.classes.take_deferred_interface_methods() {
@@ -1079,12 +1115,25 @@ fn lower_internal(
                 if requested {
                     continue;
                 }
-                let pending = lowerer.classes.missing_dynamic_method_specializations();
+                let pending = lowerer
+                    .classes
+                    .missing_dynamic_method_specializations()
+                    .into_iter()
+                    .filter(|(owner, name, _)| !skipped_dynamic_methods.contains(&(*owner, name.clone())))
+                    .collect::<Vec<_>>();
                 if pending.is_empty() {
                     break;
                 }
                 for (owner, name, node) in pending {
-                    lowerer.request_dynamic_method(owner, &name, node)?;
+                    // A same-named candidate without an erased form stays out of
+                    // the dynamic table (see dynamic_method_candidates_for_type);
+                    // remember it so this worklist terminates.
+                    if let Err(error) = lowerer.request_dynamic_method(owner, &name, node) {
+                        if !error.contains("erased generator, super, private, capturing or dynamically created prototype methods are not ported") {
+                            return Err(error);
+                        }
+                        skipped_dynamic_methods.insert((owner, name));
+                    }
                 }
                 continue;
             };
@@ -1096,6 +1145,9 @@ fn lower_internal(
                     signature.node.pos(),
                     signature.node.end()
                 );
+            }
+            if let Some(js_name) = super::function_properties::js_function_name(signature.node) {
+                lowerer.function_names.insert(signature.name.clone(), js_name);
             }
             let function = lowerer
                 .lower_function(signature)
@@ -1115,7 +1167,93 @@ fn lower_internal(
         functions[0].body.splice(0..0, boxed_prelude);
         let console_prelude = lowerer.console_global_prelude();
         functions[0].body.splice(0..0, console_prelude);
+        let private_prelude = lowerer
+            .deferred_private_slots
+            .iter()
+            .map(|(id, ty)| Stmt::Assign {
+                local_id: id.clone(),
+                initializes_global: true,
+                value: Expr::New {
+                    class_name: super::weak_maps::CLASS.into(),
+                    args: vec![],
+                    r#type: ty.clone(),
+                    loc: functions[0].loc.clone(),
+                },
+                loc: functions[0].loc.clone(),
+            })
+            .collect::<Vec<_>>();
+        functions[0].body.splice(0..0, private_prelude);
         functions.extend(lowerer.lifted.take());
+        // A module global published by several CommonJS modules (each
+        // `const { X } = require(m)` of the same export) is initialized to
+        // undefined before any module runs; every publisher then re-assigns,
+        // whatever order the requires execute in.
+        // `const { runtimeFeatures } = require('./runtime-features.js')` in
+        // undici resolves to the exporting module's own `const instance`,
+        // which already initialized that cell when the require ran; the
+        // destructuring publisher then re-assigns the same export value.
+        {
+            let mut seen = HashSet::new();
+            let mut demoted = HashSet::new();
+            for function in functions.iter_mut() {
+                for stmt in function.body.iter_mut() {
+                    if let Stmt::Assign {
+                        local_id,
+                        initializes_global: initializes @ true,
+                        ..
+                    } = stmt
+                        && !seen.insert(local_id.clone())
+                        && lowerer.published_module_globals.contains(local_id.as_str())
+                    {
+                        *initializes = false;
+                        demoted.insert(local_id.clone());
+                    }
+                }
+            }
+            for global in lowerer.globals.iter_mut().filter(|global| demoted.contains(&global.id)) {
+                global.mutable = true;
+            }
+        }
+        if !lowerer.shared_module_globals.is_empty() {
+            fn reassign(body: &mut [Stmt], shared: &HashSet<String>) {
+                for stmt in body {
+                    match stmt {
+                        Stmt::Assign {
+                            local_id,
+                            initializes_global,
+                            ..
+                        } if shared.contains(local_id.as_str()) => *initializes_global = false,
+                        Stmt::Block { body, .. } => reassign(body, shared),
+                        _ => {}
+                    }
+                }
+            }
+            let shared = lowerer.shared_module_globals.clone();
+            for function in functions.iter_mut() {
+                reassign(&mut function.body, &shared);
+            }
+            let mut ids = shared.into_iter().collect::<Vec<_>>();
+            ids.sort();
+            let loc = functions[0].loc.clone();
+            let prelude = ids
+                .into_iter()
+                .map(|local_id| Stmt::Assign {
+                    local_id,
+                    initializes_global: true,
+                    value: Expr::DynFrom {
+                        value: Box::new(Expr::UnitLit {
+                            unit: "undefined",
+                            r#type: Type::Undefined,
+                            loc: loc.clone(),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    },
+                    loc: loc.clone(),
+                })
+                .collect::<Vec<_>>();
+            functions[0].body.splice(0..0, prelude);
+        }
         // A later demand can widen a queued private function's parameter to
         // Dyn after an earlier caller has already been lowered. Reconcile the
         // resulting direct calls against the final signature before linking
@@ -1149,6 +1287,7 @@ fn lower_internal(
             records: lowerer.records,
             unions: lowerer.unions,
             globals: lowerer.globals,
+            function_names: lowerer.function_names,
             classes: lowerer
                 .classes
                 .layouts

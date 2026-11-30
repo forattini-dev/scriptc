@@ -1,6 +1,19 @@
 use super::*;
 pub(super) fn apis() -> Vec<Api> {
-    let mut entries = vec![Api::native(
+    let mut entries = vec![
+        Api::native(
+            "process",
+            "nextTick",
+            Lowering::Special,
+            vec![Builtin {
+                ir: "process.nextTick",
+                args: vec![Type::Dyn, Type::Array { elem: Box::new(Type::Dyn) }],
+                result: Type::Void,
+                implementation: Implementation::Emitter("values"),
+            }],
+            "Queues the callback with its extra arguments on the runtime's next-tick queue",
+            &["tests/corpus/rust-native-next-tick/main.cjs"],
+        ),Api::native(
         "process",
         "cwd",
         Lowering::Direct,
@@ -15,6 +28,19 @@ pub(super) fn apis() -> Vec<Api> {
         vec![call!("process.getuid", [], Type::F64, "process_getuid")],
         "Zero-argument native Unix user id call; the function property is undefined for Windows targets so ordinary presence guards retain Node semantics",
         &["tests/corpus/5291-process-getuid.ts"],
+    ));
+    entries.push(Api::native(
+        "process",
+        "hrtime",
+        Lowering::Direct,
+        vec![Builtin {
+            ir: "process.hrtime",
+            args: vec![Type::Dyn],
+            result: Type::Dyn,
+            implementation: Implementation::NativeHelper("native_process_hrtime"),
+        }],
+        "Monotonic [seconds, nanoseconds] since native process creation, or the difference from an earlier pair; hrtime.bigint is not ported",
+        &["tests/corpus/rust-native-hrtime/main.cjs"],
     ));
     entries.push(Api::native(
         "process",
@@ -46,6 +72,19 @@ pub(super) fn apis() -> Vec<Api> {
         )],
         "Numeric process.exitCode assignment retained until normal native shutdown",
         &["packages/compiler-rust/tests/native.rs"],
+    ));
+    entries.push(Api::native(
+        "process",
+        "binding",
+        Lowering::Direct,
+        vec![Builtin {
+            ir: "process.binding",
+            args: vec![Type::Dyn],
+            result: Type::Dyn,
+            implementation: Implementation::Emitter("process"),
+        }],
+        "Explicit refusal: process.binding exposes Node.js internal bindings, which native binaries do not have; the call throws SC1031 (feature probes such as safer-buffer catch it)",
+        &["tests/corpus/rust-native-buffer-values/main.cjs"],
     ));
     entries.push(Api::native(
         "process",

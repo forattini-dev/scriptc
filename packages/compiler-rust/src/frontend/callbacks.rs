@@ -584,6 +584,21 @@ impl Lowerer<'_> {
         for (index, symbol) in symbols.into_iter().enumerate() {
             let id = self.checker.get_type_of_symbol(symbol);
             if rest && index + 1 == count {
+                // `(...args: [null, Socket] | [Error, null]) => void` (Recker's
+                // undici connector callback): a union of fixed tuples has no
+                // single positional layout; the call passes its arguments as
+                // an owning dynamic rest array, as JavaScript does.
+                let checked = self.checker.ty(id);
+                if !generic
+                    && checked.flags.intersects(TypeFlags::UNION)
+                    && checked.types().iter().all(|arm| self.checker.is_tuple_type(*arm))
+                {
+                    params.push(Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    });
+                    array_rest = true;
+                    continue;
+                }
                 if !self.checker.is_tuple_type(id) {
                     if generic {
                         return None;
@@ -622,9 +637,17 @@ impl Lowerer<'_> {
                 }
                 continue;
             }
+            // `handler: (event: RuntimeEventPayloads[K]) => void` inside a
+            // generic method (Recker's onRuntimeEvent): a parameter typed by a
+            // type parameter, indexed access or conditional type receives the
+            // live payload, so its slot is dynamic.
+            let generic_parameter = self.checker.ty(id).flags.intersects(
+                TypeFlags::TYPE_PARAMETER | TypeFlags::INDEXED_ACCESS | TypeFlags::CONDITIONAL,
+            );
             let mut ty = self
                 .type_id(id)
-                .or_else(|| type_predicate.then_some(Type::Dyn))?;
+                .or_else(|| type_predicate.then_some(Type::Dyn))
+                .or_else(|| generic_parameter.then_some(Type::Dyn))?;
             let symbol_declaration = self.checker.sym(symbol).value_declaration;
             let parameter = if !symbol_declaration.is_nil()
                 && symbol_declaration.kind() == SyntaxKind::Parameter
@@ -872,7 +895,35 @@ impl Lowerer<'_> {
         if !self.recursive_functions.contains_key(&symbol)
             && self.closure_mentions(node.body(), symbol)
         {
-            let ty = self.storage_type(name)?;
+            let mut ty = self.storage_type(name)?;
+            // `function Codegen(line) { body.push(line); return Codegen; }`
+            // (@protobufjs/codegen) has a self-referential type: a
+            // JavaScript recursive function takes and returns erased values.
+            if parameter_abi::is_javascript(node)
+                && (!matches!(ty, Type::Func { .. }) || self.dynamic_erasure_reason(&ty).is_some())
+            {
+                let parameters = node.parameters().into_iter().collect::<Vec<_>>();
+                let rest = parameters
+                    .last()
+                    .is_some_and(|parameter| !parameter.dot_dot_dot_token().is_nil());
+                let params = parameters
+                    .iter()
+                    .map(|parameter| {
+                        if parameter.dot_dot_dot_token().is_nil() {
+                            Type::Dyn
+                        } else {
+                            Type::Array {
+                                elem: Box::new(Type::Dyn),
+                            }
+                        }
+                    })
+                    .collect();
+                ty = Type::Func {
+                    rest,
+                    params,
+                    ret: Box::new(Type::Dyn),
+                };
+            }
             if !matches!(ty, Type::Func { .. }) || self.dynamic_erasure_reason(&ty).is_some() {
                 return Err(self.refuse(
                     node,
@@ -946,6 +997,90 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn closure(&mut self, node: Node, expected: Option<Type>) -> Result<Expr, String> {
+        let erased = matches!(expected, None | Some(Type::Dyn));
+        let checkpoint = erased.then(|| self.diagnostic_checkpoint());
+        let value = match self.closure_value(node, expected) {
+            // `debug: (msgOrObj: string | object, ...args: unknown[]) => {...}`
+            // in an erased object literal (Recker's console logger): when the
+            // function's own annotated type has no native layout, the erased
+            // value is only ever called dynamically, so its ABI is all-Dyn.
+            Err(error)
+                if erased
+                    && node.asterisk_token().is_nil()
+                    && error.contains("has no representation in the first native IR subset") =>
+            {
+                if let Some(restore) = checkpoint {
+                    restore(self);
+                }
+                let parameters = node.parameters().into_iter().collect::<Vec<_>>();
+                let rest = parameters
+                    .last()
+                    .is_some_and(|parameter| !parameter.dot_dot_dot_token().is_nil());
+                let mut params = vec![Type::Dyn; parameters.len()];
+                if rest && let Some(last) = params.last_mut() {
+                    *last = Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    };
+                }
+                let ret = if node.modifier_flags().intersects(ModifierFlags::ASYNC) {
+                    Type::Promise {
+                        inner: Box::new(Type::Dyn),
+                    }
+                } else {
+                    Type::Dyn
+                };
+                let signature = Type::Func {
+                    params,
+                    ret: Box::new(ret),
+                    rest,
+                };
+                self.closure_value(node, Some(signature))?
+            }
+            other => other?,
+        };
+        // Every ordinary JavaScript `function` owns a prototype object from
+        // creation (Babel's `_createClass(Constructor)` reads
+        // `Constructor.prototype` through an erased parameter); arrows, async
+        // functions and methods have none, and generators own a different one.
+        if !matches!(
+            node.kind(),
+            SyntaxKind::FunctionExpression | SyntaxKind::FunctionDeclaration
+        ) || !parameter_abi::is_javascript(node)
+            || !node.asterisk_token().is_nil()
+            || node.modifier_flags().intersects(ModifierFlags::ASYNC)
+            || !matches!(value.ty(), Type::Func { .. })
+        {
+            return Ok(value);
+        }
+        let ty = value.ty();
+        let local = self.construction_local(ty.clone(), false);
+        let loc = self.loc(node);
+        let read = self.construction_read(&local, node);
+        let boxed = self.coerce(read, Type::Dyn, node)?;
+        Ok(Expr::Sequence {
+            stmts: vec![
+                Stmt::VarDecl {
+                    local_id: local.id.clone(),
+                    init: value,
+                    loc: loc.clone(),
+                },
+                Stmt::Expression {
+                    expr: Expr::LibCall {
+                        r#fn: "function.prototype".into(),
+                        args: vec![boxed],
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    },
+                    loc: loc.clone(),
+                },
+            ],
+            result: Box::new(self.construction_read(&local, node)),
+            r#type: ty,
+            loc,
+        })
+    }
+
+    fn closure_value(&mut self, node: Node, expected: Option<Type>) -> Result<Expr, String> {
         let inferred_context = expected.is_none();
         let object_method = matches!(
             node.kind(),
@@ -1085,7 +1220,7 @@ impl Lowerer<'_> {
         }
         let is_async = node.modifier_flags().intersects(ModifierFlags::ASYNC);
         if parameter_abi::is_javascript(node)
-            && self.function_may_return_absent(node)
+            && (self.function_may_return_absent(node) || self.function_absence_kinds(node).0)
             && let Type::Func { params, ret, rest } = &implementation_requested
             && !matches!(**ret, Type::Dyn | Type::Void | Type::Undefined)
         {
@@ -1166,13 +1301,37 @@ impl Lowerer<'_> {
                 }
             }
             (Type::Dyn, Some(callable)) => callable,
-            (Type::Func { params, ret, rest }, _) if is_async && **ret == Type::Dyn => Type::Func {
-                params: params.clone(),
-                ret: Box::new(Type::Promise {
-                    inner: Box::new(Type::Dyn),
+            // A JavaScript function value with no contextual signature
+            // (`return (negotiated, ...args) => {...}` from an IIFE, ssh2's
+            // createKeyExchange): the erased-rest transport, as for a
+            // function reading `arguments`.
+            (Type::Dyn, None) if parameter_abi::is_javascript(node) => Type::Func {
+                params: vec![Type::Array {
+                    elem: Box::new(Type::Dyn),
+                }],
+                ret: Box::new(if is_async {
+                    Type::Promise {
+                        inner: Box::new(Type::Dyn),
+                    }
+                } else {
+                    Type::Dyn
                 }),
-                rest: *rest,
+                rest: true,
             },
+            // A void listener slot (`http.createServer(async (req, res) => ..)`)
+            // ignores the call result, so an async implementation keeps its
+            // Promise ABI and the caller discards the returned promise.
+            (Type::Func { params, ret, rest }, _)
+                if is_async && matches!(**ret, Type::Dyn | Type::Void) =>
+            {
+                Type::Func {
+                params: params.clone(),
+                    ret: Box::new(Type::Promise {
+                        inner: Box::new(Type::Dyn),
+                    }),
+                    rest: *rest,
+                }
+            }
             _ => implementation_requested.clone(),
         };
         if parameter_abi::is_javascript(node)
@@ -1293,9 +1452,15 @@ impl Lowerer<'_> {
         ) && !source_rest
             && *rest
             && matches!(types.as_slice(), [Type::Array { .. }]);
-        let unpack_rest = !source_rest
+        // Fixed formals before a JavaScript rest formal (`(negotiated, ...args)`)
+        // also unpack from the erased transport: index reads, then a slice.
+        let unpack_rest = (!source_rest
             && ((parameter_abi::is_javascript(node) && parameters::erased_rest(&ty))
-                || contextual_fixed_to_rest);
+                || contextual_fixed_to_rest))
+            || (source_rest
+                && parameters.len() > 1
+                && parameter_abi::is_javascript(node)
+                && parameters::erased_rest(&ty));
         if unpack_rest && !parameter_abi::is_javascript(node) {
             if node.kind() != SyntaxKind::ArrowFunction
                 && parameters::arguments_reference(node).is_some()
@@ -1357,7 +1522,12 @@ impl Lowerer<'_> {
                 SyntaxKind::Identifier
                     | SyntaxKind::ObjectBindingPattern
                     | SyntaxKind::ArrayBindingPattern
-            ) || (!param.dot_dot_dot_token().is_nil() && (!*rest || index + 1 != types.len()))
+            ) || (!param.dot_dot_dot_token().is_nil()
+                && if unpack_rest {
+                    index + 1 != parameters.len()
+                } else {
+                    !*rest || index + 1 != types.len()
+                })
             {
                 return Err(self.refuse(param, "callback parameter form is not ported"));
             }
@@ -1369,6 +1539,16 @@ impl Lowerer<'_> {
         }
         let name = format!("lambda{}", self.next_closure);
         self.next_closure += 1;
+        if let Some(js_name) = function_properties::js_function_name(node) {
+            if std::env::var_os("SCRIPTC_TRACE_FUNCTION_NAMES").is_some() {
+                eprintln!(
+                    "scriptc: closure {name} {:?} parent {:?} named {js_name:?}",
+                    node.kind(),
+                    node.parent().kind()
+                );
+            }
+            self.function_names.insert(name.clone(), js_name);
+        }
         let saved_locals = std::mem::take(&mut self.locals);
         let saved_bindings = std::mem::take(&mut self.bindings);
         let saved_captures = std::mem::take(&mut self.captures);
@@ -1771,6 +1951,16 @@ impl Lowerer<'_> {
         let Type::Func { params, ret, rest } = ty.clone() else {
             unreachable!()
         };
+        // JavaScript inference can give a reduced function type (tuiuiu's
+        // `[getter, setter]` signal tuple read as the setter): a used `void`
+        // result or a different argument count is not this arm's ABI, so
+        // leave the call to the ordinary dynamic invocation.
+        if parameter_abi::is_javascript(node)
+            && ((*ret == Type::Void && node.parent().kind() != SyntaxKind::ExpressionStatement)
+                || (!rest && node.arguments().len() != params.len()))
+        {
+            return Ok(None);
+        }
         let mut types = vec![local.r#type.clone()];
         types.extend(params.clone());
         let mut helper = helpers::Helper::new(
@@ -1836,6 +2026,65 @@ impl Lowerer<'_> {
             return Ok(value);
         }
         let target = node.expression();
+        // `path.indexOf('b')` on a `string | string[]` slot (protobufjs's
+        // Namespace lookup): a standard method of the live string or array
+        // needs its receiver, so invoke it on the erased value instead of
+        // calling an extracted function value.
+        if target.kind() == SyntaxKind::PropertyAccessExpression
+            && target.question_dot_token().is_nil()
+            && target.name().kind() == SyntaxKind::Identifier
+            && node.arguments().iter().all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+            && match self.ty(target.expression()) {
+                Ok(Type::Union { union_id }) => {
+                    let arms = &self.unions[union_id].arms;
+                    let primitive_methods = arms.iter().any(|arm| matches!(arm, Type::Array { .. }))
+                        && arms.iter().all(|arm| {
+                            matches!(arm, Type::String | Type::Array { .. } | Type::Undefined | Type::Null)
+                        });
+                    // `string | object` in JavaScript (protobufjs's Field rule).
+                    let mixed_string = parameter_abi::is_javascript(node)
+                        && arms.contains(&Type::String)
+                        && arms.iter().all(|arm| {
+                            matches!(
+                                arm,
+                                Type::String
+                                    | Type::Array { .. }
+                                    | Type::Record { .. }
+                                    | Type::Object { .. }
+                                    | Type::Undefined
+                                    | Type::Null
+                                    | Type::Dyn
+                            )
+                        });
+                    primitive_methods || mixed_string
+                }
+                // `rule.toString()` on a JavaScript `string | object` value:
+                // a method call keeps its receiver.
+                Ok(Type::Dyn) => {
+                    parameter_abi::is_javascript(node)
+                        && self.expression_type_is_dyn_receiver(target.expression())
+                }
+                _ => false,
+            }
+        {
+            let receiver = self.expression(target.expression())?;
+            let receiver = self.coerce(receiver, Type::Dyn, target.expression())?;
+            let mut args = Vec::new();
+            for argument in node.arguments() {
+                let value = self.expression(argument)?;
+                args.push(self.coerce(value, Type::Dyn, argument)?);
+            }
+            let method = target.name().text().to_string();
+            return Ok(Expr::DynInvoke {
+                recv: Box::new(receiver),
+                callee_name: method.clone(),
+                method,
+                optional: false,
+                args,
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            });
+        }
         if target.kind() == SyntaxKind::ElementAccessExpression {
             let key = primitives::primitive_source(target.argument_expression());
             let operation = if key.kind() == SyntaxKind::PropertyAccessExpression
@@ -1979,6 +2228,16 @@ impl Lowerer<'_> {
             }
         }
         let mut callee = self.callable_body(value, node)?;
+        // JavaScript inference can reduce an array of closures to one member's
+        // type (`[getter, setter]` becomes `((value) => void)[]` in tuiuiu's
+        // createSignal), so a used result of a `void` callee is not proof of
+        // undefined: invoke it dynamically and keep whatever it returns.
+        if parameter_abi::is_javascript(node)
+            && matches!(callee.ty(), Type::Func { ref ret, .. } if **ret == Type::Void)
+            && node.parent().kind() != SyntaxKind::ExpressionStatement
+        {
+            callee = self.coerce(callee, Type::Dyn, target)?;
+        }
         if std::env::var_os("SCRIPTC_TRACE_CALL_VALUES").is_some() {
             eprintln!(
                 "scriptc: call value {}:{}..{} target={:?} callee={:?}",
@@ -2246,6 +2505,47 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             });
         }
+        if !rest && source_arguments.len() > params.len() && parameter_abi::is_javascript(node) {
+            // A JavaScript callee may observe trailing values through its
+            // `arguments` object even when the projected view is fixed
+            // (`holder.count(1)` over `function count() { return
+            // arguments.length }`). Call the function object with every value.
+            let result_type = (*ret).clone();
+            let callee = self.coerce(callee, Type::Dyn, node.expression())?;
+            let mut stmts = Vec::new();
+            let callee = self.update_temp(callee, &mut stmts, node.expression());
+            let mut elems = Vec::with_capacity(source_arguments.len());
+            for argument in source_arguments {
+                let value = self.expression(argument)?;
+                elems.push(self.coerce(value, Type::Dyn, argument)?);
+            }
+            let result = Expr::LibCall {
+                r#fn: "dyn.callSpread".into(),
+                args: vec![
+                    callee,
+                    Expr::ArrayLit {
+                        elems,
+                        r#type: Type::Array {
+                            elem: Box::new(Type::Dyn),
+                        },
+                        loc: self.loc(node),
+                    },
+                ],
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            };
+            let result = if result_type == Type::Void {
+                result
+            } else {
+                self.coerce(result, result_type.clone(), node)?
+            };
+            return Ok(Expr::Sequence {
+                stmts,
+                r#type: result.ty(),
+                result: Box::new(result),
+                loc: self.loc(node),
+            });
+        }
         if !rest && source_arguments.len() > params.len() {
             // JavaScript evaluates the callee and every supplied argument from
             // left to right even when a fixed-arity function ignores trailing
@@ -2358,5 +2658,14 @@ mod tests {
             .unwrap()
             .join()
             .unwrap();
+    }
+}
+
+impl Lowerer<'_> {
+    /// The receiver of a member call lowers to an erased value (probed
+    /// without committing any lowering state).
+    fn expression_type_is_dyn_receiver(&mut self, receiver: Node) -> bool {
+        let mut probe = self.diagnostic_fork();
+        probe.expression(receiver).is_ok_and(|value| value.ty() == Type::Dyn)
     }
 }

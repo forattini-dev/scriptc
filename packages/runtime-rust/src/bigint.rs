@@ -148,6 +148,10 @@ fn bigint_low_u64(value: &JsBigInt) -> u64 {
 }
 fn bigint_received(value: &JsBigInt) -> String {
     let plain = value.0.to_string();
+    // Node groups digits with `_` only past 2n ** 32n in magnitude.
+    if value.0.magnitude() <= &(num_bigint::BigUint::from(1_u8) << 32_usize) {
+        return format!("{plain}n");
+    }
     let (sign, digits) = plain
         .strip_prefix('-')
         .map_or(("", plain.as_str()), |digits| ("-", digits));

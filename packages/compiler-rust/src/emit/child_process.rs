@@ -442,6 +442,14 @@ pub(super) fn expression(
                 expr(&args[0], function, module)
             ));
         }
+        "child.stdinEndData" => {
+            // `proc.stdin.end(data)`: write the final chunk, then end.
+            return Some(format!(
+                "{{ let child = {}; let data = {}; if !runtime::child_stdin_present(&child) {{ runtime::throw_type_error(\"Cannot read properties of null (reading 'end')\".into()); }} runtime::child_stdin_write(&child, &data); runtime::child_stdin_end(&child) }}",
+                expr(&args[0], function, module),
+                expr(&args[1], function, module)
+            ));
+        }
         "child.stdinEndOptional" => {
             return Some(format!(
                 "runtime::child_stdin_end(&({}))",

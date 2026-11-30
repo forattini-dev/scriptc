@@ -77,23 +77,27 @@ impl Lowerer<'_> {
                     continue;
                 }
                 for declaration in statement.declaration_list().declarations().nodes() {
-                    let name = declaration.name();
-                    if name.kind() != SyntaxKind::Identifier {
+                    // `const { code, details } = ...` (grpc-js's load-balancing
+                    // call): each name a pattern binds is a case lexical.
+                    let mut names = Vec::new();
+                    if !binding_names(declaration.name(), &mut names) {
                         return Err(self.refuse(
                             declaration,
                             "switch case lexical destructuring is not ported",
                         ));
                     }
-                    let symbol = self.symbol(name);
-                    if symbol == 0
-                        || case_lexicals
-                            .insert(symbol, (case_index, declaration, name))
-                            .is_some()
-                    {
-                        return Err(self.refuse(
-                            declaration,
-                            "switch case lexical binding needs one native declaration identity",
-                        ));
+                    for name in names {
+                        let symbol = self.symbol(name);
+                        if symbol == 0
+                            || case_lexicals
+                                .insert(symbol, (case_index, declaration, name))
+                                .is_some()
+                        {
+                            return Err(self.refuse(
+                                declaration,
+                                "switch case lexical binding needs one native declaration identity",
+                            ));
+                        }
                     }
                 }
             }
@@ -205,5 +209,29 @@ impl Lowerer<'_> {
             ],
             loc,
         }])
+    }
+}
+
+/// The identifiers a declaration name binds (an identifier or a nested
+/// object/array binding pattern); `false` for a shape it cannot name.
+fn binding_names(name: Node, names: &mut Vec<Node>) -> bool {
+    if name.is_nil() {
+        // An array pattern hole binds nothing.
+        return true;
+    }
+    match name.kind() {
+        SyntaxKind::Identifier => {
+            names.push(name);
+            true
+        }
+        SyntaxKind::ObjectBindingPattern | SyntaxKind::ArrayBindingPattern => {
+            name.elements().into_iter().all(|element| {
+                element.is_nil()
+                    || element.kind() == SyntaxKind::OmittedExpression
+                    || (element.kind() == SyntaxKind::BindingElement
+                        && binding_names(element.name(), names))
+            })
+        }
+        _ => false,
     }
 }

@@ -91,8 +91,29 @@ pub(super) fn expression(
                     if args.len() < 2 { "0.0" } else { "arg1" }
                 ),
                 "writeString" => format!("native_buffer_write(&bytes, vec![{}])", (0..args.len()).map(|i| format!("arg{i}")).collect::<Vec<_>>().join(", ")),
-                "writeUIntBE" => "runtime::buffer_write_uint_be(&bytes, arg0, arg1, arg2)".into(),
-                "readUIntBE" => "runtime::buffer_read_uint_be(&bytes, arg0, arg1)".into(),
+                // Node-exact checks: value range, integer offset and bounds
+                // (ERR_OUT_OF_RANGE / ERR_BUFFER_OUT_OF_BOUNDS), truncation.
+                "writeUIntBE" => "runtime::bytes_write_num_var(&bytes, \"ube\", arg0, arg1, arg2)".into(),
+                "writeBigUInt64BE" => "runtime::bigint_buffer_write(&bytes, &arg0, arg1, false, false)".into(),
+                "writeBigUInt64LE" => "runtime::bigint_buffer_write(&bytes, &arg0, arg1, false, true)".into(),
+                "writeBigInt64BE" => "runtime::bigint_buffer_write(&bytes, &arg0, arg1, true, false)".into(),
+                "writeBigInt64LE" => "runtime::bigint_buffer_write(&bytes, &arg0, arg1, true, true)".into(),
+                "readBigUInt64BE" => "runtime::bigint_buffer_read(&bytes, arg0, false, false)".into(),
+                "readBigUInt64LE" => "runtime::bigint_buffer_read(&bytes, arg0, false, true)".into(),
+                "readBigInt64BE" => "runtime::bigint_buffer_read(&bytes, arg0, true, false)".into(),
+                "readBigInt64LE" => "runtime::bigint_buffer_read(&bytes, arg0, true, true)".into(),
+                "readUIntBE" => "runtime::bytes_read_num_var(&bytes, \"ube\", arg0, arg1)".into(),
+                "fillNum" => format!(
+                    "runtime::bytes_fill_num(&bytes, arg0, {}, {}, {})",
+                    args.len() - 1,
+                    if args.len() < 2 { "0.0" } else { "arg1" },
+                    if args.len() < 3 { "0.0" } else { "arg2" },
+                ),
+                "copyWithin" => format!(
+                    "runtime::bytes_copy_within(&bytes, arg0, arg1, {}, {})",
+                    args.len() == 3,
+                    if args.len() < 3 { "0.0" } else { "arg2" },
+                ),
                 "copy" => format!(
                     "runtime::bytes_copy_into(&bytes, &arg0, {}, {}, {}, {})",
                     args.len() - 1,
@@ -119,6 +140,14 @@ pub(super) fn expression(
             "{{ let source = {}; let encoding = {}; native_buffer_from(source, encoding, 0) }}",
             emit(&args[0]),
             emit(&args[1])
+        ),
+        Expr::LibCall { r#fn, args, r#type: Type::Bytes { elem }, .. } if r#fn == "bytes.typedFromDyn" => format!(
+            "native_typed_from_dynamic::<{elem}>({}, {}, {}, {}, {})",
+            emit(&args[0]),
+            emit(&args[1]),
+            emit(&args[2]),
+            emit(&args[3]),
+            emit(&args[4])
         ),
         Expr::LibCall { r#fn, args, .. } if r#fn == "bytes.fromDyn" => {
             format!("native_u8_from_dynamic({})", emit(&args[0]))

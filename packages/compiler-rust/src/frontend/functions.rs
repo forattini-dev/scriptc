@@ -288,6 +288,17 @@ impl Lowerer<'_> {
         else {
             return false;
         };
+        // A result planned as `T | undefined` by one consumer (`let ret;
+        // ret = convertKeys(...)`) can serve another that requests `T`: the
+        // extra arms are only nullish and the call site's checked narrowing
+        // owns them.
+        let target_arms = &self.unions[*target].arms;
+        if self.unions[*source].arms.iter().all(|arm| {
+            target_arms.contains(arm) || matches!(arm, Type::Undefined | Type::Null | Type::Void)
+        }) && target_arms.iter().all(|arm| self.unions[*source].arms.contains(arm))
+        {
+            return true;
+        }
         self.unions[*source].arms.iter().all(|arm| {
             matches!(
                 arm,
@@ -506,6 +517,18 @@ impl Lowerer<'_> {
                     // nullable result, but it cannot change what the source
                     // function returns. Keep the owning nullable ABI and let
                     // the call-site projection select its present arm.
+                    signature.return_type.clone()
+                } else if ret != Type::Dyn
+                    && parameter_abi::is_javascript(definition.nodes[0])
+                    && matches!(&signature.return_type, Type::Union { union_id } if
+                        self.unions[*union_id].arms.iter().any(|arm| {
+                            arm == &ret || self.contextual_result_compatible(arm, &ret)
+                        }))
+                {
+                    // `key = _toPropertyKey(key)` (Babel): a JavaScript
+                    // function returning `string | symbol` consumed by a
+                    // `string` slot keeps its owning result; the call site
+                    // checks the arm it needs.
                     signature.return_type.clone()
                 } else {
                     ret

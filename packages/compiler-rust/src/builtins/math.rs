@@ -47,6 +47,7 @@ pub(super) fn apis() -> Vec<Api> {
         ),
         call!("math.round", [Type::F64], Type::F64, "math_round"),
         call!("math.imul", [Type::F64, Type::F64], Type::F64, "math_imul"),
+        call!("math.clz32", [Type::F64], Type::F64, "math_clz32"),
         float_call!("abs"),
         call!("math.sign", [Type::F64], Type::F64, "math_sign"),
         call!(

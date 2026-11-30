@@ -49,7 +49,8 @@ pub(super) fn parameters(node: Node) -> Vec<Node> {
 /// introduce a new receiver. Include parameter defaults in the owning scope.
 pub(super) fn reads_this(node: Node) -> bool {
     fn visit(node: Node, root: bool) -> bool {
-        if node.kind() == SyntaxKind::ThisKeyword {
+        // `super.m()` in an arrow reads the enclosing method's receiver too.
+        if matches!(node.kind(), SyntaxKind::ThisKeyword | SyntaxKind::SuperKeyword) {
             return true;
         }
         if !root
@@ -193,10 +194,40 @@ impl Lowerer<'_> {
             return Ok(vec![]);
         }
         if !strict(node) {
-            return Err(self.refuse(
-                node,
-                "sloppy function this requires global substitution and primitive boxing",
-            ));
+            // Sloppy-mode receiver: undefined/null become the global object
+            // and objects pass through. Primitive receivers would be boxed;
+            // that boxing is not ported and throws SC1031.
+            let loc = self.loc(node);
+            let incoming = || Expr::LibCall {
+                r#fn: "dyn.this".into(),
+                args: vec![],
+                r#type: Type::Dyn,
+                loc: loc.clone(),
+            };
+            let value = Expr::Ternary {
+                cond: Box::new(Expr::DynTest {
+                    value: Box::new(incoming()),
+                    test: "nullish".into(),
+                    negated: false,
+                    r#type: Type::Bool,
+                    loc: loc.clone(),
+                }),
+                then: Box::new(Expr::Intrinsic {
+                    name: "global.object".into(),
+                    args: vec![],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }),
+                else_: Box::new(Expr::LibCall {
+                    r#fn: "dyn.sloppyReceiver".into(),
+                    args: vec![incoming()],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }),
+                r#type: Type::Dyn,
+                loc,
+            };
+            return self.receiver_local(node, value);
         }
         self.receiver_local(
             node,
@@ -247,6 +278,90 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn function_receiver_call(&mut self, node: Node) -> Result<Option<Expr>, String> {
+        // `Array.apply(thisArg, list)` (redeyed): the Array constructor
+        // called with a runtime-sized argument list.
+        let callee = node.expression();
+        if callee.kind() == SyntaxKind::PropertyAccessExpression
+            && callee.name().text() == "apply"
+            && callee.expression().kind() == SyntaxKind::Identifier
+            && {
+                let array = self.symbol(callee.expression());
+                self.primitive_symbol(array, "Array", None)
+            }
+            && let [receiver, list] = node.arguments().into_iter().collect::<Vec<_>>().as_slice()
+            && receiver.kind() != SyntaxKind::SpreadElement
+            && list.kind() != SyntaxKind::SpreadElement
+        {
+            let receiver = self.expression(*receiver)?;
+            let list = self.expression(*list)?;
+            let list = self.coerce(list, Type::Dyn, node)?;
+            let value = Expr::LibCall {
+                r#fn: "dyn.arrayApply".into(),
+                args: vec![list],
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            };
+            let value = Expr::Sequence {
+                stmts: vec![Stmt::Expression {
+                    expr: receiver,
+                    loc: self.loc(node),
+                }],
+                result: Box::new(value),
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            };
+            return Ok(Some(match self.ty(node) {
+                Ok(Type::Dyn) | Err(_) => value,
+                Ok(view) => self.coerce(value, view, node)?,
+            }));
+        }
+        // `Array.prototype.slice.call(arguments, 1)` (esprima, and ES5 code
+        // generally): the borrowed Array method invoked on its receiver.
+        let member = node.expression();
+        if member.kind() == SyntaxKind::PropertyAccessExpression
+            && member.name().text() == "call"
+            && member.expression().kind() == SyntaxKind::PropertyAccessExpression
+            && {
+                let method = member.expression();
+                let prototype = method.expression();
+                prototype.kind() == SyntaxKind::PropertyAccessExpression
+                    && prototype.name().text() == "prototype"
+                    && prototype.expression().kind() == SyntaxKind::Identifier
+                    && {
+                        let array = self.symbol(prototype.expression());
+                        self.primitive_symbol(array, "Array", None)
+                    }
+                    && matches!(
+                        method.name().text(),
+                        "slice" | "indexOf" | "join" | "concat" | "map" | "filter"
+                            | "forEach" | "some" | "every" | "reduce" | "includes"
+                    )
+            }
+            && let Some((target, rest)) = node.arguments().into_iter().collect::<Vec<_>>().split_first()
+            && target.kind() != SyntaxKind::SpreadElement
+            && rest.iter().all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+        {
+            let method = member.expression().name().text().to_string();
+            let receiver = self.expression(*target)?;
+            let receiver = self.coerce(receiver, Type::Dyn, *target)?;
+            let args = rest
+                .iter()
+                .map(|argument| self.expected_expression(*argument, Type::Dyn))
+                .collect::<Result<Vec<_>, _>>()?;
+            let value = Expr::DynInvoke {
+                recv: Box::new(receiver),
+                method: method.clone(),
+                callee_name: format!("Array.prototype.{method}"),
+                optional: false,
+                args,
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            };
+            return Ok(Some(match self.ty(node) {
+                Ok(Type::Dyn | Type::Void | Type::Undefined) | Err(_) => value,
+                Ok(view) => self.coerce(value, view, node)?,
+            }));
+        }
         if let Some(value) = self.array_prototype_push_apply(node)? {
             return Ok(Some(value));
         }
@@ -277,10 +392,43 @@ impl Lowerer<'_> {
         }
         let target = self.expression(member.expression())?;
         let target = self.callable_body(target, node)?;
-        if !matches!(target.ty(), Type::Func { .. } | Type::Dyn) {
+        // A hoisted `var toString = Object.prototype.toString` read inside a
+        // function is `Func | undefined`; the dynamic call throws on undefined.
+        let nullable_function = matches!(target.ty(), Type::Union { union_id }
+            if self.unions[union_id].arms.iter().all(|arm| {
+                matches!(arm, Type::Func { .. } | Type::Undefined | Type::Null)
+            }) && self.unions[union_id].arms.iter().any(|arm| matches!(arm, Type::Func { .. })));
+        if !matches!(target.ty(), Type::Func { .. } | Type::Dyn) && !nullable_function {
             return Ok(None);
         }
         let recv = self.coerce(target, Type::Dyn, node)?;
+        // `helper.call(context, ...params, options)` (Recker's template
+        // helpers) is `helper.apply(context, [...params, options])`.
+        let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+        if member.name().text() == "call"
+            && arguments.len() > 1
+            && arguments[0].kind() != SyntaxKind::SpreadElement
+            && arguments[1..].iter().any(|arg| arg.kind() == SyntaxKind::SpreadElement)
+        {
+            let this_arg = self.expected_expression(arguments[0], Type::Dyn)?;
+            let rest = self.array_spread_elements(
+                node,
+                arguments[1..].to_vec(),
+                Type::Array {
+                    elem: Box::new(Type::Dyn),
+                },
+            )?;
+            let rest = self.coerce(rest, Type::Dyn, node)?;
+            return Ok(Some(Expr::DynInvoke {
+                recv: Box::new(recv),
+                method: "apply".into(),
+                callee_name: "apply".into(),
+                optional: false,
+                args: vec![this_arg, rest],
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            }));
+        }
         let args = node
             .arguments()
             .into_iter()

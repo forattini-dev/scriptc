@@ -288,6 +288,71 @@ impl Lowerer<'_> {
         }]))
     }
 
+    /// Whether a JavaScript loop body assigns to a name its head declares.
+    fn loop_binding_reassigned(&mut self, pattern: Node, body: Node) -> bool {
+        if !parameter_abi::is_javascript(pattern) {
+            return false;
+        }
+        let mut names = Vec::new();
+        bindings::names(pattern, &mut names);
+        let symbols = names
+            .into_iter()
+            .map(|name| self.symbol(name))
+            .filter(|symbol| *symbol != 0)
+            .collect::<HashSet<_>>();
+        if symbols.is_empty() {
+            return false;
+        }
+        fn assigned(lowerer: &mut Lowerer<'_>, node: Node, symbols: &HashSet<u32>) -> bool {
+            if node.is_nil() {
+                return false;
+            }
+            let target = match node.kind() {
+                SyntaxKind::BinaryExpression
+                    if matches!(
+                        node.operator_token().kind(),
+                        SyntaxKind::EqualsToken
+                            | SyntaxKind::PlusEqualsToken
+                            | SyntaxKind::MinusEqualsToken
+                            | SyntaxKind::AsteriskEqualsToken
+                            | SyntaxKind::SlashEqualsToken
+                            | SyntaxKind::PercentEqualsToken
+                            | SyntaxKind::BarEqualsToken
+                            | SyntaxKind::AmpersandEqualsToken
+                            | SyntaxKind::CaretEqualsToken
+                            | SyntaxKind::LessThanLessThanEqualsToken
+                            | SyntaxKind::GreaterThanGreaterThanEqualsToken
+                            | SyntaxKind::GreaterThanGreaterThanGreaterThanEqualsToken
+                            | SyntaxKind::QuestionQuestionEqualsToken
+                            | SyntaxKind::BarBarEqualsToken
+                            | SyntaxKind::AmpersandAmpersandEqualsToken
+                    ) =>
+                {
+                    primitives::primitive_source(node.left())
+                }
+                SyntaxKind::PrefixUnaryExpression | SyntaxKind::PostfixUnaryExpression
+                    if matches!(node.operator(), SyntaxKind::PlusPlusToken | SyntaxKind::MinusMinusToken) =>
+                {
+                    primitives::primitive_source(node.operand())
+                }
+                _ => Node::NIL,
+            };
+            if !target.is_nil()
+                && target.kind() == SyntaxKind::Identifier
+                && symbols.contains(&lowerer.symbol(target))
+            {
+                return true;
+            }
+            let mut found = false;
+            node.for_each_child(&mut |child| {
+                found |= assigned(lowerer, child, symbols);
+                found
+            });
+            found
+        }
+        assigned(self, body, &symbols)
+    }
+
     fn iteration_local(&mut self, name: &str, ty: Type, mutable: bool) -> Local {
         let local = Local {
             id: format!("v{}", self.locals.len()),
@@ -904,6 +969,15 @@ impl Lowerer<'_> {
                 }
             }
         };
+        // `for (let [type, handler] of Object.entries(handlers)) { type = +type }`
+        // (ssh2's handlers.js): a JavaScript head binding the body reassigns
+        // holds whatever is assigned, so it takes the dynamic slot.
+        let reassigned = self.loop_binding_reassigned(declaration.name(), node.statement());
+        let (item, element) = if reassigned {
+            (self.coerce(item, Type::Dyn, node)?, Type::Dyn)
+        } else {
+            (item, element)
+        };
         let mut body = if declaration.name().kind() == SyntaxKind::ObjectBindingPattern {
             self.bind_object_iteration(
                 declaration.name(),
@@ -935,6 +1009,16 @@ impl Lowerer<'_> {
                 loc: loc.clone(),
             }]
         };
+        if reassigned {
+            // Reads observe the live dynamic slot, not the checker's
+            // flow-narrowed view of the iterated element type.
+            let mut names = Vec::new();
+            bindings::names(declaration.name(), &mut names);
+            for name in names {
+                let symbol = self.symbol(name);
+                self.var_types.insert(symbol, Type::Dyn);
+            }
+        }
         // Fresh head cells execute inside each iteration, before advancing.
         body.push(Stmt::Assign {
             local_id: index.id.clone(),
@@ -1365,15 +1449,12 @@ impl Lowerer<'_> {
             init: source,
             loc: loc.clone(),
         };
+        let resume = self.generator_next_undefined(&iterator.r#type, node)?;
         let next = Stmt::VarDecl {
             local_id: step.id.clone(),
             init: Expr::GeneratorNext {
                 generator: Box::new(read(&iterator, &loc)),
-                value: Box::new(Expr::UnitLit {
-                    unit: "undefined",
-                    r#type: Type::Undefined,
-                    loc: loc.clone(),
-                }),
+                value: Box::new(resume),
                 r#type: Type::Dyn,
                 loc: loc.clone(),
             },
@@ -1680,11 +1761,7 @@ impl Lowerer<'_> {
                     local_id: step_local.id.clone(),
                     init: Expr::GeneratorNext {
                         generator: Box::new(read(&iterator_local, &loc)),
-                        value: Box::new(Expr::UnitLit {
-                            unit: "undefined",
-                            r#type: Type::Undefined,
-                            loc: loc.clone(),
-                        }),
+                        value: Box::new(self.generator_next_undefined(&iterator_local.r#type, node)?),
                         r#type: Type::Dyn,
                         loc: loc.clone(),
                     },
@@ -1761,11 +1838,24 @@ impl Lowerer<'_> {
                         left: Box::new(Expr::Logical {
                             op: "||".into(),
                             left: Box::new(brand("syncGenerator")),
-                            right: Box::new(brand("classIterable")),
+                            right: Box::new(Expr::Logical {
+                                op: "||".into(),
+                                left: Box::new(brand("classIterable")),
+                                right: Box::new(brand("nativeIterable")),
+                                r#type: Type::Bool,
+                                loc: loc.clone(),
+                            }),
                             r#type: Type::Bool,
                             loc: loc.clone(),
                         }),
-                        right: Box::new(brand("mapValuesIterator")),
+                        right: Box::new(Expr::Logical {
+                            op: "||".into(),
+                            left: Box::new(brand("mapValuesIterator")),
+                            // An erased Set iterates its live entries.
+                            right: Box::new(brand("set")),
+                            r#type: Type::Bool,
+                            loc: loc.clone(),
+                        }),
                         r#type: Type::Bool,
                         loc: loc.clone(),
                     },
@@ -1931,4 +2021,24 @@ fn close_before_exits(body: Vec<Stmt>, close: &Stmt, breaks: usize, continues: u
         }
     }
     out
+}
+
+impl Lowerer<'_> {
+    /// The `undefined` a for-of passes to `next()`, in the generator's own
+    /// next-value ABI (TypeScript 5.6's iterator types use `unknown`).
+    fn generator_next_undefined(&mut self, generator: &Type, node: Node) -> Result<Expr, String> {
+        let undefined = Expr::UnitLit {
+            unit: "undefined",
+            r#type: Type::Undefined,
+            loc: self.loc(node),
+        };
+        match generator {
+            Type::Generator { next_type, .. }
+                if !matches!(next_type.as_ref(), Type::Void | Type::Undefined) =>
+            {
+                self.coerce(undefined, (**next_type).clone(), node)
+            }
+            _ => Ok(undefined),
+        }
+    }
 }

@@ -324,6 +324,34 @@ impl Lowerer<'_> {
         }))
     }
 
+    /// A typed aggregate console argument: evaluate it, then throw SC1031
+    /// (Node's util.inspect object formatting has no native port).
+    fn unported_console_aggregate(&mut self, value: Expr, node: Node) -> Expr {
+        let loc = self.loc(node);
+        Expr::Sequence {
+            stmts: vec![Stmt::Expression {
+                expr: value,
+                loc: loc.clone(),
+            }],
+            result: Box::new(Expr::LibCall {
+                r#fn: "dyn.unportedConstruct".into(),
+                args: vec![Expr::DynFrom {
+                    value: Box::new(Expr::StrLit {
+                        value: "console formatting of object values".into(),
+                        r#type: Type::String,
+                        loc: loc.clone(),
+                    }),
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }],
+                r#type: Type::Dyn,
+                loc: loc.clone(),
+            }),
+            r#type: Type::Dyn,
+            loc,
+        }
+    }
+
     fn console_argument(&mut self, value: Expr, node: Node) -> Result<Expr, String> {
         if value.ty() == Type::Void {
             // A void-valued call still runs and supplies JavaScript undefined.
@@ -365,6 +393,12 @@ impl Lowerer<'_> {
                     loc: self.loc(node),
                 });
             }
+            // `console.log('[TIMING] Stored for x:', timings)` (Recker's
+            // timing connector): Node's util.inspect object formatting is not
+            // ported, so the call evaluates its value and throws SC1031.
+            _ if self.dynamic_erasure_reason(&value.ty()).is_none() => {
+                return Ok(self.unported_console_aggregate(value, node));
+            }
             _ => {
                 return Err(
                     self.refuse(node, "non-primitive console argument values are not ported")
@@ -377,6 +411,9 @@ impl Lowerer<'_> {
                 Type::F64 | Type::Bigint | Type::String | Type::Bool | Type::Null | Type::Undefined
             )
         }) {
+            if self.dynamic_erasure_reason(&value.ty()).is_none() {
+                return Ok(self.unported_console_aggregate(value, node));
+            }
             return Err(self.refuse(node, "non-primitive console argument values are not ported"));
         }
         let Type::Union { union_id } = value.ty() else {

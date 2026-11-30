@@ -50,6 +50,12 @@ pub(super) fn internal() -> Vec<Builtin> {
             String,
             "path_selected_relative"
         ),
+        Builtin {
+            ir: "path.selectedParse",
+            args: vec![Type::Bool, Type::String],
+            result: Type::Dyn,
+            implementation: Implementation::NativeHelper("native_path_selected_parse"),
+        },
         call!("path.selectedSep", [Bool], String, "path_selected_sep"),
         call!(
             "path.selectedDelimiter",
@@ -103,6 +109,20 @@ pub(super) fn apis() -> Vec<Api> {
             String,
             "path_win32_relative"
         ),
+        // `parse(rPath).dir` (ssh2-sftp-client's recursive mkdir): a fresh
+        // `{ root, dir, base, ext, name }` object.
+        Builtin {
+            ir: "path.parse",
+            args: vec![Type::String],
+            result: Type::Dyn,
+            implementation: Implementation::NativeHelper("native_path_posix_parse"),
+        },
+        Builtin {
+            ir: "path.win32Parse",
+            args: vec![Type::String],
+            result: Type::Dyn,
+            implementation: Implementation::NativeHelper("native_path_win32_parse"),
+        },
     ];
     let mut entries = operations.into_iter().map(|op| {
         let (module, suffix) = if let Some(name) = op.ir.strip_prefix("path.win32") {
@@ -113,10 +133,16 @@ pub(super) fn apis() -> Vec<Api> {
             "Normalize" | "normalize" => "normalize", "Dirname" | "dirname" => "dirname",
             "Basename" | "basename" => "basename", "Extname" | "extname" => "extname",
             "IsAbsolute" | "isAbsolute" => "isAbsolute", "Relative" | "relative" => "relative",
+            "Parse" | "parse" => "parse",
             _ => unreachable!(),
         };
         let lowering = match name { "join" | "resolve" => Lowering::PathVariadic,
             "basename" => Lowering::PathBasename, _ => Lowering::Direct };
+        if name == "parse" {
+            return Api::native(module, name, lowering, vec![op],
+                "Node's parse algorithm (posix or win32 roots) into a fresh root/dir/base/ext/name object",
+                &["tests/corpus/rust-native-path-parse/main.cjs"]);
+        }
         Api::native(module, name, lowering, vec![op],
             "Primitive string paths; variadic join/resolve and omitted basename suffix; non-string overloads refused",
             &["tests/corpus/rust-native-platform/paths.ts"])

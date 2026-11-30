@@ -341,7 +341,19 @@
         assert_eq!(string_atob(&string("  Y\tW\nJj\r ")).as_ref(), "abc");
         assert_eq!(string_atob(&string("YWJjZA==")).as_ref(), "abcd");
 
-        for malformed in ["a", "我要抛错！"] {
+        // Node 24 validates characters before the length: out-of-alphabet
+        // characters and misplaced `=` are "Invalid character"; only a valid
+        // alphabet with a 4n+1 length is "not correctly encoded".
+        for (malformed, message) in [
+            ("a", "The string to be decoded is not correctly encoded."),
+            ("abcde", "The string to be decoded is not correctly encoded."),
+            ("我要抛错！", "Invalid character"),
+            ("*", "Invalid character"),
+            ("ab=", "Invalid character"),
+            ("a=b", "Invalid character"),
+            ("ab===", "Invalid character"),
+            ("==", "Invalid character"),
+        ] {
             let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 string_atob(&string(malformed))
             }))
@@ -351,11 +363,11 @@
             let error = caught_error_value(&caught);
             assert_eq!(error_name(&error).as_ref(), "InvalidCharacterError");
             assert_eq!(error_dom_code(&error), 5.0);
-            assert_eq!(
-                error_message(&error).as_ref(),
-                "The string to be decoded is not correctly encoded."
-            );
+            assert_eq!(error_message(&error).as_ref(), message, "{malformed}");
         }
+        assert_eq!(string_atob(&string("ab==")).as_ref(), "i");
+        assert_eq!(string_atob(&string("Y Q = =")).as_ref(), "a");
+        assert_eq!(string_atob(&string("")).as_ref(), "");
 
         let payload = std::panic::catch_unwind(string_base64_missing_argument)
             .expect_err("missing base64 input must throw");

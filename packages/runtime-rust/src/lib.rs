@@ -110,6 +110,8 @@ include!("zlib.rs");
 include!("text_decoder.rs");
 include!("md5.rs");
 include!("crypto.rs");
+include!("crypto_one_shot.rs");
+include!("wasm.rs");
 include!("collections.rs");
 include!("map_views.rs");
 include!("event_emitter.rs");
@@ -219,6 +221,7 @@ mod tests {
     include!("tests/event_loop_order.rs");
     include!("tests/crypto.rs");
     include!("tests/crypto_sign.rs");
+    include!("tests/wasm.rs");
     include!("tests/language_and_heap.rs");
     include!("string_repeat.test.rs");
     include!("error_string.test.rs");

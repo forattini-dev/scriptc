@@ -261,7 +261,10 @@ fn child_stream_dispatch(stream: &JsChildStream, event: ChildPipeEvent) -> bool 
                 stream.data_listeners.retain(|listener| !listener.once);
                 snapshot
             });
+            // Node delivers child stream `data` chunks as Buffers (web
+            // stream pulls above stay plain Uint8Array chunks).
             let chunk = bytes_from_vec(bytes);
+            chunk.with_mut(|data| data.buffer = true);
             for listener in listeners {
                 (listener.invoke)(chunk.clone());
             }

@@ -20,6 +20,26 @@ pub(super) fn expression(
             expr(&args[6], function, module),
         ));
     }
+    if r#fn == "dgram.createSocketType" {
+        return Some(format!(
+            "native_dgram_socket_value(native_dgram_create(&({}), false))",
+            expr(&args[0], function, module)
+        ));
+    }
+    if r#fn == "dgram.createSocketOptions" {
+        return Some(format!(
+            "native_dgram_socket_value(native_dgram_create_options({}))",
+            expr(&args[0], function, module)
+        ));
+    }
+    if r#fn == "http.request" || r#fn == "https.request" {
+        return Some(format!(
+            "native_http_client_request({}, {}, {})",
+            r#fn == "https.request",
+            expr(&args[0], function, module),
+            expr(&args[1], function, module)
+        ));
+    }
     if r#fn == "net.createServer" {
         return Some("native_net_server_value(runtime::net_server_new())".into());
     }
@@ -43,7 +63,7 @@ pub(super) fn expression(
     }
     if r#fn == "net.connectOptions" {
         return Some(format!(
-            "{{ let options = {}; let host = native_value_string(native_value_get(options.clone(), runtime::string(\"host\"))); let port = native_compare_number(&native_value_get(options, runtime::string(\"port\"))); let socket = runtime::net_socket_connect(port, &host); native_net_socket_value(socket) }}",
+            "{{ let options = {}; for key in native_value_own_keys(&options) {{ let known = matches!(key.well_formed_utf8(), Some(\"host\" | \"port\" | \"timeout\")); if !known && !matches!(native_value_get(options.clone(), key.clone()), NativeValue::Undefined) {{ runtime::throw_error_code(format!(\"scriptc: net.connect option '{{}}' is not ported\", key), \"SC1031\") }} }} let host = native_value_string(native_value_get(options.clone(), runtime::string(\"host\"))); let port = native_compare_number(&native_value_get(options.clone(), runtime::string(\"port\"))); let socket = runtime::net_socket_connect(port, &host); if let NativeValue::Number(delay) = native_value_get(options, runtime::string(\"timeout\")) {{ runtime::net_socket_set_timeout(&socket, delay); }} native_net_socket_value(socket) }}",
             expr(&args[0], function, module),
         ));
     }

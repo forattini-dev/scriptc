@@ -397,7 +397,19 @@ impl Lowerer<'_> {
                 .get_signatures_of_type(id, SignatureKind::CALL)
                 .is_empty()
         {
-            return self.callable_type(id);
+            // An overloaded function type (`debug(message: string, ...)` plus
+            // `debug(obj: object, message?, ...)` in Recker's Logger) has no
+            // single native call ABI; the live function value is owned
+            // dynamically and calls through it dispatch at runtime.
+            let overloaded = self
+                .checker
+                .get_signatures_of_type(id, SignatureKind::CALL)
+                .len()
+                > 1
+                && self.checker.get_properties_of_type(id).is_empty();
+            return self
+                .callable_type(id)
+                .or_else(|| overloaded.then_some(Type::Dyn));
         }
         if flags.intersects(TypeFlags::UNION) {
             self.resolving_layout(id, type_graph::LayoutKind::Union);
@@ -703,7 +715,25 @@ impl Lowerer<'_> {
             }
             // Ordinary object methods use owning function fields and the
             // existing call-site receiver ABI.
-            let source = self.checker.get_type_of_symbol(property);
+            let mut source = self.checker.get_type_of_symbol(property);
+            // A JavaScript property whose JSDoc `@type` describes something
+            // else (protobufjs documents the accessor a descriptor defines:
+            // `fieldsArray: { get() {...} }` tagged `@type {Field[]}`) stores
+            // its literal initializer: lay the slot out from that value.
+            if !declaration.is_nil()
+                && declaration.kind() == SyntaxKind::PropertyAssignment
+                && parameter_abi::is_javascript(declaration)
+                && matches!(
+                    declaration.initializer().kind(),
+                    SyntaxKind::ObjectLiteralExpression
+                        | SyntaxKind::FunctionExpression
+                        | SyntaxKind::ArrowFunction
+                )
+                && !self.checker.ty(source).flags.intersects(TypeFlags::OBJECT)
+                    | self.checker.is_array_type(source)
+            {
+                source = self.checker.get_type_at_location(declaration.initializer());
+            }
             let mut ty = match self.aggregate_slot_type(source) {
                 Some(ty) => ty,
                 // One open mapped/generic/nominal field must not erase every
@@ -737,6 +767,30 @@ impl Lowerer<'_> {
                     }
                 }
             }
+            // css-select's `{ adapter: DomUtils }`: a JavaScript record
+            // field holding a module namespace stores the erased namespace
+            // object (a memoized export snapshot), keeping the record erasable.
+            if self.namespace_capsule(&ty)
+                && !declaration.is_nil()
+                && parameter_abi::is_javascript(declaration)
+            {
+                ty = Type::Dyn;
+            }
+            // A JavaScript expando property (`var features = {};` then
+            // `features.field_presence = ...` in protobufjs) exists only once
+            // that assignment runs; the same object type also flows from
+            // literals without it (`return {}`), so the slot admits absence.
+            let expando = !property_info_declarations_empty(self, property)
+                && self.checker.sym(property).declarations.iter().all(|declaration| {
+                    !declaration.is_nil()
+                        && parameter_abi::is_javascript(*declaration)
+                        && matches!(
+                            declaration.kind(),
+                            SyntaxKind::BinaryExpression
+                                | SyntaxKind::PropertyAccessExpression
+                                | SyntaxKind::ElementAccessExpression
+                        )
+                });
             if ty != Type::Dyn
                 && (self
                     .checker
@@ -744,6 +798,7 @@ impl Lowerer<'_> {
                     .flags
                     .intersects(SymbolFlags::OPTIONAL)
                     || syntactic_optional
+                    || (expando && matches!(ty, Type::String | Type::F64 | Type::Bool))
                     || (self.js_absent_fields.contains(&(id, name.clone()))
                         && matches!(ty, Type::String | Type::F64 | Type::Bool)))
             {
@@ -2084,6 +2139,20 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             });
         }
+        // A covariant override shares its base's object result ABI; a caller
+        // whose checked type is the subclass (`root.clone()` as ElementNode)
+        // projects it back with a checked class downcast.
+        if let (Type::Object { class_name: parent }, Type::Object { class_name: child }) =
+            (value.ty(), &target)
+            && *child != parent
+            && self.classes.subclass(child, &parent)
+        {
+            return Ok(Expr::Downcast {
+                value: Box::new(value),
+                r#type: target,
+                loc: self.loc(node),
+            });
+        }
         if let Type::Union { union_id } = value.ty()
             && let Some(tag) = self.unions[union_id]
                 .arms
@@ -2617,13 +2686,29 @@ impl Lowerer<'_> {
         }
         // An array of mixed elements entering a union of array views (for
         // example `Array<Row | unknown[]>` into `Row[] | any[][]`) selects
-        // its arm at runtime through the owning dynamic array.
+        // its arm at runtime through the owning dynamic array. Scalar arms
+        // beside the array views (`string | Row[] | string[] | undefined`)
+        // cannot hold an array, so the runtime selection still lands on an
+        // array view of the same owner.
         if matches!(value.ty(), Type::Array { .. })
             && let Type::Union { union_id } = &target
             && self.unions[*union_id]
                 .arms
                 .iter()
-                .all(|arm| matches!(arm, Type::Array { .. }))
+                .filter(|arm| matches!(arm, Type::Array { .. }))
+                .count()
+                >= 2
+            && self.unions[*union_id].arms.iter().all(|arm| {
+                matches!(
+                    arm,
+                    Type::Array { .. }
+                        | Type::String
+                        | Type::F64
+                        | Type::Bool
+                        | Type::Null
+                        | Type::Undefined
+                )
+            })
             && self.dynamic_erasure_reason(&value.ty()).is_none()
         {
             let dynamic = self.coerce(value.clone(), Type::Dyn, node)?;
@@ -2661,6 +2746,22 @@ impl Lowerer<'_> {
                     self.contextual_result_compatible(&value.ty(), arm),
                 );
             }
+        }
+        // `let i = map.begin()` (`OrderedMapIterator | undefined` in grpc-js's
+        // channelz) used where its base class `ContainerIterator` is expected:
+        // the live value is checked as that class (an absent one throws).
+        if let (Type::Union { union_id }, Type::Object { class_name: parent }) = (value.ty(), &target)
+            && self.unions[union_id].arms.iter().any(|arm| matches!(arm, Type::Object { .. }))
+            && self.unions[union_id].arms.iter().all(|arm| match arm {
+                Type::Object { class_name } => {
+                    class_name == parent || self.classes.subclass(class_name, parent)
+                }
+                Type::Undefined | Type::Null => true,
+                _ => false,
+            })
+        {
+            let erased = self.coerce(value, Type::Dyn, node)?;
+            return self.coerce(erased, target, node);
         }
         Err(self.refuse(
             node,
@@ -2976,6 +3077,21 @@ impl Lowerer<'_> {
         // coercion can still convert the value to Dyn when the consumer
         // actually requires a dynamic payload.
         if target == Type::Dyn {
+            return Ok(value);
+        }
+        // Several function arms (`let impl = _isValidUTF8` later reassigned
+        // to another closure, in ws's validation) cannot be told apart by the
+        // checker's function view: the value may hold either ABI. Keep the
+        // tagged cell; the call boundary invokes whichever arm is present.
+        if matches!(target, Type::Func { .. })
+            && let Type::Union { union_id } = value.ty()
+            && self.unions[union_id]
+                .arms
+                .iter()
+                .filter(|arm| matches!(arm, Type::Func { .. }))
+                .count()
+                > 1
+        {
             return Ok(value);
         }
         // Unit values have no standalone IR storage. Keep the tagged value
@@ -3327,6 +3443,73 @@ impl Lowerer<'_> {
                     loc: self.loc(node),
                 });
             }
+            if same_units && target_arms.len() < source_arms.len() {
+                // A guard such as `typeof x === 'function'` removes arms, but
+                // the checker's narrowed view may intern its own closed shape
+                // for a record the parameter also carries (one interface seen
+                // from two declarations). Map each remaining target arm to the
+                // unique source arm with the same field names, then remove
+                // only the excluded arms: the surviving value keeps its owning
+                // record storage and member reads apply the structural view.
+                let source_arms = source_arms.clone();
+                let target_arms = target_arms.clone();
+                let field_names = |shape_id: usize| {
+                    let mut names = self.records[shape_id]
+                        .fields
+                        .iter()
+                        .map(|field| field.name.clone())
+                        .collect::<Vec<_>>();
+                    names.sort();
+                    names
+                };
+                let mut kept = Vec::<usize>::new();
+                let mapped = target_arms.iter().all(|target_arm| {
+                    let index = source_arms.iter().position(|arm| arm == target_arm).or_else(|| {
+                        let Type::Record { shape_id: target_shape } = target_arm else {
+                            return None;
+                        };
+                        if self.records[*target_shape].tuple {
+                            return None;
+                        }
+                        let names = field_names(*target_shape);
+                        let candidates = source_arms
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, arm)| {
+                                matches!(arm, Type::Record { shape_id }
+                                    if !self.records[*shape_id].tuple
+                                        && field_names(*shape_id) == names)
+                            })
+                            .map(|(index, _)| index)
+                            .collect::<Vec<_>>();
+                        match candidates.as_slice() {
+                            [index] => Some(*index),
+                            _ => None,
+                        }
+                    });
+                    match index {
+                        Some(index) if !kept.contains(&index) => {
+                            kept.push(index);
+                            true
+                        }
+                        _ => false,
+                    }
+                });
+                if mapped && kept.len() < source_arms.len() {
+                    kept.sort_unstable();
+                    let arms = kept
+                        .iter()
+                        .map(|index| source_arms[*index].clone())
+                        .collect::<Vec<_>>();
+                    if let Some(projected @ Type::Union { .. }) = self.intern_union(arms) {
+                        return Ok(Expr::UnionProject {
+                            value: Box::new(value),
+                            r#type: projected,
+                            loc: self.loc(node),
+                        });
+                    }
+                }
+            }
         }
         // A user type guard (`tui is ExtendedContext`) can refine a nullable
         // record view to a wider interface. The guard proved its runtime
@@ -3474,12 +3657,18 @@ impl Lowerer<'_> {
                 ty => arms.push(ty),
             }
         }
-        let target = self.intern_union(arms).ok_or_else(|| {
-            self.refuse(
-                node,
-                "inferred JavaScript conditional has no shared native representation",
-            )
-        })?;
+        let target = match self.intern_union(arms) {
+            Some(target) => target,
+            // A void arm (`cond ? (f(), setTimeout(g, 1)) : run()`) has no
+            // union slot; JavaScript observes it as undefined.
+            None if parameter_abi::is_javascript(node) => Type::Dyn,
+            None => {
+                return Err(self.refuse(
+                    node,
+                    "inferred JavaScript conditional has no shared native representation",
+                ));
+            }
+        };
         then = self.coerce(then, target.clone(), node.when_true())?;
         else_ = self.coerce(else_, target.clone(), node.when_false())?;
         Ok(Expr::Ternary {
@@ -3530,7 +3719,29 @@ impl Lowerer<'_> {
                 target
             );
         }
-        let value = self.expected_expression_inner(node, target);
+        let erased_target = target == Type::Dyn;
+        let mut value = self.expected_expression_inner(node, target.clone());
+        // An erased value whose classes own symbol-keyed members (undici's
+        // Error subclasses, reached through `new Error()` in asn1's
+        // newInvalidAsn1Error) needs their receiver-explicit descriptors,
+        // exactly as dynamic callable arguments materialize them.
+        if erased_target
+            && let Err(error) = &value
+            && error.contains("erasing symbol methods requires a native descriptor contract")
+        {
+            let error = error.clone();
+            value = match self.expression(node) {
+                Ok(lowered) => {
+                    self.materialize_erased_symbol_methods(&lowered.ty())?;
+                    if self.dynamic_erasure_reason(&lowered.ty()).is_some() {
+                        Err(error)
+                    } else {
+                        self.coerce(lowered, Type::Dyn, node)
+                    }
+                }
+                Err(_) => Err(error),
+            };
+        }
         if matches!(
             node.kind(),
             SyntaxKind::CallExpression | SyntaxKind::NewExpression
@@ -3543,6 +3754,27 @@ impl Lowerer<'_> {
     }
 
     fn expected_expression_inner(&mut self, node: Node, target: Type) -> Result<Expr, String> {
+        // `return num as any` from a function declared `: string` (Recker's CSV
+        // field parser): when the value's own representation cannot convert
+        // to the target, the `any` cast crosses as a live value checked at
+        // the boundary (a TypeError if the type lie actually occurs).
+        if target != Type::Dyn
+            && node.kind() == SyntaxKind::AsExpression
+            && matches!(node.type_().kind(), SyntaxKind::AnyKeyword | SyntaxKind::UnknownKeyword)
+        {
+            let checkpoint = self.diagnostic_checkpoint();
+            let direct = self
+                .expression(node.expression())
+                .and_then(|value| self.coerce(value, target.clone(), node));
+            match direct {
+                Ok(value) => return Ok(value),
+                Err(_) => {
+                    checkpoint(self);
+                    let value = self.expected_expression(node.expression(), Type::Dyn)?;
+                    return self.coerce(value, target, node);
+                }
+            }
+        }
         if target == Type::Dyn
             && matches!(node.kind(), SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression)
             && matches!(node.expression().kind(), SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression)
@@ -3576,7 +3808,15 @@ impl Lowerer<'_> {
         {
             return Ok(value);
         }
-        if node.kind() == SyntaxKind::Identifier
+        // A path-strategy receiver (expected Bool) can be a CommonJS flavor
+        // access (`path.posix`) or the require call itself
+        // (`require('node:path').join(...)`), not only an imported identifier.
+        if (node.kind() == SyntaxKind::Identifier
+            || (target == Type::Bool
+                && matches!(
+                    node.kind(),
+                    SyntaxKind::PropertyAccessExpression | SyntaxKind::CallExpression
+                )))
             && let Some(value) = self.native_namespace_record(node, &target)?
         {
             return Ok(value);
@@ -3872,10 +4112,19 @@ impl Lowerer<'_> {
                                 .into_iter()
                                 .find(|element| element.kind() == SyntaxKind::SpreadElement)
                                 .and_then(|spread| self.ty(spread.expression()).ok());
+                            let own = self.ty(node).ok();
                             if let Some(ref source) = spread_source
                                 && let Some(sequence) =
                                     sequences.iter().find(|sequence| **sequence == *source)
                             {
+                                sequence.clone()
+                            } else if let Some(own) = own
+                                && let Some(sequence) =
+                                    sequences.iter().find(|sequence| **sequence == own)
+                            {
+                                // `i ? [/^Open/, 4] : ['Cisco', 1]`: each row
+                                // literal's own planned sequence type is one
+                                // arm of the union it flows into.
                                 sequence.clone()
                             } else {
                                 return Err(self.refuse(
@@ -4040,6 +4289,13 @@ impl Lowerer<'_> {
                     } else {
                         None
                     };
+                    // `let accept; ... accept = () => { ...; return instance }`
+                    // (ssh2's server CHANNEL_OPEN): a block-bodied closure
+                    // whose own planned signature is exactly one arm.
+                    let selected = selected.or_else(|| {
+                        let own = self.ty(node).ok()?;
+                        functions.iter().find(|function| **function == own).cloned()
+                    });
                     let Some(selected) = selected else {
                         return Err(self.refuse(
                             node,
@@ -4350,10 +4606,13 @@ impl Lowerer<'_> {
                     }
                     if matches!(
                         operand.kind(),
-                        SyntaxKind::ElementAccessExpression | SyntaxKind::CallExpression
+                        SyntaxKind::ElementAccessExpression
+                            | SyntaxKind::CallExpression
+                            | SyntaxKind::PropertyAccessExpression
                     ) && present.len() == 1
                     {
-                        // `items[i]!` / `map.get(key)!`: the program asserts an
+                        // `items[i]!` / `map.get(key)!` / `doc.firstChild!`
+                        // (a getter or field read): the program asserts an
                         // indexed or looked-up value is present. Keep the
                         // owning handle and check it at the assertion: a
                         // present value keeps its identity, while an absent
@@ -5191,6 +5450,33 @@ impl Lowerer<'_> {
                     loc: self.loc(node),
                 });
             }
+            // `(_b = (_a = this.timerId).unref) === null || ... _b.call(_a)`
+            // (TypeScript's downleveled optional call in grpc-js): the method
+            // read as a value is the handle's native timer method.
+            let receiver = self.expression(node.expression())?;
+            let handle = match receiver.ty() {
+                Type::F64 | Type::Dyn => true,
+                Type::Union { union_id } => self.unions[union_id].arms.contains(&Type::F64),
+                _ => false,
+            };
+            if handle {
+                let receiver = self.coerce(receiver, Type::Dyn, node)?;
+                let receiver = self.coerce(receiver, Type::F64, node)?;
+                return Ok(Expr::LibCall {
+                    r#fn: "timers.methodValue".into(),
+                    args: vec![
+                        receiver,
+                        Expr::StrLit {
+                            value: node.name().text().to_string(),
+                            r#type: Type::String,
+                            loc: self.loc(node),
+                        },
+                    ],
+                    r#type: Type::Dyn,
+                    loc: self.loc(node),
+                });
+            }
+            return Err(self.refuse(node, "timer method value requires a native timer handle"));
         }
         // `(error as { code?: string }).code`: the assertion has no runtime
         // effect, so an erased receiver (often a class instance such as an
@@ -5198,6 +5484,25 @@ impl Lowerer<'_> {
         let mut asserted = node.expression();
         while asserted.kind() == SyntaxKind::ParenthesizedExpression {
             asserted = asserted.expression();
+        }
+        // `const err = error as { code?: string }; err.code`: the local keeps
+        // the erased value (optional_probe_assertion), so read it the same way.
+        let probe_local = asserted.kind() == SyntaxKind::Identifier
+            && node.name().kind() == SyntaxKind::Identifier
+            && self.optional_probe_local(asserted);
+        if probe_local {
+            let receiver = self.expression(asserted)?;
+            let receiver = self.coerce(receiver, Type::Dyn, asserted)?;
+            let key = Expr::StrLit {
+                value: node.name().text().to_string(),
+                r#type: Type::String,
+                loc: self.loc(node.name()),
+            };
+            let value = self.dynamic_get(node, receiver, key);
+            return match self.ty(node) {
+                Ok(Type::Dyn) | Err(_) => Ok(value),
+                Ok(view) => self.coerce(value, view, node),
+            };
         }
         if matches!(
             asserted.kind(),
@@ -5323,6 +5628,17 @@ impl Lowerer<'_> {
                 let finite_constructors = matches!(ty, Type::Union { union_id }
                     if self.unions[union_id].arms.len() >= 2
                         && self.unions[union_id].arms.iter().all(|arm| matches!(arm, Type::Classval { .. })));
+                // `new Impl.SecureConnectorImpl(...)` (grpc-js assigns a class
+                // to a static property after the definition): the erased
+                // constructor is resolved by dynamic construction.
+                let constructed = (node.parent().kind() == SyntaxKind::NewExpression
+                    && node.parent().expression() == node)
+                    || (node.parent().kind() == SyntaxKind::BinaryExpression
+                        && node.parent().operator_token().kind() == SyntaxKind::InstanceOfKeyword
+                        && node.parent().right() == node);
+                if constructed && parameter_abi::is_javascript(node) {
+                    return Ok(value);
+                }
                 if !finite_constructors
                     && self.native_type_contains(&ty, |part| matches!(part, Type::Classval { .. }))
                 {
@@ -5357,6 +5673,18 @@ impl Lowerer<'_> {
             && parameter_abi::is_javascript(node)
             && self.symbol(node.name()) == 0
         {
+            let receiver = self.coerce(obj, Type::Dyn, node.expression())?;
+            let key = Expr::StrLit {
+                value: node.name().text().to_string(),
+                r#type: Type::String,
+                loc: self.loc(node.name()),
+            };
+            return Ok(self.dynamic_get(node, receiver, key));
+        }
+        // A JavaScript parameter whose checker view is `any` but whose planned
+        // storage is a typed array (`buf.buffer`, `buf.byteOffset`, `buf._pos`
+        // in ssh2's utils): the live typed array answers the read.
+        if matches!(obj.ty(), Type::Bytes { .. }) && parameter_abi::is_javascript(node) {
             let receiver = self.coerce(obj, Type::Dyn, node.expression())?;
             let key = Expr::StrLit {
                 value: node.name().text().to_string(),
@@ -5541,7 +5869,75 @@ impl Lowerer<'_> {
         self.guard_raw_json_write(node)?;
         let member = node.left();
         if member.name().text() == "__proto__" {
+            if parameter_abi::is_javascript(node) {
+                // `d.__proto__ = b` (TypeScript's `__extends` fallback when
+                // Object.setPrototypeOf is missing): receiver and value are
+                // evaluated, then the prototype write throws SC1031.
+                let receiver = self.expression(member.expression())?;
+                let value = self.expression(node.right())?;
+                return Ok(Stmt::Expression {
+                    expr: Expr::Sequence {
+                        stmts: vec![
+                            Stmt::Expression {
+                                expr: receiver,
+                                loc: self.loc(member),
+                            },
+                            Stmt::Expression {
+                                expr: value,
+                                loc: self.loc(node.right()),
+                            },
+                        ],
+                        result: Box::new(Expr::LibCall {
+                            r#fn: "dyn.unportedConstruct".into(),
+                            args: vec![Expr::DynFrom {
+                                value: Box::new(Expr::StrLit {
+                                    value: "an ordinary __proto__ prototype write".into(),
+                                    r#type: Type::String,
+                                    loc: self.loc(member),
+                                }),
+                                r#type: Type::Dyn,
+                                loc: self.loc(member),
+                            }],
+                            r#type: Type::Dyn,
+                            loc: self.loc(member),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: self.loc(node),
+                    },
+                    loc: self.loc(node),
+                });
+            }
             return Err(self.refuse(member, "ordinary prototype writes are not ported"));
+        }
+        // `(error as Error & { code?: number; data?: unknown }).code = x`
+        // (Recker's MCP client): the cast is erased, so the write lands on the
+        // live class instance (a declared field or an expando property).
+        {
+            let mut inner = member.expression();
+            let mut casted = false;
+            while matches!(
+                inner.kind(),
+                SyntaxKind::ParenthesizedExpression
+                    | SyntaxKind::AsExpression
+                    | SyntaxKind::TypeAssertionExpression
+                    | SyntaxKind::SatisfiesExpression
+            ) {
+                casted |= inner.kind() != SyntaxKind::ParenthesizedExpression;
+                inner = inner.expression();
+            }
+            if casted
+                && matches!(self.ty(inner), Ok(Type::Object { .. }))
+                && !matches!(self.ty(member.expression()), Ok(Type::Object { .. }))
+            {
+                let obj = self.expression(inner)?;
+                let obj = self.coerce(obj, Type::Dyn, inner)?;
+                let key = Expr::StrLit {
+                    value: member.name().text().into(),
+                    r#type: Type::String,
+                    loc: self.loc(member),
+                };
+                return self.dynamic_property_set(node, obj, key);
+            }
         }
         let obj = self.expression(member.expression())?;
         let obj = self.live_member_receiver(member.expression(), obj);
@@ -5623,6 +6019,28 @@ impl Lowerer<'_> {
                 self.function_data_key(member, member.name().text())?;
             }
             let obj = self.class_data_receiver(obj, member.name().text(), node)?;
+            let key = Expr::StrLit {
+                value: member.name().text().into(),
+                r#type: Type::String,
+                loc: self.loc(member),
+            };
+            return self.dynamic_property_set(node, obj, key);
+        }
+        if matches!(obj.ty(), Type::Bytes { .. }) && !self.bytes_library_member(member) {
+            // `buf._pos = end`: an ordinary own property of the typed array
+            // object, stored in its expando table.
+            let obj = self.coerce(obj, Type::Dyn, member.expression())?;
+            let key = Expr::StrLit {
+                value: member.name().text().into(),
+                r#type: Type::String,
+                loc: self.loc(member),
+            };
+            return self.dynamic_property_set(node, obj, key);
+        }
+        if obj.ty() == Type::Caught && parameter_abi::is_javascript(node) {
+            // `e.message = 'Unable to perform highlight. ' + e.message; throw
+            // e` (cardinal): the caught error object, written in place.
+            let obj = self.coerce(obj, Type::Dyn, member.expression())?;
             let key = Expr::StrLit {
                 value: member.name().text().into(),
                 r#type: Type::String,
@@ -5798,6 +6216,7 @@ impl Lowerer<'_> {
                         || self.standard_bigint_value(test.expression())
                         || self.standard_constructor_typeof(test.expression())
                         || self.native_callable_value(test.expression())
+                        || self.commonjs_require_reference(test.expression())
                     {
                         let equal = kind.text() == "function";
                         return Ok(Expr::BoolLit {
@@ -5810,6 +6229,20 @@ impl Lowerer<'_> {
                         let equal = kind.text() == "undefined";
                         return Ok(Expr::BoolLit {
                             value: if negated { !equal } else { equal },
+                            r#type: Type::Bool,
+                            loc: self.loc(node),
+                        });
+                    }
+                    if let Some(Expr::Sequence { stmts, .. }) = self.class_method_typeof(test)? {
+                        // The receiver still evaluates; the method answers "function".
+                        let equal = kind.text() == "function";
+                        return Ok(Expr::Sequence {
+                            stmts,
+                            result: Box::new(Expr::BoolLit {
+                                value: if negated { !equal } else { equal },
+                                r#type: Type::Bool,
+                                loc: self.loc(node),
+                            }),
                             r#type: Type::Bool,
                             loc: self.loc(node),
                         });
@@ -5860,6 +6293,24 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             });
         }
+        // Loose equality between operands of one non-union representation is
+        // strict equality (IsLooselyEqual step 1). Mixed or union operands
+        // take the runtime algorithm with its ToPrimitive/ToNumber steps.
+        let op = match op {
+            "==" | "!=" if left.ty() == right.ty() && !matches!(left.ty(), Type::Union { .. }) => {
+                if op == "==" { "===" } else { "!==" }
+            }
+            "==" | "!=" => {
+                return Ok(Expr::DynLooseEq {
+                    left: Box::new(self.coerce(left, Type::Dyn, node.left())?),
+                    right: Box::new(self.coerce(right, Type::Dyn, node.right())?),
+                    negated: op == "!=",
+                    r#type: Type::Bool,
+                    loc: self.loc(node),
+                });
+            }
+            op => op,
+        };
         if op == "+" && (left.ty() == Type::String || right.ty() == Type::String) {
             return self.string_addition(left, right, node);
         }
@@ -6334,4 +6785,8 @@ impl Lowerer<'_> {
             loc: self.loc(node),
         })
     }
+}
+
+fn property_info_declarations_empty(lowerer: &Lowerer<'_>, property: source_frontend::prelude::SymbolId) -> bool {
+    lowerer.checker.sym(property).declarations.is_empty()
 }

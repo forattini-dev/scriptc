@@ -161,6 +161,7 @@ mod bun;
 mod bun_ffi;
 mod child_process;
 mod crypto;
+mod dgram;
 mod diagnostics;
 mod dns;
 mod events;
@@ -191,6 +192,7 @@ pub fn apis() -> &'static [Api] {
         [
             math::apis(),
             net::apis(),
+            dgram::apis(),
             asset::apis(),
             assertions::apis(),
             number::apis(),
@@ -238,6 +240,16 @@ pub fn direct_value_members(module: &str) -> Vec<&'static str> {
         })
         .map(|api| api.member)
         .collect()
+}
+/// Every callable member a builtin module's API table names, in table order.
+pub fn call_members(module: &str) -> Vec<&'static str> {
+    let mut members = Vec::new();
+    for api in apis() {
+        if api.module == module && api.access == Access::Call && !members.contains(&api.member) {
+            members.push(api.member);
+        }
+    }
+    members
 }
 pub fn entry(module: &str, member: &str) -> Option<&'static Api> {
     apis()
@@ -304,6 +316,11 @@ pub fn module(name: &str) -> Option<&'static str> {
     }
     if name == "bun:ffi" {
         return Some("bun:ffi");
+    }
+    // better-sqlite3 is a C++ addon; its API is provided natively on the
+    // runtime's SQLite (maintainer decision 2026-11-28).
+    if name == "better-sqlite3" {
+        return Some("better-sqlite3");
     }
     let name = name.strip_prefix("node:").unwrap_or(name);
     match name {

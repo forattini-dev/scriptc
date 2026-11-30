@@ -713,6 +713,22 @@ impl Lowerer<'_> {
         }
         let ty = inferred?;
         let symbol = self.parameter_symbol(parameter);
+        // `callback = null` in the body (undici's connect releases its
+        // callback): the slot holds null beside every caller's value.
+        let ty = if !matches!(ty, Type::Dyn | Type::Null)
+            && self.parameter_assigned_null(parameter, symbol)
+        {
+            let mut arms = match &ty {
+                Type::Union { union_id } => self.unions[*union_id].arms.clone(),
+                other => vec![other.clone()],
+            };
+            if !arms.contains(&Type::Null) {
+                arms.push(Type::Null);
+            }
+            self.intern_union(arms)?
+        } else {
+            ty
+        };
         self.js_parameter_types.insert(symbol, ty.clone());
         Some(ty)
     }
@@ -977,6 +993,82 @@ impl Lowerer<'_> {
                 }
             }
         }
+        // A JavaScript override that adds trailing parameters (`close(callback)`
+        // over `Dispatcher#close()` in undici) is also reached through the base
+        // method's dispatch without them, so those parameters can be undefined.
+        fn class_of_heritage(lowerer: &mut Lowerer<'_>, class: Node) -> Option<Node> {
+            for clause in class.heritage_clauses().nodes() {
+                if clause.token() != SyntaxKind::ExtendsKeyword {
+                    continue;
+                }
+                let expression = clause.types().nodes().into_iter().next()?.expression();
+                let mut symbol = lowerer.checker.get_symbol_at_location(expression, false);
+                if symbol.0 == 0 {
+                    return None;
+                }
+                if lowerer.checker.sym(symbol).flags.intersects(SymbolFlags::ALIAS) {
+                    symbol = lowerer.checker.get_aliased_symbol(symbol);
+                }
+                let mut declaration = lowerer.checker.sym(symbol).value_declaration;
+                if !declaration.is_nil() && declaration.kind() == SyntaxKind::BinaryExpression {
+                    declaration = declaration.right();
+                }
+                if !declaration.is_nil() && declaration.kind() == SyntaxKind::VariableDeclaration {
+                    declaration = primitives::primitive_source(declaration.initializer());
+                }
+                return (!declaration.is_nil()
+                    && matches!(
+                        declaration.kind(),
+                        SyntaxKind::ClassDeclaration | SyntaxKind::ClassExpression
+                    ))
+                .then_some(declaration);
+            }
+            None
+        }
+        for method in functions.iter().copied().filter(|node| {
+            is_javascript(*node)
+                && node.kind() == SyntaxKind::MethodDeclaration
+                && matches!(
+                    node.parent().kind(),
+                    SyntaxKind::ClassDeclaration | SyntaxKind::ClassExpression
+                )
+                && node.name().kind() == SyntaxKind::Identifier
+                && !node.modifier_flags().intersects(ModifierFlags::STATIC)
+        }) {
+            let name = method.name().text().to_string();
+            let mut class = method.parent();
+            let mut base_count = None;
+            for _ in 0..8 {
+                let Some(base) = class_of_heritage(self, class) else {
+                    break;
+                };
+                if let Some(base_method) = base.members().into_iter().find(|member| {
+                    member.kind() == SyntaxKind::MethodDeclaration
+                        && member.name().kind() == SyntaxKind::Identifier
+                        && member.name().text() == name
+                        && !member.modifier_flags().intersects(ModifierFlags::STATIC)
+                }) {
+                    base_count = Some(receivers::parameters(base_method).len());
+                    break;
+                }
+                class = base;
+            }
+            let Some(base_count) = base_count else {
+                continue;
+            };
+            for parameter in receivers::parameters(method).into_iter().skip(base_count) {
+                if parameter.name().kind() != SyntaxKind::Identifier
+                    || !parameter.dot_dot_dot_token().is_nil()
+                {
+                    continue;
+                }
+                let symbol = self.parameter_symbol(parameter);
+                if symbol != 0 {
+                    self.data_bindings.insert(symbol);
+                    self.js_parameter_types.insert(symbol, Type::Dyn);
+                }
+            }
+        }
         for assignment in &assignments {
             let symbol = self.symbol(assignment.left());
             let Some(parameter) = javascript_parameters.get(&symbol).copied() else {
@@ -987,6 +1079,21 @@ impl Lowerer<'_> {
                 continue;
             };
             if expected == Type::Dyn {
+                // Optional-argument shuffling in untyped JavaScript
+                // (`if (typeof env === 'function') { cb = env; env =
+                // undefined }` in ssh2's client): the call-site
+                // specialization would freeze the slot to one argument kind.
+                let value = receivers::reference_node(assignment.right());
+                let shuffled = matches!(value.kind(), SyntaxKind::NullKeyword | SyntaxKind::VoidExpression)
+                    || (value.kind() == SyntaxKind::Identifier && value.text() == "undefined")
+                    || (value.kind() == SyntaxKind::Identifier
+                        && javascript_parameters
+                            .get(&self.symbol(value))
+                            .is_some_and(|other| other.parent() == parameter.parent()));
+                if shuffled {
+                    self.data_bindings.insert(symbol);
+                    self.js_parameter_types.insert(symbol, Type::Dyn);
+                }
                 continue;
             }
             let actual = self
@@ -995,6 +1102,86 @@ impl Lowerer<'_> {
             if actual.as_ref().is_some_and(|actual| {
                 *actual == Type::Dyn || !self.contextual_result_compatible(actual, &expected)
             }) {
+                self.data_bindings.insert(symbol);
+                self.js_parameter_types.insert(symbol, Type::Dyn);
+            }
+        }
+        // `class NodeError extends Base` with `Base` a JavaScript parameter:
+        // the parameter carries constructor values chosen per call (Error,
+        // TypeError), so it owns a dynamic slot rather than a callable view.
+        fn heritage_identifiers(node: Node, found: &mut Vec<Node>) {
+            if matches!(
+                node.kind(),
+                SyntaxKind::ClassDeclaration | SyntaxKind::ClassExpression
+            ) {
+                for clause in node.heritage_clauses().nodes() {
+                    if clause.token() != SyntaxKind::ExtendsKeyword {
+                        continue;
+                    }
+                    for ty in clause.types().nodes() {
+                        if ty.expression().kind() == SyntaxKind::Identifier {
+                            found.push(ty.expression());
+                        }
+                    }
+                }
+            }
+            node.for_each_child(&mut |child| {
+                heritage_identifiers(child, found);
+                false
+            });
+        }
+        // `Reader.prototype.readByte = function (peek) { ... }` with
+        // `@param {Boolean} peek`: a function expression stored into a
+        // property is called through erased receivers with any number of
+        // arguments, so a scalar JSDoc parameter can still be undefined.
+        for function in functions
+            .iter()
+            .copied()
+            .filter(|node| is_javascript(*node) && node.kind() == SyntaxKind::FunctionExpression)
+        {
+            let mut owner = function.parent();
+            while owner.kind() == SyntaxKind::ParenthesizedExpression {
+                owner = owner.parent();
+            }
+            let stored = owner.kind() == SyntaxKind::BinaryExpression
+                && owner.operator_token().kind() == SyntaxKind::EqualsToken
+                && matches!(
+                    owner.left().kind(),
+                    SyntaxKind::PropertyAccessExpression | SyntaxKind::ElementAccessExpression
+                );
+            if !stored {
+                continue;
+            }
+            for parameter in receivers::parameters(function) {
+                if parameter.name().kind() != SyntaxKind::Identifier
+                    || !parameter.dot_dot_dot_token().is_nil()
+                    || !parameter.initializer().is_nil()
+                {
+                    continue;
+                }
+                let checked = self.checker.get_type_at_location(parameter);
+                if matches!(self.type_id(checked), Some(Type::F64 | Type::String | Type::Bool)) {
+                    let symbol = self.parameter_symbol(parameter);
+                    if symbol != 0 {
+                        self.data_bindings.insert(symbol);
+                        self.js_parameter_types.insert(symbol, Type::Dyn);
+                    }
+                }
+            }
+        }
+        let mut heritage = Vec::new();
+        for function in functions
+            .iter()
+            .copied()
+            .filter(|node| is_javascript(*node))
+        {
+            if !function.body().is_nil() {
+                heritage_identifiers(function.body(), &mut heritage);
+            }
+        }
+        for identifier in heritage {
+            let symbol = self.symbol(identifier);
+            if javascript_parameters.contains_key(&symbol) {
                 self.data_bindings.insert(symbol);
                 self.js_parameter_types.insert(symbol, Type::Dyn);
             }
@@ -1183,6 +1370,50 @@ impl Lowerer<'_> {
                 continue;
             };
             for arguments in call_sets {
+                // `new BodyReadable({ contentLength: ok ? Number(n) : null })`
+                // against JSDoc `[opts.contentLength]` {number} (undici): the
+                // options pattern keeps the caller's dynamic object.
+                for (index, parameter) in params.iter().copied().enumerate() {
+                    if parameter.name().kind() != SyntaxKind::ObjectBindingPattern
+                        || self.js_dynamic_patterns.contains(&parameter)
+                    {
+                        continue;
+                    }
+                    let Some(argument) = arguments.get(index).copied() else {
+                        continue;
+                    };
+                    let literal = receivers::reference_node(argument);
+                    if literal.kind() != SyntaxKind::ObjectLiteralExpression {
+                        continue;
+                    }
+                    let checked = self.checker.get_type_at_location(parameter);
+                    let Some(Type::Record { shape_id }) = self.type_id(checked) else {
+                        continue;
+                    };
+                    let contradicted = literal.properties().into_iter().any(|property| {
+                        property.kind() == SyntaxKind::PropertyAssignment
+                            && may_be_null(property.initializer())
+                            && self
+                                .data_property_name(property.name())
+                                .and_then(|name| {
+                                    self.records[shape_id]
+                                        .fields
+                                        .iter()
+                                        .find(|field| field.name == name)
+                                        .map(|field| field.r#type.clone())
+                                })
+                                .is_some_and(|field| match field {
+                                    Type::Null | Type::Dyn => false,
+                                    Type::Union { union_id } => {
+                                        !self.unions[union_id].arms.contains(&Type::Null)
+                                    }
+                                    _ => true,
+                                })
+                    });
+                    if contradicted {
+                        self.js_dynamic_patterns.insert(parameter);
+                    }
+                }
                 for (index, parameter) in params.iter().copied().enumerate() {
                     if parameter.name().kind() != SyntaxKind::Identifier
                         || !parameter.dot_dot_dot_token().is_nil()
@@ -1247,6 +1478,137 @@ impl Lowerer<'_> {
                             self.js_parameter_types.insert(symbol, Type::Dyn);
                         }
                     }
+                }
+            }
+        }
+        // The same contradiction through an alias the direct-call map cannot
+        // name (`const { Readable } = require('./readable')`, re-exported as
+        // `{ Readable: BodyReadable }` in undici): resolve the call's signature.
+        for call in calls.iter().copied().filter(|call| is_javascript(*call)) {
+            let arguments = call.arguments().into_iter().collect::<Vec<_>>();
+            let candidates = arguments
+                .iter()
+                .enumerate()
+                .filter(|(_, argument)| {
+                    let literal = receivers::reference_node(**argument);
+                    literal.kind() == SyntaxKind::ObjectLiteralExpression
+                        && literal.properties().into_iter().any(|property| {
+                            property.kind() == SyntaxKind::PropertyAssignment
+                                && may_be_null(property.initializer())
+                        })
+                })
+                .map(|(index, argument)| (index, receivers::reference_node(*argument)))
+                .collect::<Vec<_>>();
+            // Object-valued arguments into JSDoc-typed identifier parameters
+            // (`#setupDecompressorEvents(decompressor, controller)` with
+            // `@param {DecompressorStream}` in undici, given a native
+            // Transform): the descriptive annotation must not refuse them.
+            let object_arguments = arguments
+                .iter()
+                .enumerate()
+                .filter_map(|(index, argument)| {
+                    if argument.kind() == SyntaxKind::SpreadElement {
+                        return None;
+                    }
+                    let actual = self.planned_argument_type(*argument)?;
+                    matches!(actual, Type::Object { .. } | Type::Record { .. })
+                        .then_some((index, actual))
+                })
+                .collect::<Vec<_>>();
+            // `this.#queryCache(request, options)` (undici's Cache) and
+            // `SmartBuffer.fromBuffer(data)` (socks; smart-buffer's static
+            // `fromBuffer(buff, encoding)`) omit a trailing parameter; the
+            // direct-call map cannot name member callees, so their absence is
+            // planned from the resolved JavaScript method signature.
+            let private_callee = call.expression().kind() == SyntaxKind::PropertyAccessExpression;
+            if candidates.is_empty() && object_arguments.is_empty() && !private_callee {
+                continue;
+            }
+            let signature = self.checker.get_resolved_signature_exported(call);
+            if signature.0 == 0 {
+                continue;
+            }
+            let declaration = self.checker.sig(signature).declaration;
+            if declaration.is_nil() || !is_javascript(declaration) {
+                continue;
+            }
+            let params = receivers::parameters(declaration);
+            if private_callee
+                && declaration.kind() == SyntaxKind::MethodDeclaration
+                && !arguments
+                    .iter()
+                    .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
+            {
+                for parameter in params.iter().skip(arguments.len()) {
+                    if parameter.name().kind() != SyntaxKind::Identifier
+                        || !parameter.dot_dot_dot_token().is_nil()
+                        || !parameter.question_token().is_nil()
+                        || !parameter.initializer().is_nil()
+                    {
+                        continue;
+                    }
+                    let symbol = self.parameter_symbol(*parameter);
+                    if symbol != 0 {
+                        self.js_absence_parameters.insert(symbol);
+                    }
+                }
+            }
+            for (index, actual) in object_arguments {
+                let Some(parameter) = params.get(index).copied() else {
+                    continue;
+                };
+                if parameter.name().kind() != SyntaxKind::Identifier
+                    || !parameter.dot_dot_dot_token().is_nil()
+                {
+                    continue;
+                }
+                let symbol = self.parameter_symbol(parameter);
+                if symbol == 0 || self.js_parameter_types.get(&symbol) == Some(&Type::Dyn) {
+                    continue;
+                }
+                let checked = self.checker.get_type_at_location(parameter);
+                let Some(expected) = self.type_id(checked) else {
+                    continue;
+                };
+                if expected != Type::Dyn && !self.contextual_result_compatible(&actual, &expected) {
+                    self.js_parameter_types.insert(symbol, Type::Dyn);
+                }
+            }
+            for (index, literal) in candidates {
+                let Some(parameter) = params.get(index).copied() else {
+                    continue;
+                };
+                if parameter.name().kind() != SyntaxKind::ObjectBindingPattern
+                    || self.js_dynamic_patterns.contains(&parameter)
+                {
+                    continue;
+                }
+                let checked = self.checker.get_type_at_location(parameter);
+                let Some(Type::Record { shape_id }) = self.type_id(checked) else {
+                    continue;
+                };
+                let contradicted = literal.properties().into_iter().any(|property| {
+                    property.kind() == SyntaxKind::PropertyAssignment
+                        && may_be_null(property.initializer())
+                        && self
+                            .data_property_name(property.name())
+                            .and_then(|name| {
+                                self.records[shape_id]
+                                    .fields
+                                    .iter()
+                                    .find(|field| field.name == name)
+                                    .map(|field| field.r#type.clone())
+                            })
+                            .is_some_and(|field| match field {
+                                Type::Null | Type::Dyn => false,
+                                Type::Union { union_id } => {
+                                    !self.unions[union_id].arms.contains(&Type::Null)
+                                }
+                                _ => true,
+                            })
+                });
+                if contradicted {
+                    self.js_dynamic_patterns.insert(parameter);
                 }
             }
         }
@@ -2099,5 +2461,26 @@ impl Lowerer<'_> {
                     .types()
                     .iter()
                     .any(|id| self.source_has_undefined(*id)))
+    }
+}
+
+/// Whether a JavaScript expression can evaluate to a literal `null`: the
+/// literal itself, a conditional branch, or a logical operand.
+pub(super) fn may_be_null(node: Node) -> bool {
+    let node = primitives::primitive_source(node);
+    match node.kind() {
+        SyntaxKind::NullKeyword => true,
+        SyntaxKind::ConditionalExpression => {
+            may_be_null(node.when_true()) || may_be_null(node.when_false())
+        }
+        SyntaxKind::BinaryExpression => {
+            matches!(
+                node.operator_token().kind(),
+                SyntaxKind::BarBarToken
+                    | SyntaxKind::QuestionQuestionToken
+                    | SyntaxKind::AmpersandAmpersandToken
+            ) && (may_be_null(node.left()) || may_be_null(node.right()))
+        }
+        _ => false,
     }
 }

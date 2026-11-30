@@ -665,6 +665,12 @@ fn throw_assertion_error(message: String) -> ! {
     })
 }
 
+/// A failed assertion with an already formatted message (AssertionError,
+/// code ERR_ASSERTION).
+pub fn assert_fail(message: String) -> ! {
+    throw_assertion_error(message)
+}
+
 pub fn assert_ok(pass: bool, message: &JsString) {
     if !pass {
         throw_assertion_error(message.to_string());

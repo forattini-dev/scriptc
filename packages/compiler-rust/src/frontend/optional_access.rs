@@ -387,13 +387,76 @@ impl Lowerer<'_> {
                 ir::well_known_symbol(&operation).map(|_| operation)
             } else {
                 None
-            }
-            .ok_or_else(|| {
-                self.refuse(
-                    member,
-                    "computed optional calls require an exact well-known Symbol key",
-                )
-            })?;
+            };
+            let Some(operation) = operation else {
+                if !parameter_abi::is_javascript(node) {
+                    return Err(self.refuse(
+                        member,
+                        "computed optional calls require an exact well-known Symbol key",
+                    ));
+                }
+                // `this[kResume]?.()` (undici): read the method through the
+                // computed key, skip a nullish one, and call it with the
+                // receiver as `this`.
+                let receiver = if nullable && !optional { original } else { present };
+                let receiver = self.coerce(receiver, Type::Dyn, node)?;
+                let mut statements = Vec::new();
+                let receiver = self.update_temp(receiver, &mut statements, member.expression());
+                let key = self.dynamic_read_key_expression(member.argument_expression())?;
+                let callee = self.dynamic_get(node, receiver.clone(), key);
+                let callee = self.update_temp(callee, &mut statements, member);
+                let mut elems = Vec::new();
+                for argument in node.arguments().into_iter() {
+                    elems.push(self.expected_expression(argument, Type::Dyn)?);
+                }
+                let call = Expr::LibCall {
+                    r#fn: "dyn.callWithThisSpread".into(),
+                    args: vec![
+                        callee.clone(),
+                        receiver,
+                        Expr::ArrayLit {
+                            elems,
+                            r#type: Type::Array {
+                                elem: Box::new(Type::Dyn),
+                            },
+                            loc: self.loc(node),
+                        },
+                    ],
+                    r#type: Type::Dyn,
+                    loc: self.loc(node),
+                };
+                let result = if optional_call {
+                    Expr::Ternary {
+                        cond: Box::new(Expr::DynTest {
+                            value: Box::new(callee),
+                            test: "nullish".into(),
+                            negated: false,
+                            r#type: Type::Bool,
+                            loc: self.loc(node),
+                        }),
+                        then: Box::new(self.coerce(
+                            Expr::UnitLit {
+                                unit: "undefined",
+                                r#type: Type::Undefined,
+                                loc: self.loc(node),
+                            },
+                            Type::Dyn,
+                            node,
+                        )?),
+                        else_: Box::new(call),
+                        r#type: Type::Dyn,
+                        loc: self.loc(node),
+                    }
+                } else {
+                    call
+                };
+                return Ok(Expr::Sequence {
+                    stmts: statements,
+                    result: Box::new(result),
+                    r#type: Type::Dyn,
+                    loc: self.loc(node),
+                });
+            };
             let receiver = if nullable && !optional {
                 original
             } else {
@@ -639,8 +702,66 @@ impl Lowerer<'_> {
                 .is_some_and(|receiver| self.array_view(receiver))
         {
             let receiver = self.coerce(present, Type::Dyn, node)?;
-            let args = node
-                .arguments()
+            let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+            if arguments
+                .iter()
+                .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
+            {
+                // `this.#handler.onRequestStart?.(...args)` (undici's
+                // DecoratorHandler): read the method, skip a nullish one, then
+                // evaluate the spread list and call with the receiver as this.
+                let loc = self.loc(node);
+                let mut statements = Vec::new();
+                let receiver = self.update_temp(receiver, &mut statements, member.expression());
+                let key = Expr::StrLit {
+                    value: method.into(),
+                    r#type: Type::String,
+                    loc: self.loc(member),
+                };
+                let callee = self.dynamic_get(node, receiver.clone(), key);
+                let callee = self.update_temp(callee, &mut statements, member);
+                let values = self.array_spread_elements(
+                    node,
+                    arguments,
+                    Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    },
+                )?;
+                let call = Expr::LibCall {
+                    r#fn: "dyn.callWithThisSpread".into(),
+                    args: vec![callee.clone(), receiver, values],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                };
+                let skipped = self.coerce(
+                    Expr::UnitLit {
+                        unit: "undefined",
+                        r#type: Type::Undefined,
+                        loc: loc.clone(),
+                    },
+                    Type::Dyn,
+                    node,
+                )?;
+                return Ok(Expr::Sequence {
+                    stmts: statements,
+                    result: Box::new(Expr::Ternary {
+                        cond: Box::new(Expr::DynTest {
+                            value: Box::new(callee),
+                            test: "nullish".into(),
+                            negated: false,
+                            r#type: Type::Bool,
+                            loc: loc.clone(),
+                        }),
+                        then: Box::new(skipped),
+                        else_: Box::new(call),
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    }),
+                    r#type: Type::Dyn,
+                    loc,
+                });
+            }
+            let args = arguments
                 .into_iter()
                 .map(|argument| self.expected_expression(argument, Type::Dyn))
                 .collect::<Result<Vec<_>, _>>()?;

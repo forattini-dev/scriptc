@@ -164,6 +164,17 @@ impl Lowerer<'_> {
             if ir::well_known_symbol(&operation).is_some() {
                 return Ok(Some(self.symbol_operation(&operation, vec![], node)));
             }
+            if node.name().text() == "metadata" {
+                // TypeScript's decorator lib declares `Symbol.metadata`, but
+                // the pinned Node 24 runtime has no such property: grpc-js's
+                // compiled decorators test `typeof Symbol === "function" &&
+                // Symbol.metadata` and read undefined.
+                return Ok(Some(Expr::UnitLit {
+                    unit: "undefined",
+                    r#type: Type::Undefined,
+                    loc: self.loc(node),
+                }));
+            }
             return Err(self.refuse(
                 node,
                 "Symbol factory values and this property are not ported",

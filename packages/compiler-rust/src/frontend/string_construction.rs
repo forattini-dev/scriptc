@@ -46,6 +46,26 @@ impl Lowerer<'_> {
         name: &str,
     ) -> Result<Expr, String> {
         let operation = crate::builtins::get("String", name).expect("proven String member");
+        // `String.fromCharCode(...chunk)` over a Uint8Array window (Recker's
+        // cache base64 encoder): the spread list is the numeric code array the
+        // library operation already accepts.
+        let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+        if arguments.iter().any(|argument| argument.kind() == SyntaxKind::SpreadElement) {
+            self.ensure_exception_classes(node)?;
+            let codes = self.array_spread_elements(
+                node,
+                arguments,
+                Type::Array {
+                    elem: Box::new(Type::F64),
+                },
+            )?;
+            return Ok(Expr::LibCall {
+                r#fn: operation.ir.into(),
+                args: vec![codes],
+                r#type: Type::String,
+                loc: self.loc(node),
+            });
+        }
         let mut values = Vec::new();
         for argument in node.arguments() {
             if argument.kind() == SyntaxKind::SpreadElement {

@@ -697,3 +697,32 @@ pub fn http_client_destroy(request: &JsHttpClientRequest) {
 pub fn http_client_destroyed(request: &JsHttpClientRequest) -> bool {
     request.with(|request| request.destroyed)
 }
+
+/// `request.setTimeout(ms)` / the `timeout` request option: arm the plain
+/// HTTP socket's idle timeout and deliver its expiry as the request's
+/// 'timeout' event. HTTPS exchanges run on a blocking worker whose socket
+/// read timeout is fixed when the request starts, so this returns `false`
+/// there and the caller decides how to surface that.
+pub fn http_client_set_timeout(
+    request: &JsHttpClientRequest,
+    delay: f64,
+    callback: Option<(Rc<dyn Fn()>, NetTrace)>,
+) -> bool {
+    let socket = request.with_mut(|request| {
+        request.timeout = delay;
+        request.socket.clone()
+    });
+    let Some(socket) = socket else {
+        return false;
+    };
+    net_socket_set_timeout(&socket, delay);
+    // The listener is installed once; later calls only re-arm the delay.
+    if let Some((callback, trace)) = callback {
+        net_socket_on_timeout(&socket, callback, trace, false);
+    }
+    true
+}
+
+pub fn http_client_is_secure(request: &JsHttpClientRequest) -> bool {
+    request.with(|request| request.secure)
+}
