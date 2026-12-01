@@ -1,6 +1,12 @@
 //! Invariant field views preserve identity and all properties in the backing store.
 use super::*;
 
+/// `SCRIPTC_TRACE_VIEWS=1` reports each incompatible record view pair.
+fn trace_views() -> bool {
+    static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *TRACE.get_or_init(|| std::env::var("SCRIPTC_TRACE_VIEWS").is_ok_and(|value| value == "1"))
+}
+
 fn same_field_name(left: &str, right: &str) -> bool {
     left == right
         || ["@iterator@", "@asyncIterator@", "@toStringTag@"]
@@ -147,12 +153,18 @@ fn view_pairs_with_mode(
                         .zip(target_fields)
                         .any(|(source, target)| !same_field_name(&source.name, &target.name))
                 {
+                    if trace_views() {
+                        eprintln!("scriptc: view back-edge mismatch: r{source_id} -> r{target_id}");
+                    }
                     return false;
                 }
             }
             return true;
         }
         if depth >= 64 {
+            if trace_views() {
+                eprintln!("scriptc: view depth limit: {source:?} -> {target:?}");
+            }
             return false;
         }
         active.push((source.clone(), target.clone()));
@@ -712,7 +724,19 @@ fn view_pairs_with_mode(
             let target_arms = target_arms.unwrap_or(std::slice::from_ref(target));
             !source_arms.is_empty()
                 && source_arms.iter().all(|source_arm| {
-                    target_arms
+                    // `USDReference | USDParameter` in raffel's USD spec: a
+                    // closed `{ $ref }` arm also fits a dictionary arm, but an
+                    // identical (or equivalent) target arm is the unambiguous
+                    // view of it.
+                    if target_arms.iter().any(|target_arm| {
+                        target_arm == source_arm
+                            || super::record_equivalence::equivalent(
+                                source_arm, target_arm, records, unions,
+                            )
+                    }) {
+                        return true;
+                    }
+                    let matches = target_arms
                         .iter()
                         .filter(|target_arm| {
                             field_view_compatible_inner(
@@ -726,11 +750,75 @@ fn view_pairs_with_mode(
                                 active,
                             )
                         })
-                        .count()
-                        == 1
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    if matches.len() > 1 {
+                        // `USDPathItem` (optional `$ref` plus operations) also
+                        // fits a `{ $ref }` arm by width; the arm with the same
+                        // field names is its unambiguous view.
+                        let names = |ty: &Type| match ty {
+                            Type::Record { shape_id } => records.get(*shape_id).map(|record| {
+                                let mut names = record
+                                    .fields
+                                    .iter()
+                                    .map(|field| field.name.clone())
+                                    .collect::<Vec<_>>();
+                                names.sort();
+                                (names, record.index_value.is_some(), record.tuple)
+                            }),
+                            _ => None,
+                        };
+                        let source_names = names(source_arm);
+                        let same_shape = matches
+                            .iter()
+                            .filter(|target_arm| {
+                                source_names.is_some() && names(target_arm) == source_names
+                            })
+                            .count();
+                        if same_shape == 1 {
+                            return true;
+                        }
+                        if trace_views() {
+                            eprintln!("scriptc: view ambiguous arm {source_arm:?} -> {matches:?}");
+                        }
+                    }
+                    matches.len() == 1
                 })
         })();
         active.pop();
+        if !compatible && trace_views() {
+            let describe = |ty: &Type| match ty {
+                Type::Record { shape_id } => records.get(*shape_id).map_or_else(
+                    || format!("{ty:?}"),
+                    |record| {
+                        format!(
+                            "r{shape_id} tuple={} index={:?} fields={:?}",
+                            record.tuple,
+                            record.index_value,
+                            record
+                                .fields
+                                .iter()
+                                .map(|field| format!("{}: {:?}", field.name, field.r#type))
+                                .collect::<Vec<_>>()
+                        )
+                    },
+                ),
+                Type::Union { union_id } => {
+                    format!(
+                        "{ty:?} arms={:?}",
+                        unions.get(*union_id).map(|union| &union.arms)
+                    )
+                }
+                _ => format!("{ty:?}"),
+            };
+            eprintln!(
+                "scriptc: view incompatible at depth {depth} (widening={allow_optional_widening}, sets={}/{}): {} -> {}",
+                contains_set(source, records, unions),
+                contains_set(target, records, unions),
+                describe(source),
+                describe(target)
+            );
+        }
         compatible
     }
     fn field_view_compatible(
@@ -983,6 +1071,70 @@ mod tests {
             tuple: false,
             index_value: None,
         }
+    }
+    #[test]
+    fn reference_unions_view_across_checker_ids() {
+        // raffel's USD spec: `Record<string, USDPathItem | { $ref: string }>`
+        // laid out twice. The path item's optional `$ref` also fits the
+        // reference arm by width; the identical reference arm and the
+        // same-field path item arm are the unambiguous views.
+        let optional_string = Type::Union { union_id: 0 };
+        let mut dictionary = |id: usize, union_id: usize| {
+            let mut record = record(id, &[]);
+            record.index_value = Some(Type::Union { union_id });
+            record
+        };
+        let records = vec![
+            record(0, &[("$ref", Type::String)]),
+            record(
+                1,
+                &[
+                    ("$ref", optional_string.clone()),
+                    ("summary", optional_string.clone()),
+                ],
+            ),
+            record(
+                2,
+                &[
+                    ("$ref", optional_string.clone()),
+                    ("summary", optional_string.clone()),
+                ],
+            ),
+            dictionary(3, 1),
+            dictionary(4, 2),
+        ];
+        let unions = vec![
+            Union {
+                id: 0,
+                arms: vec![Type::String, Type::Undefined],
+            },
+            Union {
+                id: 1,
+                arms: vec![Type::Record { shape_id: 0 }, Type::Record { shape_id: 1 }],
+            },
+            Union {
+                id: 2,
+                arms: vec![Type::Record { shape_id: 0 }, Type::Record { shape_id: 2 }],
+            },
+        ];
+        assert!(
+            dynamic_view_pairs(
+                &Type::Union { union_id: 1 },
+                &Type::Union { union_id: 2 },
+                &records,
+                &unions,
+            )
+            .is_some()
+        );
+        assert!(
+            dynamic_view_pairs(
+                &Type::Record { shape_id: 3 },
+                &Type::Record { shape_id: 4 },
+                &records,
+                &unions,
+            )
+            .is_some()
+        );
     }
     #[test]
     fn checked_callable_view_discards_promise_fulfillment_for_void_result() {

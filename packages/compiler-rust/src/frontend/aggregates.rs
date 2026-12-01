@@ -1820,6 +1820,17 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             });
         }
+        // `err ? reject(err) : resolve()` in a void callback (raffel's SSE
+        // transport): a dynamic value entering an `undefined` slot is checked,
+        // never discarded.
+        if value.ty() == Type::Dyn && target == Type::Undefined {
+            return Ok(Expr::LibCall {
+                r#fn: "dyn.expectUndefined".into(),
+                args: vec![value],
+                r#type: Type::Undefined,
+                loc: self.loc(node),
+            });
+        }
         if value.ty() == Type::Dyn && !matches!(target, Type::Null | Type::Undefined | Type::Void) {
             return Ok(Expr::DynCheck {
                 value: Box::new(value),

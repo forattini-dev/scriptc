@@ -66,6 +66,17 @@ impl Lowerer<'_> {
             // class instance is destructured through its dynamic property
             // view, which reads its fields and accessors.
             ty @ Type::Object { .. } if self.dynamic_erasure_reason(ty).is_none() => Type::Dyn,
+            // `handler: async ({ topic }) => ...` over `Record<string, string>`
+            // prompt arguments (raffel's MCP docs server): a dictionary is
+            // destructured through its dynamic property store.
+            Type::Record { shape_id }
+                if self.records[*shape_id].index_value.is_some()
+                    && !self.records[*shape_id].tuple
+                    && !self.enum_shape(*shape_id)
+                    && !self.callables.contains_key(shape_id) =>
+            {
+                Type::Dyn
+            }
             ty => ty.clone(),
         };
         if let Type::Record { shape_id } = source_type {

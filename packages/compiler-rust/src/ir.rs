@@ -2336,6 +2336,7 @@ fn validate_function(
                         | "dyn.arrayApply"
                         | "dyn.objectPrototype"
                         | "dyn.errorPrototype"
+                        | "dyn.expectUndefined"
                         | "dyn.getPrototypeOf"
                         | "dyn.asyncIterator"
                         | "util.promisify"
@@ -2367,6 +2368,7 @@ fn validate_function(
                     | "dyn.unportedConstruct"
                     | "module.requireMain"
                     | "dyn.arrayApply" => arg_types == [Type::Dyn] && *r#type == Type::Dyn,
+                    "dyn.expectUndefined" => arg_types == [Type::Dyn] && *r#type == Type::Undefined,
                     "dyn.objectPrototype" | "dyn.errorPrototype" | "http2.constants" => {
                         arg_types.is_empty() && *r#type == Type::Dyn
                     }
