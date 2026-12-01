@@ -46,7 +46,7 @@ cleanup issue is not fixed or suppressed by this change.
 
 Evidence:
 `.red/tmp/native-byte-borrows-checkpoint-20260909/` and
-`/tmp/scriptc-byte-borrows-20260909/`.
+`/tmp/js-rust-byte-borrows-20260909/`.
 The full plain/sanitized gate remains unaccepted; the prior plain attempt
 stopped on the failed dynamic-import rejection contract. Sandbox image
 configuration is unavailable. Focused validation does not approve shipping
@@ -57,8 +57,8 @@ the compiler or installing the full Redwall CLI.
 
 In the same seven-sample round, direct executable medians were
 830.34 ms for Bun --compile,
-5813.65 ms for the previous scriptc binary and
-5218.30 ms for scriptc with borrowed reads. This is an
+5813.65 ms for the previous js-rust binary and
+5218.30 ms for js-rust with borrowed reads. This is an
 observed 10.2% reduction relative to the Rust control;
 the new binary won five of seven round comparisons amid substantial host
 variation. It remains 6.28x slower than Bun for this input.

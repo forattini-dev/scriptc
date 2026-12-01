@@ -143,7 +143,7 @@ def main():
             terminate(process, 125)
         if job:
             terminate_job(job, 125)
-        print("scriptc test Windows job: " + str(error), file=sys.stderr)
+        print("js-rust test Windows job: " + str(error), file=sys.stderr)
         result = 125
     finally:
         for handle in (thread, process, job):

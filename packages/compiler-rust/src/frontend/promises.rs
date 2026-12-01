@@ -110,7 +110,7 @@ impl Lowerer<'_> {
                     // Recker's websocket `pipe` fallback reads
                     // `streamModule.Readable` and calls
                     // `pipelineModule.pipeline(...)` from runtime-named
-                    // modules: reaching an unported member throws SC1031
+                    // modules: reaching an unported member throws JSR1031
                     // where it is evaluated.
                     self.unported_namespace_members
                         .insert(member, format!("{module}.{member_name}"));
@@ -558,7 +558,7 @@ impl Lowerer<'_> {
             return Err(self.refuse(node, "dynamic import requires one literal module specifier"));
         };
         // A target outside the native lazy-evaluation subset (raffel's
-        // `import('tsx/esm/api')`) rejects with SC1031 when the import runs,
+        // `import('tsx/esm/api')`) rejects with JSR1031 when the import runs,
         // in every import form (awaited, destructured, then-chained).
         if self
             .unported_lazy_imports
@@ -620,7 +620,7 @@ impl Lowerer<'_> {
                 // `Promise<any>` and destructured elsewhere (Recker's WHOIS
                 // client): the namespace escapes, so it crosses the Promise as
                 // a real object. Ported members are callable values; members
-                // without a native value form throw SC1031 when called.
+                // without a native value form throw JSR1031 when called.
                 if let Some(resolved) = self.static_builtin_import_specifier(*specifier)
                     && let Some(module) = builtins::module(resolved.text())
                 {
@@ -734,7 +734,7 @@ impl Lowerer<'_> {
                     Some(value) => value,
                     // A member without a native value form (`fs.createWriteStream`
                     // as a value) refuses when the import settles: the
-                    // awaiting code observes an SC1031 rejection.
+                    // awaiting code observes an JSR1031 rejection.
                     None => Expr::LibCall {
                         r#fn: "dyn.unportedConstruct".into(),
                         args: vec![Expr::DynFrom {
@@ -1132,7 +1132,7 @@ impl Lowerer<'_> {
             {
                 // `const { Readable } = await import('stream')` (Recker's
                 // client): a builtin member with no native value form rejects
-                // the import with SC1031 when it settles.
+                // the import with JSR1031 when it settles.
                 Expr::LibCall {
                     r#fn: "dyn.unportedConstruct".into(),
                     args: vec![Expr::DynFrom {
@@ -2109,7 +2109,7 @@ impl Lowerer<'_> {
     pub(super) fn refuse_thenable(&self, ty: &Type, _node: Node) -> Result<(), String> {
         let refusal = |detail: &str| {
             format!(
-                "SCN1001: {}:0..0: {detail}; native subset only, no fallback",
+                "JSRN1001: {}:0..0: {detail}; native subset only, no fallback",
                 self.file
             )
         };
@@ -2175,8 +2175,8 @@ impl Lowerer<'_> {
                     // `Promise.race(pending.values())` (Recker's HLS downloader):
                     // drain the iterable and race Promise.resolve of each entry.
                     let value = self.expression(*sequence)?;
-                    if std::env::var_os("SCRIPTC_TRACE_PROMISE_RACE").is_some() {
-                        eprintln!("scriptc: Promise.race iterable {:?}", value.ty());
+                    if std::env::var_os("JS_RUST_TRACE_PROMISE_RACE").is_some() {
+                        eprintln!("js-rust: Promise.race iterable {:?}", value.ty());
                     }
                     let dyn_array = Type::Array {
                         elem: Box::new(Type::Dyn),
@@ -2680,7 +2680,7 @@ impl Lowerer<'_> {
         }
         // `import(target).then(module => module.create())` (raffel's fs-routes
         // loader) where the target is outside the native subset: the import
-        // always rejects with SC1031, so the fulfillment callback never runs
+        // always rejects with JSR1031, so the fulfillment callback never runs
         // and is not lowered (its module is never compiled). The chained
         // promise rejects with the same error.
         let import_call = receivers::reference_node(receiver);

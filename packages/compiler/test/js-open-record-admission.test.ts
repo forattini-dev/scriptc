@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze, compile } from "../src/index.js";
 
 function coverageOf(source: string, extension: "ts" | "js") {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-js-open-record-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-js-open-record-"));
   try {
     const entry = join(dir, `main.${extension}`);
     writeFileSync(entry, source + "\nexport {};\n");
@@ -38,7 +38,7 @@ read({});
 `, "ts");
   expect(coverage.preflightFailed).toBe(false);
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC1090", message: expect.stringContaining("dynamic keyed reads of '{}'") }),
+    expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("dynamic keyed reads of '{}'") }),
   ]);
 });
 
@@ -49,7 +49,7 @@ test.each(["c", "llvm"] as const)("%s refuses shared open-record operations befo
     { extension: "ts", source: 'const row: Record<string, unknown> = {}; const value: unknown = row; console.log(row === value);', reason: "record identity comparisons" },
   ];
   for (const { extension, source, reason } of cases) {
-    const dir = mkdtempSync(join(tmpdir(), "scriptc-open-record-refusal-"));
+    const dir = mkdtempSync(join(tmpdir(), "js-rust-open-record-refusal-"));
     try {
       const entry = join(dir, `main.${extension}`);
       writeFileSync(entry, source + "\nexport {};\n");
@@ -57,7 +57,7 @@ test.each(["c", "llvm"] as const)("%s refuses shared open-record operations befo
       const result = await compile(entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.diagnostics).toEqual([
-        expect.objectContaining({ code: "SC3001", message: expect.stringContaining(reason) }),
+        expect.objectContaining({ code: "JSR3001", message: expect.stringContaining(reason) }),
       ]);
       expect(existsSync(outDir)).toBe(false);
     } finally { rmSync(dir, { recursive: true, force: true }); }

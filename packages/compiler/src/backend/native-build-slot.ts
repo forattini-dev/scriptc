@@ -21,10 +21,10 @@ export async function withNativeBuildSlot<T>(action: () => Promise<T>): Promise<
 }
 
 async function acquireNativeBuildSlot(): Promise<NativeBuildLease> {
-  const root = process.env["SCRIPTC_NATIVE_LOCK_DIR"] ??
-    join(process.env["XDG_RUNTIME_DIR"] ?? join(homedir(), ".cache"), "scriptc", "native-build-slots-v1");
-  const width = positiveInteger("SCRIPTC_NATIVE_HOST_WORKERS", 2);
-  const pollMs = positiveInteger("SCRIPTC_NATIVE_LOCK_POLL_MS", 50);
+  const root = process.env["JS_RUST_NATIVE_LOCK_DIR"] ??
+    join(process.env["XDG_RUNTIME_DIR"] ?? join(homedir(), ".cache"), "js-rust", "native-build-slots-v1");
+  const width = positiveInteger("JS_RUST_NATIVE_HOST_WORKERS", 2);
+  const pollMs = positiveInteger("JS_RUST_NATIVE_LOCK_POLL_MS", 50);
   const token = `${process.pid}-${randomUUID()}`;
   await mkdir(root, { recursive: true, mode: 0o700 });
 

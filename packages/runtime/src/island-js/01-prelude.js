@@ -21,12 +21,12 @@
      * actually needed wasm, often behind a feature-detect or fallback
      * catch. The constructor-shaped members stay synchronous throws (so
      * does `new Module()` under real wasm on bad bytes). */
-    /* This is scriptc's execution policy, not a missing-global polyfill.
+    /* This is js-rust's execution policy, not a missing-global polyfill.
      * V8 exposes WebAssembly, but our host does not drive its asynchronous
      * compilation tasks. Install the same catchable refusal on every engine. */
   {
     const die = (what) => function () {
-      throw new Error('WebAssembly.' + what + ' is not supported in scriptc binaries (the embedded engine has no wasm runtime)');
+      throw new Error('WebAssembly.' + what + ' is not supported in js-rust binaries (the embedded engine has no wasm runtime)');
     };
     /* The reason carries the __scr_wasm_stub marker (non-enumerable):
      * the rejection tracker below SKIPS ledgering it, so a top-level
@@ -38,7 +38,7 @@
      * must ride the REASON, not the promise: .then() chains derive new
      * unhandled promises carrying the same reason object. */
     const dieAsync = (what) => () => {
-      const e = new Error('WebAssembly.' + what + ' is not supported in scriptc binaries (the embedded engine has no wasm runtime)');
+      const e = new Error('WebAssembly.' + what + ' is not supported in js-rust binaries (the embedded engine has no wasm runtime)');
       Object.defineProperty(e, '__scr_wasm_stub', { value: true });
       return Promise.reject(e);
     };
@@ -389,7 +389,7 @@
     const throwTrap = () => {
       throw new Error("the '" + path + "' of '" + spec + "' is not available in a compiled binary (requires the Bun runtime)");
     };
-    return new Proxy(function scriptcBunTrap() {}, {
+    return new Proxy(function jsRustBunTrap() {}, {
       apply: throwTrap,
       construct: throwTrap,
       get: (_t, prop) => {

@@ -32,7 +32,7 @@ import {
   renderSurfaceManifest,
   resolveLibraryFences,
   type SurfaceManifest,
-} from "@scriptc/compiler";
+} from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const manifestPath = join(repoRoot, "packages/compiler/surface-manifest.json");
@@ -40,7 +40,7 @@ const readJson = (p: string): { version: string } =>
   JSON.parse(readFileSync(join(repoRoot, p), "utf8")) as { version: string };
 
 // The version spine: the release workflow keys on packages/cli (the
-// published `scriptc` package); sync-versions.mjs stamps the same string
+// published `js-rust` package); sync-versions.mjs stamps the same string
 // into runtime, the native LLVM helper, and compiler.
 const releaseVersion = readJson("packages/cli/package.json").version;
 
@@ -98,7 +98,7 @@ describe("surface manifest generation", () => {
       expect(["static", "dynamic-only", "unsupported"]).toContain(e.status);
       if (e.status !== "static") {
         expect(e.code, `${e.id}: non-static entries must carry their diagnostic code`).toMatch(
-          /^SC\d{4}$/,
+          /^JSR\d{4}$/,
         );
       }
     }
@@ -278,7 +278,7 @@ const PROBES: Probe[] = [
     id: "stdlib.response.clone",
     source: '/// <reference types="node" />\nasync function f(): Promise<void> {\n  const r = await fetch("http://127.0.0.1");\n  void r.clone();\n}\nvoid f();\n',
   },
-  { id: "diagnostic.sc2011", source: "const y: any = 1;\nconst z = y * 2;\nconsole.log(0);\n" },
+  { id: "diagnostic.jsr2011", source: "const y: any = 1;\nconst z = y * 2;\nconsole.log(0);\n" },
   // status unsupported — refused with the entry's code
   {
     id: "stdlib.abort-signal.constructor",
@@ -337,8 +337,8 @@ const PROBES: Probe[] = [
   },
   // Class-instance field/getter destructures graduated (corpus 2429); the
   // METHOD-extraction refusal carries the sample now.
-  { id: "diagnostic.sc1031", source: "class C {\n  f = 1;\n  m(): number {\n    return this.f;\n  }\n}\nconst { m } = new C();\nconsole.log(m());\n" },
-  { id: "diagnostic.sc1121", source: 'console.log(/ab/g.test("abab"));\n' },
+  { id: "diagnostic.jsr1031", source: "class C {\n  f = 1;\n  m(): number {\n    return this.f;\n  }\n}\nconst { m } = new C();\nconsole.log(m());\n" },
+  { id: "diagnostic.jsr1121", source: 'console.log(/ab/g.test("abab"));\n' },
   // The lowered one-shot compressors take Buffers — a string argument keeps
   // its own wrap-it-first fence, so the static probe hands over bytes.
   {
@@ -703,14 +703,14 @@ test("fetch interface object bindings retain the inventory fence code", () => {
   });
   const { coverage } = analyze(file);
   expect(coverage.preflightFailed).toBe(false);
-  expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["SC2020"]);
-  expect(coverage.diagnostics.filter((d) => d.code === "SC2020")).toHaveLength(4);
+  expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["JSR2020"]);
+  expect(coverage.diagnostics.filter((d) => d.code === "JSR2020")).toHaveLength(4);
   const dynamic = analyze(file, { dynamic: true }).coverage;
-  expect([...new Set(dynamic.diagnostics.map((d) => d.code))]).toEqual(["SC2020"]);
+  expect([...new Set(dynamic.diagnostics.map((d) => d.code))]).toEqual(["JSR2020"]);
   // Headers.entries and Response.clone are implemented by the engine;
   // ReadableStream.tee is still an unsupported stub.
   expect(dynamic.diagnostics.map((d) => d.message)).toEqual([
-    "'ReadableStream.tee' is typed by @types/node but has no scriptc lowering yet",
+    "'ReadableStream.tee' is typed by @types/node but has no js-rust lowering yet",
   ]);
 });
 
@@ -726,7 +726,7 @@ test("static AbortController method reads fence instead of yielding undefined", 
   });
   const { coverage } = analyze(file);
   expect(coverage.preflightFailed).toBe(false);
-  expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["SC2020"]);
+  expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["JSR2020"]);
   expect(coverage.diagnostics).toHaveLength(2);
   expect(
     coverage.diagnostics.every((d) =>
@@ -778,13 +778,13 @@ test("Response.clone needs --dynamic while unimplemented stream and body calls s
   for (const dynamic of [false, true]) {
     const coverage = analyze(file, { dynamic }).coverage;
     expect(coverage.preflightFailed).toBe(false);
-    expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["SC2020"]);
+    expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["JSR2020"]);
     const members = [
       ...(dynamic ? [] : ["Response.clone in a static build"]),
       "Response.blob", "Response.formData", "ReadableStream.tee", "ReadableStream.pipeTo",
     ];
     expect(coverage.diagnostics.map((d) => d.message)).toEqual(
-      members.map((member) => `'${member}' is typed by @types/node but has no scriptc lowering yet`),
+      members.map((member) => `'${member}' is typed by @types/node but has no js-rust lowering yet`),
     );
   }
 });
@@ -802,7 +802,7 @@ test("unsupported symbol object bindings remain fenced under --dynamic", () => {
   for (const dynamic of [false, true]) {
     const coverage = analyze(file, { dynamic }).coverage;
     expect(coverage.preflightFailed).toBe(false);
-    expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["SC2020"]);
+    expect([...new Set(coverage.diagnostics.map((d) => d.code))]).toEqual(["JSR2020"]);
   }
 });
 
@@ -863,7 +863,7 @@ describe("determinism attestation ↔ fence parity", () => {
     // witness, pinned WITH REASONS — additions here require the same
     // scrutiny as a manifest entry:
     const excused = new Set([
-      // Refused SC4005 in library mode before any fence runs (the async
+      // Refused JSR4005 in library mode before any fence runs (the async
       // fs callback surface — LIB_MODE_REFUSED_PREFIXES).
       "fs.existsChk",
       // The JS-source validation-ladder spellings whose honest tail is a

@@ -2,7 +2,7 @@
  * profile-declared i64 (takeU's u64), so the generated wrapper
  * range-checks every HOST call — a value past ±(2^53 − 1) cannot ride
  * f64 exactly, and silent rounding is a coercion the author never wrote,
- * so the wrapper delivers the SC4012 host-contract trap instead.
+ * so the wrapper delivers the JSR4012 host-contract trap instead.
  * In-range values convert exactly. */
 let seen: number[] = [];
 

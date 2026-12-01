@@ -21,7 +21,7 @@ function moduleWith(type: IrType, direction?: "box" | "check", records?: IrRecor
 
 function expectRefusal(mod: IrModule): void {
   for (const backend of backends) expect(nativeEffectBackendDiagnostics(mod, backend)).toEqual([{
-    code: "SC3001", loc,
+    code: "JSR3001", loc,
     message: `the ${backend} backend does not support native Effect identity comparisons or reference transport through dynamic slots yet; use --backend rust`,
   }]);
 }

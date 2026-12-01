@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test } from "vitest";
-import { compile, isRuntimeTargetId, NODE_COMPAT_MATRIX } from "@scriptc/compiler";
+import { compile, isRuntimeTargetId, NODE_COMPAT_MATRIX } from "@js-rust/compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 import { runFileStdio } from "./file-stdio.js";
 
@@ -12,8 +12,8 @@ test.each([
   ["3457-npm-lazy-admission", "dev", "outer init\nmain\nload\ninner init\nlazy init\n42\nload\n42\n"],
   ["3457-npm-lazy-admission", "release", "outer init\nmain\nload\ninner init\nlazy init\n42\nload\n42\n"],
 ] as const)("AUTO runtime frontier compiles without an engine (%s, %s)", async (fixture, optimization, expected) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-npm-literal-data-"));
-  const target = process.env["SCRIPTC_RUNTIME_TARGET"];
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-npm-literal-data-"));
+  const target = process.env["JS_RUST_RUNTIME_TARGET"];
   if (target !== undefined && !isRuntimeTargetId(target)) throw new Error(`invalid target: ${target}`);
   const entry = resolve("tests/corpus", fixture, "main.ts");
   try {
@@ -26,7 +26,7 @@ test.each([
     const oracle = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(oracle.code, oracle.stderr.toString()).toBe(0);
     expect(oracle.stdout.toString()).toBe(expected);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(oracle.code);
     expect(native.signal).toBe(oracle.signal);
     expect(native.stdout).toEqual(oracle.stdout);

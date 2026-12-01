@@ -41,5 +41,5 @@ export function nativeDateBackendDiagnostics(mod: IrModule, backend: "c" | "llvm
     Object.values(value).forEach(visit);
   }
   visit(mod);
-  return loc ? [{ code: "SC3001", loc, message: `the ${backend} backend does not support native Date object identity and dynamic tags yet; use --backend rust` }] : [];
+  return loc ? [{ code: "JSR3001", loc, message: `the ${backend} backend does not support native Date object identity and dynamic tags yet; use --backend rust` }] : [];
 }

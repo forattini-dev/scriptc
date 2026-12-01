@@ -58,7 +58,7 @@ export function lowerInstanceConstructorId(lowerer: Lowerer, ctor: ts.PropertyAc
   const info = lowerer.classes.get(type.className);
   if (!info) return null;
   const reason = refusal(family(info), true);
-  if (reason) lowerer.unsupported("SC1090", ctor, reason);
+  if (reason) lowerer.unsupported("JSR1090", ctor, reason);
   const loc = locOf(ctor);
   const key = `%instance.constructor.id:${info.def.name}`;
   if (!lowerer.arrHofHelpers.has(key)) {
@@ -81,7 +81,7 @@ export function lowerInstanceConstructorName(lowerer: Lowerer, expr: ts.Property
   const info = lowerer.classes.get(type.className);
   if (!info) return null;
   const reason = refusal(family(info));
-  if (reason) lowerer.unsupported("SC1090", expr, reason);
+  if (reason) lowerer.unsupported("JSR1090", expr, reason);
   const loc = locOf(expr);
   const key = `%instance.constructor.name:${info.def.name}`;
   if (!lowerer.arrHofHelpers.has(key)) {
@@ -106,7 +106,7 @@ export function refreshInstanceConstructorNames(lowerer: Lowerer): void {
     const info = lowerer.classes.get(type.className);
     if (!info) continue;
     const reason = refusal(family(info), identity);
-    if (reason) lowerer.pushDiag(unsupportedDiag("SC1090", fn.loc, reason));
+    if (reason) lowerer.pushDiag(unsupportedDiag("JSR1090", fn.loc, reason));
     else fn.body = dispatchBody(info, fn.loc, identity);
   }
 }

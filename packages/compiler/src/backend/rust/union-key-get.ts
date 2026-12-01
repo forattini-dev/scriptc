@@ -49,7 +49,7 @@ export function emitRustUnionKeyGet(
       if (field === undefined || RUNTIME_ERROR_CLASSES.has(arm.className)) context.unsupported(`union keyed read on class '${arm.className}'`, expr.loc);
       const access = `object.${context.classFieldName(arm.className, field.name, expr.loc)}`;
       const answer = context.isEdgeValue(field.type)
-        ? `${access}.as_ref().expect("scriptc: cleared live class field").clone()`
+        ? `${access}.as_ref().expect("js-rust: cleared live class field").clone()`
         : context.needsClone(field.type) ? `${access}.clone()` : access;
       return `${variant}(payload) => payload.with(|object| ${surface(answer, field.type)})`;
     }
@@ -62,7 +62,7 @@ export function emitRustUnionKeyGet(
       if (isSharedRecord(shape)) return `${variant}(payload) => ${surface(`payload.get_${mangleField(field.name)}()`, field.type)}`;
       const access = `record.${mangleField(field.name)}`;
       const answer = context.isEdgeValue(field.type)
-        ? `${access}.as_ref().expect("scriptc: cleared live union field").clone()`
+        ? `${access}.as_ref().expect("js-rust: cleared live union field").clone()`
         : context.needsClone(field.type) ? `${access}.clone()` : access;
       return `${variant}(payload) => payload.with(|record| ${surface(answer, field.type)})`;
     }

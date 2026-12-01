@@ -1248,7 +1248,7 @@ impl Lowerer<'_> {
         }
         let node_stream = stream_name.is_some();
         // Node's stream state machine (buffering, flowing mode, backpressure)
-        // is not ported: these methods throw SC1031 when called.
+        // is not ported: these methods throw JSR1031 when called.
         let stream_refusal = |loc: Loc| Stmt::Expression {
             expr: Expr::LibCall {
                 r#fn: "dyn.unportedConstruct".into(),

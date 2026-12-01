@@ -1,4 +1,4 @@
-// SC2008: intersection types that resolve to no runtime shape. Object-member
+// JSR2008: intersection types that resolve to no runtime shape. Object-member
 // intersections intern through the record path, literal-marker primitive
 // brands erase to their primitive, and callable hybrids map to '%call'
 // records. A primitive intersected with runtime-bearing data still fences.

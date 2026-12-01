@@ -26,7 +26,7 @@ async function fixture(): Promise<{
   irPath: string;
   sidecarPath: string;
 }> {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-early-cache-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-early-cache-"));
   scratch.push(dir);
   const source = join(dir, "entry.ts");
   const profilePath = join(dir, "profile.json");
@@ -104,7 +104,7 @@ test("early library cache restores generated artifacts and metadata", async () =
 
 test("early library cache publishes after creating a fresh output directory", async () => {
   const f = await fixture();
-  const cacheRoot = await mkdtemp(join(tmpdir(), "scriptc-early-cache-root-"));
+  const cacheRoot = await mkdtemp(join(tmpdir(), "js-rust-early-cache-root-"));
   scratch.push(cacheRoot);
   const outDir = join(f.options.outDir, "fresh-out");
   const cPath = join(outDir, "entry.lib.ll");

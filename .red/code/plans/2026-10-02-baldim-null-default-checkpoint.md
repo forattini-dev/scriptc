@@ -6,7 +6,7 @@ Checkpoint de 2026-10-02. O consumidor original de `@baldim/adapter-s3` passou p
 
 O diagnóstico que derrubava o adapter era `Type 'string' is not assignable to type 'null | undefined'`, localizado no campo `id` do objeto passado ao construtor. O JavaScript publicado contém `constructor({ ..., id = null, ... })`. A declaração pública permite string, e Node executa esse consumidor, mas a inferência da implementação estreitava o slot ao valor padrão null.
 
-O problema foi reproduzido tanto no grafo original como num pacote mínimo: um construtor com `{ id = null, payload }` e um consumidor TypeScript que fornece uma string. O teste antes da correção falhou com `SC2013`, pois o pacote era enviado à island. A fixture JavaScript também falhou, com uma recusa de `??` sobre o tipo null-only inferido.
+O problema foi reproduzido tanto no grafo original como num pacote mínimo: um construtor com `{ id = null, payload }` e um consumidor TypeScript que fornece uma string. O teste antes da correção falhou com `JSR2013`, pois o pacote era enviado à island. A fixture JavaScript também falhou, com uma recusa de `??` sobre o tipo null-only inferido.
 
 A correção tem duas partes. A admissão reconhece somente diagnósticos numéricos TS2322 em propriedades de argumentos literais diretos de calls/new, correspondentes a slots null-default não anotados de JavaScript de um pacote admitido. A superfície original de declarações precisa passar pelo preflight completo antes dessa exceção. O matcher exige proveniência do pacote, declaração do parâmetro, nome do slot, localização do diagnóstico e tipo inferido null/undefined; não decide por texto de mensagem. No lowering, um binding null-default lido de uma fonte que já é checked-dynamic permanece nesse mundo em vez de ser extraído como um valor null-only.
 
@@ -33,7 +33,7 @@ As lanes completas plain e sanitized e demais gates pendentes do checkpoint ante
 
 ## Resultado no pacote original
 
-O [probe final de build nativo S3](../../tmp/baldim-rust-20261001-nDbseO/results/s3-client-null-default-final-20261002/probe.json) terminou em 88,9 segundos, com pico de RSS do processo de aproximadamente 774 MiB. A compilação falhou antes de produzir um binário, agora com nove diagnósticos em famílias concretas: dois SC2020, quatro SC2013, um SC2011, um SC1090 e um SC2004. Esse aumento no número de diagnósticos não é prova de regressão: a recusa inicial ocultava o grafo que agora alcança o lowering.
+O [probe final de build nativo S3](../../tmp/baldim-rust-20261001-nDbseO/results/s3-client-null-default-final-20261002/probe.json) terminou em 88,9 segundos, com pico de RSS do processo de aproximadamente 774 MiB. A compilação falhou antes de produzir um binário, agora com nove diagnósticos em famílias concretas: dois JSR2020, quatro JSR2013, um JSR2011, um JSR1090 e um JSR2004. Esse aumento no número de diagnósticos não é prova de regressão: a recusa inicial ocultava o grafo que agora alcança o lowering.
 
 A [análise do grafo](../../tmp/baldim-rust-20261001-nDbseO/results/s3-client-null-default-analysis-20261002/probe.json) registra `@baldim/adapter-s3` e `@baldim/core` como `static`, no sentido de admissão do frontend. Isso não comprova compilação ou execução nativa integral de nenhum desses pacotes. O consumidor S3 original usa credenciais dummy, endereço local sem serviço e nenhuma operação de envio/CRUD.
 
@@ -42,7 +42,7 @@ O [probe original de storage-key inválido](../../tmp/baldim-rust-20261001-nDbse
 ## Próximas famílias, em ordem proposta
 
 1. Implementar a forma real usada pelo core: `promisify(deflateRaw)` e `promisify(inflateRaw)`. A recusa atual ocorre nas declarações de `text-compression.js`. O primeiro aceite deve comparar compressão/descompressão, opções relevantes, bytes, erros e rejeições com o Node pinado, não apenas verificar que o binding carrega. Referências: [util.promisify no Node 24.15.0](https://nodejs.org/download/release/v24.15.0/docs/api/util.html#utilpromisifyoriginal) e [zlib no mesmo pin](https://nodejs.org/download/release/v24.15.0/docs/api/zlib.html).
-2. Minimizar a causa do binding bloqueado `_config_0` no construtor publicado de `@aws-sdk/client-s3`, começando por `getRuntimeConfig(configuration || {})`. SC2004 é propagação de um bloqueio, não sua causa; `unknown` e `client.destroy` no consumidor podem ser cascatas e não devem ser implementados como se fossem três gaps independentes.
+2. Minimizar a causa do binding bloqueado `_config_0` no construtor publicado de `@aws-sdk/client-s3`, começando por `getRuntimeConfig(configuration || {})`. JSR2004 é propagação de um bloqueio, não sua causa; `unknown` e `client.destroy` no consumidor podem ser cascatas e não devem ser implementados como se fossem três gaps independentes.
 3. Remover por famílias as recusas de dependências de logger/transporte: require JSON em thread-stream, inicialização de require em pino-std-serializers, admissão de atomic-sleep e `node:dns/promises` em recker. Verificar cada causa antes de mudar políticas de admissão.
 4. Repetir o build original a cada família; só declarar o cliente nativo quando o executável realmente existir e tiver paridade. Depois ampliar operações offline e retomar os consumidores redwall/redskilled.
 

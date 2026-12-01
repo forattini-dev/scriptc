@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { compileLibrary } from "../src/index.js";
 
 test("runtime-localized Rust libraries keep independent state in one host", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-multi-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-multi-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -98,7 +98,7 @@ test("release runtime-localized Rust archives preserve only profile-declared sym
   if (spawnSync("nm", ["--version"], { encoding: "utf8" }).status !== 0) {
     context.skip("nm is required to inspect the archive link surface");
   }
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-symbols-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-symbols-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, "export function add(value: number): number { return value + 1; }\n");

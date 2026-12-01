@@ -3,7 +3,7 @@ import { InternalCompilerError } from "../../errors.js";
  * tables (--dynamic builds embed every reached npm source; the island's
  * module loader and require shim read them — binaries never touch
  * node_modules at runtime) and the interned host-call adapters that let the
- * engine invoke scriptc closures. */
+ * engine invoke js-rust closures. */
 import { deflateRawSync } from "node:zlib";
 import type { CEmitter } from "./c-emitter.js";
 import { cDecl, cFnPtrCast, cStringLiteral, releaseCallC } from "./types.js";
@@ -154,7 +154,7 @@ export function emitNpmEmbedding(emitter: CEmitter, out: string[]): void {
    * corrupting memory (the boundary's trust-but-verify rule). Converted
    * params are CONSUMED by the closure ABI (+1 each moves in). Sync
    * returns marshal back like the all-'any' adapters; a Promise return
-   * (async callbacks) wraps as an engine promise settled when the scriptc
+   * (async callbacks) wraps as an engine promise settled when the js-rust
    * promise settles (scr_jsval_from_promise). */
   export function islandTypedAdapter(emitter: CEmitter, fn: IrType & { kind: "func" }): string {
     const ret = islandCallbackRet(fn.ret, (id) => emitter.recordsById.get(id), (id) => emitter.unionsById.get(id));

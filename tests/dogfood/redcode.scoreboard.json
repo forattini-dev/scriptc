@@ -26,21 +26,21 @@
   "reached": {
     "total": 1350,
     "byCode": {
-      "SC2009": 378,
-      "SC1090": 315,
-      "SC2004": 279,
-      "SC1013": 192,
-      "SC2020": 92,
-      "SC2001": 39,
-      "SC2008": 20,
-      "SC2006": 19,
-      "SC2002": 4,
-      "SC1100": 3,
-      "SC1120": 2,
-      "SC2003": 2,
-      "SC2005": 2,
-      "SC2030": 2,
-      "SC1071": 1
+      "JSR2009": 378,
+      "JSR1090": 315,
+      "JSR2004": 279,
+      "JSR1013": 192,
+      "JSR2020": 92,
+      "JSR2001": 39,
+      "JSR2008": 20,
+      "JSR2006": 19,
+      "JSR2002": 4,
+      "JSR1100": 3,
+      "JSR1120": 2,
+      "JSR2003": 2,
+      "JSR2005": 2,
+      "JSR2030": 2,
+      "JSR1071": 1
     },
     "byFamily": {
       "cascade": 279,
@@ -59,13 +59,13 @@
       "island-boundary-function": 20,
       "index-signature": 19,
       "jsx": 6,
-      "SC2002": 4,
-      "SC1100": 3,
+      "JSR2002": 4,
+      "JSR1100": 3,
       "island-cannot-embed": 2,
-      "SC1120": 2,
-      "SC2003": 2,
-      "SC2005": 2,
-      "SC1071": 1
+      "JSR1120": 2,
+      "JSR2003": 2,
+      "JSR2005": 2,
+      "JSR1071": 1
     },
     "byPackage": {
       "redcode": 876,
@@ -77,7 +77,7 @@
         "family": "cascade",
         "count": 279,
         "codes": {
-          "SC2004": 279
+          "JSR2004": 279
         },
         "packages": {
           "redcode": 220,
@@ -93,7 +93,7 @@
         "family": "namespace-object-value",
         "count": 192,
         "codes": {
-          "SC1013": 192
+          "JSR1013": 192
         },
         "packages": {
           "schema": 109,
@@ -109,7 +109,7 @@
         "family": "component-other",
         "count": 156,
         "codes": {
-          "SC2009": 156
+          "JSR2009": 156
         },
         "packages": {
           "redcode": 113,
@@ -125,7 +125,7 @@
         "family": "effect-generator-body",
         "count": 148,
         "codes": {
-          "SC2009": 148
+          "JSR2009": 148
         },
         "packages": {
           "redcode": 147,
@@ -140,7 +140,7 @@
         "family": "syntax-other",
         "count": 134,
         "codes": {
-          "SC1090": 134
+          "JSR1090": 134
         },
         "packages": {
           "tui": 67,
@@ -156,7 +156,7 @@
         "family": "stdlib-tail",
         "count": 92,
         "codes": {
-          "SC2020": 92
+          "JSR2020": 92
         },
         "packages": {
           "tui": 48,
@@ -164,14 +164,14 @@
         },
         "sample": {
           "file": "packages/redcode/src/tool/json-schema.ts",
-          "message": "'WeakMap<Top, JSONSchema7>' is part of the standard library types but has no scriptc lowering yet"
+          "message": "'WeakMap<Top, JSONSchema7>' is part of the standard library types but has no js-rust lowering yet"
         }
       },
       {
         "family": "computed-extends",
         "count": 82,
         "codes": {
-          "SC1090": 82
+          "JSR1090": 82
         },
         "packages": {
           "redcode": 81,
@@ -186,7 +186,7 @@
         "family": "branded-intersection",
         "count": 54,
         "codes": {
-          "SC2009": 54
+          "JSR2009": 54
         },
         "packages": {
           "redcode": 36,
@@ -201,7 +201,7 @@
         "family": "generic-dispatch",
         "count": 48,
         "codes": {
-          "SC1090": 48
+          "JSR1090": 48
         },
         "packages": {
           "tui": 35,
@@ -216,7 +216,7 @@
         "family": "type-residual",
         "count": 39,
         "codes": {
-          "SC2001": 39
+          "JSR2001": 39
         },
         "packages": {
           "schema": 18,
@@ -232,7 +232,7 @@
         "family": "solid-idioms",
         "count": 25,
         "codes": {
-          "SC1090": 25
+          "JSR1090": 25
         },
         "packages": {
           "redcode": 10,
@@ -248,7 +248,7 @@
         "family": "effect-typed-member",
         "count": 20,
         "codes": {
-          "SC2009": 20
+          "JSR2009": 20
         },
         "packages": {
           "redcode": 20
@@ -262,7 +262,7 @@
         "family": "intersection-shape",
         "count": 20,
         "codes": {
-          "SC2008": 20
+          "JSR2008": 20
         },
         "packages": {
           "tui": 20
@@ -276,7 +276,7 @@
         "family": "island-boundary-function",
         "count": 20,
         "codes": {
-          "SC1090": 20
+          "JSR1090": 20
         },
         "packages": {
           "tui": 10,
@@ -292,7 +292,7 @@
         "family": "index-signature",
         "count": 19,
         "codes": {
-          "SC2006": 19
+          "JSR2006": 19
         },
         "packages": {
           "tui": 12,
@@ -307,7 +307,7 @@
         "family": "jsx",
         "count": 6,
         "codes": {
-          "SC1090": 6
+          "JSR1090": 6
         },
         "packages": {
           "tui": 6
@@ -318,10 +318,10 @@
         }
       },
       {
-        "family": "SC2002",
+        "family": "JSR2002",
         "count": 4,
         "codes": {
-          "SC2002": 4
+          "JSR2002": 4
         },
         "packages": {
           "redcode": 3,
@@ -333,10 +333,10 @@
         }
       },
       {
-        "family": "SC1100",
+        "family": "JSR1100",
         "count": 3,
         "codes": {
-          "SC1100": 3
+          "JSR1100": 3
         },
         "packages": {
           "redcode": 3
@@ -350,7 +350,7 @@
         "family": "island-cannot-embed",
         "count": 2,
         "codes": {
-          "SC2030": 2
+          "JSR2030": 2
         },
         "packages": {
           "redcode": 2
@@ -361,10 +361,10 @@
         }
       },
       {
-        "family": "SC1120",
+        "family": "JSR1120",
         "count": 2,
         "codes": {
-          "SC1120": 2
+          "JSR1120": 2
         },
         "packages": {
           "redcode": 2
@@ -375,10 +375,10 @@
         }
       },
       {
-        "family": "SC2003",
+        "family": "JSR2003",
         "count": 2,
         "codes": {
-          "SC2003": 2
+          "JSR2003": 2
         },
         "packages": {
           "tui": 2
@@ -389,10 +389,10 @@
         }
       },
       {
-        "family": "SC2005",
+        "family": "JSR2005",
         "count": 2,
         "codes": {
-          "SC2005": 2
+          "JSR2005": 2
         },
         "packages": {
           "redcode": 2
@@ -403,10 +403,10 @@
         }
       },
       {
-        "family": "SC1071",
+        "family": "JSR1071",
         "count": 1,
         "codes": {
-          "SC1071": 1
+          "JSR1071": 1
         },
         "packages": {
           "redcode": 1
@@ -482,24 +482,24 @@
   "unreached": {
     "total": 1858,
     "byCode": {
-      "SC1090": 970,
-      "SC2009": 266,
-      "SC2004": 233,
-      "SC2020": 228,
-      "SC2001": 35,
-      "SC2006": 19,
-      "SC1013": 16,
-      "SC1100": 15,
-      "SC2002": 15,
-      "SC1120": 13,
-      "SC2008": 11,
-      "SC1031": 10,
-      "SC2003": 9,
-      "SC1101": 8,
-      "SC0004": 5,
-      "SC1045": 3,
-      "SC1030": 1,
-      "SC1042": 1
+      "JSR1090": 970,
+      "JSR2009": 266,
+      "JSR2004": 233,
+      "JSR2020": 228,
+      "JSR2001": 35,
+      "JSR2006": 19,
+      "JSR1013": 16,
+      "JSR1100": 15,
+      "JSR2002": 15,
+      "JSR1120": 13,
+      "JSR2008": 11,
+      "JSR1031": 10,
+      "JSR2003": 9,
+      "JSR1101": 8,
+      "JSR0004": 5,
+      "JSR1045": 3,
+      "JSR1030": 1,
+      "JSR1042": 1
     },
     "byFamily": {
       "syntax-other": 418,
@@ -515,19 +515,19 @@
       "namespace-object-value": 28,
       "solid-idioms": 28,
       "index-signature": 19,
-      "SC1100": 15,
-      "SC2002": 15,
+      "JSR1100": 15,
+      "JSR2002": 15,
       "effect-generator-body": 14,
-      "SC1120": 13,
+      "JSR1120": 13,
       "intersection-shape": 11,
-      "SC1031": 10,
+      "JSR1031": 10,
       "effect-typed-member": 9,
-      "SC2003": 9,
-      "SC1101": 8,
-      "SC0004": 5,
-      "SC1045": 3,
-      "SC1030": 1,
-      "SC1042": 1
+      "JSR2003": 9,
+      "JSR1101": 8,
+      "JSR0004": 5,
+      "JSR1045": 3,
+      "JSR1030": 1,
+      "JSR1042": 1
     },
     "byPackage": {
       "redcode": 1114,
@@ -539,7 +539,7 @@
         "family": "syntax-other",
         "count": 418,
         "codes": {
-          "SC1090": 418
+          "JSR1090": 418
         },
         "packages": {
           "redcode": 266,
@@ -554,7 +554,7 @@
         "family": "cascade",
         "count": 233,
         "codes": {
-          "SC2004": 233
+          "JSR2004": 233
         },
         "packages": {
           "tui": 118,
@@ -570,7 +570,7 @@
         "family": "stdlib-tail",
         "count": 228,
         "codes": {
-          "SC2020": 228
+          "JSR2020": 228
         },
         "packages": {
           "redcode": 181,
@@ -579,14 +579,14 @@
         },
         "sample": {
           "file": "packages/redcode/src/cli/ui.ts",
-          "message": "'require' is typed by @types/node but has no scriptc lowering yet"
+          "message": "'require' is typed by @types/node but has no js-rust lowering yet"
         }
       },
       {
         "family": "component-other",
         "count": 213,
         "codes": {
-          "SC2009": 213
+          "JSR2009": 213
         },
         "packages": {
           "redcode": 162,
@@ -602,7 +602,7 @@
         "family": "island-boundary-function",
         "count": 146,
         "codes": {
-          "SC1090": 146
+          "JSR1090": 146
         },
         "packages": {
           "tui": 101,
@@ -617,7 +617,7 @@
         "family": "jsx",
         "count": 131,
         "codes": {
-          "SC1090": 131
+          "JSR1090": 131
         },
         "packages": {
           "tui": 110,
@@ -632,7 +632,7 @@
         "family": "generic-dispatch",
         "count": 123,
         "codes": {
-          "SC1090": 123
+          "JSR1090": 123
         },
         "packages": {
           "tui": 114,
@@ -647,7 +647,7 @@
         "family": "computed-extends",
         "count": 112,
         "codes": {
-          "SC1090": 112
+          "JSR1090": 112
         },
         "packages": {
           "redcode": 106,
@@ -662,7 +662,7 @@
         "family": "type-residual",
         "count": 35,
         "codes": {
-          "SC2001": 35
+          "JSR2001": 35
         },
         "packages": {
           "redcode": 21,
@@ -677,7 +677,7 @@
         "family": "branded-intersection",
         "count": 30,
         "codes": {
-          "SC2009": 30
+          "JSR2009": 30
         },
         "packages": {
           "redcode": 30
@@ -691,8 +691,8 @@
         "family": "namespace-object-value",
         "count": 28,
         "codes": {
-          "SC1013": 16,
-          "SC1090": 12
+          "JSR1013": 16,
+          "JSR1090": 12
         },
         "packages": {
           "redcode": 22,
@@ -707,7 +707,7 @@
         "family": "solid-idioms",
         "count": 28,
         "codes": {
-          "SC1090": 28
+          "JSR1090": 28
         },
         "packages": {
           "redcode": 26,
@@ -722,7 +722,7 @@
         "family": "index-signature",
         "count": 19,
         "codes": {
-          "SC2006": 19
+          "JSR2006": 19
         },
         "packages": {
           "redcode": 18,
@@ -734,10 +734,10 @@
         }
       },
       {
-        "family": "SC1100",
+        "family": "JSR1100",
         "count": 15,
         "codes": {
-          "SC1100": 15
+          "JSR1100": 15
         },
         "packages": {
           "redcode": 15
@@ -748,10 +748,10 @@
         }
       },
       {
-        "family": "SC2002",
+        "family": "JSR2002",
         "count": 15,
         "codes": {
-          "SC2002": 15
+          "JSR2002": 15
         },
         "packages": {
           "tui": 10,
@@ -766,7 +766,7 @@
         "family": "effect-generator-body",
         "count": 14,
         "codes": {
-          "SC2009": 14
+          "JSR2009": 14
         },
         "packages": {
           "redcode": 14
@@ -777,10 +777,10 @@
         }
       },
       {
-        "family": "SC1120",
+        "family": "JSR1120",
         "count": 13,
         "codes": {
-          "SC1120": 13
+          "JSR1120": 13
         },
         "packages": {
           "redcode": 10,
@@ -795,7 +795,7 @@
         "family": "intersection-shape",
         "count": 11,
         "codes": {
-          "SC2008": 11
+          "JSR2008": 11
         },
         "packages": {
           "redcode": 11
@@ -806,10 +806,10 @@
         }
       },
       {
-        "family": "SC1031",
+        "family": "JSR1031",
         "count": 10,
         "codes": {
-          "SC1031": 10
+          "JSR1031": 10
         },
         "packages": {
           "redcode": 8,
@@ -824,7 +824,7 @@
         "family": "effect-typed-member",
         "count": 9,
         "codes": {
-          "SC2009": 9
+          "JSR2009": 9
         },
         "packages": {
           "redcode": 9
@@ -835,10 +835,10 @@
         }
       },
       {
-        "family": "SC2003",
+        "family": "JSR2003",
         "count": 9,
         "codes": {
-          "SC2003": 9
+          "JSR2003": 9
         },
         "packages": {
           "tui": 5,
@@ -850,10 +850,10 @@
         }
       },
       {
-        "family": "SC1101",
+        "family": "JSR1101",
         "count": 8,
         "codes": {
-          "SC1101": 8
+          "JSR1101": 8
         },
         "packages": {
           "redcode": 8
@@ -864,10 +864,10 @@
         }
       },
       {
-        "family": "SC0004",
+        "family": "JSR0004",
         "count": 5,
         "codes": {
-          "SC0004": 5
+          "JSR0004": 5
         },
         "packages": {
           "redcode": 5
@@ -878,10 +878,10 @@
         }
       },
       {
-        "family": "SC1045",
+        "family": "JSR1045",
         "count": 3,
         "codes": {
-          "SC1045": 3
+          "JSR1045": 3
         },
         "packages": {
           "redcode": 3
@@ -892,10 +892,10 @@
         }
       },
       {
-        "family": "SC1030",
+        "family": "JSR1030",
         "count": 1,
         "codes": {
-          "SC1030": 1
+          "JSR1030": 1
         },
         "packages": {
           "redcode": 1
@@ -906,10 +906,10 @@
         }
       },
       {
-        "family": "SC1042",
+        "family": "JSR1042",
         "count": 1,
         "codes": {
-          "SC1042": 1
+          "JSR1042": 1
         },
         "packages": {
           "redcode": 1

@@ -15,13 +15,13 @@ export function lowerContextServiceUse(L: Lowerer, expr: ts.CallExpression, loc:
     /[\\/]node_modules[\\/]effect[\\/]dist[\\/]Context\.d\.ts$/.test(decl.getSourceFile().fileName))) return null;
   const argument = expr.arguments[0];
   if (!argument || expr.arguments.length !== 1 || ts.isSpreadElement(argument)) {
-    return L.unsupported("SC1090", expr, "native Context.Service.use requires one callback without spread arguments");
+    return L.unsupported("JSR1090", expr, "native Context.Service.use requires one callback without spread arguments");
   }
   const service = L.lowerExpr(callee.expression);
   const callback = L.lowerExpr(argument);
   if (service.type.kind !== "effect" || callback.type.kind !== "func" ||
       callback.type.params.length !== 1 || callback.type.ret.kind !== "effect") {
-    return L.unsupported("SC1090", expr, "native Context.Service.use requires a service key and a one-parameter callback returning an Effect");
+    return L.unsupported("JSR1090", expr, "native Context.Service.use requires a service key and a one-parameter callback returning an Effect");
   }
   return { kind: "libCall", fn: "effect.flatMap", args: [service, callback], type: EFFECT_T, loc };
 }

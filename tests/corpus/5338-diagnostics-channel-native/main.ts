@@ -2,7 +2,7 @@
 // @no-engine
 import { channel } from "node:diagnostics_channel";
 
-const events = channel("scriptc:native");
+const events = channel("js-rust:native");
 const seen: string[] = [];
 const listener = (message: unknown, name: string | symbol): void => {
   seen.push(`${String(name)}=${String(message)}`);

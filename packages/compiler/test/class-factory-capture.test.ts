@@ -20,7 +20,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
   ["3434-js-class-builder-modules/main.mjs", "first:7 second:9 false\nchanged:7 second:9 CommandRef\n"],
 ])(`Rust ${optimization} preserves class factory captures: %s`, async (fixture, stdout) => {
   const entry = resolve("tests/corpus", fixture);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-class-factory-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-class-factory-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code, node.stderr.toString()).toBe(0);
@@ -35,7 +35,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout, native.stdout.toString()).toEqual(node.stdout);
@@ -61,8 +61,8 @@ test.each([
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.diagnostics.some(diagnostic =>
-    (diagnostic.code === "SC1090" || (diagnostic.code === "SC3003" && diagnostic.message.includes("[SC1090]"))) &&
+    (diagnostic.code === "JSR1090" || (diagnostic.code === "JSR3003" && diagnostic.message.includes("[JSR1090]"))) &&
     diagnostic.message.includes(message)),
     JSON.stringify(result.diagnostics)).toBe(true);
-  expect(result.diagnostics.some(diagnostic => diagnostic.code === "SC9001")).toBe(false);
+  expect(result.diagnostics.some(diagnostic => diagnostic.code === "JSR9001")).toBe(false);
 });

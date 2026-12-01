@@ -12,7 +12,7 @@ backends. Library profiles continue to name their emission backend explicitly.
 Unsupported Rust features or targets report diagnostics; they never select a
 C/LLVM fallback. Cross builds currently require an explicit compatible backend.
 
-Rustc normally uses LLVM internally. The comparison here is between scriptc's
+Rustc normally uses LLVM internally. The comparison here is between js-rust's
 Rust path and its direct LLVM emitter, not a claim to replace LLVM's optimizer.
 Changing the default does not establish superior correctness or performance.
 
@@ -173,14 +173,14 @@ the original specialization bug in `tests/harness/npm-optional-index.test.ts`.
 Seven focused plain comparisons passed, including that fixture on Rust/C/LLVM;
 four sanitized C/LLVM comparisons passed. Build and lint completed without errors
 (3120 existing lint warnings); the new TS7 baseline was added and verified.
-Receipts: `/tmp/scriptc-optional-index-{plain,sanitized,build,lint,baseline-verified}.log`.
+Receipts: `/tmp/js-rust-optional-index-{plain,sanitized,build,lint,baseline-verified}.log`.
 
 The unchanged original extractFlags import now byte-matches Node on all twelve
 matrix cases, including missing values, empty values, aliases, negative numbers,
 repetition and separators. Compilation reports 89 statements, no failed statements
 or diagnostics, engine none; stdout, stderr and status match. The witness is
-`/tmp/scriptc-original-extract-matrix-fixed-20260908`, with final receipt
-`/tmp/scriptc-original-extract-matrix-optional-fixed.log`. This establishes the
+`/tmp/js-rust-original-extract-matrix-fixed-20260908`, with final receipt
+`/tmp/js-rust-original-extract-matrix-optional-fixed.log`. This establishes the
 exercised matrix, not whole-function or application certification.
 
 Fresh full RSP analysis on the same clean consumer commit c5255e006318fa3ec9aea51ccac11778da3888a1
@@ -191,7 +191,7 @@ records. The former follow the truthful optional capture/index representation;
 the latter need investigation against the integrated upstream named-any record
 change. These are compiler work, not requests for consumer casts or bracket rewrites.
 Full repository plain/sanitized gates and original RSP binary remain unaccepted.
-Checkpoint: `/tmp/scriptc-native-optional-index-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-optional-index-evidence-20260908`.
 
 ### Primitive Number unions and narrowed index-record dots
 
@@ -207,18 +207,18 @@ native property path; static record fields still use fieldTarget.
 Corpus 3098–3099 reproduced both failures before their fixes. Seven focused Rust
 comparisons and four sanitized C/LLVM comparisons pass; build and lint pass
 (0 errors, 3120 warnings); both new TS7 baselines were added and verified.
-Receipts: `/tmp/scriptc-number-record-{green,sanitized,build,lint,baselines-verified}.log`.
+Receipts: `/tmp/js-rust-number-record-{green,sanitized,build,lint,baselines-verified}.log`.
 The original twelve-case extractFlags matrix again matches stdout/stderr/status
-with engine none: `/tmp/scriptc-original-extract-matrix-number-record-20260908`.
+with engine none: `/tmp/js-rust-original-extract-matrix-number-record-20260908`.
 
 Fresh original RSP analysis reports 3327 statements, 294 failed, 247 diagnostics
-and 82 runtime fences (`/tmp/scriptc-rsp-after-number-record.json`). All twelve
+and 82 runtime fences (`/tmp/js-rust-rsp-after-number-record.json`). All twelve
 new diagnostics from the previous checkpoint disappear. Compared with the tuple
 checkpoint the diagnostic set is identical, but one runtime fence remains new:
 Number.parseInt in @reddb-io/toon's parseHeader, instantiated with an unknown
 parameter. The optional-argument work must cover this boundary too. Full gates
 and the complete RSP binary remain unaccepted; consumer files are unchanged.
-Checkpoint: `/tmp/scriptc-native-number-record-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-number-record-evidence-20260908`.
 
 ### Shared native numeric parsers
 
@@ -235,16 +235,16 @@ Both new failures were reproduced first. Six Rust comparisons and six sanitized
 C/LLVM comparisons pass, including the existing parser witnesses; the Rust pattern
 also includes the unrelated same-prefix 1522-spawnsync-options case. Build and lint
 pass (0 errors, 3122 warnings), and both new TS7 baselines are verified. Receipts:
-`/tmp/scriptc-numeric-parser-{red,green,sanitized,build,lint,baselines-verified}.log`.
+`/tmp/js-rust-numeric-parser-{red,green,sanitized,build,lint,baselines-verified}.log`.
 
 Fresh original RSP analysis reports 3327 statements, 293 failed, 247 diagnostics
-and 81 runtime fences (`/tmp/scriptc-rsp-after-numeric-parser.json`). Both diagnostic
+and 81 runtime fences (`/tmp/js-rust-rsp-after-numeric-parser.json`). Both diagnostic
 and runtime-fence sets exactly equal the earlier tuple checkpoint. The additional
 TOON Number.parseInt fence has cleared without reverting truthful optional values.
 This closes the newly introduced analysis regressions, not all repository
 regressions or application execution. Full final-source gates and the complete
 RSP binary remain unaccepted. Consumer files are unchanged.
-Checkpoint: `/tmp/scriptc-native-numeric-parser-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-numeric-parser-evidence-20260908`.
 
 ### Native value properties after implicit JS specialization
 
@@ -262,7 +262,7 @@ string-result lengths in indentation calculations and native array results.
 Nine focused plain tests and four sanitized C/LLVM comparisons pass, including
 regex groups after the record-fallback extraction. Build and lint pass (0 errors,
 3122 warnings). Receipts:
-`/tmp/scriptc-native-value-property-{plain,sanitized,build,lint}.log`.
+`/tmp/js-rust-native-value-property-{plain,sanitized,build,lint}.log`.
 
 The original @reddb-io/toon 0.3.0 decode import was tested without copying or
 editing the consumer package. Its no-engine refusal shrank from 14 deferred
@@ -270,18 +270,18 @@ functionalities to 12: splitLines and collectLines length failures cleared.
 It still does not produce a binary. Remaining groups include unknown switches,
 comparisons, dynamic array spread, Set operations, Object.defineProperty and
 Number over unknown. Original probes:
-`/tmp/scriptc-original-toon-decode-20260908` and
-`/tmp/scriptc-original-toon-decode-length-20260908`.
+`/tmp/js-rust-original-toon-decode-20260908` and
+`/tmp/js-rust-original-toon-decode-length-20260908`.
 
 Fresh original RSP analysis reports 3328 statements, 291 failed, 247 diagnostics
-and 79 runtime fences (`/tmp/scriptc-rsp-after-native-property.json`). The
+and 79 runtime fences (`/tmp/js-rust-rsp-after-native-property.json`). The
 247-diagnostic set is unchanged and exactly two runtime fences disappear, with
 none added. Final-source extractFlags still matches Node on all twelve cases,
 stdout/stderr/status included, engine none:
-`/tmp/scriptc-original-extract-matrix-native-property-20260908`.
+`/tmp/js-rust-original-extract-matrix-native-property-20260908`.
 This is focused evidence, not a green complete repository gate or certification
 of the entire RSP application. Consumer files remain unchanged.
-Checkpoint: `/tmp/scriptc-native-value-property-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-value-property-evidence-20260908`.
 
 ### Native dynamic switches, absent tests and suspending selection
 
@@ -307,11 +307,11 @@ Final focused validation: eleven Rust differential cases plus the reviewed
 json-dyn diagnostics snapshot pass; all six C/LLVM sanitized comparisons for
 3102-3104 pass. Build, lint (0 errors, 3122 existing warnings), and TS7 preflight/
 module-order baselines pass. The frozen lower-stmts.ts ceiling decreased.
-Receipts: `/tmp/scriptc-dynamic-switch-rust-final-verified.log`,
-`/tmp/scriptc-dynamic-switch-sanitized-final.log`,
-`/tmp/scriptc-dynamic-switch-build-verified.log`,
-`/tmp/scriptc-dynamic-switch-lint-verified.log`, and
-`/tmp/scriptc-dynamic-switch-baselines-final-verified.log`.
+Receipts: `/tmp/js-rust-dynamic-switch-rust-final-verified.log`,
+`/tmp/js-rust-dynamic-switch-sanitized-final.log`,
+`/tmp/js-rust-dynamic-switch-build-verified.log`,
+`/tmp/js-rust-dynamic-switch-lint-verified.log`, and
+`/tmp/js-rust-dynamic-switch-baselines-final-verified.log`.
 
 Fresh full RSP analysis reports 3379 statements, 290 failed statements,
 247 diagnostics and 78 runtime fences. The diagnostic set is unchanged. Five
@@ -320,17 +320,17 @@ instantiations, one comparison, and one Number conversion). The previous
 checkpoint had 3328 statements, 291 failed and 79 runtime fences. Island
 statements remain 4. These totals measure analysis coverage, not application
 readiness or independent feature counts. Receipt:
-`/tmp/scriptc-rsp-after-dynamic-switch.json`.
+`/tmp/js-rust-rsp-after-dynamic-switch.json`.
 
 The untouched original TOON decode import now has 11 runtime fences instead
 of 12: three switch refusals clear and two later parseInt refusals surface.
 The no-engine build still refuses compilation honestly. Remaining groups are
 numeric conversion/comparison over dynamic values, dynamic array spread,
 Set<any>, and Object.defineProperty. Probe:
-`/tmp/scriptc-original-toon-decode-switch-final-20260908`.
+`/tmp/js-rust-original-toon-decode-switch-final-20260908`.
 The consumer checkout is unchanged. Full plain/sanitized repository acceptance
 and the complete RSP native binary remain unaccepted; no release was made.
-Checkpoint: `/tmp/scriptc-native-dynamic-switch-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-dynamic-switch-evidence-20260908`.
 
 ### Native dynamic numeric conversion and async evaluation boundaries
 
@@ -347,10 +347,10 @@ negative zero, missing array indices, user hooks, receiver mutation, fallback,
 throws and await against Node. A reproduced array defect ignored the elements'
 toString hooks; the native string-hint path now invokes them, captures join's
 initial length, protects an element across mutation and handles array recursion.
-Shorthand object methods using this retain the existing frontend SC1090 fence;
+Shorthand object methods using this retain the existing frontend JSR1090 fence;
 this step tests receiver binding through the already-supported plain-function
 form, without changing consumers. The original refusal probe is preserved as
-`/tmp/scriptc-numeric-object-method-this-refusal.js`.
+`/tmp/js-rust-numeric-object-method-this-refusal.js`.
 
 The await witness exposed deferred expression emission: conversion effects ran
 after later arguments and throws escaped the intended catch. Rust continuation
@@ -369,19 +369,19 @@ array/tuple awaits and primitive-union parsers. Twelve distinct sanitized
 C/LLVM comparisons pass across six fixtures; the final expanded 3107 witness
 was rechecked on both backends. Build, lint (0 errors, 3122 warnings), and all
 four TS7 baselines pass. Receipts:
-`/tmp/scriptc-dynamic-numeric-complete-verified.log`,
-`/tmp/scriptc-dynamic-numeric-sanitized{,-await,-boundary}.log`,
-`/tmp/scriptc-dynamic-numeric-{build,lint}-complete.log`, and
-`/tmp/scriptc-dynamic-numeric-baselines-complete.log`.
+`/tmp/js-rust-dynamic-numeric-complete-verified.log`,
+`/tmp/js-rust-dynamic-numeric-sanitized{,-await,-boundary}.log`,
+`/tmp/js-rust-dynamic-numeric-{build,lint}-complete.log`, and
+`/tmp/js-rust-dynamic-numeric-baselines-complete.log`.
 
 The original cli-args-parser 1.0.6 coerceToType import compiles with engine none:
 67 statements, no failed statements or diagnostics, all 32 scenarios matching
 Node stdout/stderr/status. The final-source binary and receipts are retained in
-`/tmp/scriptc-original-cli-coercion-final-20260908`. This is a real dependency
+`/tmp/js-rust-original-cli-coercion-final-20260908`. This is a real dependency
 component, not certification of the entire parser package or RSP application.
 
 Final original RSP analysis reports 3379 statements, 285 failed, 247 diagnostics
-and 71 runtime fences (`/tmp/scriptc-rsp-after-dynamic-numeric-final.json`). The
+and 71 runtime fences (`/tmp/js-rust-rsp-after-dynamic-numeric-final.json`). The
 diagnostic set is unchanged; seven numeric fences disappear and none are added.
 The previous checkpoint had 290 failed statements and 78 runtime fences. Island
 statements remain 4. Original TOON decode drops from 11 to 8 runtime fences and
@@ -389,7 +389,7 @@ still refuses its no-engine build; remaining groups are dynamic comparisons,
 array spread, Set<any> and Object.defineProperty. Consumer files are unchanged.
 Full plain/sanitized repository acceptance and the complete RSP binary remain
 unaccepted. Checkpoint:
-`/tmp/scriptc-native-dynamic-numeric-evidence-20260908`.
+`/tmp/js-rust-native-dynamic-numeric-evidence-20260908`.
 
 ### Native relational comparisons and Unicode trust probe (2026-09-08)
 
@@ -409,10 +409,10 @@ conversion/evaluation order, both throwing operands, receiver binding, awaits,
 catch boundaries, typed Unicode strings and absent numeric/string indices.
 17 Rust differential cases pass; 16 sanitized C/LLVM comparisons pass across
 3105-3112. Build, lint (0 errors, 3121 warnings), and four TS7 baselines pass.
-Receipts: `/tmp/scriptc-dynamic-relational-complete.log`,
-`/tmp/scriptc-dynamic-relational-sanitized.log`,
-`/tmp/scriptc-static-relational-sanitized.log`, and
-`/tmp/scriptc-dynamic-relational-{build,lint,baselines}-final.log`.
+Receipts: `/tmp/js-rust-dynamic-relational-complete.log`,
+`/tmp/js-rust-dynamic-relational-sanitized.log`,
+`/tmp/js-rust-static-relational-sanitized.log`, and
+`/tmp/js-rust-dynamic-relational-{build,lint,baselines}-final.log`.
 
 Original RSP analysis now counts 3382 statements, 284 failed, 247 unchanged
 diagnostics and 69 runtime fences. Three comparison fences disappeared; one
@@ -427,7 +427,7 @@ symlink without modifying its source, compiles with engine none: 53 statements,
 no diagnostics. **It is not a trusted component binary:** 22 of 23 scenarios
 match Node, but an astral character becomes two replacement characters.
 The retained native binary and byte comparison are under
-`/tmp/scriptc-original-toon-quoted-relational-20260908`.
+`/tmp/js-rust-original-toon-quoted-relational-20260908`.
 `tests/dogfood/native-string-surrogate-roundtrip.ts` minimizes the same defect:
 indexed append reconstructs `😀` as `��`. This is a known failing trust probe,
 not an accepted corpus case. The existing Rust JsString = Rc<str> and lossy
@@ -439,7 +439,7 @@ consumer rewrites are not an acceptance strategy.
 Consumer HEAD remains c5255e006318fa3ec9aea51ccac11778da3888a1, with a clean
 working tree. Full repository plain/sanitized gates and the complete RSP
 binary remain unaccepted. Checkpoint:
-`/tmp/scriptc-native-dynamic-relational-evidence-20260908`.
+`/tmp/js-rust-native-dynamic-relational-evidence-20260908`.
 
 ### UTF-16 final-source validation checkpoint (2026-09-09)
 
@@ -466,7 +466,7 @@ canary ran 583 entries in chunks and ended with 16 failing and 16 passing
 tests. Thirteen failures first encounter missing baseline entries (including
 older upstream corpus additions); three encounter changed diagnostics. This
 is not a green full gate. No existing expectations were blindly re-recorded;
-only the three new UTF-16 fixtures were added. SCRIPTC_SANDBOX_IMAGE is absent,
+only the three new UTF-16 fixtures were added. JS_RUST_SANDBOX_IMAGE is absent,
 so eventual full acceptance must use the documented local plain/sanitized
 fallback. Those complete lanes have not passed for this WIP.
 
@@ -531,7 +531,7 @@ and .red/tmp/native-numeric-redwall-checkpoint-20260909/ for evidence.
 Two compiler defects are fixed: disposing a shared-host program now releases
 TS7's ref-counted project and its synthetic config without invalidating live
 siblings; generic closure implementations are scoped to their enclosing
-specialized frame, preventing reuse of another frame's captures (SC9001).
+specialized frame, preventing reuse of another frame's captures (JSR9001).
 The lifecycle/facade gate passes 21 tests. Native corpus 3120 covers different
 outer capture types and independent same-specialization values with Node
 parity; existing closure/value and tuple-length regressions also pass.
@@ -571,12 +571,12 @@ refusal snapshots are removed after those execution checks pass. The complete
 diagnostic suite is now 115/115 passing, without snapshot-update mode.
 
 Before the complete local gate, the task cache was copied to
-/tmp/scriptc-native-full-gate-cache-20260909 and verified by SHA-256 for all
+/tmp/js-rust-native-full-gate-cache-20260909 and verified by SHA-256 for all
 6,231 files (4,602,115,798 bytes), preserving the original cache. New scratch
-outputs live in /tmp/scriptc-native-full-gate-tmp-20260909; passed corpus binaries
+outputs live in /tmp/js-rust-native-full-gate-tmp-20260909; passed corpus binaries
 may be discarded only after their assertions pass, retaining digest receipts.
 This avoids consuming the roughly 4 GiB remaining on the /home partition.
-SCRIPTC_SANDBOX_IMAGE is still unavailable, so the local fallback applies.
+JS_RUST_SANDBOX_IMAGE is still unavailable, so the local fallback applies.
 
 The full plain/sanitized gates are not yet accepted. The next gate uses one
 worker, the resource limiter, and --bail 1: any failure stops the run for a

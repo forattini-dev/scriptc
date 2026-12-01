@@ -53,7 +53,7 @@ fn native_bytes_expando_get<T: runtime::ByteElement>(
         return value;
     }
     if native_bytes_prototype_has_key(key, buffer) {
-        runtime::throw_type_error("scriptc: erased typed array member requires a typed receiver".into());
+        runtime::throw_type_error("js-rust: erased typed array member requires a typed receiver".into());
     }
     NativeValue::Undefined
 }
@@ -66,8 +66,8 @@ fn native_bytes_expando_set<T: runtime::ByteElement>(
 ) {
     if native_bytes_prototype_has_key(&key, buffer) {
         runtime::throw_error_code(
-            format!("scriptc: assigning typed array prototype member '{key}' is not ported"),
-            "SC1031",
+            format!("js-rust: assigning typed array prototype member '{key}' is not ported"),
+            "JSR1031",
         );
     }
     let store = native_bytes_expando(bytes, true).expect("created expando table");

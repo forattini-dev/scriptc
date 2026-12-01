@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "createdAt": "2026-09-10T18:28:18.997Z",
-  "entry": "/tmp/scriptc-redwall-contracts-20260909/main.ts",
+  "entry": "/tmp/js-rust-redwall-contracts-20260909/main.ts",
   "options": {
     "backend": "rust",
     "allowEngine": false,
@@ -495,7 +495,7 @@
         "sha256": "a9505806e857bb9352875f8cdae2b1c11f27b2455a738e13d7d4ab802b284205"
       },
       {
-        "file": "/tmp/scriptc-redwall-contracts-20260909/main.ts",
+        "file": "/tmp/js-rust-redwall-contracts-20260909/main.ts",
         "sha256": "deb8f465245be262e45a063b6f35f3db1b7ac837e62d246b24902fa71e2fcece"
       }
     ]
@@ -508,7 +508,7 @@
       "externalFfi": false
     },
     "runtimeFences": [],
-    "binary": "/tmp/scriptc-boundary-redwall-20260910h/redwall/program",
+    "binary": "/tmp/js-rust-boundary-redwall-20260910h/redwall/program",
     "binarySha256": "8639cf5dc45a2feb2945aaeed38c928de5c689e7fc79175149cd461f59a8c140",
     "generatedSourceSha256": "759a105d30ccb021b5f8a647cc706138f54d1a983a47455fce9efbaed2c26b36"
   },
@@ -519,7 +519,7 @@
       "--timeout",
       "60000",
       "--preload",
-      "/tmp/scriptc-redwall-contracts-20260909/preload.ts",
+      "/tmp/js-rust-redwall-contracts-20260909/preload.ts",
       "/home/cyber/Work/reddb.io/red-dev/src/redwall-render.test.ts"
     ],
     "cwd": "/home/cyber/Work/reddb.io/red-dev",

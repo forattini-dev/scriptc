@@ -10,7 +10,7 @@ fn receiver(value: &mut Expr) -> Option<&mut Box<Expr>> {
         | Expr::Upcast { value, .. }
         | Expr::Downcast { value, .. } => receiver(value),
         Expr::RecordGet { obj, field, .. } => {
-            if field == "\0scriptc.call" {
+            if field == "\0js-rust.call" {
                 receiver(obj)
             } else {
                 Some(obj)

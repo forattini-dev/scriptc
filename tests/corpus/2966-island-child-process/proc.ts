@@ -42,7 +42,7 @@ export function execFailure(): Promise<string> {
 
 export function missing(): Promise<string> {
   return new Promise((resolve) => {
-    const child = spawn("definitely-not-a-binary-scriptc", ["x"]);
+    const child = spawn("definitely-not-a-binary-js-rust", ["x"]);
     child.on("error", (e: NodeJS.ErrnoException) => {
       resolve(`${e.code} ${e.errno} ${e.syscall} ${e.path} ${e.message}`);
     });
@@ -72,7 +72,7 @@ export function killed(): Promise<string> {
 
 export function withCwdAndEnv(): Promise<string> {
   return new Promise((resolve) => {
-    execFile("sh", ["-c", "pwd; echo $SCRIPTC_CHILD"], { cwd: "/", env: { ...process.env, SCRIPTC_CHILD: "yes" } }, (error, stdout) => {
+    execFile("sh", ["-c", "pwd; echo $JS_RUST_CHILD"], { cwd: "/", env: { ...process.env, JS_RUST_CHILD: "yes" } }, (error, stdout) => {
       resolve(`${error} ${JSON.stringify(stdout)}`);
     });
   });
@@ -81,7 +81,7 @@ export function withCwdAndEnv(): Promise<string> {
 export function sync(): string {
   const r = spawnSync("sh", ["-c", "echo sync out; echo sync err 1>&2; exit 4"], { encoding: "utf8" });
   const ok = execSync("echo via execSync", { encoding: "utf8" });
-  const file = execFileSync("sh", ["-c", "echo $SCRIPTC_SYNC"], { env: { ...process.env, SCRIPTC_SYNC: "env-ok" }, encoding: "utf8" });
+  const file = execFileSync("sh", ["-c", "echo $JS_RUST_SYNC"], { env: { ...process.env, JS_RUST_SYNC: "env-ok" }, encoding: "utf8" });
   let failed = "";
   try {
     execSync("exit 7", { stdio: "pipe" });

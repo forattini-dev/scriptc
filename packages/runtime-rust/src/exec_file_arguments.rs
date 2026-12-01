@@ -80,7 +80,7 @@ pub fn exec_file_normalize<V: ExecFileValue>(
     {
         if promise {
             throw_type_error(
-                "scriptc: an explicit callback on the custom child-process Promise is not ported"
+                "js-rust: an explicit callback on the custom child-process Promise is not ported"
                     .into(),
             );
         }
@@ -90,7 +90,7 @@ pub fn exec_file_normalize<V: ExecFileValue>(
     };
     if values.len() > if shell { 2 } else { 3 } {
         throw_type_error(format!(
-            "scriptc: {} extra arguments are not ported",
+            "js-rust: {} extra arguments are not ported",
             if shell { "exec" } else { "execFile" }
         ));
     }
@@ -127,7 +127,7 @@ pub fn exec_file_normalize<V: ExecFileValue>(
                 K::String(s) => s,
                 K::Undefined | K::Null | K::Number(_) | K::Boolean(_) => value.exec_scalar_string(),
                 _ => {
-                    throw_type_error("scriptc: execFile argument ToPrimitive is not ported".into())
+                    throw_type_error("js-rust: execFile argument ToPrimitive is not ported".into())
                 }
             };
             if argument.contains('\0') {
@@ -141,7 +141,7 @@ pub fn exec_file_normalize<V: ExecFileValue>(
         values.get(2).cloned().unwrap_or_else(V::exec_undefined)
     } else {
         if values.len() > 2 {
-            throw_type_error("scriptc: execFile option overload is not ported".into());
+            throw_type_error("js-rust: execFile option overload is not ported".into());
         }
         second
     };
@@ -156,7 +156,7 @@ pub fn exec_file_normalize<V: ExecFileValue>(
         "windowsVerbatimArguments",
     ] {
         if !matches!(exec_file_option(&options, name).exec_kind(), K::Undefined) {
-            throw_type_error(format!("scriptc: execFile option {name} is not ported"));
+            throw_type_error(format!("js-rust: execFile option {name} is not ported"));
         }
     }
     let shell_path = match exec_file_option(&options, "shell").exec_kind() {
@@ -164,19 +164,19 @@ pub fn exec_file_normalize<V: ExecFileValue>(
         K::String(path) if shell && !path.is_empty() && !path.contains('\0') => Some(path),
         K::Undefined | K::Boolean(false) if !shell => None,
         _ if shell => {
-            throw_type_error("scriptc: exec shell must be a non-empty string when provided".into())
+            throw_type_error("js-rust: exec shell must be a non-empty string when provided".into())
         }
-        _ => throw_type_error("scriptc: execFile shell execution is not ported".into()),
+        _ => throw_type_error("js-rust: execFile shell execution is not ported".into()),
     };
     match exec_file_option(&options, "killSignal").exec_kind() {
         K::Undefined => {}
         K::String(s) if s.as_ref() == "SIGTERM" => {}
-        _ => throw_type_error("scriptc: execFile killSignal requires SIGTERM".into()),
+        _ => throw_type_error("js-rust: execFile killSignal requires SIGTERM".into()),
     }
     match exec_file_option(&options, "encoding").exec_kind() {
         K::Undefined => {}
         K::String(s) if s.as_ref() == "utf8" || s.as_ref() == "utf-8" => {}
-        _ => throw_type_error("scriptc: execFile capture requires utf8 encoding".into()),
+        _ => throw_type_error("js-rust: execFile capture requires utf8 encoding".into()),
     }
     let cwd = exec_file_option(&options, "cwd");
     let cwd = match cwd.exec_kind() {
@@ -205,7 +205,7 @@ pub fn exec_file_normalize<V: ExecFileValue>(
                         pairs.push(value.exec_scalar_string());
                     }
                     _ => throw_type_error(
-                        "scriptc: execFile environment ToPrimitive is not ported".into(),
+                        "js-rust: execFile environment ToPrimitive is not ported".into(),
                     ),
                 }
             }

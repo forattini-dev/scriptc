@@ -2735,7 +2735,7 @@ export class LlDyn {
     const name = operation === "object rest" ? "sc_dyn_object_rest_check" : "sc_dyn_object_assign_source_check";
     this.dynBuilders.set(memoKey, name);
     const host = this.host;
-    const message = `scriptc SC1031: checked-dynamic ${operation} requires an ordinary object without descriptor-defined properties`;
+    const message = `js-rust JSR1031: checked-dynamic ${operation} requires an ordinary object without descriptor-defined properties`;
     host.declare(`declare ptr @scr_errdyn_err_of(ptr)`);
     host.declare(`declare void @scr_error_release_v(ptr)`);
     host.declare(`declare void @scr_throw_error_msg_code(i32, ptr, ${host.sizeType}, ptr)`);
@@ -2758,7 +2758,7 @@ export class LlDyn {
     B.line(`call void @scr_error_release_v(ptr ${error})`);
     B.br(lThrow);
     B.startBlock(lThrow);
-    B.line(`call void @scr_throw_error_msg_code(i32 0, ptr ${host.cstr(message)}, ${host.sizeType} ${Buffer.byteLength(message, "utf8")}, ptr ${host.cstr("SC1031")}) ; SCR_ERR_ERROR`);
+    B.line(`call void @scr_throw_error_msg_code(i32 0, ptr ${host.cstr(message)}, ${host.sizeType} ${Buffer.byteLength(message, "utf8")}, ptr ${host.cstr("JSR1031")}) ; SCR_ERR_ERROR`);
     B.terminate(`ret void`);
     B.startBlock(lOk);
     B.terminate(`ret void`);

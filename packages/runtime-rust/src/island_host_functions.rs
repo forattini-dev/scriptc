@@ -1,4 +1,4 @@
-// Host functions: scriptc closures the embedded realm can call.
+// Host functions: js-rust closures the embedded realm can call.
 //
 // A marshaled closure becomes a native boa function whose arguments cross
 // as handles (bytes copied eagerly) and whose result crosses like a call
@@ -18,7 +18,7 @@ pub struct IslandHostArgument {
     bytes: Option<Rc<Vec<u8>>>,
 }
 
-/// What a marshaled scriptc closure hands back to the engine.
+/// What a marshaled js-rust closure hands back to the engine.
 ///
 /// This mirrors the C island's host-call adapter returns (emit-island.ts's
 /// `islandAdapter` tags): primitives by value, `Bytes` as a Uint8Array,
@@ -65,7 +65,7 @@ pub fn island_value_host_function(
     });
     ISLAND_HOST_CALLBACKS.with(|callbacks| callbacks.borrow_mut().insert(id, callback));
     with_island_state(|state| {
-        // The callback is arbitrary generated Rust, so a scriptc `throw`
+        // The callback is arbitrary generated Rust, so a js-rust `throw`
         // inside it is the EXPECTED case, not the exotic one: the
         // boundary is what turns it into an exception the island's
         // JavaScript can catch instead of an unwind through boa.
@@ -76,7 +76,7 @@ pub fn island_value_host_function(
                     .cloned()
                     .map(|value| island_host_argument(value, context))
                     .collect::<JsResult<Vec<_>>>()?;
-                // The callback is scriptc code: it may call back into the
+                // The callback is js-rust code: it may call back into the
                 // realm (a signal read, a handle it received), so the realm
                 // re-enters for its duration.
                 // The callback leaves the table before it runs: a
@@ -88,7 +88,7 @@ pub fn island_value_host_function(
                         .borrow()
                         .get(&id)
                         .cloned()
-                        .expect("scriptc: missing island host callback")
+                        .expect("js-rust: missing island host callback")
                 });
                 let result = island_reenter(context, || callback(&arguments));
                 island_host_result_value(result, context)

@@ -1,6 +1,6 @@
 # island-js — the island's JavaScript bootstrap, shared by both islands
 
-This directory holds the engine-agnostic JavaScript that boots a scriptc
+This directory holds the engine-agnostic JavaScript that boots a js-rust
 island: the CommonJS require shim over the build-time module map, the Node
 builtin shims, and the process bridge. It used to live inline in
 `scr_island.c` as one 6,400-line C string literal; it is JavaScript, so it

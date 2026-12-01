@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turns a dogfood scoreboard's computed frontier into the target project's
-// scriptc.json pins — the same file `--write-tiers` writes — so a build can
+// js-rust.json pins — the same file `--write-tiers` writes — so a build can
 // reuse a long automatic fixpoint without repeating it.
 //
 // Usage: node scripts/dogfood-pin-tiers.mjs tests/dogfood/<name>.scoreboard.json
@@ -19,7 +19,7 @@ while (!existsSync(path.join(root, "package.json")) && path.dirname(root) !== ro
 const rows = island
   .map((t) => ({ module: path.relative(root, t.module).replace(/\\/g, "/"), reason: t.reason.replace(/^auto: /, "") }))
   .sort((a, b) => a.module.localeCompare(b.module));
-const file = path.join(root, "scriptc.json");
+const file = path.join(root, "js-rust.json");
 let existing = {};
 if (existsSync(file)) { try { existing = JSON.parse(readFileSync(file, "utf8")); } catch { existing = {}; } }
 writeFileSync(file, `${JSON.stringify({ ...existing, tiers: { ...(existing.tiers ?? {}), island: rows } }, null, 2)}\n`);

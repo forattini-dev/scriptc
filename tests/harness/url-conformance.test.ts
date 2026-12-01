@@ -28,7 +28,7 @@ import {
   NODE24_URL_COMPAT_PROFILE,
   type CompatInventoryPlacement,
   type SurfaceManifest,
-} from "@scriptc/compiler";
+} from "@js-rust/compiler";
 import {
   activeCompatTarget,
   compatTargetVersions,
@@ -105,7 +105,7 @@ describe("URL compatibility profile", () => {
         // fence, component-write refusals raise the TypeScript preflight
         // gate (the ambient .d.ts marks the component readonly, so the
         // assignment never reaches the lowerer).
-        expect(["SC2020", "SC0001"], `${entry.id}: unexpected fence`).toContain(entry.code);
+        expect(["JSR2020", "JSR0001"], `${entry.id}: unexpected fence`).toContain(entry.code);
         expect(entry.reason?.length, `${entry.id}: missing gap rationale`).toBeGreaterThan(0);
       } else {
         expect(entry.code, `${entry.id}: exclusions are not refusal claims`).toBeUndefined();
@@ -115,7 +115,7 @@ describe("URL compatibility profile", () => {
 
     expect(inventory.entries.some((entry) => entry.status === "unsupported")).toBe(true);
     expect(inventory.entries.some((entry) => entry.status === "out-of-scope")).toBe(true);
-    expect(inventory.entries.some((entry) => entry.code === "SC0001")).toBe(true);
+    expect(inventory.entries.some((entry) => entry.code === "JSR0001")).toBe(true);
     expect(inventory.excludedInterfaces.length).toBeGreaterThan(0);
     for (const exclusion of inventory.excludedInterfaces) {
       expect(exclusion.name.length).toBeGreaterThan(0);

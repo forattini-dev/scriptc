@@ -14,28 +14,28 @@
     "programs": 13,
     "historicalDiagnosticOccurrences": 1759,
     "diagnosticCodes": {
-      "SC2013": 681,
-      "SC2009": 236,
-      "SC2011": 15,
-      "SC1090": 447,
-      "SC2002": 21,
-      "SC2020": 77,
-      "SC2004": 187,
-      "SC2003": 2,
-      "SC1101": 5,
-      "SC1100": 6,
-      "SC1014": 1,
-      "SC1016": 55,
-      "SC0001": 1,
-      "SC1031": 4,
-      "SC1120": 2,
-      "SC0004": 4,
-      "SC2012": 1,
-      "SC2008": 1,
-      "SC1063": 13
+      "JSR2013": 681,
+      "JSR2009": 236,
+      "JSR2011": 15,
+      "JSR1090": 447,
+      "JSR2002": 21,
+      "JSR2020": 77,
+      "JSR2004": 187,
+      "JSR2003": 2,
+      "JSR1101": 5,
+      "JSR1100": 6,
+      "JSR1014": 1,
+      "JSR1016": 55,
+      "JSR0001": 1,
+      "JSR1031": 4,
+      "JSR1120": 2,
+      "JSR0004": 4,
+      "JSR2012": 1,
+      "JSR2008": 1,
+      "JSR1063": 13
     },
     "missingDeclarationOccurrences": 1,
-    "missingDeclarationOccurrencesWithExistingConsumerTypesOmittedByScriptc": 1,
+    "missingDeclarationOccurrencesWithExistingConsumerTypesOmittedByJsRust": 1,
     "distinctPackagesNamedBySc2013": 12,
     "thesePackagesWithOwnResolvedTypesOrTs": 12
   },
@@ -52,41 +52,41 @@
       "package": "js-yaml",
       "version": "4.3.0",
       "category": "compiler-project-type-root-adoption",
-      "owner": "scriptc",
+      "owner": "js-rust",
       "confirmed": true,
-      "details": "Package ships JS without declarations and @types/js-yaml is not resolvable, but consumer already supplies load(input:string):unknown in apps/dev/src/types/js-yaml.d.ts, included by its tsconfig. Scriptc omits this root and reports SC0001. Exact importer with existing declaration under TypeScript has no semantic errors and a concrete yaml binding.",
+      "details": "Package ships JS without declarations and @types/js-yaml is not resolvable, but consumer already supplies load(input:string):unknown in apps/dev/src/types/js-yaml.d.ts, included by its tsconfig. js-rust omits this root and reports JSR0001. Exact importer with existing declaration under TypeScript has no semantic errors and a concrete yaml binding.",
       "consumerAction": "No new dependency/types required for this immediate error. Keep the existing declaration; do not replace it by an any-only declare module.",
       "compilerAction": "Adopt included/referenced ambient declaration roots from consumer configuration without admitting unrelated executable project files. Then evaluate JS runtime body compatibility separately.",
       "diagnosticOccurrences": 1,
       "programs": [
         "red-skills/dev"
       ],
-      "evidence": "/tmp/scriptc-dependency-compliance-20260913/redskills-typing-probe.json"
+      "evidence": "/tmp/js-rust-dependency-compliance-20260913/redskills-typing-probe.json"
     },
     {
       "id": "npm-off-is-not-untyped",
       "category": "build-native-package-admission",
-      "owner": "scriptc-build-configuration-and-compiler",
+      "owner": "js-rust-build-configuration-and-compiler",
       "confirmed": true,
-      "details": "681 SC2013 occurrences name 12 packages; all 12 representative original importers resolve own declaration files or executable TypeScript. Default matrix omitted npmStatic, whose API default is OFF. These messages do not prove absent TS/typings.",
-      "consumerAction": "Provide reproducible native dependency selection/build config; consumer source changes are not justified by SC2013 alone.",
+      "details": "681 JSR2013 occurrences name 12 packages; all 12 representative original importers resolve own declaration files or executable TypeScript. Default matrix omitted npmStatic, whose API default is OFF. These messages do not prove absent TS/typings.",
+      "consumerAction": "Provide reproducible native dependency selection/build config; consumer source changes are not justified by JSR2013 alone.",
       "compilerAction": "Recheck explicit/auto package admission and follow reachable runtime implementation diagnostics. Types availability does not prove native body support.",
       "diagnosticOccurrences": 681,
       "distinctPackages": 12,
-      "evidence": "/tmp/scriptc-dependency-compliance-20260913/redskills-package-probe.json"
+      "evidence": "/tmp/js-rust-dependency-compliance-20260913/redskills-package-probe.json"
     },
     {
       "id": "stdlib-typed-lowering-gap",
       "category": "compiler-runtime-lowering",
-      "owner": "scriptc",
+      "owner": "js-rust",
       "confirmed": true,
-      "details": "77 SC2020 occurrences explicitly report standard/Node APIs that have declarations but no lowering; e.g. process.hrtime.bigint has 18 occurrences in rsp.",
+      "details": "77 JSR2020 occurrences explicitly report standard/Node APIs that have declarations but no lowering; e.g. process.hrtime.bigint has 18 occurrences in rsp.",
       "diagnosticOccurrences": 77
     },
     {
       "id": "memory-module-init",
       "category": "compiler-module-semantics",
-      "owner": "scriptc; optional consumer refactor",
+      "owner": "js-rust; optional consumer refactor",
       "confirmed": true,
       "details": "Memory CLI stops on 55 circular-module initialization restrictions plus one package re-export restriction. These are local TS module semantics, independent of absent npm declarations. Consumer can refactor eager cycle work, but the compiler limitation should remain explicit.",
       "diagnosticOccurrences": 56,
@@ -97,7 +97,7 @@
     {
       "id": "herdr-js-is-not-cause",
       "category": "compiler-language-feature",
-      "owner": "scriptc",
+      "owner": "js-rust",
       "confirmed": true,
       "details": "Original Herdr source is JavaScript .mjs with mostly inferred/unannotated parameters. Its two observed preflight refusals are Error constructor cause options in client.mjs and wire.mjs, not a .mjs or missing-type rejection. Further stages remain untested; two diagnostics does not mean only two remaining bugs.",
       "diagnosticOccurrences": 2,
@@ -110,7 +110,7 @@
       "category": "consumer-typing-candidate-not-missing-package-types",
       "owner": "consumer typing choice plus compiler supported representation",
       "confirmed": true,
-      "details": "apps/memory/src/operations/registry.ts:21 explicitly accepts readonly MemoryOperationDefinition<any, any>[] and baseline emits SC2011. This erases correlations across heterogeneous operation input/output types. Preserve operation identity/schema correlation or use a validated unknown transport adapter as a possible static-friendly contract. No counterfactual build has proved this alone resolves registry lowering; typed Zod objects independently remain blocked.",
+      "details": "apps/memory/src/operations/registry.ts:21 explicitly accepts readonly MemoryOperationDefinition<any, any>[] and baseline emits JSR2011. This erases correlations across heterogeneous operation input/output types. Preserve operation identity/schema correlation or use a validated unknown transport adapter as a possible static-friendly contract. No counterfactual build has proved this alone resolves registry lowering; typed Zod objects independently remain blocked.",
       "diagnosticOccurrences": 1,
       "programs": [
         "red-skills/memory-mcp"
@@ -119,7 +119,7 @@
     {
       "id": "rsp-evolving-local",
       "category": "compiler-flow-inference-with-consumer-annotation-candidate",
-      "owner": "scriptc; optional consumer explicit local type",
+      "owner": "js-rust; optional consumer explicit local type",
       "confirmed": true,
       "details": "apps/rsp/src/cli/passthrough.ts:25 has let child assigned typed spawn results. Baseline reports conversion to unknown and then unsupported unknown -> ChildProcess. An explicit suitable ChildProcess annotation can clarify the local contract, but this is not absent @types/node. Current TypeScript flow types are recorded in redskills-flow-probe.json; no annotated counterfactual compilation was performed. TypeScript 5.9.3 infers ChildProcessByStdio<null, Readable, Readable> at all four actual uses (lines 36/40/45/51), while declaration/assignment lhs retains evolving any.",
       "programs": [
@@ -131,7 +131,7 @@
       "category": "interpretation-caveat",
       "owner": "audit",
       "confirmed": true,
-      "details": "222 baseline diagnostics mention unknown; 172 are SC2009 including typed Zod schema boundaries. unknown is intentionally validated input, not missing typing. 11 mention any; 9 are generic explanatory messages, one is the known ambient omission, and one is the explicit operation registry erasure. Do not classify occurrences by keyword alone."
+      "details": "222 baseline diagnostics mention unknown; 172 are JSR2009 including typed Zod schema boundaries. unknown is intentionally validated input, not missing typing. 11 mention any; 9 are generic explanatory messages, one is the known ambient omission, and one is the explicit operation registry erasure. Do not classify occurrences by keyword alone."
     },
     {
       "id": "herdr-workspace-not-installed",
@@ -147,7 +147,7 @@
       "programs": [
         "red-skills/herdr"
       ],
-      "evidence": "/tmp/scriptc-dependency-compliance-20260913/redskills-herdr-resolution.json",
+      "evidence": "/tmp/js-rust-dependency-compliance-20260913/redskills-herdr-resolution.json",
       "documentation": "/home/cyber/Work/reddb.io/red-skills/apps/herdr-plugin-red-skills/scripts/materialize-entrypoint.mjs:1"
     }
   ],
@@ -861,12 +861,12 @@
       "id": "red-skills/benchmark-code-understanding",
       "diagnosticOccurrences": 17,
       "diagnosticCounts": {
-        "SC2013": 6,
-        "SC1090": 7,
-        "SC2004": 2,
-        "SC2020": 2
+        "JSR2013": 6,
+        "JSR1090": 7,
+        "JSR2004": 2,
+        "JSR2020": 2
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__benchmark-code-understanding__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__benchmark-code-understanding__default",
       "recordedSourceCount": 6,
       "currentDiskMismatches": []
     },
@@ -874,16 +874,16 @@
       "id": "red-skills/benchmark-memory",
       "diagnosticOccurrences": 245,
       "diagnosticCounts": {
-        "SC2013": 61,
-        "SC2009": 17,
-        "SC1090": 75,
-        "SC2020": 22,
-        "SC2004": 51,
-        "SC2002": 14,
-        "SC1120": 1,
-        "SC0004": 4
+        "JSR2013": 61,
+        "JSR2009": 17,
+        "JSR1090": 75,
+        "JSR2020": 22,
+        "JSR2004": 51,
+        "JSR2002": 14,
+        "JSR1120": 1,
+        "JSR0004": 4
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__benchmark-memory__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__benchmark-memory__default",
       "recordedSourceCount": 97,
       "currentDiskMismatches": []
     },
@@ -891,12 +891,12 @@
       "id": "red-skills/brain-mcp",
       "diagnosticOccurrences": 37,
       "diagnosticCounts": {
-        "SC2013": 26,
-        "SC1090": 9,
-        "SC2002": 1,
-        "SC2004": 1
+        "JSR2013": 26,
+        "JSR1090": 9,
+        "JSR2002": 1,
+        "JSR2004": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__brain-mcp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__brain-mcp__default",
       "recordedSourceCount": 20,
       "currentDiskMismatches": []
     },
@@ -904,14 +904,14 @@
       "id": "red-skills/brain",
       "diagnosticOccurrences": 89,
       "diagnosticCounts": {
-        "SC2013": 17,
-        "SC1090": 33,
-        "SC2009": 19,
-        "SC1063": 13,
-        "SC2004": 4,
-        "SC2020": 3
+        "JSR2013": 17,
+        "JSR1090": 33,
+        "JSR2009": 19,
+        "JSR1063": 13,
+        "JSR2004": 4,
+        "JSR2020": 3
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__brain__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__brain__default",
       "recordedSourceCount": 27,
       "currentDiskMismatches": []
     },
@@ -919,21 +919,21 @@
       "id": "red-skills/castle-mcp",
       "diagnosticOccurrences": 234,
       "diagnosticCounts": {
-        "SC2013": 124,
-        "SC2009": 9,
-        "SC2020": 10,
-        "SC1090": 65,
-        "SC2012": 1,
-        "SC2004": 14,
-        "SC1101": 3,
-        "SC1100": 2,
-        "SC2003": 1,
-        "SC2002": 2,
-        "SC1031": 1,
-        "SC1120": 1,
-        "SC2008": 1
+        "JSR2013": 124,
+        "JSR2009": 9,
+        "JSR2020": 10,
+        "JSR1090": 65,
+        "JSR2012": 1,
+        "JSR2004": 14,
+        "JSR1101": 3,
+        "JSR1100": 2,
+        "JSR2003": 1,
+        "JSR2002": 2,
+        "JSR1031": 1,
+        "JSR1120": 1,
+        "JSR2008": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__castle-mcp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__castle-mcp__default",
       "recordedSourceCount": 417,
       "currentDiskMismatches": []
     },
@@ -941,14 +941,14 @@
       "id": "red-skills/code-nav",
       "diagnosticOccurrences": 22,
       "diagnosticCounts": {
-        "SC2009": 3,
-        "SC2013": 10,
-        "SC2004": 4,
-        "SC1090": 3,
-        "SC1031": 1,
-        "SC2020": 1
+        "JSR2009": 3,
+        "JSR2013": 10,
+        "JSR2004": 4,
+        "JSR1090": 3,
+        "JSR1031": 1,
+        "JSR2020": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__code-nav__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__code-nav__default",
       "recordedSourceCount": 5,
       "currentDiskMismatches": []
     },
@@ -956,9 +956,9 @@
       "id": "red-skills/dev",
       "diagnosticOccurrences": 1,
       "diagnosticCounts": {
-        "SC0001": 1
+        "JSR0001": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__dev__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__dev__default",
       "recordedSourceCount": 456,
       "currentDiskMismatches": []
     },
@@ -966,9 +966,9 @@
       "id": "red-skills/herdr",
       "diagnosticOccurrences": 2,
       "diagnosticCounts": {
-        "SC1090": 2
+        "JSR1090": 2
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__herdr__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__herdr__default",
       "recordedSourceCount": 23,
       "currentDiskMismatches": []
     },
@@ -976,16 +976,16 @@
       "id": "red-skills/memory-mcp",
       "diagnosticOccurrences": 649,
       "diagnosticCounts": {
-        "SC2013": 339,
-        "SC2009": 176,
-        "SC2011": 11,
-        "SC1090": 106,
-        "SC2002": 3,
-        "SC2020": 7,
-        "SC2004": 6,
-        "SC2003": 1
+        "JSR2013": 339,
+        "JSR2009": 176,
+        "JSR2011": 11,
+        "JSR1090": 106,
+        "JSR2002": 3,
+        "JSR2020": 7,
+        "JSR2004": 6,
+        "JSR2003": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__memory-mcp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__memory-mcp__default",
       "recordedSourceCount": 162,
       "currentDiskMismatches": []
     },
@@ -993,10 +993,10 @@
       "id": "red-skills/memory",
       "diagnosticOccurrences": 56,
       "diagnosticCounts": {
-        "SC1014": 1,
-        "SC1016": 55
+        "JSR1014": 1,
+        "JSR1016": 55
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__memory__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__memory__default",
       "recordedSourceCount": 211,
       "currentDiskMismatches": []
     },
@@ -1004,15 +1004,15 @@
       "id": "red-skills/opencode-host",
       "diagnosticOccurrences": 23,
       "diagnosticCounts": {
-        "SC2013": 6,
-        "SC2002": 1,
-        "SC2004": 6,
-        "SC1090": 6,
-        "SC1031": 1,
-        "SC2009": 2,
-        "SC2020": 1
+        "JSR2013": 6,
+        "JSR2002": 1,
+        "JSR2004": 6,
+        "JSR1090": 6,
+        "JSR1031": 1,
+        "JSR2009": 2,
+        "JSR2020": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__opencode-host__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__opencode-host__default",
       "recordedSourceCount": 11,
       "currentDiskMismatches": []
     },
@@ -1020,13 +1020,13 @@
       "id": "red-skills/redskilled",
       "diagnosticOccurrences": 53,
       "diagnosticCounts": {
-        "SC2013": 29,
-        "SC1090": 13,
-        "SC2004": 9,
-        "SC2011": 1,
-        "SC1031": 1
+        "JSR2013": 29,
+        "JSR1090": 13,
+        "JSR2004": 9,
+        "JSR2011": 1,
+        "JSR1031": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__redskilled__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__redskilled__default",
       "recordedSourceCount": 53,
       "currentDiskMismatches": []
     },
@@ -1034,25 +1034,25 @@
       "id": "red-skills/rsp",
       "diagnosticOccurrences": 331,
       "diagnosticCounts": {
-        "SC2013": 63,
-        "SC1090": 128,
-        "SC2004": 90,
-        "SC2009": 10,
-        "SC2020": 31,
-        "SC2011": 3,
-        "SC1101": 2,
-        "SC1100": 4
+        "JSR2013": 63,
+        "JSR1090": 128,
+        "JSR2004": 90,
+        "JSR2009": 10,
+        "JSR2020": 31,
+        "JSR2011": 3,
+        "JSR1101": 2,
+        "JSR1100": 4
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__rsp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__rsp__default",
       "recordedSourceCount": 150,
       "currentDiskMismatches": []
     }
   ],
   "evidence": [
-    "/tmp/scriptc-dependency-compliance-20260913/redskills-typing-probe.json",
-    "/tmp/scriptc-dependency-compliance-20260913/redskills-package-probe.json",
-    "/tmp/scriptc-dependency-compliance-20260913/redskills-baseline-revalidation.json",
-    "/tmp/scriptc-dependency-compliance-20260913/redskills-flow-probe.json",
-    "/tmp/scriptc-dependency-compliance-20260913/redskills-herdr-resolution.json"
+    "/tmp/js-rust-dependency-compliance-20260913/redskills-typing-probe.json",
+    "/tmp/js-rust-dependency-compliance-20260913/redskills-package-probe.json",
+    "/tmp/js-rust-dependency-compliance-20260913/redskills-baseline-revalidation.json",
+    "/tmp/js-rust-dependency-compliance-20260913/redskills-flow-probe.json",
+    "/tmp/js-rust-dependency-compliance-20260913/redskills-herdr-resolution.json"
   ]
 }

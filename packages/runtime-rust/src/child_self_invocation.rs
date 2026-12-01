@@ -10,7 +10,7 @@ fn child_validate_self_invocation(command: &JsString, arguments: &JsArray<JsStri
     {
         throw_error_code(
             "executing Node CLI code through the compiled executable is not supported yet; only explicit same-script re-execution is supported".to_owned(),
-            "SC3001",
+            "JSR3001",
         );
     }
 }

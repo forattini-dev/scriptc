@@ -1,6 +1,6 @@
 /* The ISLAND_SURFACE table (frontend/lowering/surfaces.ts) and the standard library
  * types promise each other "every entry is declared surface": the table
- * decides what lowers to engine ops, the lib (plus the shipped scriptc.d.ts
+ * decides what lowers to engine ops, the lib (plus the shipped js-rust.d.ts
  * divergence overrides) decides what typechecks. Nothing at runtime ties
  * them together — a table entry the type world doesn't declare would be
  * unreachable noise, and one whose declared types drifted would validate
@@ -18,7 +18,7 @@
  *
  * The old reverse direction (every declared member is tabled) died with
  * the minimal ambient world: the lib deliberately declares far more than
- * the table — untabled members are the SC2020 fence's job, pinned by the
+ * the table — untabled members are the JSR2020 fence's job, pinned by the
  * stdlib-fence diagnostics fixture.
  */
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -26,7 +26,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
 import * as ts from "../../packages/compiler/src/frontend/ts7/adapter.js";
-import { ambientDtsPath, ir, ISLAND_SURFACE, overridesDtsPath, STATIC_MATH_PROPS, type IslandFnEntry } from "@scriptc/compiler";
+import { ambientDtsPath, ir, ISLAND_SURFACE, overridesDtsPath, STATIC_MATH_PROPS, type IslandFnEntry } from "@js-rust/compiler";
 import { loadProgram } from "../../packages/compiler/src/frontend/program.js";
 
 function placeholder(t: ir.IrType): string {

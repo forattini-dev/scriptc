@@ -56,7 +56,7 @@ function httpServerTimeoutField(name: string): number | null {
 function requireStatementPosition(lowerer: Lowerer, call: ts.CallExpression, what: string): void {
   if (resultIsDiscarded(call)) return;
   lowerer.unsupported(
-    "SC1090",
+    "JSR1090",
     call,
     `using the result of ${what} (the result is void here — call it as its own statement)`,
   );
@@ -435,13 +435,13 @@ function h2HeadersCallbackAdapter(
     cb = { kind: "dynCheck", value: boxed, type: toT, loc };
   }
   if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > maxParams) {
-    lowerer.unsupported("SC1090", node, `${what} with more than ${maxParams} parameters or returning a value`);
+    lowerer.unsupported("JSR1090", node, `${what} with more than ${maxParams} parameters or returning a value`);
   }
   const fromT = cb.type;
   const headersIdx = handleT ? 1 : 0;
   const shapeId = fromT.params.length > headersIdx ? headerParamShapeId(fromT, headersIdx) : null;
   if (fromT.params.length > headersIdx && shapeId === null) {
-    lowerer.unsupported("SC1090", node, `${what} whose headers parameter is not a header record (type it IncomingHttpHeaders)`);
+    lowerer.unsupported("JSR1090", node, `${what} whose headers parameter is not a header record (type it IncomingHttpHeaders)`);
   }
   // Runtime ABI params, in order.
   const abiParams: { localId: string; name: string; type: IrType }[] = [];
@@ -466,7 +466,7 @@ function h2HeadersCallbackAdapter(
       locals.push({ id: "out.0", name: "out", type: { kind: "record", shapeId }, mutable: false });
       locals.push({ id: "i.0", name: "i", type: F64, mutable: true });
       const stmts = h2HeaderRecordStmts(lowerer, shapeId, "ps.0", "out.0", withStatus ? "st.0" : null, loc);
-      if (stmts === null) lowerer.unsupported("SC1090", node, `${what} whose headers parameter is not a supported header record`);
+      if (stmts === null) lowerer.unsupported("JSR1090", node, `${what} whose headers parameter is not a supported header record`);
       body.push(...stmts!);
       recordRef = varRef("out.0", { kind: "record", shapeId }, loc);
     }
@@ -1219,7 +1219,7 @@ function lowerNetServerMethodCall(lowerer: Lowerer, call: ts.CallExpression,
           })());
       if (!cbOk) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           `listen callbacks of type '${lowerer.fmt(cbV.type)}' (use () — an optional \`(() => void) | undefined\` binding also flows)`,
         );
@@ -1351,14 +1351,14 @@ function lowerNetServerMethodCall(lowerer: Lowerer, call: ts.CallExpression,
       const cb = lowerer.lowerExpr(args[1]!);
       if (cb.type.kind !== "func" || cb.type.params.length > 3) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "connect listeners with more than three parameters (use (req, socket, head))",
         );
       }
       if (cb.type.ret.kind !== "void") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "connect listeners returning a value (make the callback body a block)",
         );
@@ -1376,7 +1376,7 @@ function lowerNetServerMethodCall(lowerer: Lowerer, call: ts.CallExpression,
         (p2 !== undefined && !(p2.kind === "bytes" && p2.elem === "u8"))
       ) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "connect listeners whose parameters are not (req: IncomingMessage, socket: Socket — or a union carrying the Socket arm, the h2 compat shape, head: Buffer)",
         );
@@ -1392,14 +1392,14 @@ function lowerNetServerMethodCall(lowerer: Lowerer, call: ts.CallExpression,
       const cb = lowerer.lowerExpr(args[1]!);
       if (cb.type.kind !== "func" || cb.type.params.length > 3) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "upgrade listeners with more than three parameters (use (req, socket, head))",
         );
       }
       if (cb.type.ret.kind !== "void") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "upgrade listeners returning a value (make the callback body a block)",
         );
@@ -1411,7 +1411,7 @@ function lowerNetServerMethodCall(lowerer: Lowerer, call: ts.CallExpression,
         (p2 !== undefined && !(p2.kind === "bytes" && p2.elem === "u8"))
       ) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "upgrade listeners whose parameters are not (req: IncomingMessage, socket: Socket, head: Buffer)",
         );
@@ -1422,7 +1422,7 @@ function lowerNetServerMethodCall(lowerer: Lowerer, call: ts.CallExpression,
       const cb = lowerer.lowerExpr(args[1]!);
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > 2) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "sessionError listeners with more than two parameters or returning a value",
         );
@@ -1431,7 +1431,7 @@ function lowerNetServerMethodCall(lowerer: Lowerer, call: ts.CallExpression,
       if ((err !== undefined && !(err.kind === "object" && err.className === "%Error")) ||
           (session !== undefined && session.kind !== "http2Session")) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "sessionError listeners whose parameters are not (error: Error, session: ServerHttp2Session)",
         );
@@ -1943,10 +1943,10 @@ function lowerH2SessionMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     if (event === "goaway") {
       const cb = lowerer.lowerExpr(args[1]!);
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > 3) {
-        lowerer.unsupported("SC1090", args[1]!, "goaway listeners with more than three parameters or returning a value");
+        lowerer.unsupported("JSR1090", args[1]!, "goaway listeners with more than three parameters or returning a value");
       }
       if (cb.type.params.some((p) => p.kind !== "f64" && p.kind !== "bytes")) {
-        lowerer.unsupported("SC1090", args[1]!, "goaway listeners whose parameters are not (errorCode, lastStreamID, opaqueData?)");
+        lowerer.unsupported("JSR1090", args[1]!, "goaway listeners whose parameters are not (errorCode, lastStreamID, opaqueData?)");
       }
       return { kind: "libCall", fn: "http2.sessionOnGoaway", args: [receiver(), voidizedCallback(lowerer, cb, loc), once], type: VOID, loc };
     }
@@ -2215,7 +2215,7 @@ export function lowerServerProperty(lowerer: Lowerer, expr: ts.PropertyAccessExp
         }
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "req.headers as a value of this type (read one header: req.headers.name or req.headers[name])",
       );
@@ -2450,7 +2450,7 @@ function lowerRequestHandlerArg(lowerer: Lowerer, node: ts.Expression): IrExpr {
   }
   if (cb.type.kind !== "func" || cb.type.params.length > 2) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       "request handlers with more than two parameters (use (req, res))",
     );
@@ -2458,7 +2458,7 @@ function lowerRequestHandlerArg(lowerer: Lowerer, node: ts.Expression): IrExpr {
   const [p0, p1] = cb.type.params;
   if ((p0 !== undefined && p0.kind !== "httpReq") || (p1 !== undefined && p1.kind !== "httpRes")) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       "request handlers whose parameters are not (req: IncomingMessage, res: ServerResponse)",
     );
@@ -4523,14 +4523,14 @@ function lowerHttpClientMethodCall(lowerer: Lowerer, call: ts.CallExpression,
       const cb = lowerer.lowerExpr(args[1]!);
       if (cb.type.kind !== "func" || cb.type.params.length > 3) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "upgrade listeners with more than three parameters (use (res, socket, head))",
         );
       }
       if (cb.type.ret.kind !== "void") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "upgrade listeners returning a value (make the callback body a block)",
         );
@@ -4542,7 +4542,7 @@ function lowerHttpClientMethodCall(lowerer: Lowerer, call: ts.CallExpression,
         (p2 !== undefined && !(p2.kind === "bytes" && p2.elem === "u8"))
       ) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           args[1]!,
           "upgrade listeners whose parameters are not (res: IncomingMessage, socket: Socket, head: Buffer)",
         );
@@ -4642,7 +4642,7 @@ export function lowerHttpHeadersElement(lowerer: Lowerer, expr: ts.ElementAccess
   const recv = (expr.expression as ts.PropertyAccessExpression).expression;
   const key = lowerer.lowerExpr(expr.argumentExpression);
   if (key.type.kind !== "string") {
-    lowerer.unsupported("SC1090", expr.argumentExpression, "indexing req.headers with non-string keys");
+    lowerer.unsupported("JSR1090", expr.argumentExpression, "indexing req.headers with non-string keys");
   }
   const receiver = lowerer.lowerExpr(recv);
   return {

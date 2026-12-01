@@ -143,7 +143,7 @@ function emitTraceCallback(expr: RustLibCallExpr, context: RustLibCallContext): 
   if (fnExpr.kind !== "libCall" || fnExpr.fn !== "timers.setImmediateFnValue" ||
       positionExpr.kind !== "numLit" || positionExpr.value !== 0) {
     const fn = context.nextTemporary();
-    return `{ let ${handle} = ${context.emitExpr(handleExpr)}; let ${fn} = ${context.emitExpr(fnExpr)}; let ${traceContext} = ${context.emitExpr(contextExpr)}; let _sc_this_arg = ${context.emitExpr(thisExpr)}; let ${args} = ${context.emitExpr(argsExpr)}; ${collectArgs} ${validate} let _ = (${handle}, ${fn}, ${traceContext}); runtime::throw_error_code("Rust traceCallback currently supports setImmediate as the traced function".to_owned(), "SC2020") }`;
+    return `{ let ${handle} = ${context.emitExpr(handleExpr)}; let ${fn} = ${context.emitExpr(fnExpr)}; let ${traceContext} = ${context.emitExpr(contextExpr)}; let _sc_this_arg = ${context.emitExpr(thisExpr)}; let ${args} = ${context.emitExpr(argsExpr)}; ${collectArgs} ${validate} let _ = (${handle}, ${fn}, ${traceContext}); runtime::throw_error_code("Rust traceCallback currently supports setImmediate as the traced function".to_owned(), "JSR2020") }`;
   }
   const publishStart = emitPublish(traceEventChannel(handle, 0, dyn), traceContext, dyn, context);
   const publishEnd = emitPublish(traceEventChannel(handle, 1, dyn), traceContext, dyn, context);

@@ -22,7 +22,7 @@ const outputRoot = join(packageRoot, "artifacts");
 const manifestPath = join(packageRoot, "runtime-pack.json");
 
 if (process.platform !== "darwin" || process.arch !== "arm64") {
-  process.stdout.write("@scriptc/runtime-darwin-arm64: skipped on this host\n");
+  process.stdout.write("@js-rust/runtime-darwin-arm64: skipped on this host\n");
   process.exit(0);
 }
 
@@ -82,7 +82,7 @@ async function build() {
     await parallel(sources, async (source) => {
       await compile(join(sourceRoot, source), join(objectRoot, source.replace(/\.c$/, ".o")), flags);
     });
-    const output = join(root, `libscriptc-${id}.a`);
+    const output = join(root, `libjs-rust-${id}.a`);
     const objects = sources.map((source) => join(objectRoot, source.replace(/\.c$/, ".o")));
     await createDeterministicArchive(archiver, output, objects);
     await rm(objectRoot, { recursive: true, force: true });
@@ -162,7 +162,7 @@ async function build() {
     ];
     const archiveSpecs = new Map(RUNTIME_PACK_MATRIX.archives.map((entry) => [entry.id, entry]));
     const licensed = [
-      [join(runtimeRoot, "LICENSE"), "artifacts/licenses/scriptc-runtime.txt", "Apache-2.0"],
+      [join(runtimeRoot, "LICENSE"), "artifacts/licenses/js-rust-runtime.txt", "Apache-2.0"],
       [join(quickjs, "LICENSE"), "artifacts/licenses/quickjs-ng.txt", "MIT"],
       [join(vendorRoot, "ryu", "LICENSE-Boost"), "artifacts/licenses/ryu.txt", "BSL-1.0"],
       [join(zlib, "LICENSE"), "artifacts/licenses/zlib.txt", "Zlib"],
@@ -174,7 +174,7 @@ async function build() {
       await copyFile(source, output);
     }));
     const manifest = {
-      schema: "scriptc.runtime-pack.v1",
+      schema: "js-rust.runtime-pack.v1",
       format: 1,
       package: packageManifest.name,
       version: packageManifest.version,

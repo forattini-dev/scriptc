@@ -1,4 +1,4 @@
-ee-computed-internal.ts:6:14 - error SC2020: 'emit with a computed event name overlapping an internal event' is part of the standard library types but has no scriptc lowering yet
+ee-computed-internal.ts:6:14 - error JSR2020: 'emit with a computed event name overlapping an internal event' is part of the standard library types but has no js-rust lowering yet
 
   5 | const suffix = process.argv[2] ?? "Listener";
   6 | emitter.emit(`new${suffix}`, "topic");

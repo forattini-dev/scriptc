@@ -68,7 +68,7 @@ export function executableStripLinkerArgs(platform: string, strip: boolean): str
 }
 
 export interface NativeTargetSpec {
-  /** Stable scriptc-facing identity used in cache keys and diagnostics. */
+  /** Stable js-rust-facing identity used in cache keys and diagnostics. */
   name: NativeTargetName;
   llvmTriple: string;
   dataLayout: string;
@@ -86,7 +86,7 @@ export interface NativeTargetSpec {
   architecture: "arm64" | "x64" | "wasm32";
   platform: NativeTargetPlatform;
   outputSuffixes: { asm: ".s" | ".asm"; obj: ".o" | ".obj"; exe: "" | ".exe" | ".wasm" };
-  /** Arguments for the platform linker driver once scriptc has produced an
+  /** Arguments for the platform linker driver once js-rust has produced an
    * object. These are target ABI policy, rather than C compiler settings. */
   executableLinkerArgs: readonly string[];
   defaultLinker: string;
@@ -126,43 +126,43 @@ const X64_COFF_LAYOUT = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-
 const WASI_LAYOUT = "e-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-i128:128-n32:64-S128-ni:1:10:20";
 
 const DARWIN_ARM64_HELPER: NativeHelperSpec = {
-  packageName: "@scriptc/llvm-darwin-arm64",
+  packageName: "@js-rust/llvm-darwin-arm64",
   defaultTarget: "arm64-apple-macosx14.0.0",
   defaultDataLayout: ARM64_DARWIN_LAYOUT,
   backend: "AArch64",
 };
 const DARWIN_X64_HELPER: NativeHelperSpec = {
-  packageName: "@scriptc/llvm-darwin-x64",
+  packageName: "@js-rust/llvm-darwin-x64",
   defaultTarget: "x86_64-apple-macosx14.0.0",
   defaultDataLayout: X64_DARWIN_LAYOUT,
   backend: "X86",
 };
 const LINUX_X64_HELPER: NativeHelperSpec = {
-  packageName: "@scriptc/llvm-linux-x64-gnu",
+  packageName: "@js-rust/llvm-linux-x64-gnu",
   defaultTarget: "x86_64-unknown-linux-gnu",
   defaultDataLayout: X64_ELF_LAYOUT,
   backend: "X86",
 };
 const LINUX_ARM64_HELPER: NativeHelperSpec = {
-  packageName: "@scriptc/llvm-linux-arm64-gnu",
+  packageName: "@js-rust/llvm-linux-arm64-gnu",
   defaultTarget: "aarch64-unknown-linux-gnu",
   defaultDataLayout: ARM64_ELF_LAYOUT,
   backend: "AArch64",
 };
 const LINUX_X64_MUSL_HELPER: NativeHelperSpec = {
-  packageName: "@scriptc/llvm-linux-x64-musl",
+  packageName: "@js-rust/llvm-linux-x64-musl",
   defaultTarget: "x86_64-unknown-linux-musl",
   defaultDataLayout: X64_ELF_LAYOUT,
   backend: "X86",
 };
 const LINUX_ARM64_MUSL_HELPER: NativeHelperSpec = {
-  packageName: "@scriptc/llvm-linux-arm64-musl",
+  packageName: "@js-rust/llvm-linux-arm64-musl",
   defaultTarget: "aarch64-unknown-linux-musl",
   defaultDataLayout: ARM64_ELF_LAYOUT,
   backend: "AArch64",
 };
 const WINDOWS_X64_HELPER: NativeHelperSpec = {
-  packageName: "@scriptc/llvm-win32-x64-msvc",
+  packageName: "@js-rust/llvm-win32-x64-msvc",
   defaultTarget: "x86_64-pc-windows-msvc",
   defaultDataLayout: X64_COFF_LAYOUT,
   backend: "X86",
@@ -180,7 +180,7 @@ export const MACOS_ARM64_TARGET: NativeTargetSpec = {
   supports: { asm: true, obj: true, exe: true, library: false },
   helperPackage: DARWIN_ARM64_HELPER.packageName, helper: DARWIN_ARM64_HELPER,
   llvmBackend: "AArch64",
-  runtimePackPackage: "@scriptc/runtime-darwin-arm64",
+  runtimePackPackage: "@js-rust/runtime-darwin-arm64",
 };
 
 export const MACOS_X64_TARGET: NativeTargetSpec = {
@@ -195,7 +195,7 @@ export const MACOS_X64_TARGET: NativeTargetSpec = {
   supports: { asm: true, obj: true, exe: true, library: false },
   helperPackage: DARWIN_X64_HELPER.packageName, helper: DARWIN_X64_HELPER,
   llvmBackend: "X86",
-  runtimePackPackage: "@scriptc/runtime-darwin-x64",
+  runtimePackPackage: "@js-rust/runtime-darwin-x64",
 };
 
 export const LINUX_X64_GNU_TARGET: NativeTargetSpec = {
@@ -210,7 +210,7 @@ export const LINUX_X64_GNU_TARGET: NativeTargetSpec = {
   supports: { asm: true, obj: true, exe: true, library: true },
   helperPackage: LINUX_X64_HELPER.packageName, helper: LINUX_X64_HELPER,
   llvmBackend: "X86",
-  runtimePackPackage: "@scriptc/runtime-linux-x64-gnu",
+  runtimePackPackage: "@js-rust/runtime-linux-x64-gnu",
 };
 
 export const LINUX_ARM64_GNU_TARGET: NativeTargetSpec = {
@@ -225,7 +225,7 @@ export const LINUX_ARM64_GNU_TARGET: NativeTargetSpec = {
   supports: { asm: true, obj: true, exe: true, library: true },
   helperPackage: LINUX_ARM64_HELPER.packageName, helper: LINUX_ARM64_HELPER,
   llvmBackend: "AArch64",
-  runtimePackPackage: "@scriptc/runtime-linux-arm64-gnu",
+  runtimePackPackage: "@js-rust/runtime-linux-arm64-gnu",
 };
 
 export const WINDOWS_X64_MSVC_TARGET: NativeTargetSpec = {
@@ -242,7 +242,7 @@ export const WINDOWS_X64_MSVC_TARGET: NativeTargetSpec = {
   supports: { asm: true, obj: true, exe: true, library: true },
   helperPackage: WINDOWS_X64_HELPER.packageName, helper: WINDOWS_X64_HELPER,
   llvmBackend: "X86",
-  runtimePackPackage: "@scriptc/runtime-win32-x64-msvc",
+  runtimePackPackage: "@js-rust/runtime-win32-x64-msvc",
 };
 
 export const LINUX_X64_MUSL_TARGET: NativeTargetSpec = {
@@ -251,7 +251,7 @@ export const LINUX_X64_MUSL_TARGET: NativeTargetSpec = {
   minimumOs: "musl 1.2", helperMinimumOs: "glibc 2.35",
   executableLinkerArgs: ["-target", "x86_64-unknown-linux-musl", "-pthread", "-Wl,--gc-sections"],
   defaultLinker: "zig", defaultLinkerArgs: ["cc"], linkerTargetTriple: "x86_64-linux-musl",
-  runtimePackPackage: "@scriptc/runtime-linux-x64-musl",
+  runtimePackPackage: "@js-rust/runtime-linux-x64-musl",
   runtimeCompileDefines: ["_GNU_SOURCE", "SCR_MUSL"],
   helperPackage: LINUX_X64_MUSL_HELPER.packageName,
   helper: LINUX_X64_MUSL_HELPER,
@@ -263,7 +263,7 @@ export const LINUX_ARM64_MUSL_TARGET: NativeTargetSpec = {
   minimumOs: "musl 1.2", helperMinimumOs: "glibc 2.35",
   executableLinkerArgs: ["-target", "aarch64-unknown-linux-musl", "-pthread", "-Wl,--gc-sections"],
   defaultLinker: "zig", defaultLinkerArgs: ["cc"], linkerTargetTriple: "aarch64-linux-musl",
-  runtimePackPackage: "@scriptc/runtime-linux-arm64-musl",
+  runtimePackPackage: "@js-rust/runtime-linux-arm64-musl",
   runtimeCompileDefines: ["_GNU_SOURCE", "SCR_MUSL"],
   helperPackage: LINUX_ARM64_MUSL_HELPER.packageName,
   helper: LINUX_ARM64_MUSL_HELPER,
@@ -290,7 +290,7 @@ export const WASM32_WASI_TARGET: NativeTargetSpec = {
     "linux-arm64-musl": LINUX_ARM64_MUSL_HELPER,
     "win32-x64": WINDOWS_X64_HELPER,
   },
-  runtimePackPackage: "@scriptc/runtime-wasm32-wasi",
+  runtimePackPackage: "@js-rust/runtime-wasm32-wasi",
 };
 
 export const NATIVE_TARGETS = [
@@ -387,7 +387,7 @@ function requestedTarget(
   }
 }
 
-/** Select only a fully described scriptc target. LLVM accepting an arbitrary
+/** Select only a fully described js-rust target. LLVM accepting an arbitrary
  * triple is never evidence of its object ABI, runtime pack, link, or run. */
 export function nativeCodegenTarget(
   env: NodeJS.ProcessEnv = process.env,
@@ -397,7 +397,7 @@ export function nativeCodegenTarget(
   linuxLibc: LinuxLibc = detectedLinuxLibc(),
 ): NativeTargetSpec | null {
   const host = nativeHostTarget(hostPlatform, hostArch, hostRelease, linuxLibc);
-  const target = requestedTarget(env["SCRIPTC_TARGET"] ?? "", host, hostPlatform, hostArch, linuxLibc);
+  const target = requestedTarget(env["JS_RUST_TARGET"] ?? "", host, hostPlatform, hostArch, linuxLibc);
   return target !== null && nativeHelperForTarget(target, hostPlatform, hostArch, linuxLibc) !== null ? target : null;
 }
 
@@ -409,9 +409,9 @@ export function nativeCodegenTargetRefusal(
   linuxLibc: LinuxLibc = detectedLinuxLibc(),
 ): string | null {
   if (nativeCodegenTarget(env, hostPlatform, hostArch, hostRelease, linuxLibc) !== null) return null;
-  const requested = env["SCRIPTC_TARGET"] ?? "";
+  const requested = env["JS_RUST_TARGET"] ?? "";
   if (requested !== "") {
-    return `native assembly/object emission does not support SCRIPTC_TARGET=${requested} on this ${hostPlatform} ${hostArch} host; supported hosts are macOS arm64/x64, Linux x64/arm64, and Windows x64 (with wasm32-wasi on each)`;
+    return `native assembly/object emission does not support JS_RUST_TARGET=${requested} on this ${hostPlatform} ${hostArch} host; supported hosts are macOS arm64/x64, Linux x64/arm64, and Windows x64 (with wasm32-wasi on each)`;
   }
   if (hostPlatform === "darwin" && (hostArch === "arm64" || hostArch === "x64")) {
     const major = Number.parseInt(hostRelease.split(".", 1)[0] ?? "", 10);

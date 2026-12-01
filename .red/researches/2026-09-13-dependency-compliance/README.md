@@ -1,6 +1,6 @@
 # Dependências e tipagem: o que impede TS → Rust nativo
 
-Levantamento de 2026-09-13 para os 18 entrypoints originais de red-skills, redcode e red-dev. **Há lacunas reais de tipagem, mas elas não explicam sozinhas as builds bloqueadas.** Encontramos tipos já disponíveis que o scriptc não inclui, dependências tipadas que a configuração não admite, tipos expressivos ainda sem representação nativa e APIs de Node/Bun/FFI/WASM ainda sem implementação.
+Levantamento de 2026-09-13 para os 18 entrypoints originais de red-skills, redcode e red-dev. **Há lacunas reais de tipagem, mas elas não explicam sozinhas as builds bloqueadas.** Encontramos tipos já disponíveis que o js-rust não inclui, dependências tipadas que a configuração não admite, tipos expressivos ainda sem representação nativa e APIs de Node/Bun/FFI/WASM ainda sem implementação.
 
 O requisito pedido pelo mantenedor está registrado em [Descoberta proativa de tipagens](type-discovery-requirement.md). Antes de responsabilizar o consumidor, o compilador deve procurar e explicar a proveniência dos tipos aplicáveis ao import exato. A primeira correção indicada pelo levantamento é incluir as declarações ambientes que o consumidor já mantém no tsconfig.
 
@@ -50,18 +50,18 @@ Consultamos o npm sem instalar nada: existem candidatos `@types` para todos esse
 
 | Caso | Evidência | Responsabilidade |
 |---|---|---|
-| `js-yaml@4.3.0` no red-skills | Já existe `apps/dev/src/types/js-yaml.d.ts`, incluído pelo tsconfig, com `load(input: string): unknown`. O scriptc o deixa fora. O mesmo importador no TS perde o erro quando a declaração existente é incluída. | **scriptc:** adoção das declarações ambientes do projeto. Não pedir outra declaração ou um shim `any`. |
-| Assets Bun do red-dev | 20 dos 21 imports diagnosticados como `any` já possuem declarações locais de string em `src/shims.d.ts`. A sondagem com os shims recupera os tipos. | **scriptc:** incluir os shims e implementar o carregamento de texto/arquivo. Tipar não equivale a embutir o recurso. |
-| `yargs`, `cross-spawn`, `mime-types` e outros oito | `@types` resolve nos imports reais. A heurística AUTO recusa explicitamente tipos externos. | **scriptc:** melhorar seleção e ligação verificável do contrato ao corpo JS. Instalar tipos novamente não resolve a política atual. |
-| `cli-args-parser@1.0.6` e `tuiuiu.js@1.0.75` | Runtime publicado em JS + declarações próprias; raiz e `/hooks` resolvem; as funções consultadas não são `any`. Nenhum npm transitivo foi encontrado no grafo de seus entrypoints usados. | **scriptc:** inferência/admissão e APIs nativas. Não há justificativa de tipagem para trocar essas bibliotecas. |
-| `effect`, `drizzle-orm`, `zod`, SDKs e fontes TS do workspace | Tipos concretos/genericamente expressivos existem. Há diagnósticos de genéricos, concorrência Effect, callbacks, estruturas e APIs sem lowering. | **scriptc:** semântica e representação nativa; mais anotações não implementam operações ausentes. |
-| `rsp`: `let child` | TS infere corretamente `ChildProcessByStdio<null, Readable, Readable>` nos quatro usos; o scriptc perde essa informação. | **scriptc:** inferência de fluxo/representação. Anotação explícita é uma simplificação possível, não uma falha dos tipos de Node. |
+| `js-yaml@4.3.0` no red-skills | Já existe `apps/dev/src/types/js-yaml.d.ts`, incluído pelo tsconfig, com `load(input: string): unknown`. O js-rust o deixa fora. O mesmo importador no TS perde o erro quando a declaração existente é incluída. | **js-rust:** adoção das declarações ambientes do projeto. Não pedir outra declaração ou um shim `any`. |
+| Assets Bun do red-dev | 20 dos 21 imports diagnosticados como `any` já possuem declarações locais de string em `src/shims.d.ts`. A sondagem com os shims recupera os tipos. | **js-rust:** incluir os shims e implementar o carregamento de texto/arquivo. Tipar não equivale a embutir o recurso. |
+| `yargs`, `cross-spawn`, `mime-types` e outros oito | `@types` resolve nos imports reais. A heurística AUTO recusa explicitamente tipos externos. | **js-rust:** melhorar seleção e ligação verificável do contrato ao corpo JS. Instalar tipos novamente não resolve a política atual. |
+| `cli-args-parser@1.0.6` e `tuiuiu.js@1.0.75` | Runtime publicado em JS + declarações próprias; raiz e `/hooks` resolvem; as funções consultadas não são `any`. Nenhum npm transitivo foi encontrado no grafo de seus entrypoints usados. | **js-rust:** inferência/admissão e APIs nativas. Não há justificativa de tipagem para trocar essas bibliotecas. |
+| `effect`, `drizzle-orm`, `zod`, SDKs e fontes TS do workspace | Tipos concretos/genericamente expressivos existem. Há diagnósticos de genéricos, concorrência Effect, callbacks, estruturas e APIs sem lowering. | **js-rust:** semântica e representação nativa; mais anotações não implementam operações ausentes. |
+| `rsp`: `let child` | TS infere corretamente `ChildProcessByStdio<null, Readable, Readable>` nos quatro usos; o js-rust perde essa informação. | **js-rust:** inferência de fluxo/representação. Anotação explícita é uma simplificação possível, não uma falha dos tipos de Node. |
 
 Os 11 pacotes com `@types` encontrados são `@npmcli/arborist`, `@npmcli/package-json`, `cross-spawn`, `micromatch`, `mime-types`, `npm-package-arg`, `semver`, `turndown`, `which`, `ws` e `yargs`. As versões efetivas das declarações aparecem nos caminhos do CSV; compatibilidade de API deve ser verificada, especialmente quando a versão principal difere da implementação.
 
 ## Pré-requisitos e contratos que pertencem aos consumidores
 
-1. **red-dev / Bun:** o tsconfig pede `types: ["bun-types"]`, mas o pacote diretamente exposto nesta instalação é `@types/bun`. A sondagem com `types: ["bun"]` resolve o erro TS2688. Alinhar declaração de dependência, instalação e configuração. O scriptc já faz resolução separada de `bun`; isso não explica toda a recusa nativa.
+1. **red-dev / Bun:** o tsconfig pede `types: ["bun-types"]`, mas o pacote diretamente exposto nesta instalação é `@types/bun`. A sondagem com `types: ["bun"]` resolve o erro TS2688. Alinhar declaração de dependência, instalação e configuração. O js-rust já faz resolução separada de `bun`; isso não explica toda a recusa nativa.
 2. **red-dev / TOML:** o import de `starship.toml` pede conteúdo textual, enquanto o tipo genérico Bun para TOML é `any`. Especificar corretamente essa fronteira de texto; o compilador também precisa respeitar o atributo do loader.
 3. **Herdr:** faltam os links de instalação do pacote. Os dois imports `@reddb-io/build-info` e `@reddb-io/toon` são declarados e têm tipos em outros contextos, mas a resolução ESM do entrypoint original falha neste checkout. Restaurar o ambiente de dependências, sem substituir a entrada por bundle baixado.
 4. **Redwall:** a entrada auditada é um template com três imports relativos que só existem depois do staging. Fornecer a entrada preparada e os assets/exports gerados. O script atual de preparação também reescreve código e aciona `--dynamic`, portanto não comprova equivalência de fontes nem build Rust nativa por si só.
@@ -75,17 +75,17 @@ Os diagnósticos consultados são históricos para 17 entradas (`f1087c89`) e at
 
 | Evidência | O que permite concluir |
 |---|---|
-| Redcode: 643 SC2013, 40 proprietários de símbolos de pacote | 33 têm declarações próprias ou TS, seis usam `@types`, um é `@npmcli/config`. Outros 225 SC2013 da contagem de 643 são propagação de imports relativos/aliases. SC2013 não significa “sem tipos”. |
-| Red-skills: 681 SC2013 envolvendo 12 pacotes | Todos os 12 têm tipos próprios ou TS nos importadores sondados; a tentativa estava com seleção npm estática OFF. |
-| Red-dev: 19 SC2013 e 177 SC2020 | Há tipos disponíveis; a configuração/admissão e APIs sem lowering são fronteiras distintas. |
-| `SC0004`, `SC2004` e tipos com `unknown` | Há falhas do checker e cascatas. `unknown` é um tipo seguro e intencional; não contar essas ocorrências como dependências sem tipagem. |
+| Redcode: 643 JSR2013, 40 proprietários de símbolos de pacote | 33 têm declarações próprias ou TS, seis usam `@types`, um é `@npmcli/config`. Outros 225 JSR2013 da contagem de 643 são propagação de imports relativos/aliases. JSR2013 não significa “sem tipos”. |
+| Red-skills: 681 JSR2013 envolvendo 12 pacotes | Todos os 12 têm tipos próprios ou TS nos importadores sondados; a tentativa estava com seleção npm estática OFF. |
+| Red-dev: 19 JSR2013 e 177 JSR2020 | Há tipos disponíveis; a configuração/admissão e APIs sem lowering são fronteiras distintas. |
+| `JSR0004`, `JSR2004` e tipos com `unknown` | Há falhas do checker e cascatas. `unknown` é um tipo seguro e intencional; não contar essas ocorrências como dependências sem tipagem. |
 
-**A prioridade indicada pela evidência é corrigir a descoberta/inclusão de tipos no scriptc, melhorar a admissão de JS tipado e avançar nas operações nativas.** Em paralelo, os consumidores devem fornecer entradas/assets coerentes, dependências instaladas e contratos reais nas poucas fronteiras não tipadas. Não há base para reescrever todas as dependências JS em TS nem para prometer que instalar `@types` resolve o Redcode.
+**A prioridade indicada pela evidência é corrigir a descoberta/inclusão de tipos no js-rust, melhorar a admissão de JS tipado e avançar nas operações nativas.** Em paralelo, os consumidores devem fornecer entradas/assets coerentes, dependências instaladas e contratos reais nas poucas fronteiras não tipadas. Não há base para reescrever todas as dependências JS em TS nem para prometer que instalar `@types` resolve o Redcode.
 
 ## Reprodução, proveniência e limites
 
-`inventory.mts` usa o parser/resolvedor TypeScript 5.9.3, o resolvedor do scriptc e a heurística de seleção npm do checkout. `assess-surfaces.mts` consulta superfícies de raiz em contextos das dependências declaradas. `consolidate.py` monta as tabelas sem alterar fontes. As sondagens específicas de cada repo e a consulta pública ao npm estão preservadas junto ao relatório.
+`inventory.mts` usa o parser/resolvedor TypeScript 5.9.3, o resolvedor do js-rust e a heurística de seleção npm do checkout. `assess-surfaces.mts` consulta superfícies de raiz em contextos das dependências declaradas. `consolidate.py` monta as tabelas sem alterar fontes. As sondagens específicas de cada repo e a consulta pública ao npm estão preservadas junto ao relatório.
 
 A linguagem de autoria não foi inferida a partir de JS publicado. Declarações encontradas não são prova de que todos os membros estejam precisamente tipados, nem de que o corpo implemente o contrato. Imports calculados, branches condicionais, carregadores de assets e dependências declaradas mas não alcançadas limitam qualquer afirmação de cobertura runtime. Não executamos dependências baixadas, não instalamos pacotes, não alteramos consumidores, não fizemos novas builds completas ou benchmarks.
 
-O [resumo estruturado](summary.json), [diagnósticos por programa](diagnostics-summary.json) e [índice de evidências](evidence-index.json) preservam contagens, commits, hashes e caminhos. Os logs completos e capturas extensas permanecem em `/tmp/scriptc-dependency-compliance-20260913`; os resultados compactos e scripts ficam neste checkpoint.
+O [resumo estruturado](summary.json), [diagnósticos por programa](diagnostics-summary.json) e [índice de evidências](evidence-index.json) preservam contagens, commits, hashes e caminhos. Os logs completos e capturas extensas permanecem em `/tmp/js-rust-dependency-compliance-20260913`; os resultados compactos e scripts ficam neste checkpoint.

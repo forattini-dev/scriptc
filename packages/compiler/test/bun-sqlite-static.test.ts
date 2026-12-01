@@ -14,7 +14,7 @@ import { compile } from "../src/index.js";
  * the same program. */
 test("--target bun lowers bun:sqlite statically (rust)", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/bun-sqlite-static/src/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-bun-sqlite-static-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-bun-sqlite-static-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ test("--target bun lowers bun:sqlite statically (rust)", async () => {
   ).toBe(true);
   if (!result.ok) return;
   const run = await new Promise<{ stdout: string; stderr: string; code: number }>((done) => {
-    execFile(result.binaryPath, { encoding: "utf8", env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }, (error, stdout, stderr) => {
+    execFile(result.binaryPath, { encoding: "utf8", env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }, (error, stdout, stderr) => {
       done({ stdout, stderr, code: error && typeof error.code === "number" ? error.code : 0 });
     });
   });
@@ -61,7 +61,7 @@ test("--target bun lowers bun:sqlite statically (rust)", async () => {
  * output for the same program. */
 test("--target bun reads a layer-provided bun:sqlite Database through the effect kernel (rust)", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/bun-sqlite-effect-layer/src/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-bun-sqlite-effect-layer-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-bun-sqlite-effect-layer-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -75,7 +75,7 @@ test("--target bun reads a layer-provided bun:sqlite Database through the effect
   ).toBe(true);
   if (!result.ok) return;
   const run = await new Promise<{ stdout: string; stderr: string; code: number }>((done) => {
-    execFile(result.binaryPath, { encoding: "utf8", env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }, (error, stdout, stderr) => {
+    execFile(result.binaryPath, { encoding: "utf8", env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }, (error, stdout, stderr) => {
       done({ stdout, stderr, code: error && typeof error.code === "number" ? error.code : 0 });
     });
   });

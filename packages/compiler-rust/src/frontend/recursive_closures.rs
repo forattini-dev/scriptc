@@ -197,9 +197,9 @@ impl Lowerer<'_> {
                                     .into_iter()
                                     .any(|parameter| self.closure_mentions(parameter, symbol)))
                     });
-                    if std::env::var_os("SCRIPTC_TRACE_BINDINGS").is_some() {
+                    if std::env::var_os("JS_RUST_TRACE_BINDINGS").is_some() {
                         eprintln!(
-                            "scriptc: forward destructured candidate name={} symbol={} captured={}",
+                            "js-rust: forward destructured candidate name={} symbol={} captured={}",
                             name.text(),
                             symbol,
                             captured_by_hoisted

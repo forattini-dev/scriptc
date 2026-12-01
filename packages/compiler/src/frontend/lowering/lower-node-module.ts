@@ -144,7 +144,7 @@ function nodeModuleType(lowerer: Lowerer, node: ts.Expression): boolean {
   const mapped = lowerer.mapTypeOf(type);
   const symbol = type.getSymbol();
   if (
-    symbol && (symbol.name === "Module" || symbol.name === "ScriptcModule") &&
+    symbol && (symbol.name === "Module" || symbol.name === "JsRustModule") &&
     lowerer.checker.declarationsOf(symbol).some((decl) => lowerer.isStdlibFile(decl.getSourceFile()))
   ) {
     return true;
@@ -154,7 +154,7 @@ function nodeModuleType(lowerer: Lowerer, node: ts.Expression): boolean {
     for (let parent: ts.Node | undefined = decl.parent; parent; parent = parent.parent) {
       if (
         (ts.isInterfaceDeclaration(parent) || ts.isClassDeclaration(parent)) &&
-        parent.name && (parent.name.text === "ScriptcModule" || parent.name.text === "Module") &&
+        parent.name && (parent.name.text === "JsRustModule" || parent.name.text === "Module") &&
         lowerer.isStdlibFile(parent.getSourceFile())
       ) {
         return true;
@@ -165,7 +165,7 @@ function nodeModuleType(lowerer: Lowerer, node: ts.Expression): boolean {
   if (declaredByModule) return true;
   if (mapped?.kind !== "f64") return false;
   const rendered = lowerer.checker.typeToString(type);
-  return rendered === "ScriptcModule" || rendered === "NodeModule" || rendered === "NodeJS.Module";
+  return rendered === "JsRustModule" || rendered === "NodeModule" || rendered === "NodeJS.Module";
 }
 
 function optionalModule(
@@ -222,7 +222,7 @@ export function lowerNodeModuleIdentifier(lowerer: Lowerer, expr: ts.Identifier)
   if (!isCjsModuleGlobal(lowerer, expr)) return null;
   const ref = cjsModuleRef(lowerer, expr);
   if (ref) return ref;
-  lowerer.unsupported("SC1090", expr, "the CommonJS 'module' object in an ES module");
+  lowerer.unsupported("JSR1090", expr, "the CommonJS 'module' object in an ES module");
 }
 
 export function lowerNodeModuleProperty(lowerer: Lowerer, expr: ts.PropertyAccessExpression): IrExpr | null {

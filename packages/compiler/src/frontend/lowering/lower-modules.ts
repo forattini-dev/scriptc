@@ -195,7 +195,7 @@ export function appendForkModules(
    * (makeCycleAdmission — preflight only walked the entry's static graph,
    * so it never judged these): benign back edges are Node cache hits the
    * run-once init guards reproduce, and inadmissible ones get preflight's
-   * SC1016 with the same narrowed reason via `onCycle`. Idempotent —
+   * JSR1016 with the same narrowed reason via `onCycle`. Idempotent —
    * re-running on an already-extended order adds nothing (both lowering
    * passes share one array). */
   export function appendDynamicImportModules(
@@ -344,7 +344,7 @@ export function appendForkModules(
         // --external-types owns this exact module interpretation. Even when
         // an install happens to resolve the same name (or --npm-static auto
         // selects its package), the declaration mapping promises no npm or
-        // island runtime implementation; the preflight/import-use SC1010
+        // island runtime implementation; the preflight/import-use JSR1010
         // fences are the whole story.
         if (lowerer.externalTypes.has(spec)) continue;
         const islandDep = islandDeps.get(stmt);
@@ -688,7 +688,7 @@ export function appendForkModules(
         // it too; only an ambient that CLAIMS a non-string shape fences
         // (that claim is the project's own lie about the loader).
         if (!mapped || (mapped.kind !== "string" && mapped.kind !== "jsval")) {
-          if (process.env["SCRIPTC_TRACE_FENCE"]) {
+          if (process.env["JS_RUST_TRACE_FENCE"]) {
             process.stderr.write(`[asset] ${spec} | tsType=${lowerer.checker.typeToString(tsType).slice(0, 80)} | mapped=${mapped ? mapped.kind : "null"}\n`);
           }
           // badType diagnoses and throws PoisonError; the poison is this
@@ -707,13 +707,13 @@ export function appendForkModules(
         // Bun's FILE loader (a path).
         const attribute = attributeValueOf(stmt);
         if (attribute !== null && attribute !== "text" && attribute !== "file") {
-          lowerer.unsupported("SC1090", clause.name, `the '${spec}' import with type attribute '${attribute}' (only 'type: "text"' and 'type: "file"' serve assets)`);
+          lowerer.unsupported("JSR1090", clause.name, `the '${spec}' import with type attribute '${attribute}' (only 'type: "text"' and 'type: "file"' serve assets)`);
           continue;
         }
         const isText = attribute === "text" || (attribute === null && assetPath.toLowerCase().endsWith(".txt"));
         const content = isText ? trackedReadFile(assetPath) : trackedReadFileBytes(assetPath);
         if (content === null) {
-          lowerer.unsupported("SC1090", clause.name, `the '${spec}' asset file (readable at check time, unreadable at lowering — the asset went missing)`);
+          lowerer.unsupported("JSR1090", clause.name, `the '${spec}' asset file (readable at check time, unreadable at lowering — the asset went missing)`);
           continue;
         }
         let g = (target !== null ? lowerer.globalsBySymbol.get(target) : undefined) ?? byDocument.get(assetPath);
@@ -914,9 +914,9 @@ export function appendForkModules(
 function deferJsCollectionDiags(lowerer: Lowerer, sf: ts.SourceFile, diagsBefore: number): void {
   if (!isJsSourceFile(sf)) return;
   const captured = lowerer.diags.splice(diagsBefore);
-  const ice = captured.filter((d) => d.code === "SC9001");
+  const ice = captured.filter((d) => d.code === "JSR9001");
   if (ice.length > 0) lowerer.diags.push(...ice);
-  lowerer.runtimeFences.push(...captured.filter((d) => d.code !== "SC9001"));
+  lowerer.runtimeFences.push(...captured.filter((d) => d.code !== "JSR9001"));
 }
 
 /** A scalar-literal expression a single-value `module.exports =` can carry
@@ -1323,7 +1323,7 @@ export function collectGlobals(lowerer: Lowerer, sf: ts.SourceFile, topStmts: ts
         }
         // The trap/nullish/dead classification probes below resolve
         // symbols INSIDE the initializer, and resolution can fence (the
-        // cross-block merged-namespace SC1090, resolveValueSymbol →
+        // cross-block merged-namespace JSR1090, resolveValueSymbol →
         // fenceCrossBlockNsRef): a fence mid-probe means the probe cannot
         // classify the declaration, not that collection dies — the
         // diagnostic is recorded, the binding falls through to ordinary

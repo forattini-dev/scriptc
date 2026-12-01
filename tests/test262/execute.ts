@@ -67,9 +67,9 @@ export async function runSource(source: string, options: {
   runtimeTimeoutMs?: number;
   keep?: boolean;
 } = {}): Promise<Outcome> {
-  // Keep sources OUTSIDE node_modules: scriptc intentionally treats imports
+  // Keep sources OUTSIDE node_modules: js-rust intentionally treats imports
   // under that directory as package code, with different compilation rules.
-  const workDir = mkdtempSync(join(tmpdir(), "scriptc-test262-"));
+  const workDir = mkdtempSync(join(tmpdir(), "js-rust-test262-"));
   const entry = join(workDir, "main.js");
   const binary = join(workDir, process.platform === "win32" ? "program.exe" : "program");
   const resultFile = join(workDir, "compile.json");
@@ -103,7 +103,7 @@ export async function runSource(source: string, options: {
     const stderr = options.sanitize
       ? result.stderr.replace(/^==\d+==WARNING: ASan doesn't fully support makecontext\/swapcontext.*\n/gm, "")
       : result.stderr;
-    if (result.code === 86 && stderr === "SCRIPTC_TEST262_HARNESS: reference equality requires an identity-preserving adapter\n") {
+    if (result.code === 86 && stderr === "JS_RUST_TEST262_HARNESS: reference equality requires an identity-preserving adapter\n") {
       return finish({ ...common, status: "harness-refusal", phase, reason: "reference-assertion", stderr });
     }
     if (result.code === 0 && !result.overflow && stderr === "" && result.stdout === `${completion}\n`) {
@@ -111,7 +111,7 @@ export async function runSource(source: string, options: {
     }
     // Require the entire diagnostic, so a sanitizer report following a known
     // refusal cannot be hidden by the regression expectation.
-    const fence = /^Uncaught Error: [^\n]+\[(SC\d{4}) at ([^\n]+):\d+\]\n$/.exec(stderr);
+    const fence = /^Uncaught Error: [^\n]+\[(JSR\d{4}) at ([^\n]+):\d+\]\n$/.exec(stderr);
     return finish({
       ...common,
       status: fence ? (fence[2]!.endsWith("/harness.ts") ? "harness-refusal" : "runtime-refusal") : "fail",

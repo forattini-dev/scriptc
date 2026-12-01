@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust live Map and Set iterator projections match Node", async () => {
   const fixture = resolve("tests/corpus/1563-forof-iterator-projections.ts");
-  const outDir = await mkdtemp(join(tmpdir(), "scriptc-rust-iterator-projections-"));
+  const outDir = await mkdtemp(join(tmpdir(), "js-rust-rust-iterator-projections-"));
   const result = await compile(fixture, {
     outDir,
     outPath: join(outDir, "iterator-projections"),
@@ -27,7 +27,7 @@ test("Rust live Map and Set iterator projections match Node", async () => {
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

@@ -62,14 +62,14 @@ export interface UrlCompatProfile {
 
 const corpus = compatCorpus;
 
-/** Most URL refusals are stdlib-surface fences (SC2020). Component WRITES
+/** Most URL refusals are stdlib-surface fences (JSR2020). Component WRITES
  * are not: the ambient `.d.ts` marks every component but pathname
  * `readonly`, so the assignment never reaches the lowerer — it is a
- * TypeScript type error (SC0001, 'Cannot assign ... because it is a
+ * TypeScript type error (JSR0001, 'Cannot assign ... because it is a
  * read-only property'), probed by compiling one assignment per component
  * rather than assumed. The fence code is per row, not per profile. */
-const { staticEntry, unsupportedEntry, outOfScopeEntry } = compatEntries("SC2020");
-const { unsupportedEntry: unsupportedShapeEntry } = compatEntries("SC0001");
+const { staticEntry, unsupportedEntry, outOfScopeEntry } = compatEntries("JSR2020");
+const { unsupportedEntry: unsupportedShapeEntry } = compatEntries("JSR0001");
 
 const islandOnly =
   "the emulated URL class inside the dynamic engine serves island and npm JS only; a compiled URL value exposes no lowering for this member in either tier";

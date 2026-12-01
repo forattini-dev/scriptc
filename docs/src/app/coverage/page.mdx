@@ -1,11 +1,11 @@
 # Coverage Reports
 
-`scriptc coverage` answers "how much of my program compiles to native code?" It analyzes the program without building it and assigns every statement to a tier. No global scoreboard, no hand-waving: the numbers are for *your* program, and every non-static site is named with an error code.
+`js-rust coverage` answers "how much of my program compiles to native code?" It analyzes the program without building it and assigns every statement to a tier. No global scoreboard, no hand-waving: the numbers are for *your* program, and every non-static site is named with an error code.
 
 ## A fully static program
 
 ```console
-$ scriptc coverage app.ts
+$ js-rust coverage app.ts
 
   statements analyzed   10
   compile statically    10  (100%)
@@ -13,21 +13,21 @@ $ scriptc coverage app.ts
   fully static — this program has no dynamic remainder.
 ```
 
-This is the common case for typed application code: the whole program becomes native code, and a `scriptc build` binary carries no engine.
+This is the common case for typed application code: the whole program becomes native code, and a `js-rust build` binary carries no engine.
 
 ## A program with a dynamic remainder
 
 Import an npm package and the report changes shape:
 
 ```console
-$ scriptc coverage cli.ts
+$ js-rust coverage cli.ts
 
   statements analyzed   4
   compile statically    3  (75%)
 
   runs with --dynamic   2 sites (embeds a JS engine, ~620KB — static stays the default)
-      ×1  importing 'picocolors' requires the embedded dynamic engine, which this build does not include — the package's implementation runs there  SC2013
-      ×1  values from the 'picocolors' package run in the embedded dynamic engine, which this build does not include                                SC2013
+      ×1  importing 'picocolors' requires the embedded dynamic engine, which this build does not include — the package's implementation runs there  JSR2013
+      ×1  values from the 'picocolors' package run in the embedded dynamic engine, which this build does not include                                JSR2013
 ```
 
 Reading it line by line:
@@ -61,10 +61,10 @@ Reading it line by line:
 
 ## The --dynamic view
 
-`scriptc coverage --dynamic` answers a different question: **what would a `--dynamic` build compile, and what still blocks it?**
+`js-rust coverage --dynamic` answers a different question: **what would a `--dynamic` build compile, and what still blocks it?**
 
 ```console
-$ scriptc coverage cli.ts --dynamic
+$ js-rust coverage cli.ts --dynamic
 
   statements analyzed   4
   compile statically    3  (75%)
@@ -80,7 +80,7 @@ The closing line is the actionable verdict: this program builds with `--dynamic`
 When embedded npm code imports Node builtin modules, the `--dynamic` report says so — each builtin the embedded dependency graph reaches, whether it's shimmed inside the engine, and which package wanted it:
 
 ```console
-$ scriptc coverage tool.ts --dynamic
+$ js-rust coverage tool.ts --dynamic
 
   statements analyzed   5
   compile statically    2  (40%)
@@ -101,21 +101,21 @@ The shims are reimplementations inside the engine, not Node itself — see [npm 
 
 ## What the fences mean
 
-Blocker lines carry `SC` codes — the same codes `scriptc build` errors with, so the coverage report and the compiler never disagree. A few common shapes:
+Blocker lines carry `SC` codes — the same codes `js-rust build` errors with, so the coverage report and the compiler never disagree. A few common shapes:
 
-- `'X' is part of the standard library types but has no scriptc lowering yet (SC2020)` — the type checker sees the full standard library, but only the supported surface compiles. The build error at that site includes the supported-alternatives hint.
-- `importing 'pkg' requires the embedded dynamic engine (SC2013)` — npm package implementations run in the engine; add `--dynamic` or drop the dependency.
-- `'Response.arrayBuffer() in a static build' is typed but has no scriptc lowering yet (SC2020)` — `fetch` itself is native static; use `Response.bytes()` for a byte body, or `--dynamic` for the wider Web API.
-- `passing 'unknown' values where 'any' is expected (SC1100)` — the `any`/`unknown` boundary rules; narrow or cast first.
+- `'X' is part of the standard library types but has no js-rust lowering yet (JSR2020)` — the type checker sees the full standard library, but only the supported surface compiles. The build error at that site includes the supported-alternatives hint.
+- `importing 'pkg' requires the embedded dynamic engine (JSR2013)` — npm package implementations run in the engine; add `--dynamic` or drop the dependency.
+- `'Response.arrayBuffer() in a static build' is typed but has no js-rust lowering yet (JSR2020)` — `fetch` itself is native static; use `Response.bytes()` for a byte body, or `--dynamic` for the wider Web API.
+- `passing 'unknown' values where 'any' is expected (JSR1100)` — the `any`/`unknown` boundary rules; narrow or cast first.
 
 ## Type errors gate the analysis
 
 Coverage only analyzes programs that typecheck. A program with TypeScript errors reports them instead of numbers:
 
 ```console
-$ scriptc coverage broken.ts
+$ js-rust coverage broken.ts
 
-  not analyzable: 1 TypeScript error — fix type errors first (scriptc only analyzes programs that typecheck)
+  not analyzable: 1 TypeScript error — fix type errors first (js-rust only analyzes programs that typecheck)
 ```
 
 This is deliberate: tier assignment is driven by types, so numbers computed over an ill-typed program would be fiction.
@@ -126,7 +126,7 @@ Some applications run inside an embedder that provides modules which do not
 exist in `node_modules`. When the embedder ships a declaration restating that
 surface, map its exact bare specifier during coverage:
 
-`scriptc coverage src/core.ts --external-types @native-sdk/core=types/native-sdk-core.d.ts`
+`js-rust coverage src/core.ts --external-types @native-sdk/core=types/native-sdk-core.d.ts`
 
 The option is repeatable. Relative declaration paths resolve from the current
 working directory; `.d.ts`, `.d.mts`, and `.d.cts` files are accepted. The
@@ -136,7 +136,7 @@ runtime boundary. Relative declaration imports and re-exports are included, so
 the mapped file may be a conventional `index.d.ts` barrel.
 
 This mapping deliberately does not claim that the host module can execute in a
-scriptc binary. Value imports and uses appear as `SC1010` external-host
+js-rust binary. Value imports and uses appear as `JSR1010` external-host
 blockers, while coverage continues counting the rest of the application. The
-option is available only on `scriptc coverage`; builds still require an actual
+option is available only on `js-rust coverage`; builds still require an actual
 module implementation or an explicit runtime integration.

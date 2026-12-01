@@ -18,12 +18,12 @@
  *  1. Bump the pin in packages/compiler/package.json, pnpm install,
  *     pnpm build (world-check.ts must still refuse cross-world objects).
  *  2. Run this directory's suites with the full sweep:
- *     SCRIPTC_TS7_ALL=1 pnpm exec vitest run packages/compiler/test/ts7.
+ *     JS_RUST_TS7_ALL=1 pnpm exec vitest run packages/compiler/test/ts7.
  *  3. Every failure is a BEHAVIOR MOVE in the new tsgo. Triage each one:
  *     an intended upstream change (diagnostic wording, constituent order)
  *     gets reviewed and re-recorded; anything else is a regression to
  *     report upstream before shipping the bump.
- *  4. Re-record intentionally: SCRIPTC_UPDATE_BASELINES=1 pnpm exec vitest
+ *  4. Re-record intentionally: JS_RUST_UPDATE_BASELINES=1 pnpm exec vitest
  *     run packages/compiler/test/ts7/order-parity.test.ts rewrites
  *     baselines/order-parity.json from the CURRENT native lane; commit it
  *     with the behavior delta stated in the message, one bump per commit.
@@ -35,7 +35,7 @@
  * program. The default lane runs a deterministic subset weighted toward
  * the risky shapes (every JS/CJS/MJS entry, every multi-file directory
  * case, every diagnostics fixture, the npm and strictness fixtures);
- * SCRIPTC_TS7_ALL=1 widens to the ENTIRE recorded set — the acceptance
+ * JS_RUST_TS7_ALL=1 widens to the ENTIRE recorded set — the acceptance
  * sweep and the upgrade playbook's step 2. */
 
 import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -48,7 +48,7 @@ import type { ScrDiagnostic } from "../../src/diagnostics/diagnostic.js";
 
 const repoRoot = join(import.meta.dirname, "../../../..");
 const baselinePath = join(import.meta.dirname, "baselines/order-parity.json");
-const UPDATE = process.env["SCRIPTC_UPDATE_BASELINES"] === "1";
+const UPDATE = process.env["JS_RUST_UPDATE_BASELINES"] === "1";
 
 interface BaselineEntry {
   order: string[];
@@ -88,7 +88,7 @@ function entriesUnder(dir: string): string[] {
     .sort();
 }
 
-const FULL = process.env["SCRIPTC_TS7_ALL"] === "1" || UPDATE;
+const FULL = process.env["JS_RUST_TS7_ALL"] === "1" || UPDATE;
 
 function allEntries(): string[] {
   return [
@@ -149,7 +149,7 @@ if (UPDATE) {
           // failure instead of letting its first missing record hide the rest.
           expect.soft(
             recorded,
-            `${name}: no recorded baseline — new fixture? re-record with SCRIPTC_UPDATE_BASELINES=1 (see the playbook comment)`,
+            `${name}: no recorded baseline — new fixture? re-record with JS_RUST_UPDATE_BASELINES=1 (see the playbook comment)`,
           ).toBeDefined();
           if (recorded === undefined) continue;
           const native = nativeAnswer(host, entry);
@@ -162,16 +162,16 @@ if (UPDATE) {
 }
 
 test("a malformed tsconfig fails preflight (JSON.parse wording — the pinned 5.9.3 delta)", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-ts7-badcfg-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-ts7-badcfg-"));
   writeFileSync(join(dir, "tsconfig.json"), '{ "compilerOptions": { "strict": true, }\n'); // missing brace
   writeFileSync(join(dir, "main.ts"), "console.log(1);\n");
   const entry = join(dir, "main.ts");
   const t7 = checkPreflightTs7(entry, host);
   rmSync(dir, { recursive: true, force: true });
-  // Exactly one SC0001 anchored at the tsconfig. The TEXT is JSON.parse's
+  // Exactly one JSR0001 anchored at the tsconfig. The TEXT is JSON.parse's
   // (program.ts's jsoncSyntaxError comment) — 5.9.3 said "'}' expected.";
   // no snapshot pins the wording.
-  expect(t7.diags.map((d) => [d.code, d.loc.file])).toEqual([["SC0001", join(dir, "tsconfig.json")]]);
+  expect(t7.diags.map((d) => [d.code, d.loc.file])).toEqual([["JSR0001", join(dir, "tsconfig.json")]]);
 });
 
 test("harness sanity: the subset always covers the order-sensitive shapes", () => {

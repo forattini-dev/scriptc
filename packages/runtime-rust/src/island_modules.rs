@@ -116,7 +116,7 @@ impl IslandModuleLoader {
         Err(boa_engine::JsNativeError::reference()
             .with_message(format!(
                 "cannot resolve module '{specifier}' from '{from}' \
-                 (scriptc embeds npm code at build time)"
+                 (js-rust embeds npm code at build time)"
             ))
             .into())
     }
@@ -274,7 +274,7 @@ pub(crate) fn island_modules_boot(context: &mut Context) -> JsResult<()> {
     let boot = context.eval(Source::from_bytes(ISLAND_MODULE_BOOTSTRAP))?;
     let Some(boot) = boot.as_callable() else {
         return Err(boa_engine::JsNativeError::typ()
-            .with_message("scriptc: island module bootstrap is not callable")
+            .with_message("js-rust: island module bootstrap is not callable")
             .into());
     };
     boot.call(&JsValue::undefined(), &[host.into()], context)?;

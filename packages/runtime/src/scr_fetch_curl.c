@@ -1,7 +1,7 @@
 /* fetch for the dynamic island, over the system libcurl — the RETIRED
- * REFERENCE implementation. The default fetch is scr_fetch.c (scriptc's
+ * REFERENCE implementation. The default fetch is scr_fetch.c (js-rust's
  * own net stack: scr_net + scr_tls + scr_http's client parser + zlib);
- * this file stays compilable for one release behind SCRIPTC_FETCH_CURL=1
+ * this file stays compilable for one release behind JS_RUST_FETCH_CURL=1
  * (native-toolchain.ts selects exactly one of the two — same scr_fetch_install symbol,
  * same island surface, same fixture contract) as the flip's reference,
  * the C-backend-vs-LLVM precedent. Compiled and linked ONLY into
@@ -84,7 +84,7 @@ static int fx_next_id = 1;
 static bool fx_in_perform = false; /* abort-during-perform must defer */
 
 static void fx_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -129,7 +129,7 @@ static void fx_call(FxTransfer *t, const char *name, int argc, JSValueConst *arg
   if (JS_IsException(r)) {
     JSValue e = JS_GetException(ctx);
     const char *msg = JS_ToCString(ctx, e);
-    fprintf(stderr, "scriptc: fetch internal callback '%s' threw: %s\n", name,
+    fprintf(stderr, "js-rust: fetch internal callback '%s' threw: %s\n", name,
             msg ? msg : "?");
     if (msg) JS_FreeCString(ctx, msg);
     JS_FreeValue(ctx, e);
@@ -506,7 +506,7 @@ static const char fx_glue[] =
     "        signal = init.signal;\n"
     "      }\n"
     "      if (init.redirect !== undefined && init.redirect !== 'follow') {\n"
-    "        throw new Error(\"scriptc: only redirect: 'follow' is supported by the embedded fetch\");\n"
+    "        throw new Error(\"js-rust: only redirect: 'follow' is supported by the embedded fetch\");\n"
     "      }\n"
     "      // Reuse Request's init handling: method normalization, header\n"
     "      // collection, body coercion with its implicit content-type, and the\n"
@@ -523,7 +523,7 @@ static const char fx_glue[] =
     "        if (r._body instanceof Uint8Array) body = r._body;\n"
     "      }\n"
     "      if (body !== null && !(body instanceof Uint8Array)) {\n"
-    "        throw new TypeError('streaming request bodies are not supported in the scriptc island');\n"
+    "        throw new TypeError('streaming request bodies are not supported in the js-rust island');\n"
     "      }\n"
     "      // An already-aborted signal rejects with ITS reason before any\n"
     "      // transfer starts (Node: validation above still throws first).\n"
@@ -617,7 +617,7 @@ static void fx_boot(void *jsctx) {
   JSContext *ctx = (JSContext *)jsctx;
   JSValue fn = JS_Eval(ctx, fx_glue, sizeof fx_glue - 1, "<scr-fetch>", JS_EVAL_TYPE_GLOBAL);
   if (JS_IsException(fn)) {
-    fprintf(stderr, "scriptc: island fetch glue failed to evaluate\n");
+    fprintf(stderr, "js-rust: island fetch glue failed to evaluate\n");
     abort();
   }
   JSValue host = JS_NewObject(ctx);
@@ -627,7 +627,7 @@ static void fx_boot(void *jsctx) {
   JS_FreeValue(ctx, host);
   JS_FreeValue(ctx, fn);
   if (JS_IsException(r)) {
-    fprintf(stderr, "scriptc: island fetch glue failed to run\n");
+    fprintf(stderr, "js-rust: island fetch glue failed to run\n");
     abort();
   }
   JS_FreeValue(ctx, r);
@@ -657,7 +657,7 @@ void scr_fetch_install(void) {
   curl_global_init(CURL_GLOBAL_DEFAULT);
   fx_multi = curl_multi_init();
   if (!fx_multi) {
-    fputs("scriptc: curl_multi_init failed\n", stderr);
+    fputs("js-rust: curl_multi_init failed\n", stderr);
     abort();
   }
   scr_island_set_fetch(fx_boot, fx_pending, fx_poll, fx_teardown);

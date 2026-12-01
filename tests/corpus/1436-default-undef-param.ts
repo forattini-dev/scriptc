@@ -2,14 +2,14 @@
 // tsc keeps undefined in the body's type; a present argument passes
 // through, an omitted one takes the default as-is — including staying
 // undefined. The shouldPreviewAudio shape from a real CLI.
-function report(label: string, value: string | undefined = process.env.SCRIPTC_TEST_ENV): string {
+function report(label: string, value: string | undefined = process.env.JS_RUST_TEST_ENV): string {
   return value === undefined ? `${label}:unset` : `${label}:${value}`;
 }
 console.log(report("set"));
 console.log(report("explicit", "own"));
 console.log(report("undef", undefined));
 
-function reportUnset(v: string | undefined = process.env.SCRIPTC_TEST_UNSET_XYZ): string {
+function reportUnset(v: string | undefined = process.env.JS_RUST_TEST_UNSET_XYZ): string {
   return v === undefined ? "unset" : v;
 }
 console.log(reportUnset());

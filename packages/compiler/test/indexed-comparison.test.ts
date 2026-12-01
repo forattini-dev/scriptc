@@ -7,7 +7,7 @@ import { emitCModule } from "../src/backend/c/c-emitter.js";
 import { emitLlvmModule } from "../src/backend/llvm/emitter.js";
 
 test("primitive indexed comparisons do not allocate optional-union boxes", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-indexed-comparison-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-indexed-comparison-"));
   try {
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "main.ir.json");

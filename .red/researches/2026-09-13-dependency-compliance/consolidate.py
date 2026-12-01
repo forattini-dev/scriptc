@@ -1,8 +1,8 @@
 from pathlib import Path
 import json,csv,collections,hashlib,datetime
 
-base=Path('/tmp/scriptc-dependency-compliance-20260913')
-compiler=Path('/tmp/scriptc-redcode-identity-20260913')
+base=Path('/tmp/js-rust-dependency-compliance-20260913')
+compiler=Path('/tmp/js-rust-redcode-identity-20260913')
 read=lambda name:json.loads((base/name).read_text())
 write=lambda name,value:(base/name).write_text(json.dumps(value,indent=2,ensure_ascii=False)+'\n')
 imports=read('imports.json'); packages=read('package-surfaces.json'); programs=read('programs.json')
@@ -39,8 +39,8 @@ for entry in admission['rows']:
     if entry['lane']!='default':continue
     d=Path(entry['directory'])/'build.json'; build=json.loads(d.read_text()) if d.exists() else {}; counts=collections.Counter(x['code'] for x in build.get('diagnostics',[]));totals.update(counts)
     rows.append({'program':entry['id'],'compilerCommit':admission['baselineCompilerCommit'],'status':entry['status'],'counts':dict(counts),'diagnosticOccurrences':sum(counts.values()),'npmStatic':'OFF','evidence':str(d)})
-cli=json.loads(Path('/tmp/scriptc-redcode-native-proxy-20260913a/build.json').read_text());counts=collections.Counter(x['code'] for x in cli['diagnostics']);totals.update(counts)
-rows.append({'program':'redcode/redcode','compilerCommit':'5e0830c24a73a2122b6ecec430c4d31b810de215','status':cli['status'],'counts':dict(counts),'diagnosticOccurrences':sum(counts.values()),'npmStatic':cli['options']['npmStatic'],'evidence':'/tmp/scriptc-redcode-native-proxy-20260913a/build.json'})
+cli=json.loads(Path('/tmp/js-rust-redcode-native-proxy-20260913a/build.json').read_text());counts=collections.Counter(x['code'] for x in cli['diagnostics']);totals.update(counts)
+rows.append({'program':'redcode/redcode','compilerCommit':'5e0830c24a73a2122b6ecec430c4d31b810de215','status':cli['status'],'counts':dict(counts),'diagnosticOccurrences':sum(counts.values()),'npmStatic':cli['options']['npmStatic'],'evidence':'/tmp/js-rust-redcode-native-proxy-20260913a/build.json'})
 write('diagnostics-summary.json',{'scope':'Historical17 default entry attempts at f1087c plus latest full CLI at5e0830c; not a new all18 build, percentages and counts are not causal completion metrics.','programs':rows,'totalOccurrences':sum(totals.values()),'countsByCode':dict(totals)})
 
 ext=[e for e in imports if e['category']=='package' and e['packageRoot'] and '/node_modules/' in e['packageRoot']]

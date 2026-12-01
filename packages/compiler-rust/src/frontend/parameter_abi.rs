@@ -1814,7 +1814,7 @@ impl Lowerer<'_> {
                     !self.contextual_result_compatible(&actual, implementation_result)
                 })
             });
-            if std::env::var_os("SCRIPTC_TRACE_RETURN_ABI").is_some() {
+            if std::env::var_os("JS_RUST_TRACE_RETURN_ABI").is_some() {
                 let actual = returns
                     .iter()
                     .copied()
@@ -1825,7 +1825,7 @@ impl Lowerer<'_> {
                     })
                     .collect::<Vec<_>>();
                 eprintln!(
-                    "scriptc: return-abi name={} symbol={} expected={expected:?} implementation={implementation_result:?} actual={actual:?} incompatible={returns_incompatible}",
+                    "js-rust: return-abi name={} symbol={} expected={expected:?} implementation={implementation_result:?} actual={actual:?} incompatible={returns_incompatible}",
                     function.name().text(),
                     self.symbol(function.name()),
                 );
@@ -2042,7 +2042,7 @@ impl Lowerer<'_> {
                         .or_else(|| synchronous_iterable.clone())
                         .or_else(|| inferred.clone())
                 };
-                let trace_filter = std::env::var("SCRIPTC_TRACE_PARAMETER_ABI").ok();
+                let trace_filter = std::env::var("JS_RUST_TRACE_PARAMETER_ABI").ok();
                 let trace_owner = declaration.parent();
                 let trace_name = if trace_owner.name().is_nil() {
                     ""
@@ -2059,7 +2059,7 @@ impl Lowerer<'_> {
                                 || declaration.parent().kind() == SyntaxKind::MethodDeclaration))
                 }) {
                     eprintln!(
-                        "scriptc: parameter ABI owner={} param={} existing={:?} inferred={inferred:?} expected={expected_iterable:?} selected={:?} valid={valid} escaping={}",
+                        "js-rust: parameter ABI owner={} param={} existing={:?} inferred={inferred:?} expected={expected_iterable:?} selected={:?} valid={valid} escaping={}",
                         trace_name,
                         declaration.name().text(),
                         self.js_parameter_types.get(&symbol),

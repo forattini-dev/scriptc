@@ -6,7 +6,7 @@ import type { API } from "typescript/unstable/sync";
 import { Ts7Host } from "./program-adapter.js";
 
 test("disposing a shared-host program unloads its project and preserves live siblings", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-ts7-lifecycle-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-ts7-lifecycle-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, "export const answer: number = 42;\n");
   const host = new Ts7Host({ cwd: dir });

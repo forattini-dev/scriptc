@@ -119,15 +119,15 @@ const COVERAGE_NOTES: string[] = [
   "Entries are projected mechanically from the compiler's own decision tables: the diagnostics registry, the unsupported-syntax dispatch tables, the stdlib and node-builtin lowering tables, and the supported-builtin-module list. Nothing is hand-maintained; the manifest regenerates byte-identically from the source tree at this version.",
   "Absence from this manifest means 'not projected', never 'unsupported'. Surfaces lowered through dedicated code paths rather than tables are not yet projected: console, JSON, Promise/async and the timer surface, the net/http/tls/https/dgram/dns/assert/test/stream/readline module member surfaces, template literals, the regex slice, global functions (parseInt, parseFloat, isNaN, isFinite), and the process surface outside its ambient slice.",
   "The ambient-nondeterminism and ambient-authority surfaces the library sidecar's determinism attestation scans ARE projected even where they lower through dedicated code paths — the Date compositions (stdlib.date.*), perf_hooks' performance.now, and the process global's ambient reads and authority calls (node-builtin.process.*) — so a determinism fence can name every surface the attestation demotes on.",
-  "stdlib and node-builtin member entries name surface whose LOWERED call forms are constrained (arity, argument shapes); declared call forms outside the lowered set are refused per site, with code SC2020 for standard-library and node-builtin surface.",
+  "stdlib and node-builtin member entries name surface whose LOWERED call forms are constrained (arity, argument shapes); declared call forms outside the lowered set are refused per site, with code JSR2020 for standard-library and node-builtin surface.",
   "Entries with status 'unsupported' or 'dynamic-only' describe where the named code is raised: forms of the construct outside the supported subset are refused with that code — not that every form of the named feature is refused. Supported forms appear as their own static entries where a table projects them.",
   "Entries with status 'dynamic-only' compile when the build embeds the dynamic engine (--dynamic); without the flag each use site is refused with the entry's code.",
   `The builtin-class compat profiles are censused against a MATRIX of Node runtimes, not one pin: ${compatTargetList(NODE_COMPAT_MATRIX).map((target) => `Node ${target.node}`).join(" and ")}, each reflected in its own right. A row's note names the runtimes whose reflected census contains it, so a row stamped with only one of them exists on that major alone. Adding a runtime to the matrix means running the reflection under it, never reading a changelog.`,
   `The engine-free fetch projection targets ${compatTargetList(FETCH_COMPAT_PROJECTION.targets).map(compatTargetLabel).join(" and ")}. Each projected row names the differential evidence that guards it; changing a pinned Node or Undici version is an explicit profile update.`,
   "The fetch profile also contains a runtime-reflected census of the selected fetch, abort, Headers, and readable-stream interfaces plus RequestInit/ResponseInit dictionary reads. Static, dynamic-only, and unsupported census rows are projected here; its explicitly out-of-scope metadata rows and adjacent-interface exclusions remain in the profile so absence is deliberate rather than ambiguous.",
   `The WHATWG URL projection targets ${compatTargetList(NODE24_URL_COMPAT_PROFILE.targets).map((target) => `Node ${target.node}`).join(" and ")}, whose reflections of these interfaces are identical. Its reflected census covers URL, URLSearchParams, and the search-params iterator: component READS, query operations, and the one writable component (the pathname setter) are projected as static rows with their differential corpus evidence, while the other nine component WRITES (setters), the members served only by the dynamic engine's own emulated URL class (origin, port, hash, username, password, toJSON), the URL statics, and the iterator-helper protocol are projected as their fenced rows.`,
-  "Process-level diagnostic codes are not surface entries: SC0001-SC0004 are preflight gates, SC1110 is a comptime evaluation failure, SC3001/SC3002 are backend/target tier refusals, SC9001/SC9002 are internal errors.",
-  "Entry statuses are projected for the desktop targets. The mobile targets (aarch64-apple-ios, aarch64-apple-ios-simulator, aarch64-linux-android) compile library-mode archives only: the library-admissible surface (what SC4005's async_free requirement and the library link set admit) is supported there, the executable lane refuses those triples with SC3002, and no entry outside the library-admissible surface carries a mobile support claim. iOS archives build for iOS 15.0 on darwin hosts; Android archives build against NDK API level 26.",
+  "Process-level diagnostic codes are not surface entries: JSR0001-JSR0004 are preflight gates, JSR1110 is a comptime evaluation failure, JSR3001/JSR3002 are backend/target tier refusals, JSR9001/JSR9002 are internal errors.",
+  "Entry statuses are projected for the desktop targets. The mobile targets (aarch64-apple-ios, aarch64-apple-ios-simulator, aarch64-linux-android) compile library-mode archives only: the library-admissible surface (what JSR4005's async_free requirement and the library link set admit) is supported there, the executable lane refuses those triples with JSR3002, and no entry outside the library-admissible surface carries a mobile support claim. iOS archives build for iOS 15.0 on darwin hosts; Android archives build against NDK API level 26.",
   `The 'backends' column names WHICH code-generating backends (${BACKEND_IDS.join(", ")}) lower an entry — the artifact for reading how far the Rust backend has come against the C backend it is meant to replace. It is derived, never written: an entry projected from a lowering table that carries libCall spellings (the node-builtin module members with their alternate spellings, the static Math and number surfaces, and the ambient Date/perf_hooks/process rows) takes the backends whose emitter sources name EVERY one of its spellings; an entry with no libCall linkage is 'unknown'.`,
   "'unknown' in the 'backends' column means 'not derivable', never 'unsupported' and never 'supported everywhere'. It covers the entry classes that reach code generation through something other than a libCall: syntax entries, the string/array/map/set method surfaces (string methods lower to string INTRINSICS, a separate dispatch; array/map/set methods to container operations), the builtin-class compat profile rows (fetch, URL, events — censuses of runtime behavior, not lowering tables), the builtin-module constant reads (folded values, no call), the named module fence hints, and the diagnostic-fence entries (refusals, which every backend shares by construction because the frontend raises them before a backend is chosen).",
   "A derived 'backends' column rounds DOWN: a surface whose lowering picks between several libCall spellings (fs.readFileSync's string, Buffer, fd, and checked-dynamic forms) lists a backend only when that backend names all of them, so a partially-lowered surface reads as absent rather than as covered. The column is also a claim about SPELLINGS only — the per-site arity and argument-shape fences each emitter raises are outside it.",
@@ -293,11 +293,11 @@ export function generateSurfaceManifest(compilerVersion: string): SurfaceManifes
           ? "compiles statically at any arity, including number[] spreads"
           : `compiles statically at arity ${stat.arity}` +
             (island !== undefined
-              ? "; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+              ? "; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
               : ""),
       }, [stat.fn]);
     } else {
-      add({ id: `stdlib.math.${name}`, kind: "stdlib", name: `Math.${name}`, status: "dynamic-only", code: "SC2012" });
+      add({ id: `stdlib.math.${name}`, kind: "stdlib", name: `Math.${name}`, status: "dynamic-only", code: "JSR2012" });
     }
   }
   const mathProps = new Set([
@@ -314,7 +314,7 @@ export function generateSurfaceManifest(compilerVersion: string): SurfaceManifes
         note: "folds to the ECMAScript constant's exact f64 value at compile time",
       });
     } else {
-      add({ id: `stdlib.math.${name}`, kind: "stdlib", name: `Math.${name}`, status: "dynamic-only", code: "SC2012" });
+      add({ id: `stdlib.math.${name}`, kind: "stdlib", name: `Math.${name}`, status: "dynamic-only", code: "JSR2012" });
     }
   }
   const numberNames = new Set([
@@ -339,7 +339,7 @@ export function generateSurfaceManifest(compilerVersion: string): SurfaceManifes
         kind: "stdlib",
         name: `number.prototype.${name}`,
         status: "dynamic-only",
-        code: "SC2012",
+        code: "JSR2012",
       });
     }
   }
@@ -350,7 +350,7 @@ export function generateSurfaceManifest(compilerVersion: string): SurfaceManifes
       kind: "stdlib",
       name: `string.prototype.${name}`,
       status: "dynamic-only",
-      code: "SC2012",
+      code: "JSR2012",
     });
   }
   // ISLAND_SURFACE.globals (parseFloat, isFinite) is deliberately NOT
@@ -406,7 +406,7 @@ export function generateSurfaceManifest(compilerVersion: string): SurfaceManifes
         kind: "node-builtin",
         name: `${mod}.${member}`,
         status: "unsupported",
-        code: "SC2020",
+        code: "JSR2020",
         ...(hint !== undefined ? { note: hint } : {}),
       });
     }
@@ -511,7 +511,7 @@ export function generateSurfaceManifest(compilerVersion: string): SurfaceManifes
     if (e.status !== "static" && e.code === undefined) {
       throw new InternalCompilerError(`manifest entry ${e.id} has status ${e.status} but no diagnostic code`);
     }
-    if (e.code !== undefined && !/^SC\d{4}$/.test(e.code)) {
+    if (e.code !== undefined && !/^JSR\d{4}$/.test(e.code)) {
       throw new InternalCompilerError(`manifest entry ${e.id} has a malformed code: ${e.code}`);
     }
     // An empty derived column would say "no backend lowers this" — for a

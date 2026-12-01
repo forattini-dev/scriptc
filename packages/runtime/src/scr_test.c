@@ -48,7 +48,7 @@
 #endif
 
 static void scr_test_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -655,7 +655,7 @@ int scr_test_exit_code(void) {
    * silent pass. */
   if (scr_test_runner_spawned && !scr_test_run_done) {
     fflush(stdout);
-    fputs("scriptc: node:test runner never finished (a test awaited a promise nobody settles)\n", stderr);
+    fputs("js-rust: node:test runner never finished (a test awaited a promise nobody settles)\n", stderr);
     return 1;
   }
   return (scr_test_ct_fail > 0 || scr_test_suite_hook_failed) ? 1 : 0;

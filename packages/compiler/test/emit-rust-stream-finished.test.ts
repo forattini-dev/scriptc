@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 async function expectDifferential(relativePath: string): Promise<void> {
   const fixture = resolve(relativePath);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-stream-finished-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-stream-finished-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -29,7 +29,7 @@ async function expectDifferential(relativePath: string): Promise<void> {
     execFileAsync(nodeOracleExecutable(), ["--no-warnings", fixture], options),
     execFileAsync(result.binaryPath, [], {
       ...options,
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout, basename(fixture)).toBe(node.stdout);

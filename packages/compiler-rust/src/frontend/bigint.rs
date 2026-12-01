@@ -225,7 +225,7 @@ impl Lowerer<'_> {
             loc: helper.loc(),
         });
         branches.push(failure(text(
-            "scriptc: BigInt object coercion hooks are not ported",
+            "js-rust: BigInt object coercion hooks are not ported",
         )));
         helper.function.body.extend(branches);
         let callee = self.install_helper(helper.function);

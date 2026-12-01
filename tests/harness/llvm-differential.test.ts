@@ -5,7 +5,7 @@ import { discardPassedBinary } from "./passed-binary.js";
  * stderr (exit-0 programs), exit code — and both must match the Node
  * oracle. A program outside the tier must REFUSE loudly under the
  * explicit `backend: "llvm"` pin this suite builds with: diagnostic
- * SC3001 naming the first unsupported IR construct, never wrong code.
+ * JSR3001 naming the first unsupported IR construct, never wrong code.
  * C and LLVM are explicitly selected comparison lanes; Rust is the default.
  * A refused LLVM program is separately checked through explicit C.
  */
@@ -18,7 +18,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { NODE_COMPAT_MATRIX, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
 import { shardSelect, shardSuffix } from "./shard.js";
 import { DRIVER_FIXTURES } from "./driver-fixtures.js";
 import { nodeTransformTypesArgs } from "./oracle-environment.js";
@@ -27,12 +27,12 @@ import { primaryOracleExecutable } from "./node-matrix.js";
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const corpusDir = join(repoRoot, "tests/corpus");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
 // The SEMANTIC oracle pins to the compat matrix's primary, not the host —
 // see the note in differential.test.ts.
 const oracleExecutable = primaryOracleExecutable(NODE_COMPAT_MATRIX);
 
-// Same corpus, same SCRIPTC_TEST_SHARD slice as differential.test.ts (the
+// Same corpus, same JS_RUST_TEST_SHARD slice as differential.test.ts (the
 // two files split identically, so a shard's compile cache serves both lanes).
 const ENTRY_EXTS = ["ts", "js", "mjs", "cjs"];
 const files = shardSelect(
@@ -52,11 +52,11 @@ const files = shardSelect(
     .sort(),
   (f) => f.slice(corpusDir.length + 1),
 );
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
-const helperOnly = process.env["SCRIPTC_LLVM_HELPER_ONLY"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
+const helperOnly = process.env["JS_RUST_LLVM_HELPER_ONLY"] === "1";
 
 // Same known-env contract as the main differential suite.
-process.env["SCRIPTC_TEST_ENV"] = "from-harness";
+process.env["JS_RUST_TEST_ENV"] = "from-harness";
 
 /** The survey's six in-tier programs: the tier floor. Auto-discovery may
  * claim MORE (it does — strings/globals joined in phase 1), but these six
@@ -77,7 +77,7 @@ const TIER_REGRESSIONS = [
 
 /** Phase 2 object-emission floor: these claimed corpus cases pin every
  * required helper-validation family. TLS server creation remains one of the
- * six explicit SC3001 refusals outside this floor. */
+ * six explicit JSR3001 refusals outside this floor. */
 const HELPER_TIER_FLOOR = [
   "1020-async-basics.ts",
   "2010-generators-basics.ts",
@@ -144,7 +144,7 @@ function comparableStderr(stderr: Buffer): Buffer {
   const lines = stderr.toString("utf8").split("\n");
   const kept = lines.filter(
     (l) =>
-      !l.startsWith("scriptc RC audit skipped:") &&
+      !l.startsWith("js-rust RC audit skipped:") &&
       // Linux ASan's once-per-process fiber-swapcontext warning (see
       // differential.test.ts's comparableStderr).
       !/^==\d+==WARNING: ASan doesn't fully support makecontext\/swapcontext/.test(l),
@@ -252,7 +252,7 @@ async function build(file: string, backend: "c" | "llvm" | "helper" | "default")
 
 // Auto-discovery ledger, summarized after the run: which programs the tier
 // claims, and which IR kinds gate the rest (phase 2's queue).
-// SCRIPTC_LLVM_REFUSALS=1 additionally lists every refused program under
+// JS_RUST_LLVM_REFUSALS=1 additionally lists every refused program under
 // its kind — the burn-down view the phase reports work from.
 const claimed: string[] = [];
 const refusalKinds = new Map<string, number>();
@@ -265,10 +265,10 @@ describe(`llvm differential corpus (${files.length} programs${sanitize ? ", sani
       const llvmRes = await build(file, "llvm");
       if (!llvmRes.ok) {
         // Out of tier: the refusal must be LOUD and must be THE refusal —
-        // exactly one SC3001 naming the first unhandled construct. Any
+        // exactly one JSR3001 naming the first unhandled construct. Any
         // other diagnostic here means a corpus program stopped compiling
         // at all, which the main differential suite forbids.
-        expect(llvmRes.diagnostics.map((d) => d.code)).toEqual(["SC3001"]);
+        expect(llvmRes.diagnostics.map((d) => d.code)).toEqual(["JSR3001"]);
         const kind = /\(([^)]+)\)/.exec(llvmRes.diagnostics[0]!.message)?.[1] ?? "?";
         refusalKinds.set(kind, (refusalKinds.get(kind) ?? 0) + 1);
         refusalPrograms.set(kind, [...(refusalPrograms.get(kind) ?? []), rel]);
@@ -276,7 +276,7 @@ describe(`llvm differential corpus (${files.length} programs${sanitize ? ", sani
         if (!cRes.ok) {
           // Rust-only features are outside both compatibility backends;
           // the primary differential suite verifies their execution.
-          expect(cRes.diagnostics.map((d) => d.code)).toEqual(["SC3001"]);
+          expect(cRes.diagnostics.map((d) => d.code)).toEqual(["JSR3001"]);
           return;
         }
         expect(cRes.backend).toBe("c");
@@ -380,7 +380,7 @@ describe(`llvm differential corpus (${files.length} programs${sanitize ? ", sani
       `llvm tier: ${claimed.length}/${files.length} corpus programs claimed; ` +
         `top refusals: ${hist.slice(0, 8).map(([k, n]) => `${k}×${n}`).join(", ")}`,
     );
-    if (process.env["SCRIPTC_LLVM_REFUSALS"] === "1") {
+    if (process.env["JS_RUST_LLVM_REFUSALS"] === "1") {
       for (const [kind] of hist) {
         // eslint-disable-next-line no-console
         console.info(`  ${kind}: ${refusalPrograms.get(kind)!.join(" ")}`);

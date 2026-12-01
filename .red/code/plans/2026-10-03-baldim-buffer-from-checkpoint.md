@@ -1,6 +1,6 @@
 # Buffer.from dinâmico nativo em Rust
 
-Em 2026-10-03, a chamada `Buffer.from(value, 'utf-8')` que bloqueava o consumidor original de compressão do Baldim passou a baixar para Rust nativo. O build desse consumidor caiu de sete para seis SC3003, sem alterar o pacote npm. Ainda não há binário do consumidor: os diagnósticos restantes vêm do encoder Base85 e seus arrays JavaScript. Este checkpoint qualifica uma fatia do compilador, não TS arbitrário para Rust nem Baldim completo.
+Em 2026-10-03, a chamada `Buffer.from(value, 'utf-8')` que bloqueava o consumidor original de compressão do Baldim passou a baixar para Rust nativo. O build desse consumidor caiu de sete para seis JSR3003, sem alterar o pacote npm. Ainda não há binário do consumidor: os diagnósticos restantes vêm do encoder Base85 e seus arrays JavaScript. Este checkpoint qualifica uma fatia do compilador, não TS arbitrário para Rust nem Baldim completo.
 
 ## Escopo implementado
 
@@ -10,7 +10,7 @@ Há testes diferenciais de strings UTF-8, strings vazias, encodings hex/base64/l
 
 Funções nativas `valueOf` em objetos e arrays são consultadas antes da conversão array-like. Os testes cobrem receiver `this`, retornos string/array, retorno do próprio objeto, retorno numérico ignorado, propriedade falsy, propriedade truthy não callable e exceções lançadas pela conversão. O teste de array com valueOf próprio pegou uma divergência real: copiar primeiro os elementos ignorava a conversão que o Node executa. A emissão foi corrigida.
 
-Non-u8 typed arrays ainda são recusados ao cruzar a fronteira checked-dynamic, com SC1101 encapsulado em SC3003 no modo sem engine. Descritores de acesso dinâmicos continuam com sua recusa runtime explícita; o programa de getters foi preservado como fixture de fronteira, não apresentado como paridade aprovada. Object.create com um protótipo typed continua recusado com SC2020. Free-standing ArrayBuffer, encodings não literais e Symbol.toPrimitive não foram implementados por esta fatia. Proxy como argumento de Buffer.from agora tem recusa explícita, em vez de ser tratado como uma entrada inválida do Node.
+Non-u8 typed arrays ainda são recusados ao cruzar a fronteira checked-dynamic, com JSR1101 encapsulado em JSR3003 no modo sem engine. Descritores de acesso dinâmicos continuam com sua recusa runtime explícita; o programa de getters foi preservado como fixture de fronteira, não apresentado como paridade aprovada. Object.create com um protótipo typed continua recusado com JSR2020. Free-standing ArrayBuffer, encodings não literais e Symbol.toPrimitive não foram implementados por esta fatia. Proxy como argumento de Buffer.from agora tem recusa explícita, em vez de ser tratado como uma entrada inválida do Node.
 
 Conversão valueOf além de 128 níveis tem recusa nomeada. Antes dessa proteção, uma fixture com dois objetos que devolvem um ao outro terminava o processo nativo por sinal em dev e release. Depois da proteção, termina com exit 1 e a mensagem documentada, sem sinal e com auditoria de heap. Isso é uma fronteira do compilador, não paridade de recursão com o Node.
 
@@ -27,13 +27,13 @@ O pin técnico Node 26 e do CI continua 26.8.1; o executável disponível e efet
 
 ## Fronteira C e LLVM
 
-A emissão nova é Rust-only. O teste público encontrou um erro interno no C quando a IR nova chegava ao dispatcher de cryptoBytes; LLVM já recusava a libcall. O guard comum de backend agora reconhece buffer.fromDyn e devolve SC3001 para C/LLVM antes da emissão.
+A emissão nova é Rust-only. O teste público encontrou um erro interno no C quando a IR nova chegava ao dispatcher de cryptoBytes; LLVM já recusava a libcall. O guard comum de backend agora reconhece buffer.fromDyn e devolve JSR3001 para C/LLVM antes da emissão.
 
 A qualificação também revelou que emitCModule e emitLlvmModule importavam o guard comum sem aplicá-lo. O teste existente de metadata de avaliação de módulo falhava porque a emissão direta ignorava a metadata. As duas entradas agora aplicam o guard existente, e os 34 testes de suporte nativo relacionados passaram. Não foi implementado Buffer.from dinâmico em C/LLVM nem inflada a lista de backends: a tabela gerada continua atribuindo buffer.fromDyn apenas a Rust.
 
 ## Build original do Baldim
 
-O último probe de `core-compression.ts`, importando compressTextAsync/decompressTextAsync pelo subpath público original, falhou em 1,427 segundos, com RSS máximo de 323460 KiB, sem binário. O relatório está em `.red/tmp/baldim-rust-20261001-nDbseO/results/core-compression-buffer-final-20261003/probe.json`. Os seis SC3003 são dois construtores Array com any[], três escritas derivadas da representação inválida dos arrays e um SC2004 derivado de chars. Não resta a recusa de Buffer.from nesse consumidor.
+O último probe de `core-compression.ts`, importando compressTextAsync/decompressTextAsync pelo subpath público original, falhou em 1,427 segundos, com RSS máximo de 323460 KiB, sem binário. O relatório está em `.red/tmp/baldim-rust-20261001-nDbseO/results/core-compression-buffer-final-20261003/probe.json`. Os seis JSR3003 são dois construtores Array com any[], três escritas derivadas da representação inválida dos arrays e um JSR2004 derivado de chars. Não resta a recusa de Buffer.from nesse consumidor.
 
 O `@baldim/core` instalado permanece 0.2.1. O SHA-256 de `dist/concerns/text-compression.js` permanece `1e5587720d1878156dc5f2b4216e31bda2026df4d6832c31c3a2a9812ae56e14`, igual ao checkpoint anterior. As fontes npm não foram reescritas para satisfazer o compilador. O consumidor S3 completo, redwall e o daemon não foram rebuildados nesta fatia; seus resultados anteriores não foram promovidos a sucesso.
 

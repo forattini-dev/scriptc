@@ -54,10 +54,10 @@ if (!first.done && !second.done) {
 `],
 ] as const;
 
-test.skipIf(process.env["SCRIPTC_SAN"] === "1").each(cases)(
+test.skipIf(process.env["JS_RUST_SAN"] === "1").each(cases)(
   "native Rust ReadableStream.from: %s",
   async (_name, source) => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-stream-from-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-stream-from-"));
     const entry = join(dir, "main.mts");
     await writeFile(entry, source);
     const result = await compile(entry, {
@@ -68,7 +68,7 @@ test.skipIf(process.env["SCRIPTC_SAN"] === "1").each(cases)(
     if (!result.ok) return;
     expect(result.execution.engine).toBe("none");
     const [native, node] = await Promise.all([
-      exec(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }, timeout: 30_000 }),
+      exec(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }, timeout: 30_000 }),
       exec(nodeOracleExecutable(), [entry], { timeout: 30_000 }),
     ]);
     expect(native.stdout).toBe(node.stdout);

@@ -1168,7 +1168,7 @@ export function emitRustLibCall(expr: RustLibCallExpr, context: RustLibCallConte
     const codeField = context.classFieldName(receiverExpr.type.className, "%code", expr.loc);
     const identities = context.constructorIdentityArms(receiverExpr.type.className, expr.loc);
     const constructor = context.classMetaOf(receiverExpr.type.className, expr.loc).hierarchy
-      ? `${receiver}.with(|object| match object.sc_class_pre { ${identities} _ => unreachable!("scriptc invariant: Error constructor identity"), })`
+      ? `${receiver}.with(|object| match object.sc_class_pre { ${identities} _ => unreachable!("js-rust invariant: Error constructor identity"), })`
       : `"${context.rustString(`%${receiverExpr.type.className}.constructor`)}"`;
     return `{ let ${receiver} = ${context.emitExpr(receiverExpr)}; let ${message} = ${context.emitExpr(expr.args[1])}; ${receiver}.with_mut(|object| { object.${nameField} = ${rustJsString(error.lib, text => context.rustString(text))}; object.${messageField} = ${message}; object.${codeField} = runtime::empty_string(); }); runtime::error_capture_stack_gc_if_active(&${receiver}, ${constructor}); }`;
   }
@@ -1196,7 +1196,7 @@ export function emitRustLibCall(expr: RustLibCallExpr, context: RustLibCallConte
       return `runtime::${helper}(&(${context.emitExpr(arg)}))`;
     }
     const value = context.nextTemporary();
-    return `{ let ${value} = ${context.emitExpr(arg)}; match &${value} { ${context.errorValueName()}::Builtin(error) => runtime::${helper}(error), _ => unreachable!("scriptc invariant: DOMException is not builtin"), } }`;
+    return `{ let ${value} = ${context.emitExpr(arg)}; match &${value} { ${context.errorValueName()}::Builtin(error) => runtime::${helper}(error), _ => unreachable!("js-rust invariant: DOMException is not builtin"), } }`;
   }
   if (expr.fn === "error.domCause" && expr.args.length === 1 &&
     arg?.type.kind === "object" && arg.type.className === "%DOMException" && expr.type.kind === "dyn") {
@@ -1205,7 +1205,7 @@ export function emitRustLibCall(expr: RustLibCallExpr, context: RustLibCallConte
       return `runtime::error_dom_cause::<${dyn}>(&(${context.emitExpr(arg)})).unwrap_or(${dyn}::Undefined)`;
     }
     const value = context.nextTemporary();
-    return `{ let ${value} = ${context.emitExpr(arg)}; match &${value} { ${context.errorValueName()}::Builtin(error) => runtime::error_dom_cause::<${dyn}>(error).unwrap_or(${dyn}::Undefined), _ => unreachable!("scriptc invariant: DOMException is not builtin"), } }`;
+    return `{ let ${value} = ${context.emitExpr(arg)}; match &${value} { ${context.errorValueName()}::Builtin(error) => runtime::error_dom_cause::<${dyn}>(error).unwrap_or(${dyn}::Undefined), _ => unreachable!("js-rust invariant: DOMException is not builtin"), } }`;
   }
   if (expr.fn === "error.domClone" && expr.args.length === 2 &&
     arg?.type.kind === "object" && arg.type.className === "%DOMException" &&
@@ -1216,14 +1216,14 @@ export function emitRustLibCall(expr: RustLibCallExpr, context: RustLibCallConte
     if (!context.hasErrorClassRoots()) {
       return `{ let ${value} = ${context.emitExpr(arg)}; let ${options} = ${context.emitExpr(secondArg)}; sc_dyn_validate_clone_options(&${options}); runtime::error_dom_clone(&${value}) }`;
     }
-    return `{ let ${value} = ${context.emitExpr(arg)}; let ${options} = ${context.emitExpr(secondArg)}; sc_dyn_validate_clone_options(&${options}); match &${value} { ${context.errorValueName()}::Builtin(error) => ${context.errorValueName()}::Builtin(runtime::error_dom_clone(error)), _ => unreachable!("scriptc invariant: DOMException is not builtin"), } }`;
+    return `{ let ${value} = ${context.emitExpr(arg)}; let ${options} = ${context.emitExpr(secondArg)}; sc_dyn_validate_clone_options(&${options}); match &${value} { ${context.errorValueName()}::Builtin(error) => ${context.errorValueName()}::Builtin(runtime::error_dom_clone(error)), _ => unreachable!("js-rust invariant: DOMException is not builtin"), } }`;
   }
   const assertCall = emitRustAssertCall(expr, context);
   if (assertCall !== null) return assertCall;
   if (expr.fn === "class.name" && expr.args.length === 1 && arg !== undefined && arg.type.kind === "classval") {
     const value = context.nextTemporary();
     const arms = context.classNameArms(arg.type.className, expr.loc);
-    return `{ let ${value} = ${context.emitExpr(arg)}; match ${value} { ${arms} _ => unreachable!("scriptc invariant: invalid class value"), } }`;
+    return `{ let ${value} = ${context.emitExpr(arg)}; match ${value} { ${arms} _ => unreachable!("js-rust invariant: invalid class value"), } }`;
   }
   context.unsupported(`library call '${expr.fn}'`, expr.loc);
 }

@@ -1,6 +1,6 @@
 'use strict';
 // Effect's Pipeable.Mixin: a class extending a parameter. Defining the mixin
-// is fine; applying it is refused natively (SC1031) until ported.
+// is fine; applying it is refused natively (JSR1031) until ported.
 const Mixin = (klass) => class extends klass {
   pipe() {
     return 'piped';

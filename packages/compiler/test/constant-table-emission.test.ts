@@ -8,7 +8,7 @@ import { emitLlvmModule } from "../src/backend/llvm/emitter.js";
 import { findConstantNumericTables } from "../src/ir/constant-tables.js";
 
 test("both backends use guarded native constants and retain array initialization", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-constant-tables-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-constant-tables-"));
   try {
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "main.ir.json");
@@ -48,7 +48,7 @@ test.each([
   ["2970-constant-numeric-tables.ts", "2.0, -0.0, 1.5, INFINITY, -INFINITY, 8.0, NAN"],
   ["2971-constant-table-modules/main.ts", "2.0, 5.0, 11.0"],
 ])("%s exercises specialization and rejects its mutated/escaping tables", async (fixture, expected) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-constant-tables-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-constant-tables-"));
   try {
     const outPath = join(dir, "main.c");
     const entry = join(import.meta.dirname, "../../../tests/corpus", fixture);

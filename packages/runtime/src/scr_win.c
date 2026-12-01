@@ -184,7 +184,7 @@ void arc4random_buf(void *buf, size_t n) {
   while (n > 0) {
     ULONG step = n > 0x7fffffffUL ? 0x7fffffffUL : (ULONG)n;
     if (!SystemFunction036(p, step)) {
-      fputs("scriptc: RtlGenRandom failed\n", stderr);
+      fputs("js-rust: RtlGenRandom failed\n", stderr);
       abort();
     }
     p += step;

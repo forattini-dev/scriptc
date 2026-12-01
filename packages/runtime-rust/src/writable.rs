@@ -164,7 +164,7 @@ where
     writable.with(|data| {
         data.emitter
             .as_ref()
-            .expect("scriptc: cleared live Writable emitter")
+            .expect("js-rust: cleared live Writable emitter")
             .clone()
     })
 }

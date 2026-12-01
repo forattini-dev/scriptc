@@ -436,7 +436,7 @@ impl Lowerer<'_> {
                             String::new()
                         };
                         eprintln!(
-                            "scriptc: union arm without representation: {name} flags={:?}",
+                            "js-rust: union arm without representation: {name} flags={:?}",
                             self.checker.ty(source).flags
                         );
                     }
@@ -460,13 +460,13 @@ impl Lowerer<'_> {
                 let trace = type_graph::trace_unions();
                 let Some(arms) = self.union_arms(arms.clone()) else {
                     if trace {
-                        eprintln!("scriptc: reserved union arms rejected: {arms:?}");
+                        eprintln!("js-rust: reserved union arms rejected: {arms:?}");
                     }
                     return None;
                 };
                 if arms.len() < 2 || arms.contains(&Type::Dyn) {
                     if trace {
-                        eprintln!("scriptc: reserved union collapsed: {arms:?}");
+                        eprintln!("js-rust: reserved union collapsed: {arms:?}");
                     }
                     return None;
                 }
@@ -2842,17 +2842,17 @@ impl Lowerer<'_> {
                 return Ok(selected);
             }
         }
-        if std::env::var_os("SCRIPTC_TRACE_RECORD_VIEWS").is_some()
+        if std::env::var_os("JS_RUST_TRACE_RECORD_VIEWS").is_some()
             && matches!(value.ty(), Type::Record { .. })
             && let Type::Union { union_id } = &target
         {
             eprintln!(
-                "scriptc: record-union view source={} target=u{union_id}",
+                "js-rust: record-union view source={} target=u{union_id}",
                 self.contextual_type_description(&value.ty())
             );
             for (tag, arm) in self.unions[*union_id].arms.iter().enumerate() {
                 eprintln!(
-                    "scriptc: record-union candidate tag={tag} type={} invariant={} checked={} equivalent={} resultCompatible={}",
+                    "js-rust: record-union candidate tag={tag} type={} invariant={} checked={} equivalent={} resultCompatible={}",
                     self.contextual_type_description(arm),
                     ir::record_views::view_pairs(&value.ty(), arm, &self.records, &self.unions,)
                         .is_some(),
@@ -2943,10 +2943,10 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn narrowed(&mut self, value: Expr, node: Node) -> Result<Expr, String> {
-        let trace_identifier = std::env::var_os("SCRIPTC_TRACE_IDENTIFIER_STAGES").is_some();
+        let trace_identifier = std::env::var_os("JS_RUST_TRACE_IDENTIFIER_STAGES").is_some();
         if trace_identifier {
             eprintln!(
-                "scriptc: narrowed stage start {}:{}..{} {:?}",
+                "js-rust: narrowed stage start {}:{}..{} {:?}",
                 self.file,
                 node.pos(),
                 node.end(),
@@ -2958,7 +2958,7 @@ impl Lowerer<'_> {
         }
         if trace_identifier {
             eprintln!(
-                "scriptc: narrowed stage assignment-guard {}:{}..{}",
+                "js-rust: narrowed stage assignment-guard {}:{}..{}",
                 self.file,
                 node.pos(),
                 node.end()
@@ -2975,7 +2975,7 @@ impl Lowerer<'_> {
         }
         if trace_identifier {
             eprintln!(
-                "scriptc: narrowed stage property-guard {}:{}..{}",
+                "js-rust: narrowed stage property-guard {}:{}..{}",
                 self.file,
                 node.pos(),
                 node.end()
@@ -3060,7 +3060,7 @@ impl Lowerer<'_> {
         }
         if trace_identifier {
             eprintln!(
-                "scriptc: narrowed stage direct-truthy {}:{}..{}",
+                "js-rust: narrowed stage direct-truthy {}:{}..{}",
                 self.file,
                 node.pos(),
                 node.end()
@@ -3106,7 +3106,7 @@ impl Lowerer<'_> {
         }
         if trace_identifier {
             eprintln!(
-                "scriptc: narrowed stage checker-any {}:{}..{}",
+                "js-rust: narrowed stage checker-any {}:{}..{}",
                 self.file,
                 node.pos(),
                 node.end()
@@ -3854,7 +3854,7 @@ impl Lowerer<'_> {
 
     pub(super) fn expected_expression(&mut self, node: Node, target: Type) -> Result<Expr, String> {
         if node.is_nil() {
-            return Err("SCN9001: frontend received an absent expected-expression node".into());
+            return Err("JSRN9001: frontend received an absent expected-expression node".into());
         }
         let unreachable = {
             let checked = self.checker.get_type_at_location(node);
@@ -3881,9 +3881,9 @@ impl Lowerer<'_> {
     }
 
     fn expected_expression_direct(&mut self, node: Node, target: Type) -> Result<Expr, String> {
-        if std::env::var_os("SCRIPTC_TRACE_EXPRESSIONS").is_some() {
+        if std::env::var_os("JS_RUST_TRACE_EXPRESSIONS").is_some() {
             eprintln!(
-                "scriptc: lowering expected expression {:?} at {}:{}..{} as {:?}",
+                "js-rust: lowering expected expression {:?} at {}:{}..{} as {:?}",
                 node.kind(),
                 self.file,
                 node.pos(),
@@ -5155,9 +5155,9 @@ impl Lowerer<'_> {
             let value = self.dynamic_literal(node)?;
             return self.coerce(value, target, node);
         }
-        if std::env::var_os("SCRIPTC_TRACE_EXPRESSIONS").is_some() {
+        if std::env::var_os("JS_RUST_TRACE_EXPRESSIONS").is_some() {
             eprintln!(
-                "scriptc: lowering record literal r{shape_id} indexed={indexed} fields={:?}",
+                "js-rust: lowering record literal r{shape_id} indexed={indexed} fields={:?}",
                 self.records[shape_id]
                     .fields
                     .iter()
@@ -6031,11 +6031,11 @@ impl Lowerer<'_> {
             };
             return Ok(self.dynamic_get(node, obj, key));
         };
-        if std::env::var_os("SCRIPTC_TRACE_CALL_TARGETS").is_some()
+        if std::env::var_os("JS_RUST_TRACE_CALL_TARGETS").is_some()
             && node.parent().kind() == SyntaxKind::CallExpression
         {
             eprintln!(
-                "scriptc: record call field r{} {} type={:?} callable={:?}",
+                "js-rust: record call field r{} {} type={:?} callable={:?}",
                 shape_id,
                 field.name,
                 field.r#type,
@@ -6088,7 +6088,7 @@ impl Lowerer<'_> {
             if parameter_abi::is_javascript(node) {
                 // `d.__proto__ = b` (TypeScript's `__extends` fallback when
                 // Object.setPrototypeOf is missing): receiver and value are
-                // evaluated, then the prototype write throws SC1031.
+                // evaluated, then the prototype write throws JSR1031.
                 let receiver = self.expression(member.expression())?;
                 let value = self.expression(node.right())?;
                 return Ok(Stmt::Expression {

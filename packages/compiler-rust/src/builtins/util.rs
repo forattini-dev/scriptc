@@ -12,7 +12,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_util_inherits"),
             }],
-            "Prototype linking and non-enumerable super_ for ordinary function constructors; inheriting from a native class throws SC1031",
+            "Prototype linking and non-enumerable super_ for ordinary function constructors; inheriting from a native class throws JSR1031",
             &["tests/corpus/rust-native-util-inherits/main.cjs"],
         ),
         Api::native(

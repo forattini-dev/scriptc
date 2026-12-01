@@ -26,6 +26,6 @@ Observed median reduction 16.0%; Rust remains 2.44x Bun. All 12 executions
 match output. The binary is 4,061,968 bytes, 2,016 bytes smaller than control.
 This screening result does not establish completion of the performance goal.
 
-Evidence: `/tmp/scriptc-signed-index-20260909/` and
+Evidence: `/tmp/js-rust-signed-index-20260909/` and
 `.red/tmp/native-signed-index-checkpoint-20260909/`. No consumer source or
 installed CLI was changed. The full plain/sanitized gate remains unaccepted.

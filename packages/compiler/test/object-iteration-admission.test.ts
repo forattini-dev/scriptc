@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function coverageOf(source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-object-iteration-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-object-iteration-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, source + "\nexport {};\n");
@@ -47,7 +47,7 @@ show({ get name() { return "a"; } });
 `);
   expect(coverage.preflightFailed).toBe(false);
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC1090", message: expect.stringContaining("accessor properties") }),
+    expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("accessor properties") }),
   ]);
 });
 
@@ -60,6 +60,6 @@ show({ child: { count: 1 } });
 `);
   expect(coverage.preflightFailed).toBe(false);
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC1090", message: expect.stringContaining("field 'child'") }),
+    expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("field 'child'") }),
   ]);
 });

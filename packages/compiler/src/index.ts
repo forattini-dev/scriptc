@@ -394,11 +394,11 @@ export interface AnalyzeResult {
   sourceTexts: Map<string, string>;
 }
 
-/** The platform the BUILD is for — the SCRIPTC_TARGET triple's OS under a
+/** The platform the BUILD is for — the JS_RUST_TARGET triple's OS under a
  * cross compile, the host's otherwise. The frontend needs it too (the
  * whole program compiles for ONE platform, so path.sep / os.EOL literals
  * and the path-module binding are compile-time constants); a malformed
- * SCRIPTC_CC/SCRIPTC_TARGET combination reports at compileC exactly as
+ * JS_RUST_CC/JS_RUST_TARGET combination reports at compileC exactly as
  * before, so analysis falls back to the host here rather than throwing. */
 export function buildTargetPlatform(env: NodeJS.ProcessEnv = process.env): string {
   try {
@@ -435,7 +435,7 @@ export interface AnalyzeOptions {
   /** Coverage-only external host type surfaces: exact bare module
    * specifier → local declaration file. The checker uses the declarations
    * to analyze project code, but imported runtime values remain explicit
-   * SC1010 blockers rather than being counted as executable. */
+   * JSR1010 blockers rather than being counted as executable. */
   externalTypes?: Readonly<Record<string, string>>;
 }
 
@@ -468,7 +468,7 @@ interface Frontend {
    * compiled statically, or fallen back with the first refusal reason. */
   npmStatic: NpmStaticStatus[];
   /** Library mode only (empty otherwise): each judged npm package's first
-   * import site, the anchor for the SC4020 static-or-refuse teaching. */
+   * import site, the anchor for the JSR4020 static-or-refuse teaching. */
   npmImportSites: ReadonlyMap<string, SrcLoc>;
   /** Releases the frontend's resources (the spawned tsgo server). Call
    * exactly once, after the last lower(). */
@@ -479,7 +479,7 @@ interface Frontend {
  * lists and `"auto"` are the executable lane's (--npm-static; fallback =
  * island). `"lib"` is library mode's mandatory auto twin — the same
  * eligibility bar and the same opt-in machinery, but every fallback
- * status the shared loops record becomes compileLibrary's SC4020
+ * status the shared loops record becomes compileLibrary's JSR4020
  * static-or-refuse teaching. Both auto modes close over the opted-in
  * packages' own bare edges; explicit lists retain their named scope. */
 const runFrontend: typeof runFrontendWithDeclarations = (...args) => withNpmDeclarationCandidates(() => runFrontendWithDeclarations(...args));
@@ -571,13 +571,13 @@ function runFrontendWithDeclarations(
     const reasons = new Map<string, string>(npmStaticOffenders());
     for (const d of preflight) {
       const pkg = npmStaticPackageOfPath(d.loc.file);
-      if (pkg !== null && !reasons.has(pkg)) reasons.set(pkg, `${d.code}: ${d.message}${process.env["SCRIPTC_TRACE_FENCE"] ? ` [${d.loc.file}:${d.loc.start}]` : ""}`);
+      if (pkg !== null && !reasons.has(pkg)) reasons.set(pkg, `${d.code}: ${d.message}${process.env["JS_RUST_TRACE_FENCE"] ? ` [${d.loc.file}:${d.loc.start}]` : ""}`);
     }
     if (![...reasons.keys()].some((p) => effective.has(p))) {
       const named = new Map<string, number>();
       for (const d of preflight) {
-        if (d.code !== "SC0001") continue;
-        if (process.env["SCRIPTC_TRACE_FENCE"]) process.stderr.write(`[sc0001] ${d.loc.file.split("/").slice(-3).join("/")}: ${d.message.slice(0, 200)}\n`);
+        if (d.code !== "JSR0001") continue;
+        if (process.env["JS_RUST_TRACE_FENCE"]) process.stderr.write(`[jsr0001] ${d.loc.file.split("/").slice(-3).join("/")}: ${d.message.slice(0, 200)}\n`);
         for (const pkg of packagesNamedByDiag(d.message, effective)) {
           named.set(pkg, (named.get(pkg) ?? 0) + 1);
         }
@@ -594,7 +594,7 @@ function runFrontendWithDeclarations(
     for (const p of dropping) {
       effective.delete(p);
       statuses.push({ package: p, status: "fallback", detail: reasons.get(p)! });
-      if (process.env["SCRIPTC_TRACE_FENCE"]) process.stderr.write(`[drop] ${p}: ${reasons.get(p)}\n`);
+      if (process.env["JS_RUST_TRACE_FENCE"]) process.stderr.write(`[drop] ${p}: ${reasons.get(p)}\n`);
     }
     load.dispose();
     load = loadProgram(entryPath, { npmStatic: effective, externalTypes });
@@ -609,7 +609,7 @@ function runFrontendWithDeclarations(
   // surface replaces the shipped .d.ts — the commander name()/description()
   // chaining shape, or a .d.ts type-GUARD an inferred JS function cannot
   // reproduce, so every catch-clause narrowing site reports "'err' is of
-  // type 'unknown'"). Those SC0001s anchor in USER files no offender or
+  // type 'unknown'"). Those JSR0001s anchor in USER files no offender or
   // message attribution reaches. First try removing one package while
   // retaining its peers; otherwise use conservative SOLO attribution.
   // Survivors must pass a full preflight or they all fall back with a
@@ -617,7 +617,7 @@ function runFrontendWithDeclarations(
   // degrade the same way — the ratified stance for bundle-shaped dists is
   // graceful per-package degradation, never a failed gate the user cannot
   // act on (the note carries the why).
-  const unattributedTypeErrors = preflight.filter((diagnostic) => diagnostic.code === "SC0001");
+  const unattributedTypeErrors = preflight.filter((diagnostic) => diagnostic.code === "JSR0001");
   if (effective.size > 0 && unattributedTypeErrors.length > 0) {
     // Establish the exact errors that already exist against the author's
     // declaration graph before asking which inferred npm surface introduced
@@ -629,7 +629,7 @@ function runFrontendWithDeclarations(
     load = loadProgram(entryPath, { externalTypes });
     const authoringPreflight = checkPreflight(load);
     const authoringTypeErrors = new Set(
-      authoringPreflight.filter((diagnostic) => diagnostic.code === "SC0001").map(npmTypeErrorKey),
+      authoringPreflight.filter((diagnostic) => diagnostic.code === "JSR0001").map(npmTypeErrorKey),
     );
     const attributableTypeErrors = unattributedTypeErrors.filter(
       (diagnostic) => !authoringTypeErrors.has(npmTypeErrorKey(diagnostic)),
@@ -660,7 +660,7 @@ function runFrontendWithDeclarations(
       preflight = checkPreflight(load);
       if (
         preflight.some(
-          (diagnostic) => diagnostic.code === "SC0001" && !authoringTypeErrors.has(npmTypeErrorKey(diagnostic)),
+          (diagnostic) => diagnostic.code === "JSR0001" && !authoringTypeErrors.has(npmTypeErrorKey(diagnostic)),
         ) && effective.size > 0
       ) {
         for (const p of [...effective]) dropWithNote(p);
@@ -727,9 +727,9 @@ function runFrontendWithDeclarations(
  * requires-dynamic and island-embedding refusals, checker and internal
  * errors. The module owning the ROOT blocker moves instead. */
 const TIERING_CASCADE_CODES: ReadonlySet<string> = new Set([
-  "SC0001", "SC0002", "SC0003", "SC0004",
-  "SC1010", "SC1012", "SC1013", "SC1014", "SC1015",
-  "SC2004", "SC2013", "SC2030", "SC9001",
+  "JSR0001", "JSR0002", "JSR0003", "JSR0004",
+  "JSR1010", "JSR1012", "JSR1013", "JSR1014", "JSR1015",
+  "JSR2004", "JSR2013", "JSR2030", "JSR9001",
 ]);
 
 /** Lowers to the static-frontier FIXPOINT under `--island-module auto`:
@@ -749,8 +749,8 @@ function lowerWithFrontier(fe: Frontend, options: LowerOptions): LowerResult {
     ...result.diagnostics,
     ...(result.unreached?.diagnostics ?? []),
   ];
-  const maxRounds = Number(process.env["SCRIPTC_TIERING_ROUNDS"] ?? "24") || 24;
-  const trace = process.env["SCRIPTC_TIERING_TRACE"] === "1";
+  const maxRounds = Number(process.env["JS_RUST_TIERING_ROUNDS"] ?? "24") || 24;
+  const trace = process.env["JS_RUST_TIERING_TRACE"] === "1";
   for (let round = 0; round < maxRounds && blockers(lowered).length > 0; round++) {
     // The module universe is re-read every round: modules reached only
     // through dynamic import() join the evaluation order during a
@@ -769,12 +769,12 @@ function lowerWithFrontier(fe: Frontend, options: LowerOptions): LowerResult {
       offenders.set(file, `${d.code} ${d.message}`);
     }
     if (trace) {
-      process.stderr.write(`scriptc tiering-trace ${JSON.stringify({ round: round + 1, blockers: blockers(lowered).length, offenders: [...offenders.keys()], skipped: [...skipped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40) })}\n`);
+      process.stderr.write(`js-rust tiering-trace ${JSON.stringify({ round: round + 1, blockers: blockers(lowered).length, offenders: [...offenders.keys()], skipped: [...skipped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40) })}\n`);
     }
     if (offenders.size === 0) break;
     for (const [file, reason] of offenders) addAutoIslandModule(file, `round ${round + 1}: ${reason}`);
-    if (process.env["SCRIPTC_TIMING"]) {
-      process.stderr.write(`scriptc tiering ${JSON.stringify({ round: round + 1, moved: offenders.size })}\n`);
+    if (process.env["JS_RUST_TIMING"]) {
+      process.stderr.write(`js-rust tiering ${JSON.stringify({ round: round + 1, moved: offenders.size })}\n`);
     }
     lowered = fe.lower(roundOptions);
   }
@@ -815,7 +815,7 @@ export function analyze(entryPath: string, opts: AnalyzeOptions = {}): AnalyzeRe
     // tsc errors, config incompatibilities, circular imports — still stops
     // at preflight (no trustworthy program to lower). Builds are unchanged:
     // compile() fails on every preflight diagnostic exactly as before.
-    const IMPORT_FENCES = new Set(["SC1010", "SC1012", "SC1013", "SC1014", "SC1015"]);
+    const IMPORT_FENCES = new Set(["JSR1010", "JSR1012", "JSR1013", "JSR1014", "JSR1015"]);
     if (preflight.some((d) => !IMPORT_FENCES.has(d.code))) {
       return {
         coverage: {
@@ -854,7 +854,7 @@ export function analyze(entryPath: string, opts: AnalyzeOptions = {}): AnalyzeRe
       if (diagnostics.length === 0) {
         try {
           if (backend === "rust") {
-            const target = process.env["SCRIPTC_TARGET"];
+            const target = process.env["JS_RUST_TARGET"];
             if (target !== undefined && target !== "" && target !== "native") {
               diagnostics.push(backendRefusalDiag("rust", target, "this target", { file: entryPath, start: 0, end: 0 }));
             } else {
@@ -929,7 +929,7 @@ export async function compile(entryPath: string, opts: CompileRequestOptions): P
   if (opts.backend !== undefined &&
       (opts.outputKind === "ir" || requiredBackend !== undefined && opts.backend !== requiredBackend)) {
     return { ok: false, diagnostics: [nativeCodegenDiag(
-      "SC3002", `output kind '${opts.outputKind}' cannot be combined with backend '${opts.backend}'`, resolve(entryPath),
+      "JSR3002", `output kind '${opts.outputKind}' cannot be combined with backend '${opts.backend}'`, resolve(entryPath),
     )], sourceTexts: new Map() };
   }
   opts = { ...opts, backend: opts.backend ?? (opts.outputKind === "c" ? "c" : opts.outputKind === "llvm" || opts.outputKind === "asm" || opts.outputKind === "obj" ? "llvm" : "rust") };
@@ -1024,7 +1024,7 @@ async function compileExecutableNative(
   onArtifactReady?: NonNullable<Parameters<typeof compileExternalC>[0]["onArtifactReady"]>,
 ): Promise<void> {
   const programIsObject = /\.(?:o|obj)$/.test(cPath);
-  const runtimePackTarget = programIsObject && !sanitize && process.env["SCRIPTC_RUNTIME_PACK"] !== "0"
+  const runtimePackTarget = programIsObject && !sanitize && process.env["JS_RUST_RUNTIME_PACK"] !== "0"
     ? nativeCodegenTarget()
     : null;
   if (runtimePackTarget !== null) {
@@ -1060,18 +1060,18 @@ async function compileExecutableNative(
       ? splitLlvmProgram(await readFile(cPath, "utf8"))
       : null);
   const objectLinkDir = programIsObject
-    ? await mkdtemp(join(tmpdir(), "scriptc-object-link-"))
+    ? await mkdtemp(join(tmpdir(), "js-rust-object-link-"))
     : null;
   const linkDriverSource = objectLinkDir === null
     ? cPath
     : join(objectLinkDir, "driver.c");
-  if (objectLinkDir !== null) await writeFile(linkDriverSource, "/* scriptc object link driver */\n");
+  if (objectLinkDir !== null) await writeFile(linkDriverSource, "/* js-rust object link driver */\n");
   try {
     assertLegacyCExecutablePipelineEnabled();
     await compileExternalC({
       cPath: linkDriverSource,
       outPath,
-      cacheIdentity: "scriptc-generated-v1",
+      cacheIdentity: "js-rust-generated-v1",
       ...(features.optimization === "dev" ? { optimization: "dev" as const } : {}),
       ...(strip ? { strip: true } : {}),
       ...(windowsSubsystem === undefined ? {} : { windowsSubsystem }),
@@ -1163,14 +1163,14 @@ function usesPrecompiledRuntimePack(
 ): boolean {
   if (
     backend !== "llvm" || opts.sanitize === true ||
-    process.env["SCRIPTC_RUNTIME_PACK"] === "0" ||
-    process.env["SCRIPTC_FETCH_CURL"] === "1" || legacyCExecutablePathRequested()
+    process.env["JS_RUST_RUNTIME_PACK"] === "0" ||
+    process.env["JS_RUST_FETCH_CURL"] === "1" || legacyCExecutablePathRequested()
   ) return false;
   return nativeCodegenTarget() !== null;
 }
 
 function runtimePackDiagnostic(error: RuntimePackError, entryPath: string): ScrDiagnostic {
-  return nativeCodegenDiag(error.code === "unsupported" ? "SC3002" : "SC3005", error.message, entryPath);
+  return nativeCodegenDiag(error.code === "unsupported" ? "JSR3002" : "JSR3005", error.message, entryPath);
 }
 
 async function compileTracked(
@@ -1186,14 +1186,14 @@ async function compileTracked(
   if (opts.windowsSubsystem !== undefined && outputKind !== "exe") {
     return {
       ok: false,
-      diagnostics: [nativeCodegenDiag("SC3002", "--windows-subsystem is only supported for executable output", entryPath)],
+      diagnostics: [nativeCodegenDiag("JSR3002", "--windows-subsystem is only supported for executable output", entryPath)],
       sourceTexts: new Map(),
     };
   }
   if (opts.strip === true && outputKind !== "exe") {
     return {
       ok: false,
-      diagnostics: [nativeCodegenDiag("SC3002", "--strip is only supported for executable output", entryPath)],
+      diagnostics: [nativeCodegenDiag("JSR3002", "--strip is only supported for executable output", entryPath)],
       sourceTexts: new Map(),
     };
   }
@@ -1201,7 +1201,7 @@ async function compileTracked(
     return {
       ok: false,
       diagnostics: [nativeCodegenDiag(
-        "SC3002",
+        "JSR3002",
         "native link info is available only for object output",
         entryPath,
       )],
@@ -1213,7 +1213,7 @@ async function compileTracked(
     return {
       ok: false,
       diagnostics: [nativeCodegenDiag(
-        "SC3002",
+        "JSR3002",
         "native program-object validation requires an executable build with backend explicitly set to llvm",
         entryPath,
       )],
@@ -1235,14 +1235,14 @@ async function compileTracked(
   if (outputKind === "exe") {
     // Target semantics are needed before choosing the helper/runtime-pack
     // path. Do not make them contingent on the legacy C-driver resolver:
-    // an LLVM-owned WASI build deliberately needs no SCRIPTC_CC.
+    // an LLVM-owned WASI build deliberately needs no JS_RUST_CC.
     try {
       buildPlatform = sourceTargetPlatform();
     } catch (err) {
       return {
         ok: false,
         diagnostics: [{
-          code: "SC3002",
+          code: "JSR3002",
           message: err instanceof Error ? err.message : String(err),
           loc: { file: entryPath, start: 0, end: 0 },
         }],
@@ -1256,7 +1256,7 @@ async function compileTracked(
       return {
         ok: false,
         diagnostics: [{
-          code: "SC3002",
+          code: "JSR3002",
           message: err instanceof Error ? err.message : String(err),
           loc: { file: entryPath, start: 0, end: 0 },
         }],
@@ -1268,7 +1268,7 @@ async function compileTracked(
       if (refusal !== null) {
         return {
           ok: false,
-          diagnostics: [nativeCodegenDiag("SC3002", refusal, entryPath)],
+          diagnostics: [nativeCodegenDiag("JSR3002", refusal, entryPath)],
           sourceTexts: new Map(),
         };
       }
@@ -1276,7 +1276,7 @@ async function compileTracked(
         return {
           ok: false,
           diagnostics: [nativeCodegenDiag(
-            "SC3002",
+            "JSR3002",
             `--sanitize is not supported with --emit=${outputKind}; AddressSanitizer instrumentation parity is not available in the LLVM native helper yet`,
             entryPath,
           )],
@@ -1298,19 +1298,19 @@ async function compileTracked(
         diagnostics: [
           targetRefusalDiag(
             mobileTarget,
-            "standalone executable builds — mobile targets produce library-mode static archives (SCRIPTC_CC=zigcc scriptc build --lib --profile <profile.json>) for an embedding app to link",
+            "standalone executable builds — mobile targets produce library-mode static archives (JS_RUST_CC=zigcc js-rust build --lib --profile <profile.json>) for an embedding app to link",
             entryLoc,
           ),
         ],
         sourceTexts: new Map(),
       };
     }
-    const rawTarget = process.env["SCRIPTC_TARGET"] ?? "";
+    const rawTarget = process.env["JS_RUST_TARGET"] ?? "";
     const mobileRefusal = mobileTargetRefusal(rawTarget);
     if (mobileRefusal !== null) {
       return {
         ok: false,
-        diagnostics: [{ code: "SC3002", message: mobileRefusal, loc: entryLoc }],
+        diagnostics: [{ code: "JSR3002", message: mobileRefusal, loc: entryLoc }],
         sourceTexts: new Map(),
       };
     }
@@ -1341,7 +1341,7 @@ async function compileTracked(
         opts.ffiProfilePath === undefined || ffiProfileBytes === null
           ? null
           : { path: opts.ffiProfilePath, bytes: ffiProfileBytes },
-      target: `${process.env["SCRIPTC_TARGET"] ?? "native"}:${buildPlatform}:${process.arch}:${
+      target: `${process.env["JS_RUST_TARGET"] ?? "native"}:${buildPlatform}:${process.arch}:${
         opts.nativeProgramObject === true
           ? "helper-object"
           : helperObjectRoute ? "runtime-pack" : "driver-tu"
@@ -1352,7 +1352,7 @@ async function compileTracked(
       compiler: [
         helperObjectRoute
           ? resolvePlatformLinker(process.env, nativeCodegenTarget()?.defaultLinker)
-          : (process.env["SCRIPTC_CC"] ?? "clang"),
+          : (process.env["JS_RUST_CC"] ?? "clang"),
       ],
       nativeEnvironment: helperObjectRoute
         ? await executableLinkerEnvironmentFingerprint(
@@ -1671,7 +1671,7 @@ async function compileTracked(
 
   await mkdir(opts.outDir, { recursive: true });
   if (rustBackend) {
-    const rustTarget = process.env["SCRIPTC_TARGET"];
+    const rustTarget = process.env["JS_RUST_TARGET"];
     if (rustTarget !== undefined && rustTarget !== "" && rustTarget !== "native") {
       return {
         ok: false,
@@ -1718,7 +1718,7 @@ async function compileTracked(
     } catch (error) {
       if (!(error instanceof RustCompileError)) throw error;
       if (error instanceof RustBuildConfigurationError) {
-        return { ok: false, diagnostics: [{ code: "SC3002", message: error.message, loc: { file: entryPath, start: 0, end: 0 } }], sourceTexts };
+        return { ok: false, diagnostics: [{ code: "JSR3002", message: error.message, loc: { file: entryPath, start: 0, end: 0 } }], sourceTexts };
       }
       if (ffi !== null) {
         return {
@@ -1898,12 +1898,12 @@ async function compileTracked(
 }
 
 /* ── library emission mode ───────────────────────────────────────────────
- * `scriptc build --lib --profile <file>`: compile the profile's ONE entry module
+ * `js-rust build --lib --profile <file>`: compile the profile's ONE entry module
  * to a linkable static archive (<name>.lib.a) exporting exactly the
  * profile-declared C-ABI symbols — no main, no event loop, no signal
  * handlers, traps to the host's registered sink. The profile pins the
  * emission; there is no fallback concept on this path (an out-of-tier
- * program under emission "llvm" is SC3001, fail-loudly). */
+ * program under emission "llvm" is JSR3001, fail-loudly). */
 
 export interface CompileLibraryOptions {
   profilePath: string;
@@ -2011,7 +2011,7 @@ async function compileLibraryNative(
         }
       : {}),
     outPath: archivePath,
-    cacheIdentity: "scriptc-generated-library-v1",
+    cacheIdentity: "js-rust-generated-library-v1",
     sanitize,
     optimization: profile.optimization,
     ...(localizeSymbols !== undefined ? { localizeSymbols } : {}),
@@ -2148,14 +2148,14 @@ async function compileLibraryTracked(
   opts: CompileLibraryOptions,
   frontendInputs: FrontendInputTracker,
 ): Promise<CompileLibraryResult> {
-  const timingOn = process.env["SCRIPTC_TIMING"] === "1";
+  const timingOn = process.env["JS_RUST_TIMING"] === "1";
   const timingStart = performance.now();
   let timingLast = timingStart;
   const timing = (phase: string, detail: Record<string, unknown> = {}): void => {
     if (!timingOn) return;
     const now = performance.now();
     process.stderr.write(
-      `scriptc timing ${JSON.stringify({
+      `js-rust timing ${JSON.stringify({
         phase,
         phase_ms: Math.round((now - timingLast) * 10) / 10,
         total_ms: Math.round((now - timingStart) * 10) / 10,
@@ -2198,12 +2198,12 @@ async function compileLibraryTracked(
   // with an NDK; a near-miss mobile spelling refuses with the supported
   // set named.
   {
-    const mobileRefusal = mobileTargetRefusal(process.env["SCRIPTC_TARGET"] ?? "");
+    const mobileRefusal = mobileTargetRefusal(process.env["JS_RUST_TARGET"] ?? "");
     if (mobileRefusal !== null) {
       return {
         ok: false,
         diagnostics: decorateLibraryRefusals(
-          [{ code: "SC3002", message: mobileRefusal, loc: { file: entryPath, start: 0, end: 0 } }],
+          [{ code: "JSR3002", message: mobileRefusal, loc: { file: entryPath, start: 0, end: 0 } }],
           profile,
         ),
         sourceTexts: new Map(),
@@ -2269,8 +2269,8 @@ async function compileLibraryTracked(
     ...(opts.outPath !== undefined ? { outPath: opts.outPath } : {}),
     emitIr: opts.emitIr ?? false,
     sanitize: opts.sanitize ?? false,
-    target: `${process.env["SCRIPTC_TARGET"] ?? "native"}:${buildPlatform}:${process.arch}`,
-    compiler: [process.env["SCRIPTC_CC"] ?? "clang"],
+    target: `${process.env["JS_RUST_TARGET"] ?? "native"}:${buildPlatform}:${process.arch}`,
+    compiler: [process.env["JS_RUST_CC"] ?? "clang"],
     nodeVersion: process.version,
     implementation: await libraryFrontendImplementationFingerprint(),
   };
@@ -2323,7 +2323,7 @@ async function compileLibraryTracked(
   // posture: "lib" runs the same auto-detection and eligibility bar as
   // the executable lane's --npm-static (own .d.ts, unminified shipped JS,
   // no build-transform markers), automatically — the library path has no
-  // island/dynamic tier to offer (SC4006's ground), so eligibility needs
+  // island/dynamic tier to offer (JSR4006's ground), so eligibility needs
   // no flag and a miss is a refusal, never a fallback.
   // Library archives are Node-semantics artifacts: the runtime target is
   // the matrix primary regardless of what the project pins.
@@ -2341,7 +2341,7 @@ async function compileLibraryTracked(
   try {
     // Every library refusal leaves through the ask-5 teaching decoration:
     // profile text attaches by code, manifest id, or fence coverage as the
-    // attributed note (the SC4004/SC4005 rider generalized).
+    // attributed note (the JSR4004/JSR4005 rider generalized).
     const fail = (diagnostics: ScrDiagnostic[]): CompileLibraryResult => ({
       ok: false,
       diagnostics: decorateLibraryRefusals(diagnostics, profile),
@@ -2365,7 +2365,7 @@ async function compileLibraryTracked(
     // preflight offender inside a package's files, a dropped inferred
     // surface — refuses here with the package and the specific bar it
     // missed. Checked before the general preflight, whose diagnostics for
-    // these same imports speak executable-lane teachings (SC1010/SC0001 at
+    // these same imports speak executable-lane teachings (JSR1010/JSR0001 at
     // the unresolvable edge); the library answer is this one.
     const npmRefused = fe.npmStatic.filter((s) => s.status === "fallback");
     if (npmRefused.length > 0) {
@@ -2412,7 +2412,7 @@ async function compileLibraryTracked(
     // each channel is a signature-only ambient binding whose direct calls
     // lower to ffiCall nodes (the classes are a subset of the FFI's), and
     // `libraryCallbacks` flips the recognition to the library flavor —
-    // SC4024 diagnostics, unused channels legal, undeclared references
+    // JSR4024 diagnostics, unused channels legal, undeclared references
     // refused with the callback teaching. The library lane never loads a
     // native-FFI manifest, so the channel set owns the surface outright.
     const cbImports: IrFfiImport[] = profile.callbacks.map((cb) => ({
@@ -2467,10 +2467,10 @@ async function compileLibraryTracked(
   const backendDiagnostics = nativeModuleBackendDiagnostics(mod, profile.emission);
   if (backendDiagnostics.length > 0) return fail(backendDiagnostics);
 
-  // Export resolution first (SC4002/SC4003/SC4004/SC4007 anchor at the
-  // mapped declaration — a mapped async export reports as SC4004, not the
-  // graph-wide gate), then the async_free requirement (ratified, SC4005),
-  // then the profile's determinism fences (ask 5, SC4008) over the same
+  // Export resolution first (JSR4002/JSR4003/JSR4004/JSR4007 anchor at the
+  // mapped declaration — a mapped async export reports as JSR4004, not the
+  // graph-wide gate), then the async_free requirement (ratified, JSR4005),
+  // then the profile's determinism fences (ask 5, JSR4008) over the same
   // compiled graph the attestation scan reads: all refused before anything
   // is emitted, so the narrowed library link set below is structural fact.
   const resolved = resolveLibrarySection(profile, entryInfo, mod, entryPath);
@@ -2534,7 +2534,7 @@ async function compileLibraryTracked(
   // Ask 4: the integer-boundary inference — every value that can reach a
   // profile-declared i64/u64 slot must PROVE representability, wholeness,
   // and range, or the build refuses with the failed obligation, the
-  // observed evidence, and the author's fix (SC4021/SC4022/SC4023). Runs
+  // observed evidence, and the author's fix (JSR4021/JSR4022/JSR4023). Runs
   // only when at least one integer slot is declared; the sidecar (already
   // built above, written only on success) may then attest the classes —
   // §5's invariant that an attested integer class means the proof was
@@ -2585,7 +2585,7 @@ async function compileLibraryTracked(
     } catch (error) {
       if (!(error instanceof RustCompileError)) throw error;
       if (error instanceof RustBuildConfigurationError) {
-        return fail([{ code: "SC3002", message: error.message, loc: { file: entryPath, start: 0, end: 0 } }]);
+        return fail([{ code: "JSR3002", message: error.message, loc: { file: entryPath, start: 0, end: 0 } }]);
       }
       throw new InternalCompilerError(
         `${error.message}${error.stderr === "" ? "" : `\n${error.stderr}`}`,

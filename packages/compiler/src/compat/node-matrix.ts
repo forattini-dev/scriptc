@@ -1,7 +1,7 @@
 /**
  * The Node runtime matrix every compatibility profile is censused against.
  *
- * scriptc targets two Node majors as first-class runtimes, so the version
+ * js-rust targets two Node majors as first-class runtimes, so the version
  * axis of a compat profile is a LIST, not a pin. This module is the one
  * place the list lives: the profiles reference these ids and versions, the
  * conformance suites select one of them from the running runtime, and the

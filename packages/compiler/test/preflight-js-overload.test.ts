@@ -10,7 +10,7 @@ read(3, new Uint8Array(4), 0, 4, () => {});
 `;
 
 test.each(["mjs", "ts"])("overload arity is checked in the correct phase for %s", async (extension) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-overload-preflight-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-overload-preflight-"));
   const entry = join(dir, `main.${extension}`);
   await writeFile(entry, source);
   const host = new Ts7Host();
@@ -18,7 +18,7 @@ test.each(["mjs", "ts"])("overload arity is checked in the correct phase for %s"
     const result = checkPreflightTs7(entry, host);
     if (extension === "mjs") expect(result.diags).toEqual([]);
     else expect(result.diags).toEqual([expect.objectContaining({
-      code: "SC0001", message: expect.stringContaining("No overload expects 5 arguments"),
+      code: "JSR0001", message: expect.stringContaining("No overload expects 5 arguments"),
     })]);
   } finally { host.close(); }
 });

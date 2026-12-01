@@ -3,11 +3,11 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { analyze, compile } from "@scriptc/compiler";
+import { analyze, compile } from "@js-rust/compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 async function fixture(run: (dir: string, entry: string, pkg: string) => Promise<void> | void): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-npm-context-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-npm-context-"));
   const pkg = join(dir, "node_modules", "rows-sdk");
   mkdirSync(pkg, { recursive: true });
   writeFileSync(join(pkg, "package.json"), JSON.stringify({
@@ -38,12 +38,12 @@ test.each(["auto", "explicit"])("%s admission preserves callbacks typed by publi
   });
 });
 
-const backends = (["rust", "c", "llvm"] as const).filter((b) => b !== "rust" || process.env["SCRIPTC_SAN"] !== "1");
+const backends = (["rust", "c", "llvm"] as const).filter((b) => b !== "rust" || process.env["JS_RUST_SAN"] !== "1");
 test.for(backends)("contextual callbacks preserve runtime values with %s", async (backend) => {
   await fixture(async (dir, entry) => {
     const result = await compile(entry, { backend, npmStatic: "auto", allowEngine: false,
       outDir: join(dir, "out"), outPath: join(dir, "out/program"), optimization: "dev",
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
     });
     expect(result.ok, result.ok ? "" : result.diagnostics.map((d) => d.message).join("\n")).toBe(true);
     if (!result.ok) return;
@@ -71,8 +71,8 @@ console.log(rows().map(({ value }) => value));\n`);
     expect(coverage.preflightFailed).toBe(false);
     // This any-containing record is still outside native shape lowering.
     // Passing authoring preflight must not erase that runtime boundary.
-    expect(coverage.diagnostics.some((d) => d.code === "SC2009" && d.message.includes("member 'value' has type 'any'"))).toBe(true);
-    expect(coverage.diagnostics.some((d) => d.code === "SC2013")).toBe(false);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR2009" && d.message.includes("member 'value' has type 'any'"))).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR2013")).toBe(false);
   });
 });
 
@@ -81,7 +81,7 @@ test("an originally untyped callback still fails the strict TypeScript gate", as
     writeFileSync(join(pkg, "index.d.ts"), "export function rows(): any;\n");
     const { coverage } = analyze(entry, { npmStatic: "auto", backend: "rust", allowEngine: false });
     expect(coverage.preflightFailed).toBe(true);
-    expect(coverage.diagnostics.some((d) => d.code === "SC0001" && d.message.includes("implicitly has an 'any' type"))).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR0001" && d.message.includes("implicitly has an 'any' type"))).toBe(true);
     expect(coverage.npmStatic?.some((p) => p.status === "static")).toBe(false);
   });
 });
@@ -93,7 +93,7 @@ const broken: number = "wrong";
 console.log(rows().map(row => row.value), broken);\n`);
     const { coverage } = analyze(entry, { npmStatic: "auto", backend: "rust", allowEngine: false });
     expect(coverage.preflightFailed).toBe(true);
-    expect(coverage.diagnostics.some((d) => d.code === "SC0001" && d.message.includes("not assignable"))).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR0001" && d.message.includes("not assignable"))).toBe(true);
   });
 });
 
@@ -105,7 +105,7 @@ test("the original declaration view must also reject invalid callback bodies", a
 console.log(rows().map(row => row.value.toUpperCase()));\n`);
     const { coverage } = analyze(entry, { npmStatic: "auto", backend: "rust", allowEngine: false });
     expect(coverage.preflightFailed).toBe(true);
-    expect(coverage.diagnostics.some((d) => d.code === "SC0001" && d.message.includes("toUpperCase"))).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR0001" && d.message.includes("toUpperCase"))).toBe(true);
   });
 });
 
@@ -116,7 +116,7 @@ function untyped(value) { return value; }
 console.log(rows().map(row => row.value), untyped(1));\n`);
     const { coverage } = analyze(entry, { npmStatic: "auto", backend: "rust", allowEngine: false });
     expect(coverage.preflightFailed).toBe(true);
-    expect(coverage.diagnostics.some((d) => d.code === "SC0001" && d.message.includes("Parameter 'value'"))).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR0001" && d.message.includes("Parameter 'value'"))).toBe(true);
   });
 });
 
@@ -128,7 +128,7 @@ const values: { value: number }[] = rows();
 console.log(values.length);\n`);
     const { coverage } = analyze(entry, { npmStatic: "auto", backend: "rust", allowEngine: false });
     expect(coverage.npmStatic?.some((p) => p.status === "fallback")).toBe(true);
-    expect(coverage.diagnostics.some((d) => d.code === "SC2013")).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR2013")).toBe(true);
   });
 });
 
@@ -137,7 +137,7 @@ test("a later flagless compile retains its ordinary npm engine boundary", async 
     const native = analyze(entry, { npmStatic: "auto", backend: "rust", allowEngine: false });
     expect(native.coverage.diagnostics).toEqual([]);
     const ordinary = analyze(entry, { backend: "rust", allowEngine: false });
-    expect(ordinary.coverage.diagnostics.some((d) => d.code === "SC2013")).toBe(true);
+    expect(ordinary.coverage.diagnostics.some((d) => d.code === "JSR2013")).toBe(true);
   });
 });
 
@@ -147,7 +147,7 @@ test.for(backends)("a changed declaration invalidates prior callback admission w
     // keeps the native prerequisite small while covering every backend.
     const options = { backend, optimization: "dev" as const, npmStatic: "auto" as const, allowEngine: false,
       outDir: join(dir, "out"), outPath: join(dir, "out/program"),
-      sanitize: process.env["SCRIPTC_SAN"] === "1",
+      sanitize: process.env["JS_RUST_SAN"] === "1",
     };
     const before = await compile(entry, options);
     expect(before.ok).toBe(true);
@@ -155,6 +155,6 @@ test.for(backends)("a changed declaration invalidates prior callback admission w
     const after = await compile(entry, options);
     expect(after.ok).toBe(false);
     if (!after.ok) expect(after.diagnostics.some((d) =>
-      d.code === "SC0001" && d.message.includes("implicitly has an 'any' type"))).toBe(true);
+      d.code === "JSR0001" && d.message.includes("implicitly has an 'any' type"))).toBe(true);
   });
 });

@@ -10,7 +10,7 @@
  * compiled `createHash` are both `crypto_digest_raw`. The
  * island is a different engine, not a different runtime.
  *
- * SECOND, these primitives THROW, and a scriptc throw is an unwinding
+ * SECOND, these primitives THROW, and a js-rust throw is an unwinding
  * panic carrying a thread-local payload — not something boa knows how to
  * catch. Left alone it would unwind straight through the engine's frames
  * and out of the island entirely, which would make `fs.existsSync`'s
@@ -24,9 +24,9 @@
 /// Run a runtime primitive that may throw, catching the unwind.
 ///
 /// The runtime throws with `resume_unwind`, which deliberately does NOT
-/// run the panic hook, so a caught scriptc error prints nothing. A real
+/// run the panic hook, so a caught js-rust error prints nothing. A real
 /// Rust panic still carries a foreign payload, and `caught_from_panic`
-/// re-raises those untouched — this guard converts scriptc throws only.
+/// re-raises those untouched — this guard converts js-rust throws only.
 ///
 /// `AssertUnwindSafe` is sound here because the closure never captures
 /// the engine `Context`: arguments are read out before the call and the
@@ -36,10 +36,10 @@ fn island_host_guard<T>(body: impl FnOnce() -> T) -> Result<T, Caught> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)).map_err(caught_from_panic)
 }
 
-/// Rebuild a caught scriptc error as an engine error.
+/// Rebuild a caught js-rust error as an engine error.
 ///
 /// The name picks the engine's own constructor so `e instanceof TypeError`
-/// narrows inside island JavaScript, and the scriptc `code` — the errno
+/// narrows inside island JavaScript, and the js-rust `code` — the errno
 /// NAME for fs, `Z_*` for zlib — is stamped on as an own property,
 /// because that is the only field the shims actually read.
 fn island_host_error(caught: &Caught, context: &mut Context) -> BoaJsError {
@@ -48,7 +48,7 @@ fn island_host_error(caught: &Caught, context: &mut Context) -> BoaJsError {
     // rather than raising `undefined` as the exception.
     if !caught_is_error(caught) {
         return boa_engine::JsNativeError::error()
-            .with_message("scriptc: the island host caught a non-Error throw")
+            .with_message("js-rust: the island host caught a non-Error throw")
             .into();
     }
     let native = match caught_error_name(caught).to_utf8_lossy() {

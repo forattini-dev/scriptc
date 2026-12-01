@@ -18,7 +18,7 @@ pub fn fs_append_file_mode(path: &JsString, data: &JsString, mode: f64, exclusiv
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 append paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 append paths are not ported".into());
     }
     let mode = fs_creation_mode(mode);
     let mut options = std::fs::OpenOptions::new();

@@ -1,10 +1,10 @@
 //! Invariant field views preserve identity and all properties in the backing store.
 use super::*;
 
-/// `SCRIPTC_TRACE_VIEWS=1` reports each incompatible record view pair.
+/// `JS_RUST_TRACE_VIEWS=1` reports each incompatible record view pair.
 fn trace_views() -> bool {
     static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *TRACE.get_or_init(|| std::env::var("SCRIPTC_TRACE_VIEWS").is_ok_and(|value| value == "1"))
+    *TRACE.get_or_init(|| std::env::var("JS_RUST_TRACE_VIEWS").is_ok_and(|value| value == "1"))
 }
 
 fn same_field_name(left: &str, right: &str) -> bool {
@@ -154,7 +154,7 @@ fn view_pairs_with_mode(
                         .any(|(source, target)| !same_field_name(&source.name, &target.name))
                 {
                     if trace_views() {
-                        eprintln!("scriptc: view back-edge mismatch: r{source_id} -> r{target_id}");
+                        eprintln!("js-rust: view back-edge mismatch: r{source_id} -> r{target_id}");
                     }
                     return false;
                 }
@@ -163,7 +163,7 @@ fn view_pairs_with_mode(
         }
         if depth >= 64 {
             if trace_views() {
-                eprintln!("scriptc: view depth limit: {source:?} -> {target:?}");
+                eprintln!("js-rust: view depth limit: {source:?} -> {target:?}");
             }
             return false;
         }
@@ -342,7 +342,7 @@ fn view_pairs_with_mode(
                     || matches!(arm, Type::Array { elem } if **elem != Type::Void && !contains_set(arm, records, unions))
                     || matches!(arm, Type::Record { shape_id } if records.get(*shape_id).is_some_and(|record| {
                         !record.tuple
-                            && !record.fields.iter().any(|field| field.name == "\0scriptc.call")
+                            && !record.fields.iter().any(|field| field.name == "\0js-rust.call")
                             && !contains_set(arm, records, unions)
                     }))
                 })
@@ -652,11 +652,11 @@ fn view_pairs_with_mode(
                 && source_record
                     .fields
                     .iter()
-                    .any(|field| field.name == "\0scriptc.call")
+                    .any(|field| field.name == "\0js-rust.call")
                     == target_record
                         .fields
                         .iter()
-                        .any(|field| field.name == "\0scriptc.call")
+                        .any(|field| field.name == "\0js-rust.call")
             {
                 let different_keys = source_record.fields.len() != target_record.fields.len()
                     || source_record.fields.iter().any(|field| {
@@ -779,7 +779,7 @@ fn view_pairs_with_mode(
                             return true;
                         }
                         if trace_views() {
-                            eprintln!("scriptc: view ambiguous arm {source_arm:?} -> {matches:?}");
+                            eprintln!("js-rust: view ambiguous arm {source_arm:?} -> {matches:?}");
                         }
                     }
                     matches.len() == 1
@@ -812,7 +812,7 @@ fn view_pairs_with_mode(
                 _ => format!("{ty:?}"),
             };
             eprintln!(
-                "scriptc: view incompatible at depth {depth} (widening={allow_optional_widening}, sets={}/{}): {} -> {}",
+                "js-rust: view incompatible at depth {depth} (widening={allow_optional_widening}, sets={}/{}): {} -> {}",
                 contains_set(source, records, unions),
                 contains_set(target, records, unions),
                 describe(source),
@@ -888,7 +888,7 @@ fn view_pairs_with_mode(
                                     && !target
                                         .fields
                                         .iter()
-                                        .any(|field| field.name == "\0scriptc.call")
+                                        .any(|field| field.name == "\0js-rust.call")
                                     && target.fields.iter().all(|field| {
                                         field_view_compatible(
                                             source_index,
@@ -965,11 +965,11 @@ fn view_pairs_with_mode(
                         && source
                             .fields
                             .iter()
-                            .any(|field| field.name == "\0scriptc.call")
+                            .any(|field| field.name == "\0js-rust.call")
                             == target
                                 .fields
                                 .iter()
-                                .any(|field| field.name == "\0scriptc.call")
+                                .any(|field| field.name == "\0js-rust.call")
                         && target.fields.iter().all(|f| {
                             match source
                                 .fields
@@ -1963,8 +1963,8 @@ mod tests {
         let records = vec![
             record(0, &[("value", Type::String), ("extra", Type::Bool)]),
             record(1, &[("value", Type::String)]),
-            record(2, &[("\0scriptc.call", source_call)]),
-            record(3, &[("\0scriptc.call", target_call)]),
+            record(2, &[("\0js-rust.call", source_call)]),
+            record(3, &[("\0js-rust.call", target_call)]),
         ];
         assert_eq!(
             view_pairs(
@@ -2084,7 +2084,7 @@ mod tests {
             record(2, &[("width", Type::F64), ("height", Type::F64)]),
             record(3, &[("width", Type::F64), ("height", optional.clone())]),
             record(4, &[("width", Type::F64), ("depth", optional.clone())]),
-            record(5, &[("width", Type::F64), ("\0scriptc.call", optional)]),
+            record(5, &[("width", Type::F64), ("\0js-rust.call", optional)]),
         ];
         let unions = vec![
             Union {

@@ -31,15 +31,15 @@ test.each([false, true])("marked lexical globals preserve read/write TDZ and RHS
   };
   expect(validateModule(module)).toEqual([]);
   const original = structuredClone(module);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-global-initialization-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-global-initialization-"));
   try {
     const sourcePath = join(directory, "main.rs");
     const outPath = join(directory, process.platform === "win32" ? "main.exe" : "main");
     await writeFile(sourcePath, emitRustModule(module));
     await compileRust({ sourcePath, outPath, optimization: "dev", runtimeFeatures: [], allowEngine: false });
     const source = "try { console.log(x); } catch { console.log('read refused'); } try { x = rhs(); } catch { console.log('write refused'); } let x = 5; console.log(x); x = 7; console.log(x); function rhs() { console.log('rhs'); return 3; }";
-    const oracle = await execute(process.env["SCRIPTC_NODE_ORACLE"] ?? process.execPath, ["-e", suspended ? `(async () => { ${source.replace("let x = 5", "let x = await 5")} })();` : source]);
-    const actual = await execute(outPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } });
+    const oracle = await execute(process.env["JS_RUST_NODE_ORACLE"] ?? process.execPath, ["-e", suspended ? `(async () => { ${source.replace("let x = 5", "let x = await 5")} })();` : source]);
+    const actual = await execute(outPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } });
     expect(actual).toEqual(oracle);
     expect(actual.stdout).toBe("read refused\nrhs\nwrite refused\n5\n7\n");
     expect(module).toEqual(original);

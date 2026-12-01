@@ -131,7 +131,7 @@ pub fn tls_socket_peer_certificate(socket: &JsNetSocket) -> Option<Option<TlsPee
             return Some(None);
         };
         let value = tls_parse_peer_certificate(certificate.as_ref())
-            .unwrap_or_else(|error| throw_error_code(format!("scriptc: {error}"), "SC1031"));
+            .unwrap_or_else(|error| throw_error_code(format!("js-rust: {error}"), "JSR1031"));
         Some(Some(value))
     })
 }

@@ -60,7 +60,7 @@ fn native_child_spawn(command: runtime::JsString, args: runtime::JsArray<runtime
         for key in native_value_own_keys(&options) {
             if matches!(key.well_formed_utf8(), Some("cwd" | "env" | "detached" | "stdio" | "windowsHide" | "shell" | "windowsVerbatimArguments")) { continue; }
             if matches!(native_value_get(options.clone(), key.clone()), NativeValue::Undefined) { continue; }
-            runtime::throw_error_code(format!("scriptc: child_process.spawn option {:?} is not ported", key.to_utf8_lossy()), "SC1031");
+            runtime::throw_error_code(format!("js-rust: child_process.spawn option {:?} is not ported", key.to_utf8_lossy()), "JSR1031");
         }
     }
     let cwd = match option("cwd") {
@@ -144,7 +144,7 @@ fn native_child_listener(child: runtime::JsChild, event: runtime::JsString, call
                 std::rc::Rc::new(move |tracer| traced.trace_native(tracer)),
             );
         }
-        name => runtime::throw_type_error(format!("scriptc: ChildProcess event '{name}' is not supported")),
+        name => runtime::throw_type_error(format!("js-rust: ChildProcess event '{name}' is not supported")),
     }
     child
 }
@@ -186,7 +186,7 @@ fn native_spawn_sync_utf8(command: runtime::JsString, args: runtime::JsArray<run
         for key in native_value_own_keys(&options) {
             if matches!(key.well_formed_utf8(), Some("encoding" | "input" | "cwd" | "env" | "timeout" | "killSignal" | "maxBuffer" | "stdio" | "shell" | "windowsHide")) { continue; }
             if matches!(native_value_get(options.clone(), key.clone()), NativeValue::Undefined) { continue; }
-            runtime::throw_error_code(format!("scriptc: child_process.spawnSync option {:?} is not ported", key.to_utf8_lossy()), "SC1031");
+            runtime::throw_error_code(format!("js-rust: child_process.spawnSync option {:?} is not ported", key.to_utf8_lossy()), "JSR1031");
         }
     }
     // Node returns Buffers unless an encoding is given.
@@ -194,7 +194,7 @@ fn native_spawn_sync_utf8(command: runtime::JsString, args: runtime::JsArray<run
         NativeValue::Undefined | NativeValue::Null => true,
         NativeValue::String(value) if value == "buffer" => true,
         NativeValue::String(value) if value == "utf8" || value == "utf-8" => false,
-        other => runtime::throw_error_code(format!("scriptc: child_process.spawnSync encoding {:?} is not ported", native_value_string(other).to_utf8_lossy()), "SC1031"),
+        other => runtime::throw_error_code(format!("js-rust: child_process.spawnSync encoding {:?} is not ported", native_value_string(other).to_utf8_lossy()), "JSR1031"),
     };
     let input = match native_value_get(options.clone(), runtime::string("input")) {
         NativeValue::Undefined | NativeValue::Null => None,
@@ -546,7 +546,7 @@ pub(super) fn expression(
         }
         "cp.promiseChild" => {
             return Some(format!(
-                "runtime::promise_own_get::<_, runtime::JsChild>(&({}), \"child\").unwrap_or_else(|| runtime::throw_type_error(\"scriptc: required Promise child property is missing\".into()))",
+                "runtime::promise_own_get::<_, runtime::JsChild>(&({}), \"child\").unwrap_or_else(|| runtime::throw_type_error(\"js-rust: required Promise child property is missing\".into()))",
                 expr(&args[0], function, module)
             ));
         }

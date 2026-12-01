@@ -1,5 +1,5 @@
 {
-  "scope": "Distinct packages mentioned by SC2013 in 13 default historical attempts; not full dependency inventory",
+  "scope": "Distinct packages mentioned by JSR2013 in 13 default historical attempts; not full dependency inventory",
   "rows": [
     {
       "name": "@reddb-io/toon",

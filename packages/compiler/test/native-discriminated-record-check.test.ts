@@ -8,7 +8,7 @@ import { compile } from "../src/index.js";
 const run = promisify(execFile);
 
 test("checked discriminated maps reject invalid tags and recheck mutations", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-discriminated-check-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-discriminated-check-"));
   const entry = join(dir, "main.ts");
   await writeFile(entry, `
 type Flag = { kind: "boolean" } | { kind: "value"; coerce: (raw: string) => unknown };
@@ -37,7 +37,7 @@ export {};
   expect(result.ok, result.ok ? entry : JSON.stringify(result.diagnostics)).toBe(true);
   if (!result.ok) return;
   expect(result.execution.engine).toBe("none");
-  const outcome = await run(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } });
+  const outcome = await run(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } });
   expect(outcome.stdout).toBe("tag true\nmethod true\nread true\nrecovered boolean\njson tag true\njson payload true\n");
   expect(outcome.stderr).toBe("");
 }, 120_000);

@@ -168,7 +168,7 @@ fn child_command(
 
     if shell {
         if array_len(arguments) != 0.0 {
-            throw_type_error("scriptc: shell spawn with argv is not ported".into());
+            throw_type_error("js-rust: shell spawn with argv is not ported".into());
         }
         #[cfg(windows)]
         {
@@ -276,7 +276,7 @@ fn child_register(
                     child
                         .stdin
                         .take()
-                        .expect("scriptc: missing piped child stdin"),
+                        .expect("js-rust: missing piped child stdin"),
                 )
             });
             let stdout = stdout_piped.then(|| {
@@ -284,7 +284,7 @@ fn child_register(
                     child
                         .stdout
                         .take()
-                        .expect("scriptc: missing piped child stdout"),
+                        .expect("js-rust: missing piped child stdout"),
                 ))
             });
             let stderr = stderr_piped.then(|| {
@@ -292,7 +292,7 @@ fn child_register(
                     child
                         .stderr
                         .take()
-                        .expect("scriptc: missing piped child stderr"),
+                        .expect("js-rust: missing piped child stderr"),
                 ))
             });
             (Some(child), None, None, Some(pid), stdin, stdout, stderr)
@@ -617,7 +617,7 @@ pub fn child_ext_get<T: 'static + Clone>(child: &JsChild, name: &str) -> T {
     let found = child.with(|child| child.ext.get(name).cloned());
     match found.as_ref().and_then(|value| value.downcast_ref::<T>()) {
         Some(value) => value.clone(),
-        None => panic!("scriptc: ChildProcess property '{name}' was read before it was assigned"),
+        None => panic!("js-rust: ChildProcess property '{name}' was read before it was assigned"),
     }
 }
 

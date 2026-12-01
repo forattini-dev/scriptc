@@ -1,6 +1,6 @@
 # Baldim e captura do ClassBuilder
 
-Em 3 de outubro de 2026, scriptc passou a compilar um recorte de wrappers que retornam a classe criada por um método de builder, preservando o receiver capturado e a identidade de CommandRef. As rodadas de regressão no Node 26.10.0 e no Node 24.15.0 passaram com 100 testes em 12 arquivos cada. O AWS e o Baldim originais continuam bloqueados; este checkpoint não declara um binário S3 qualificado.
+Em 3 de outubro de 2026, js-rust passou a compilar um recorte de wrappers que retornam a classe criada por um método de builder, preservando o receiver capturado e a identidade de CommandRef. As rodadas de regressão no Node 26.10.0 e no Node 24.15.0 passaram com 100 testes em 12 arquivos cada. O AWS e o Baldim originais continuam bloqueados; este checkpoint não declara um binário S3 qualificado.
 
 Esta etapa continua [o checkpoint das factories de classes](./2026-10-03-baldim-class-factory-captures-checkpoint.md). O Rust executado é stable 1.98.0, sem nightly. Node 26 é o foco; 26.10.0 é o executável disponível, não o pin 26.8.1. Node 24.15.0 é a compatibilidade secundária.
 
@@ -36,16 +36,16 @@ Os reports finais estão sob `.red/tmp/baldim-rust-20261001-nDbseO/results/`. S�
 
 | Consumidor | Diagnósticos | Extends computados | Report |
 | --- | --- | --- | --- |
-| AWS S3Client isolado | 1.055 SC3003 | 113 | `aws-class-builder-final-20261003/probe.json` |
+| AWS S3Client isolado | 1.055 JSR3003 | 113 | `aws-class-builder-final-20261003/probe.json` |
 | Baldim adapter S3 original | 6 | 0 nos diagnósticos externos | `s3-client-class-builder-final-20261003/probe.json` |
 
-O AWS levou 41.571 ms, com RSS máximo de 554.528 KiB. O Baldim levou 93.673 ms, com RSS máximo de 659.024 KiB. A comparação SHA-256 dos reports finais com o checkpoint anterior confirmou todas as 30 fontes AWS e 706 fontes Baldim sem alteração ou remoção. Os arrays de diagnósticos também permaneceram exatamente iguais. O Baldim mantém quatro SC2013 de pino/recker, um SC2011 do agregado unknown impresso pelo consumidor e um SC1090 de client.destroy. Nenhum dos dois gerou binário nesta rodada. Redwall e redskilled não foram reconstruídos.
+O AWS levou 41.571 ms, com RSS máximo de 554.528 KiB. O Baldim levou 93.673 ms, com RSS máximo de 659.024 KiB. A comparação SHA-256 dos reports finais com o checkpoint anterior confirmou todas as 30 fontes AWS e 706 fontes Baldim sem alteração ou remoção. Os arrays de diagnósticos também permaneceram exatamente iguais. O Baldim mantém quatro JSR2013 de pino/recker, um JSR2011 do agregado unknown impresso pelo consumidor e um JSR1090 de client.destroy. Nenhum dos dois gerou binário nesta rodada. Redwall e redskilled não foram reconstruídos.
 
 ## Validação e entrega
 
 O build dos pacotes do workspace passou, incluindo compiler, CLI e cargo check do runtime Rust. ESLint dos seis arquivos novos ou pequenos de implementação/testes passou sem warnings. Os pontos de integração em lower-classes e lower-mixins passaram com zero erros e 104 warnings legados. git diff --check, sintaxe YAML dos 12 jobs CI, surface manifest com 667 entradas, backend libCalls com 1.299 spellings e node-compat:check passaram. Não houve alteração de tabelas de APIs nem de artefatos públicos de compatibilidade nesta etapa, portanto não houve regeneração nem necessidade de gate do site de docs.
 
-As lanes completas plain e SCRIPTC_SAN=1 foram tentadas com um worker e bail no primeiro erro. Ambas pararam em `native-toolchain.test.ts:228` com EPERM de execFileSync ao executar o primeiro binário C do teste de headers, depois de quatro testes passarem. Os 418 arquivos de teste não foram completados. As lanes levaram 8,86 s e 9,58 s, respectivamente. Não houve enfraquecimento de contratos, remoção de testes ou mudança para nightly para declarar green.
+As lanes completas plain e JS_RUST_SAN=1 foram tentadas com um worker e bail no primeiro erro. Ambas pararam em `native-toolchain.test.ts:228` com EPERM de execFileSync ao executar o primeiro binário C do teste de headers, depois de quatro testes passarem. Os 418 arquivos de teste não foram completados. As lanes levaram 8,86 s e 9,58 s, respectivamente. Não houve enfraquecimento de contratos, remoção de testes ou mudança para nightly para declarar green.
 
 O gate global de tamanho continua vermelho com 33 violações de limites ou ceilings congelados no WIP existente; a integração acrescenta linhas a lower-classes, e os ceilings não foram aumentados. Os helpers de captura e de reconhecimento têm 162 e 135 linhas. O ambiente mantém um worker de teste, um job nativo compartilhado, um Cargo job e heap Node de 1.536 MiB; o cgroup permanece indisponível e /tmp cheio, então os temporários usam .red/tmp no disco. Esses controles não equivalem a um teto rígido de RAM.
 
@@ -55,7 +55,7 @@ Não houve commit, push ou fetch; .git é somente leitura. Os refs locais HEAD e
 
 O SDK original usa `makeBuilder(common, service, name, ep)` para retornar makeCommand, que faz Object.assign e passa por `Command.classBuilder().ep(...).m(...).s(...).n(...).sc(...).build()`. Este recorte só reconhece o wrapper direto com new; por isso as 113 recusas de extends computado do AWS continuam presentes. O avanço no método não qualifica essa cadeia inteira.
 
-A redução seguinte está em `.red/tmp/smithy-builder-chain-repro-20261003.mjs`, com report `.red/tmp/smithy-builder-chain-red-20261003/probe.json`. Node imprime `common first second 7` e `true false`, com exit code zero e stderr vazio. O build Rust ainda produz cinco SC3003, começando pelo SC1090 de extends computado. A redução conserva a factory de função, a captura de common, o merge de configuração e a cadeia curta classBuilder().ep(...).build().
+A redução seguinte está em `.red/tmp/smithy-builder-chain-repro-20261003.mjs`, com report `.red/tmp/smithy-builder-chain-red-20261003/probe.json`. Node imprime `common first second 7` e `true false`, com exit code zero e stderr vazio. O build Rust ainda produz cinco JSR3003, começando pelo JSR1090 de extends computado. A redução conserva a factory de função, a captura de common, o merge de configuração e a cadeia curta classBuilder().ep(...).build().
 
 A próxima implementação deve carregar o ambiente da função retornada, avaliar seu prefixo com Object.assign, executar cada etapa do builder sem presumir que toda chamada retorna o mesmo receiver e finalmente especializar build com uma identidade distinta por invocação admitida. Defaults e a passagem de CommandCtor dentro de objetos dinâmicos são fronteiras posteriores explícitas; o classval atual não pode ser convertido silenciosamente para dyn. Só depois do reproducer ficar green deve-se retestar a cadeia completa e os consumidores npm originais.
 

@@ -1,7 +1,7 @@
 {
-  "name": "@scriptc/runtime-rust",
+  "name": "@js-rust/runtime-rust",
   "version": "0.1.1-rust.0",
-  "description": "Memory-safe Rust runtime for the scriptc Rust backend",
+  "description": "Memory-safe Rust runtime for the js-rust Rust backend",
   "license": "Apache-2.0",
   "homepage": "https://scriptc.dev",
   "repository": {

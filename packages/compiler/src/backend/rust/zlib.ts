@@ -118,7 +118,7 @@ function zlibValueArgument(
   expr: RustLibCallExpr,
 ): string {
   if (type.kind === "dyn") {
-    const value = context.emitDynFromValue({ kind: "bytes", elem: "u8" }, "sc_value.clone().expect(\"scriptc: zlib success without a Buffer\")", expr.loc);
+    const value = context.emitDynFromValue({ kind: "bytes", elem: "u8" }, "sc_value.clone().expect(\"js-rust: zlib success without a Buffer\")", expr.loc);
     return `match &sc_value { Some(..) => ${value}, None => ${context.dynTypeName()}::Undefined, }`;
   }
   if (type.kind !== "bytes" || type.elem !== "u8") context.unsupported("zlib callback result parameter", expr.loc);

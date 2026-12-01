@@ -80,7 +80,7 @@ export function lowerSetNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
   const targs = lowerer.checker.getTypeArguments(tsType as ts.TypeReference);
   if (targs[0]) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `Set elements of type '${lowerer.checker.typeToString(targs[0])}' ` +
         `(Set elements must be string or number, or a record/callback/symbol/server handle stored under reference identity)`,

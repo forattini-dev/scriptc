@@ -36,7 +36,7 @@ export type NativeCodegenOutputKind = "asm" | "obj";
 
 export class NativeCodegenError extends Error {
   constructor(
-    readonly diagnosticCode: "SC3002" | "SC3005" | "SC3004",
+    readonly diagnosticCode: "JSR3002" | "JSR3005" | "JSR3004",
     message: string,
     readonly detailCode?: string,
   ) {
@@ -48,7 +48,7 @@ export class NativeCodegenError extends Error {
 export interface NativeCodegenVersion {
   ok: true;
   protocol_version: string;
-  scriptc_package_version: string;
+  js_rust_package_version: string;
   llvm_version: string;
   host_triple: string;
   targets: string[];
@@ -124,7 +124,7 @@ async function invoke(binaryPath: string, args: string[]): Promise<{ stdout: str
     const stderr = typeof failure.stderr === "string" ? failure.stderr : "";
     const parsed = helperFailureMessage(stderr, failure.message);
     throw new NativeCodegenError(
-      "SC3004",
+      "JSR3004",
       `LLVM native helper failed${parsed.code === undefined ? "" : ` (${parsed.code})`}: ${parsed.message}`,
       parsed.code,
     );
@@ -139,8 +139,8 @@ export function validateNativeCodegenVersion(
   const expectedPackageVersion = compilerReleaseVersion();
   const mismatch = (field: string, expected: string): never => {
     throw new NativeCodegenError(
-      "SC3005",
-      `LLVM native helper is incompatible: ${field} is ${JSON.stringify(value[field])}, expected ${JSON.stringify(expected)}; reinstall scriptc so its compiler and ${helper.packageName} packages have matching versions`,
+      "JSR3005",
+      `LLVM native helper is incompatible: ${field} is ${JSON.stringify(value[field])}, expected ${JSON.stringify(expected)}; reinstall js-rust so its compiler and ${helper.packageName} packages have matching versions`,
       "version_mismatch",
     );
   };
@@ -148,8 +148,8 @@ export function validateNativeCodegenVersion(
   if (value["protocol_version"] !== NATIVE_CODEGEN_PROTOCOL_VERSION) {
     mismatch("protocol_version", NATIVE_CODEGEN_PROTOCOL_VERSION);
   }
-  if (value["scriptc_package_version"] !== expectedPackageVersion) {
-    mismatch("scriptc_package_version", expectedPackageVersion);
+  if (value["js_rust_package_version"] !== expectedPackageVersion) {
+    mismatch("js_rust_package_version", expectedPackageVersion);
   }
   if (value["llvm_version"] !== NATIVE_CODEGEN_LLVM_VERSION) {
     mismatch("llvm_version", NATIVE_CODEGEN_LLVM_VERSION);
@@ -182,8 +182,8 @@ async function resolveHelper(
   );
   if (helper === null) {
     throw new NativeCodegenError(
-      "SC3002",
-      `no scriptc LLVM helper supports ${target.name} on this host`,
+      "JSR3002",
+      `no js-rust LLVM helper supports ${target.name} on this host`,
       "unsupported_helper_host",
     );
   }
@@ -194,15 +194,15 @@ async function resolveHelper(
     packageJsonPath = resolvePackageJson(`${helper.packageName}/package.json`);
   } catch {
     throw new NativeCodegenError(
-      "SC3005",
-      `LLVM native helper package ${helper.packageName} is not installed; reinstall scriptc with optional dependencies enabled for this host`,
+      "JSR3005",
+      `LLVM native helper package ${helper.packageName} is not installed; reinstall js-rust with optional dependencies enabled for this host`,
       "missing_package",
     );
   }
   const binaryPath = join(
     dirname(packageJsonPath),
     "bin",
-    process.platform === "win32" ? "scriptc-llvm-codegen.exe" : "scriptc-llvm-codegen",
+    process.platform === "win32" ? "js-rust-llvm-codegen.exe" : "js-rust-llvm-codegen",
   );
   let binaryStat;
   try {
@@ -210,8 +210,8 @@ async function resolveHelper(
     if (!binaryStat.isFile()) throw new Error("not a file");
   } catch {
     throw new NativeCodegenError(
-      "SC3005",
-      `LLVM native helper package ${helper.packageName} is incomplete: ${binaryPath} is missing; reinstall scriptc`,
+      "JSR3005",
+      `LLVM native helper package ${helper.packageName} is incomplete: ${binaryPath} is missing; reinstall js-rust`,
       "missing_binary",
     );
   }
@@ -223,8 +223,8 @@ async function resolveHelper(
     await access(binaryPath, constants.R_OK | constants.X_OK);
   } catch {
     throw new NativeCodegenError(
-      "SC3005",
-      `LLVM native helper package ${helper.packageName} is incomplete: ${binaryPath} is not readable and executable; reinstall scriptc`,
+      "JSR3005",
+      `LLVM native helper package ${helper.packageName} is incomplete: ${binaryPath} is not readable and executable; reinstall js-rust`,
       "unusable_binary",
     );
   }
@@ -233,8 +233,8 @@ async function resolveHelper(
     dependencies = await snapshotNativeArtifactDependencies([packageJsonPath, binaryPath]);
   } catch {
     throw new NativeCodegenError(
-      "SC3005",
-      `LLVM native helper package ${helper.packageName} changed while its inputs were being inspected; retry the build or reinstall scriptc`,
+      "JSR3005",
+      `LLVM native helper package ${helper.packageName} changed while its inputs were being inspected; retry the build or reinstall js-rust`,
       "helper_changed",
     );
   }
@@ -253,23 +253,23 @@ async function resolveHelper(
       ]);
     } catch (error) {
       throw new NativeCodegenError(
-        "SC3005",
-        `LLVM native helper package ${helper.packageName} could not be read and executed for its identity check: ${error instanceof Error ? error.message : String(error)}; reinstall scriptc`,
+        "JSR3005",
+        `LLVM native helper package ${helper.packageName} could not be read and executed for its identity check: ${error instanceof Error ? error.message : String(error)}; reinstall js-rust`,
         "identity_probe_failed",
       );
     }
     const rawVersion = parseJsonObject(stdout.trim());
     if (rawVersion === null) {
       throw new NativeCodegenError(
-        "SC3005",
-        `LLVM native helper returned an invalid version response; reinstall scriptc and ${helper.packageName}`,
+        "JSR3005",
+        `LLVM native helper returned an invalid version response; reinstall js-rust and ${helper.packageName}`,
         "invalid_version_response",
       );
     }
     if (!(await nativeArtifactDependenciesStillMatch(dependencies).catch(() => false))) {
       throw new NativeCodegenError(
-        "SC3005",
-        `LLVM native helper package ${helper.packageName} changed during its identity check; retry the build or reinstall scriptc`,
+        "JSR3005",
+        `LLVM native helper package ${helper.packageName} changed during its identity check; retry the build or reinstall js-rust`,
         "helper_changed",
       );
     }
@@ -297,7 +297,7 @@ async function resolveHelper(
 
 function cacheKey(options: NativeCodegenOptions, target: NativeTargetSpec, helper: HelperIdentity): string {
   return createHash("sha256")
-    .update("scriptc-native-codegen-v1\0")
+    .update("js-rust-native-codegen-v1\0")
     .update(options.llvm)
     .update("\0")
     .update(JSON.stringify(target))
@@ -336,21 +336,21 @@ export async function emitNativeArtifact(options: NativeCodegenOptions): Promise
   const target = options.target ?? nativeCodegenTarget();
   if (target === null) {
     throw new NativeCodegenError(
-      "SC3002",
+      "JSR3002",
       nativeCodegenTargetRefusal() ?? "native assembly/object emission is unsupported for this target",
       "unsupported_target",
     );
   }
   if (!target.supports[options.outputKind]) {
     throw new NativeCodegenError(
-      "SC3002",
+      "JSR3002",
       `--emit=${options.outputKind} is not supported for ${target.name}`,
       "unsupported_output_kind",
     );
   }
   if (options.sanitize === true) {
     throw new NativeCodegenError(
-      "SC3002",
+      "JSR3002",
       `--sanitize is not supported with --emit=${options.outputKind}; AddressSanitizer instrumentation parity is not available in the LLVM native helper yet`,
       "sanitize_unsupported",
     );
@@ -388,7 +388,7 @@ export async function emitNativeArtifact(options: NativeCodegenOptions): Promise
     const emitted = await stat(stage).catch(() => null);
     if (emitted === null || !emitted.isFile() || emitted.size === 0) {
       throw new NativeCodegenError(
-        "SC3004",
+        "JSR3004",
         "LLVM native helper completed without producing a non-empty regular artifact",
         "empty_output",
       );

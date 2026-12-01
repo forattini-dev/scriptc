@@ -121,7 +121,7 @@ function lowerEnumMemberRead(
     // NOT inline ambient const members the way tsc's emit would; Node is
     // the oracle, measured). Two worlds where the object IS defined stand
     // aside: stdlib/@types/node declarations describe real runtime values
-    // (the SC2020-family member fences own those), and npm-declared enums
+    // (the JSR2020-family member fences own those), and npm-declared enums
     // under --dynamic live in the embedded engine (the island paths own
     // them). What remains is the user's own `declare enum` — the
     // `declare const __VERSION__` stance: ReferenceError at the access.
@@ -140,7 +140,7 @@ function lowerEnumMemberRead(
   const value = lowerer.checker.getConstantValue(member);
   if (value === undefined || (typeof value === "number" && Number.isNaN(value))) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `the enum member '${enumDecl.name.text}.${memberNameText(member)}' (its value is not a compile-time constant — the initializer runs when the declaration executes)`,
     );
@@ -184,7 +184,7 @@ function lowerEnumReverseRead(
   const idx = foldConstIndex(lowerer, key);
   if (idx === null) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `enum reverse lookups ('${enumName}[i]' where the index is a runtime value — only compile-time-constant indices lower)`,
     );
@@ -198,7 +198,7 @@ function lowerEnumReverseRead(
   }
   if (name === null) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `'${enumName}[${idx}]' (no member of '${enumName}' has this value — Node answers undefined, which the reverse mapping's 'string' type cannot carry)`,
     );
@@ -245,7 +245,7 @@ export function lowerEnumDeclaration(lowerer: Lowerer, stmt: ts.EnumDeclaration)
   for (const member of stmt.members) {
     if (lowerer.checker.getConstantValue(member) === undefined) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         member,
         `enums with computed members ('${memberNameText(member)}' — the initializer is a runtime expression evaluated when the declaration executes; only compile-time-constant enum members lower)`,
       );
@@ -261,7 +261,7 @@ export function lowerEnumDeclaration(lowerer: Lowerer, stmt: ts.EnumDeclaration)
 export function fenceEnumObjectValue(lowerer: Lowerer, expr: ts.Identifier, sym: ts.Symbol): void {
   if (!(sym.flags & ts.SymbolFlags.Enum)) return;
   lowerer.unsupported(
-    "SC1090",
+    "JSR1090",
     expr,
     `enum objects as values ('${expr.text}' — member reads like '${expr.text}.A' compile to constants; the object itself has no runtime representation)`,
   );

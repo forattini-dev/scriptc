@@ -47,7 +47,7 @@ test("an incompatible decoder fails explicitly before reading any AST", () => {
 });
 
 test.each(["owned", "shared"])("discarded %s-host programs release materialized ASTs and checker facades", async (mode) => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-ts7-retention-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-ts7-retention-"));
   const runner = join(dir, "probe.mjs");
   const entry = join(dir, "entry.ts");
   const sibling = join(dir, "sibling.ts");
@@ -95,7 +95,7 @@ test.each(["owned", "shared"])("discarded %s-host programs release materialized 
 });
 
 test("semantic diagnostics are reused across preflight and later consumers of one snapshot", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-ts7-diagnostics-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-ts7-diagnostics-"));
   const entry = join(dir, "entry.ts");
   const other = join(dir, "other.ts");
   writeFileSync(entry, "export function identity(value) { return value; }\n");

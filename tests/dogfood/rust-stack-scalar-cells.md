@@ -23,13 +23,13 @@ with engine `none`, no external FFI, zero fences and identical PNGs to Bun.
 All 116 analyzed consumer source hashes remain unchanged.
 
 The separate LTO-only experiment is preserved in
-`/tmp/scriptc-native-lto-20260909/`: it compiled the unchanged generated Rust
+`/tmp/js-rust-native-lto-20260909/`: it compiled the unchanged generated Rust
 with `-C lto=thin`, keeping opt-level 2. Three-sample medians were 3082.85 ms
 for control, 2985.82 ms for LTO and 541.66 ms for Bun --compile. All outputs
 matched; this small screening gain does not solve the application gap. No
 production build flags were changed from that experiment.
 
-Stack-cell evidence is in `/tmp/scriptc-stack-cells-20260909/` and
+Stack-cell evidence is in `/tmp/js-rust-stack-cells-20260909/` and
 `.red/tmp/native-stack-cells-checkpoint-20260909/`.
 The full plain/sanitized gate remains unaccepted; this is a renderer
 checkpoint and does not approve shipping the compiler or the original CLI.

@@ -3,7 +3,7 @@
 fn latch_of(handle: &JsEffect, what: &str) -> Rc<RefCell<Latch>> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Deferred(latch)) | EffectNode::Data(KernelData::Semaphore(latch)) => latch.clone(),
-        _ => throw_error(format!("scriptc: a {what} handle was expected")),
+        _ => throw_error(format!("js-rust: a {what} handle was expected")),
     })
 }
 
@@ -74,7 +74,7 @@ fn queue_new(capacity: f64, strategy: u8) -> JsEffect {
 fn queue_of(handle: &JsEffect) -> Rc<RefCell<QueueState>> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Queue(queue)) => queue.clone(),
-        _ => throw_error("scriptc: a Queue handle was expected".to_owned()),
+        _ => throw_error("js-rust: a Queue handle was expected".to_owned()),
     })
 }
 
@@ -205,7 +205,7 @@ pub fn effect_cause_new(die: bool, value: EffectValue) -> JsEffect {
 fn cause_of(handle: &JsEffect) -> EffectFailure {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Cause(cause)) => cause.clone(),
-        _ => throw_error("scriptc: a Cause handle was expected".to_owned()),
+        _ => throw_error("js-rust: a Cause handle was expected".to_owned()),
     })
 }
 

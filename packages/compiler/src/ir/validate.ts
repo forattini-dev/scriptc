@@ -93,7 +93,7 @@ export const REGEX_INTRINSIC_SIGS: Record<
   split: { receiver: STRING, argTypes: [REGEX, F64], result: arrayOf(STRING) },
 };
 
-/** Closed-union signature table for `libCall` (mirrors ambient/scriptc.d.ts). All argument positions are required — the
+/** Closed-union signature table for `libCall` (mirrors ambient/js-rust.d.ts). All argument positions are required — the
  * surface has no optionals. readFileSync's second argument is the (always-"utf8") encoding: evaluated for JS-exact side-effect
  * order and ignored by the runtime. A `null` slot is program-dependent (a builtin-error receiver) — the libCall case checks it specially, like process.envGet's result. Exported for lib-boundary.ts. */
 export const LIB_FN_SIGS: Record<IrLibFn, { argTypes: (IrType | null)[]; result: IrType }> = {
@@ -4016,7 +4016,7 @@ function validateFunction(
         if (e.fn === "callable.view") {
           e.args.forEach(checkExpr);
           const shape = e.type.kind === "record" ? records.get(e.type.shapeId) : undefined;
-          const call = shape?.fields.find(field => field.name === "\0scriptc.call");
+          const call = shape?.fields.find(field => field.name === "\0js-rust.call");
           if (e.args.length !== 1 || !shape || shape.tuple || shape.indexValue || e.args[0]?.type.kind !== "func" || !call || !typeEquals(call.type, e.args[0].type)) err("callable.view requires a matching function and callable record", e.loc);
           break;
         }

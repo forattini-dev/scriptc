@@ -7,11 +7,11 @@ import { runFileStdio } from "../../../tests/harness/file-stdio.js";
 import { analyze, compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 
 async function assertCorpus(fixture: string, stdout: string, backend: "rust" | "llvm" = "rust"): Promise<void> {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-process-module-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-process-module-"));
   try {
     const entry = resolve("tests/corpus", fixture);
     const result = await compile(entry, {
-      backend, sanitize: backend === "llvm" && process.env["SCRIPTC_SAN"] === "1",
+      backend, sanitize: backend === "llvm" && process.env["JS_RUST_SAN"] === "1",
       allowEngine: false, optimization: "dev", outDir: dir, outPath: join(dir, "program"),
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
@@ -20,7 +20,7 @@ async function assertCorpus(fixture: string, stdout: string, backend: "rust" | "
     expect(result.runtimeFences).toEqual([]);
     const [node, native] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code).toBe(0);
     expect(node.signal).toBe(null);
@@ -62,14 +62,14 @@ test.each([
   ["nested binding", "main.cjs", 'const { env: { PATH } } = require("node:process"); console.log(PATH);'],
   ["computed binding", "main.cjs", 'const key = "env"; const { [key]: env } = require("node:process"); console.log(env.PATH);'],
 ])("process member admission keeps the refusal for %s", async (description, filename, source) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-process-refusal-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-process-refusal-"));
   try {
     const entry = join(dir, filename);
     await writeFile(entry, source);
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     const expected = description === "nested binding"
-      ? { code: "SC1012", message: expect.stringContaining("nested patterns") }
-      : { code: "SC3003", message: expect.stringContaining("[SC1010]") };
+      ? { code: "JSR1012", message: expect.stringContaining("nested patterns") }
+      : { code: "JSR3003", message: expect.stringContaining("[JSR1010]") };
     expect(coverage.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining(expected),
     ]));

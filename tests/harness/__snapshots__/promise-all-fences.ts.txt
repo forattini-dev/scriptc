@@ -1,4 +1,4 @@
-promise-all-fences.ts:6:34 - error SC2020: 'Promise.all over this argument shape' is part of the standard library types but has no scriptc lowering yet
+promise-all-fences.ts:6:34 - error JSR2020: 'Promise.all over this argument shape' is part of the standard library types but has no js-rust lowering yet
 
   5 | async function hetero(): Promise<void> {
   6 |   const pair = await Promise.all([
@@ -7,7 +7,7 @@ promise-all-fences.ts:6:34 - error SC2020: 'Promise.all over this argument shape
 
   hint: the entries must share ONE promise type — Promise.all([p, q]) lowers when p and q are the same Promise<T>
 
-promise-all-fences.ts:14:9 - error SC2020: 'Promise.allSettled' is part of the standard library types but has no scriptc lowering yet
+promise-all-fences.ts:14:9 - error JSR2020: 'Promise.allSettled' is part of the standard library types but has no js-rust lowering yet
 
   13 |   const one = new Promise<number>((resolve) => resolve(1));
   14 |   await Promise.allSettled([one]);

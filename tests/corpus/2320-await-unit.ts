@@ -2,7 +2,7 @@
 // tests' turn-forcing idiom). JS awaits non-thenables through exactly one
 // microtask turn and answers the unit itself; the lowering rides the
 // unit-only union (bare units have no standalone representation). Every
-// one of these was an SC9001 ICE (local "%awaited" has bare unit type
+// one of these was an JSR9001 ICE (local "%awaited" has bare unit type
 // nullT / bare unitLit outside a unionWrap).
 const order: string[] = [];
 

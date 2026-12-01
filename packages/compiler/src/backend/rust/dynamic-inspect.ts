@@ -71,7 +71,7 @@ export function emitRustDynamicInspect(
   context.line("while index < length {");
   context.pushIndent();
   context.line("let key = runtime::array_get(&keys, index);");
-  context.line("let field = if module_namespace { sc_dyn_object_key_get(object, &key, value) } else { runtime::map_get_by(object, &key, |left, right| left.as_ref() == right.as_ref()).expect(\"scriptc: missing dynamic object field\") };");
+  context.line("let field = if module_namespace { sc_dyn_object_key_get(object, &key, value) } else { runtime::map_get_by(object, &key, |left, right| left.as_ref() == right.as_ref()).expect(\"js-rust: missing dynamic object field\") };");
   context.line("let rendered = sc_dyn_inspect(&field, recurse + 1.0, depth);");
   context.line("let entry = runtime::string(&format!(\"{}: {}\", runtime::inspect_key(&key), rendered));");
   context.line("runtime::inspect_entry(&entry, false);");
@@ -82,7 +82,7 @@ export function emitRustDynamicInspect(
   context.popIndent();
   context.line("},");
   context.line(`${name}::NetSocket(..) => runtime::string("Socket {}"),`);
-  context.line(`${name}::Child(..) => runtime::throw_type_error("scriptc: ChildProcess inspection is not ported".into()),`);
+  context.line(`${name}::Child(..) => runtime::throw_type_error("js-rust: ChildProcess inspection is not ported".into()),`);
   context.line(`${name}::NetServer(..) => runtime::string("Server {}"),`);
   context.line(`${name}::AbortController(..) => runtime::string("AbortController {}"), ${name}::AbortSignal(..) => runtime::string("AbortSignal { aborted: false }"), ${name}::HttpRequest(..) => runtime::string("IncomingMessage {}"),`);
   context.line(`${name}::HttpHeaders(..) => runtime::string("Headers {}"),`);

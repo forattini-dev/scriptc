@@ -1,12 +1,12 @@
 /* Acceptance artifact for the build/oracle caches: runs the FULL suite three
- * times — uncached (SCRIPTC_NO_CACHE=1), cache-populating (cold cache), cached
+ * times — uncached (JS_RUST_NO_CACHE=1), cache-populating (cold cache), cached
  * (warm hits) — and diffs the vitest results (every test's file, full name,
  * status, and failure messages) between the cached and uncached passes.
  * Identical output is the gate for trusting the cache; any drift exits 1
  * with the differing lines.
  *
  * Usage: node tests/harness/cache-identity.mjs [--san] [--keep-cache]
- *   --san         run the sanitized lane (SCRIPTC_SAN=1)
+ *   --san         run the sanitized lane (JS_RUST_SAN=1)
  *   --keep-cache  don't wipe the cache before the populate pass
  * Prints a timing table (uncached / populate / cached) as a side effect. */
 import { spawnSync } from "node:child_process";
@@ -19,15 +19,15 @@ const repoRoot = join(fileURLToPath(import.meta.url), "../../..");
 const san = process.argv.includes("--san");
 const keepCache = process.argv.includes("--keep-cache");
 // Must match vitest.config.ts's default.
-const cacheDir = process.env.SCRIPTC_CACHE_DIR ?? join(repoRoot, "node_modules/.cache/scriptc-tests/cas");
+const cacheDir = process.env.JS_RUST_CACHE_DIR ?? join(repoRoot, "node_modules/.cache/js-rust-tests/cas");
 const outDir = mkdtempSync(join(tmpdir(), "scr-cache-identity-"));
 
 function runSuite(label, extraEnv) {
   const outputFile = join(outDir, `${label}.json`);
-  const env = { ...process.env, ...(san ? { SCRIPTC_SAN: "1" } : {}) };
-  delete env.SCRIPTC_NO_CACHE; // the caller's escape hatch must not leak into cached passes
+  const env = { ...process.env, ...(san ? { JS_RUST_SAN: "1" } : {}) };
+  delete env.JS_RUST_NO_CACHE; // the caller's escape hatch must not leak into cached passes
   Object.assign(env, extraEnv);
-  console.log(`\n=== ${label} pass (${san ? "SCRIPTC_SAN=1 lane" : "plain lane"}) ===`);
+  console.log(`\n=== ${label} pass (${san ? "JS_RUST_SAN=1 lane" : "plain lane"}) ===`);
   const t0 = Date.now();
   const res = spawnSync(
     "pnpm",
@@ -62,11 +62,11 @@ if (!keepCache) {
   rmSync(cacheDir, { recursive: true, force: true });
 }
 
-const uncached = runSuite("uncached", { SCRIPTC_NO_CACHE: "1" });
+const uncached = runSuite("uncached", { JS_RUST_NO_CACHE: "1" });
 const populate = runSuite("populate", {});
 const cached = runSuite("cached", {});
 
-console.log(`\n=== timing (${san ? "SCRIPTC_SAN=1 lane" : "plain lane"}) ===`);
+console.log(`\n=== timing (${san ? "JS_RUST_SAN=1 lane" : "plain lane"}) ===`);
 for (const pass of [uncached, populate, cached]) {
   console.log(`${pass.label.padEnd(9)} ${pass.seconds.toFixed(1).padStart(8)}s   ${counts(pass.json)}`);
 }

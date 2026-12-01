@@ -24,7 +24,7 @@ describe("tsgo virtual filesystem paths", () => {
 
 test("preserves leading BOMs in TS7 AST and checker string payloads", () => {
   const tempRoot = process.platform === "win32" ? tmpdir() : "/tmp";
-  const dir = mkdtempSync(join(tempRoot, "scriptc-ts7-bom-"));
+  const dir = mkdtempSync(join(tempRoot, "js-rust-ts7-bom-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, [
     'const alone = "\\uFEFF";',
@@ -54,7 +54,7 @@ test("preserves leading BOMs in TS7 AST and checker string payloads", () => {
 
 test("retains source-file BOM stripping", () => {
   const tempRoot = process.platform === "win32" ? tmpdir() : "/tmp";
-  const dir = mkdtempSync(join(tempRoot, "scriptc-ts7-source-bom-"));
+  const dir = mkdtempSync(join(tempRoot, "js-rust-ts7-source-bom-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, "\uFEFFconst value = 1;\n");
 
@@ -70,7 +70,7 @@ test("retains source-file BOM stripping", () => {
 
 test("fallback ambient resolves RequestInfo during preflight", () => {
   const tempRoot = process.platform === "win32" ? tmpdir() : "/tmp";
-  const dir = mkdtempSync(join(tempRoot, "scriptc-request-info-"));
+  const dir = mkdtempSync(join(tempRoot, "js-rust-request-info-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, [
     'const target: RequestInfo = "https://example.invalid/";',
@@ -90,7 +90,7 @@ test("fallback ambient resolves RequestInfo during preflight", () => {
 
 test("preflight batches symbols in deferred TDZ-analysis roots", () => {
   const tempRoot = process.platform === "win32" ? tmpdir() : "/tmp";
-  const dir = mkdtempSync(join(tempRoot, "scriptc-preflight-batch-"));
+  const dir = mkdtempSync(join(tempRoot, "js-rust-preflight-batch-"));
   const entry = join(dir, "entry.cjs");
   const locals = Array.from({ length: 24 }, (_, index) => `  const local${index} = ${index};`).join("\n");
   const uses = Array.from({ length: 24 }, (_, index) => `  value += local${index};`).join("\n");
@@ -126,7 +126,7 @@ console.log(required.value);
     }) as Checker;
     program.checkerFacade = new CheckerFacade(proxy, { project: program.project });
 
-    expect(checkPreflight(load).map((diag) => diag.code)).toContain("SC1013");
+    expect(checkPreflight(load).map((diag) => diag.code)).toContain("JSR1013");
     expect(calls.some(([arg]) => Array.isArray(arg) && arg.length > 24)).toBe(true);
     expect(calls.some(([arg]) => !Array.isArray(arg))).toBe(false);
   } finally {
@@ -135,9 +135,9 @@ console.log(required.value);
   }
 });
 
-test("project paths resolve identically in the TS 7 program and scriptc module graph", () => {
+test("project paths resolve identically in the TS 7 program and js-rust module graph", () => {
   const tempRoot = process.platform === "win32" ? tmpdir() : "/tmp";
-  const dir = mkdtempSync(join(tempRoot, "scriptc-project-paths-"));
+  const dir = mkdtempSync(join(tempRoot, "js-rust-project-paths-"));
   const src = join(dir, "src");
   mkdirSync(src);
   writeFileSync(
@@ -168,7 +168,7 @@ test("project paths resolve identically in the TS 7 program and scriptc module g
 
 test("inherited project paths stay relative to their declaring config", () => {
   const tempRoot = process.platform === "win32" ? tmpdir() : "/tmp";
-  const dir = mkdtempSync(join(tempRoot, "scriptc-inherited-paths-"));
+  const dir = mkdtempSync(join(tempRoot, "js-rust-inherited-paths-"));
   const base = join(dir, "base");
   const app = join(dir, "app");
   mkdirSync(join(base, "src"), { recursive: true });

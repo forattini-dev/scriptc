@@ -10,14 +10,14 @@ import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/runtime-tree-shaking");
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/runtime-tree-shaking");
 // These source-toolchain contracts deliberately use the C backend and `nm`.
 // Keep the Windows host out of this POSIX fixture (its child program uses
-// /bin/echo), but do not use SCRIPTC_PORTABLE_ONLY here: that marker means
+// /bin/echo), but do not use JS_RUST_PORTABLE_ONLY here: that marker means
 // "skip host-specific native contracts", not "skip native executable
 // assertions".
 const sourceToolchainTest = process.platform === "win32" ? test.skip : test;

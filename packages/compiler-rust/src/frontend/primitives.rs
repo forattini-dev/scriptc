@@ -613,7 +613,7 @@ impl Lowerer<'_> {
                 // `Atomics.wait(stream[kImpl].state, READ_INDEX, readIndex, 1000)`
                 // (thread-stream's flushSync): waiting on memory another
                 // thread writes needs worker threads, which are refused when
-                // they start; the wait itself throws SC1031 when it runs.
+                // they start; the wait itself throws JSR1031 when it runs.
                 return Ok(Some(self.unported_call_when_run(
                     node,
                     "Atomics.wait on memory shared with another thread",

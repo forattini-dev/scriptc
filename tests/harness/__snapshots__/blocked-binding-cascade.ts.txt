@@ -1,4 +1,4 @@
-blocked-binding-cascade.ts:9:5 - error SC2020: 'WeakMap<object, number>' is part of the standard library types but has no scriptc lowering yet
+blocked-binding-cascade.ts:9:5 - error JSR2020: 'WeakMap<object, number>' is part of the standard library types but has no js-rust lowering yet
 
    8 | // battery used Symbol before symbol values grew a lowering.)
    9 | let w = new WeakMap<object, number>();
@@ -7,7 +7,7 @@ blocked-binding-cascade.ts:9:5 - error SC2020: 'WeakMap<object, number>' is part
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-blocked-binding-cascade.ts:9:9 - error SC2020: 'new WeakMap' is part of the standard library types but has no scriptc lowering yet
+blocked-binding-cascade.ts:9:9 - error JSR2020: 'new WeakMap' is part of the standard library types but has no js-rust lowering yet
 
    8 | // battery used Symbol before symbol values grew a lowering.)
    9 | let w = new WeakMap<object, number>();
@@ -16,7 +16,7 @@ blocked-binding-cascade.ts:9:9 - error SC2020: 'new WeakMap' is part of the stan
 
   hint: weak collections observe garbage collection, which reference counting never exposes — a strong Map behaves identically in-language: use Map
 
-blocked-binding-cascade.ts:10:20 - error SC2004: uses of 'w' inherit the blocker on its declaration
+blocked-binding-cascade.ts:10:20 - error JSR2004: uses of 'w' inherit the blocker on its declaration
 
    9 | let w = new WeakMap<object, number>();
   10 | console.log(typeof w);
@@ -25,7 +25,7 @@ blocked-binding-cascade.ts:10:20 - error SC2004: uses of 'w' inherit the blocker
 
   hint: the declaration of 'w' did not compile — fix the diagnostic reported there and these sites clear with it
 
-blocked-binding-cascade.ts:11:1 - error SC2004: uses of 'w' inherit the blocker on its declaration
+blocked-binding-cascade.ts:11:1 - error JSR2004: uses of 'w' inherit the blocker on its declaration
 
   10 | console.log(typeof w);
   11 | w = new WeakMap<object, number>();
@@ -34,7 +34,7 @@ blocked-binding-cascade.ts:11:1 - error SC2004: uses of 'w' inherit the blocker 
 
   hint: the declaration of 'w' did not compile — fix the diagnostic reported there and these sites clear with it
 
-blocked-binding-cascade.ts:16:10 - error SC2020: 'WeakMap<object, number>' is part of the standard library types but has no scriptc lowering yet
+blocked-binding-cascade.ts:16:10 - error JSR2020: 'WeakMap<object, number>' is part of the standard library types but has no js-rust lowering yet
 
   15 | // use itself cascades.
   16 | function makeWm(): WeakMap<object, number> {
@@ -43,7 +43,7 @@ blocked-binding-cascade.ts:16:10 - error SC2020: 'WeakMap<object, number>' is pa
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-blocked-binding-cascade.ts:19:7 - error SC2009: values of type '() => WeakMap<object, number>' cannot be compiled: the function shape is supported, but its return type 'WeakMap<object, number>' does not compile
+blocked-binding-cascade.ts:19:7 - error JSR2009: values of type '() => WeakMap<object, number>' cannot be compiled: the function shape is supported, but its return type 'WeakMap<object, number>' does not compile
 
   18 | }
   19 | const f = makeWm;
@@ -52,7 +52,7 @@ blocked-binding-cascade.ts:19:7 - error SC2009: values of type '() => WeakMap<ob
 
   hint: the outer shape is supported — the named component is the blocker; restate it inside the compilable set (number, string, boolean, arrays, Maps, Sets, RegExp, functions, classes, records, unions of those, and 'unknown')
 
-blocked-binding-cascade.ts:19:11 - error SC2004: uses of 'makeWm' inherit the blocker on its declaration
+blocked-binding-cascade.ts:19:11 - error JSR2004: uses of 'makeWm' inherit the blocker on its declaration
 
   18 | }
   19 | const f = makeWm;

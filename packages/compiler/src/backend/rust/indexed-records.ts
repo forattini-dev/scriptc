@@ -38,7 +38,7 @@ export function emitRustRecordKeyGetValues(
     const record = context.nextName("sc_rt");
     const ownField = (type: IrType, field: string): string => {
       if (context.isEdgeValue(type)) {
-        return `${field}.as_ref().expect("scriptc: cleared live indexed record field").clone()`;
+        return `${field}.as_ref().expect("js-rust: cleared live indexed record field").clone()`;
       }
       return context.needsClone(type) ? `${field}.clone()` : field;
     };
@@ -77,7 +77,7 @@ export function emitRustRecordKeyGetValues(
       if (isSharedRecord(shape)) return `{ ${bindings} (|| { ${declared} ${miss} })() }`;
       return `{ ${bindings} ${object}.with(|${record}| { ${declared} ${miss} }) }`;
     }
-    const overflow = `${record}.${RUST_RECORD_OVERFLOW}.as_ref().expect("scriptc: cleared live record overflow")`;
+    const overflow = `${record}.${RUST_RECORD_OVERFLOW}.as_ref().expect("js-rust: cleared live record overflow")`;
     const lookup = `runtime::map_get_by(${overflow}, &${key}, |left, right| left.as_ref() == right.as_ref())`;
     const present = surface(indexValue, "value");
     if (isSharedRecord(shape)) {
@@ -95,7 +95,7 @@ export function emitRustRecordKeyGetValues(
     const union = context.union(expr.type.unionId, expr.loc);
     const undefinedTag = union.arms.findIndex((arm) => arm.kind === "undefinedT");
     if (undefinedTag < 0 && typeKey(indexValue) === typeKey(expr.type)) {
-      return `{ ${bindings} ${lookup}.expect("scriptc: missing statically-known indexed record key") }`;
+      return `{ ${bindings} ${lookup}.expect("js-rust: missing statically-known indexed record key") }`;
     }
     if (undefinedTag < 0) context.unsupported(`indexed record optional read result '${expr.shapeId}'`, expr.loc);
     const name = context.unionName(union.id);
@@ -139,5 +139,5 @@ function missingRecordValue(
     const undefinedTag = union.arms.findIndex((arm) => arm.kind === "undefinedT");
     if (undefinedTag >= 0) return `${context.unionName(union.id)}::${context.unionVariant(undefinedTag)}`;
   }
-  return `panic!("scriptc: missing statically-known indexed record key")`;
+  return `panic!("js-rust: missing statically-known indexed record key")`;
 }

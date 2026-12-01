@@ -248,7 +248,7 @@ fn bun_spawn_check_windows_path(
                 .eq_ignore_ascii_case(&right.to_string_lossy())
         });
     if !matches {
-        throw_error_code("Bun.spawn with a different Windows executable search path is not supported yet; pass an absolute executable path to preserve argv[0]".to_owned(), "SC3001");
+        throw_error_code("Bun.spawn with a different Windows executable search path is not supported yet; pass an absolute executable path to preserve argv[0]".to_owned(), "JSR3001");
     }
 }
 

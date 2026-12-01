@@ -49,7 +49,7 @@ export function createVendorArchives(context: VendorArchiveContext) {
    * callers without a validated root retain the historical package-local
    * default (ordinary builds give those callers a private transient root). */
   function vendorBuildCacheRoot(buildRoot?: string): string {
-    const testRoot = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+    const testRoot = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
     if (testRoot !== undefined) return resolve(testRoot);
     return buildRoot === undefined
       ? join(runtimeSrcDir(), "..", "vendor", ".cache")
@@ -257,7 +257,7 @@ export function createVendorArchives(context: VendorArchiveContext) {
       "-I", vendor,
     ];
     await mkdir(cacheRoot, { recursive: true });
-    const buildDir = await mkdtemp(join(tmpdir(), `scriptc-vendor-qjs-${driver.target ?? "host"}-`));
+    const buildDir = await mkdtemp(join(tmpdir(), `js-rust-vendor-qjs-${driver.target ?? "host"}-`));
     try {
       const width = nativeCompileWidth(QJS_ENGINE_SOURCES.length);
       for (let i = 0; i < QJS_ENGINE_SOURCES.length; i += width) {
@@ -305,7 +305,7 @@ export function createVendorArchives(context: VendorArchiveContext) {
    * Plain is -Os (size class matters: the regex fence pins regex-using
    * binaries well under the engine class); asan matches the final link so
    * the sanitized lane instruments the matcher too. Cross targets get their
-   * own flavor directory, compiled with the SCRIPTC_CC driver and its target
+   * own flavor directory, compiled with the JS_RUST_CC driver and its target
    * args — libregexp/libunicode are plain C11, so the cross story is exactly
    * the runtime sources' (no host-built inputs); vendored SOURCES are
    * untouched, only the build wiring knows about targets. */
@@ -405,7 +405,7 @@ export function createVendorArchives(context: VendorArchiveContext) {
     if ((await Promise.all(objects.map(validVendorArtifact))).every(Boolean)) return objects;
 
     await mkdir(cacheRoot, { recursive: true });
-    const buildDir = await mkdtemp(join(tmpdir(), `scriptc-vendor-${name}-${flavor}-`));
+    const buildDir = await mkdtemp(join(tmpdir(), `js-rust-vendor-${name}-${flavor}-`));
     try {
       // Zig's COFF driver rejects multiple -c inputs in a single command.
       for (const f of sources) {
@@ -478,7 +478,7 @@ export function createVendorArchives(context: VendorArchiveContext) {
     if (await validVendorArtifact(lib)) return cacheDir;
 
     await mkdir(cacheRoot, { recursive: true });
-    const buildDir = await mkdtemp(join(tmpdir(), "scriptc-vendor-curl-stub-"));
+    const buildDir = await mkdtemp(join(tmpdir(), "js-rust-vendor-curl-stub-"));
     try {
       const src = join(buildDir, "stub.c");
       await writeFile(src, CURL_STUB_SYMBOLS.map((s) => `void ${s}(void) {}\n`).join(""));
@@ -540,7 +540,7 @@ export function createVendorArchives(context: VendorArchiveContext) {
     if (await validVendorArtifact(archive)) return archive;
 
     await mkdir(cacheRoot, { recursive: true });
-    const buildDir = await mkdtemp(join(tmpdir(), `scriptc-vendor-mbedtls-${flavor}-`));
+    const buildDir = await mkdtemp(join(tmpdir(), `js-rust-vendor-mbedtls-${flavor}-`));
     try {
       const sources = (await readdir(join(vendor, "library")))
         .filter((name) => !name.startsWith(".") && name.endsWith(".c"))

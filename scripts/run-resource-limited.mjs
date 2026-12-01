@@ -13,17 +13,17 @@ if (command.length === 0) {
 }
 
 const properties = [
-  `CPUQuota=${process.env.SCRIPTC_LIMIT_CPU ?? "50%"}`,
-  `MemoryHigh=${process.env.SCRIPTC_LIMIT_MEMORY_HIGH ?? "2G"}`,
-  `MemoryMax=${process.env.SCRIPTC_LIMIT_MEMORY ?? "3G"}`,
+  `CPUQuota=${process.env.JS_RUST_LIMIT_CPU ?? "50%"}`,
+  `MemoryHigh=${process.env.JS_RUST_LIMIT_MEMORY_HIGH ?? "2G"}`,
+  `MemoryMax=${process.env.JS_RUST_LIMIT_MEMORY ?? "3G"}`,
   "MemorySwapMax=0",
   "IOWeight=1",
   "IOSchedulingClass=idle",
   "Nice=19",
-  `TasksMax=${process.env.SCRIPTC_LIMIT_TASKS ?? "256"}`,
+  `TasksMax=${process.env.JS_RUST_LIMIT_TASKS ?? "256"}`,
 ];
-const cacheRoot = process.env.SCRIPTC_CACHE_DIR ?? join(homedir(), ".cache", "scriptc");
-const temporaryRoot = process.env.TMPDIR ?? join(homedir(), ".cache", "scriptc-test-tmp");
+const cacheRoot = process.env.JS_RUST_CACHE_DIR ?? join(homedir(), ".cache", "js-rust");
+const temporaryRoot = process.env.TMPDIR ?? join(homedir(), ".cache", "js-rust-test-tmp");
 const cargoTarget = process.env.CARGO_TARGET_DIR ?? join(cacheRoot, "cargo-target");
 mkdirSync(temporaryRoot, { recursive: true });
 mkdirSync(cargoTarget, { recursive: true });
@@ -31,14 +31,14 @@ mkdirSync(cargoTarget, { recursive: true });
 const environment = {
   PATH: process.env.PATH,
   TMPDIR: temporaryRoot,
-  SCRIPTC_CACHE_DIR: cacheRoot,
-  SCRIPTC_NODE_ORACLE: process.env.SCRIPTC_NODE_ORACLE,
-  SCRIPTC_TEST_SHARD: process.env.SCRIPTC_TEST_SHARD,
-  SCRIPTC_SAN: process.env.SCRIPTC_SAN,
+  JS_RUST_CACHE_DIR: cacheRoot,
+  JS_RUST_NODE_ORACLE: process.env.JS_RUST_NODE_ORACLE,
+  JS_RUST_TEST_SHARD: process.env.JS_RUST_TEST_SHARD,
+  JS_RUST_SAN: process.env.JS_RUST_SAN,
   CARGO_TARGET_DIR: cargoTarget,
-  SCRIPTC_TEST_WORKERS: process.env.SCRIPTC_TEST_WORKERS ?? "1",
-  SCRIPTC_NATIVE_WORKERS: process.env.SCRIPTC_NATIVE_WORKERS ?? "1",
-  SCRIPTC_NATIVE_HOST_WORKERS: process.env.SCRIPTC_NATIVE_HOST_WORKERS ?? "1",
+  JS_RUST_TEST_WORKERS: process.env.JS_RUST_TEST_WORKERS ?? "1",
+  JS_RUST_NATIVE_WORKERS: process.env.JS_RUST_NATIVE_WORKERS ?? "1",
+  JS_RUST_NATIVE_HOST_WORKERS: process.env.JS_RUST_NATIVE_HOST_WORKERS ?? "1",
   CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? "1",
 };
 const args = [
@@ -53,7 +53,7 @@ args.push("--", ...command);
 
 const result = spawnSync("systemd-run", args, { stdio: "inherit" });
 if (result.error) {
-  process.stderr.write(`scriptc resource limiter failed: ${result.error.message}\n`);
+  process.stderr.write(`js-rust resource limiter failed: ${result.error.message}\n`);
   process.exit(1);
 }
 process.exit(result.status ?? 1);

@@ -33,7 +33,7 @@ pub(super) fn apis() -> Vec<Api> {
                     implementation: Implementation::Emitter("values"),
                 },
             ],
-            "finished(stream, callback) on a native WHATWG byte stream: the callback runs with this = stream after close, cancel or error, and a cleanup function is returned; Node streams throw SC1031",
+            "finished(stream, callback) on a native WHATWG byte stream: the callback runs with this = stream after close, cancel or error, and a cleanup function is returned; Node streams throw JSR1031",
             &["tests/corpus/rust-native-stream-finished-web/main.mjs"],
         ),
     ];

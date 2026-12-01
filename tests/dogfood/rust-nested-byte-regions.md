@@ -20,5 +20,5 @@ Touched lint, file-line caps and whitespace checks pass. The workspace build
 and application acceptance will be refreshed with the next emitter step;
 this focused checkpoint is not a full compiler validation or shipping gate.
 
-Evidence: `/tmp/scriptc-nested-byte-regions-20260909/` and
+Evidence: `/tmp/js-rust-nested-byte-regions-20260909/` and
 `.red/tmp/native-nested-byte-regions-checkpoint-20260909/`.

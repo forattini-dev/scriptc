@@ -12,8 +12,8 @@ import { createDeterministicArchive } from "./archive.mjs";
 import { installRuntimePack, withBuildLock } from "./build-state.mjs";
 
 const run = promisify(execFile);
-const packageRoot = process.env.SCRIPTC_RUNTIME_PACK_ROOT;
-const configText = process.env.SCRIPTC_RUNTIME_PACK_CONFIG;
+const packageRoot = process.env.JS_RUST_RUNTIME_PACK_ROOT;
+const configText = process.env.JS_RUST_RUNTIME_PACK_CONFIG;
 if (!packageRoot || !configText) throw new Error("runtime-pack build requires package wrapper configuration");
 const config = JSON.parse(configText);
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -52,8 +52,8 @@ async function build() {
     await run(compiler, [...compilerArgs, ...sourcePathFlags, ...flags, "-c", source, "-o", output]);
   };
   const parallel = async (items, task) => {
-    const requestedWidth = Number(process.env.SCRIPTC_NATIVE_WORKERS ?? "2");
-    if (!Number.isInteger(requestedWidth) || requestedWidth < 1) throw new Error("SCRIPTC_NATIVE_WORKERS must be a positive integer");
+    const requestedWidth = Number(process.env.JS_RUST_NATIVE_WORKERS ?? "2");
+    if (!Number.isInteger(requestedWidth) || requestedWidth < 1) throw new Error("JS_RUST_NATIVE_WORKERS must be a positive integer");
     const width = Math.max(1, Math.min(requestedWidth, availableParallelism()));
     for (let i = 0; i < items.length; i += width) await Promise.all(items.slice(i, i + width).map(task));
   };
@@ -62,7 +62,7 @@ async function build() {
     const root = join(stagedOutputRoot, "vendor", id);
     const objectRoot = join(root, "objects");
     await parallel(sources, async (source) => compile(join(sourceRoot, source), join(objectRoot, source.replace(/\.c$/, ".o")), flags));
-    const output = join(root, `libscriptc-${id}.a`);
+    const output = join(root, `libjs-rust-${id}.a`);
     await createDeterministicArchive(archiver, output, sources.map((source) => join(objectRoot, source.replace(/\.c$/, ".o"))), archiverArgs);
     await rm(objectRoot, { recursive: true, force: true });
     return { id, path: artifactPath(output), sha256: await sha256(output), size: (await stat(output)).size };
@@ -73,7 +73,7 @@ async function build() {
     // Zig 0.16 creates a zero-byte `a.o` in its working directory for
     // `zig cc --version`. Probe from a private temporary directory so a
     // runtime-pack build never leaves that compiler byproduct in the package.
-    const versionProbeRoot = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-version-"));
+    const versionProbeRoot = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-version-"));
     let compilerVersion;
     try {
       compilerVersion = (await run(compiler, [...compilerArgs, "--version"], {
@@ -120,9 +120,9 @@ async function build() {
     ];
     await assertArtifactsExcludeStrings(stagedOutputRoot, config.forbiddenArtifactStrings ?? []);
     const archiveSpecs = new Map(matrix.archives.map((entry) => [entry.id, entry]));
-    const licensed = [[join(runtimeRoot, "LICENSE"), "artifacts/licenses/scriptc-runtime.txt", "Apache-2.0"], [join(quickjs, "LICENSE"), "artifacts/licenses/quickjs-ng.txt", "MIT"], [join(vendorRoot, "ryu", "LICENSE-Boost"), "artifacts/licenses/ryu.txt", "BSL-1.0"], [join(zlib, "LICENSE"), "artifacts/licenses/zlib.txt", "Zlib"], [join(mbedtls, "LICENSE"), "artifacts/licenses/mbedtls.txt", "Apache-2.0"]];
+    const licensed = [[join(runtimeRoot, "LICENSE"), "artifacts/licenses/js-rust-runtime.txt", "Apache-2.0"], [join(quickjs, "LICENSE"), "artifacts/licenses/quickjs-ng.txt", "MIT"], [join(vendorRoot, "ryu", "LICENSE-Boost"), "artifacts/licenses/ryu.txt", "BSL-1.0"], [join(zlib, "LICENSE"), "artifacts/licenses/zlib.txt", "Zlib"], [join(mbedtls, "LICENSE"), "artifacts/licenses/mbedtls.txt", "Apache-2.0"]];
     await Promise.all(licensed.map(async ([source, destination]) => { const output = join(buildRoot, destination); await mkdir(dirname(output), { recursive: true }); await copyFile(source, output); }));
-    const manifest = { schema: "scriptc.runtime-pack.v1", format: 1, package: packageManifest.name, version: packageManifest.version, target: matrix.target, runtime_abi: { version: 1, marker: "scr_runtime_abi_v1" }, compiler: { command: compiler, identity: compilerVersion, target: matrix.target.llvm_triple }, macros: { executable: ["SCR_DYNAMIC", "SCR_TEXT_DECODER_LEGACY"], excluded: ["SCR_LIB", "SCR_THREAD_INSTANCES", "SCR_RC_AUDIT", "SCR_ASAN_FIBERS"], sanitizer: "external-toolchain-required" }, flavors, archives: archives.map((entry) => ({ ...entry, predicate: archiveSpecs.get(entry.id).predicate })), system_libraries: matrix.system_libraries, licenses: licensed.map(([, path, license]) => ({ path, license })) };
+    const manifest = { schema: "js-rust.runtime-pack.v1", format: 1, package: packageManifest.name, version: packageManifest.version, target: matrix.target, runtime_abi: { version: 1, marker: "scr_runtime_abi_v1" }, compiler: { command: compiler, identity: compilerVersion, target: matrix.target.llvm_triple }, macros: { executable: ["SCR_DYNAMIC", "SCR_TEXT_DECODER_LEGACY"], excluded: ["SCR_LIB", "SCR_THREAD_INSTANCES", "SCR_RC_AUDIT", "SCR_ASAN_FIBERS"], sanitizer: "external-toolchain-required" }, flavors, archives: archives.map((entry) => ({ ...entry, predicate: archiveSpecs.get(entry.id).predicate })), system_libraries: matrix.system_libraries, licenses: licensed.map(([, path, license]) => ({ path, license })) };
     await writeFile(stagedManifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     const suffix = `${process.pid}-${Math.random().toString(36).slice(2)}`;
     await installRuntimePack({ outputRoot, manifestPath, stagedOutputRoot, stagedManifestPath, backupRoot: join(packageRoot, `.runtime-pack-artifacts-backup-${suffix}`), backupManifestPath: join(packageRoot, `.runtime-pack-manifest-backup-${suffix}`) });

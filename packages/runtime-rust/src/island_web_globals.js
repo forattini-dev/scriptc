@@ -496,7 +496,7 @@
   }
   const unsupportedStream = (name) => class extends global.TransformStream {
     constructor() {
-      throw new global.DOMException(name + " is not supported in the scriptc island yet", "NotSupportedError");
+      throw new global.DOMException(name + " is not supported in the js-rust island yet", "NotSupportedError");
     }
   };
 
@@ -504,7 +504,7 @@
   class WebSocket extends EventTarget {
     constructor(url) {
       super();
-      throw new global.DOMException("WebSocket (" + String(url) + ") is not supported in the scriptc island yet", "NotSupportedError");
+      throw new global.DOMException("WebSocket (" + String(url) + ") is not supported in the js-rust island yet", "NotSupportedError");
     }
     static get CONNECTING() { return 0; }
     static get OPEN() { return 1; }

@@ -9,7 +9,7 @@ import * as path from "node:path";
 const guard = new Proxy({ on: true }, {});
 
 export function syncRoundTrip(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptc-fd-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "js-rust-fd-"));
   const file = path.join(dir, "notes.txt");
   const fd = fs.openSync(file, "w+");
   const written = fs.writeSync(fd, "hello descriptor world");
@@ -29,7 +29,7 @@ export function syncRoundTrip(): string {
 
 export function callbackRead(): Promise<string> {
   return new Promise((resolve, reject) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptc-fd-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "js-rust-fd-"));
     const file = path.join(dir, "cb.txt");
     fs.writeFileSync(file, "0123456789");
     fs.open(file, "r", (err, fd) => {
@@ -51,7 +51,7 @@ export function callbackRead(): Promise<string> {
 }
 
 export async function handleRoundTrip(): Promise<string> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptc-fd-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "js-rust-fd-"));
   const file = path.join(dir, "handle.bin");
   const handle = await fs.promises.open(file, "w+");
   const { bytesWritten } = await handle.write(Buffer.from("abcdefgh"));
@@ -72,7 +72,7 @@ export async function handleRoundTrip(): Promise<string> {
 
 export function missing(): string {
   try {
-    fs.openSync(path.join(os.tmpdir(), "scriptc-fd-missing", "nope.txt"), "r");
+    fs.openSync(path.join(os.tmpdir(), "js-rust-fd-missing", "nope.txt"), "r");
     return "opened?";
   } catch (e) {
     const err = e as { code: string; syscall: string };

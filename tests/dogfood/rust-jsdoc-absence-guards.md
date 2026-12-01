@@ -63,4 +63,4 @@ contratos, sem representar todas as operações da CLI.
 
 Não há alteração no consumidor, nas flags de otimização ou no runtime. O gate
 plain/sanitizado completo permanece obrigatório antes de concluir a missão.
-Evidências: `/tmp/scriptc-jsdoc-missing-20260909/`.
+Evidências: `/tmp/js-rust-jsdoc-missing-20260909/`.

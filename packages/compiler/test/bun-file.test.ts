@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../src/index.js";
 
 test("Bun.file text preserves ambient provenance and refuses unsupported BunFile forms", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-bun-file-contract-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-bun-file-contract-"));
   try {
     const types = join(root, "node_modules/bun-types");
     await mkdir(types, { recursive: true });
@@ -48,7 +48,7 @@ test("Bun.file text preserves ambient provenance and refuses unsupported BunFile
       await writeFile(entry, item.source);
       const result = await compile(entry, { backend: "rust", outputKind: "rust", allowEngine: false, target: item.target, outPath: output, outDir: root });
       expect(result.ok, item.source).toBe(false);
-      if (!result.ok) expect(result.diagnostics.some(diagnostic => diagnostic.code === "SC2020" || diagnostic.code === "SC1090"), JSON.stringify(result)).toBe(true);
+      if (!result.ok) expect(result.diagnostics.some(diagnostic => diagnostic.code === "JSR2020" || diagnostic.code === "JSR1090"), JSON.stringify(result)).toBe(true);
     }
   } finally { await rm(root, { recursive: true, force: true }); }
 });

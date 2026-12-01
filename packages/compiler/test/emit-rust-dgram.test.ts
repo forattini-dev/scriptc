@@ -73,7 +73,7 @@ async function runWithDelayedDatagram(
 
 test("Rust dgram send validation and connected state match Node byte-for-byte", async () => {
   const fixture = resolve("tests/corpus/2597-dgram-send-ladders.cjs");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dgram-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dgram-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -89,7 +89,7 @@ test("Rust dgram send validation and connected state match Node byte-for-byte", 
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -98,7 +98,7 @@ test("Rust dgram send validation and connected state match Node byte-for-byte", 
 
 test("Rust UDP sockets exchange datagrams and preserve close ordering", async () => {
   const fixture = resolve("tests/fixtures/dgram/cases/udp-loopback-pair/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dgram-roundtrip-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dgram-roundtrip-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -116,7 +116,7 @@ test("Rust UDP sockets exchange datagrams and preserve close ordering", async ()
     execFileAsync(nodeOracleExecutable(), ["--no-warnings", fixture], options),
     execFileAsync(result.binaryPath, [], {
       ...options,
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -125,7 +125,7 @@ test("Rust UDP sockets exchange datagrams and preserve close ordering", async ()
 
 test("Rust UDP corpus matches Node with open stdin: 2808-event-loop-stdin-dgram-fairness.ts", async () => {
   const fixture = resolve("tests/corpus/2808-event-loop-stdin-dgram-fairness.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dgram-stdin-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dgram-stdin-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "event-loop-stdin-dgram-fairness"),
@@ -141,7 +141,7 @@ test("Rust UDP corpus matches Node with open stdin: 2808-event-loop-stdin-dgram-
   const node = await runWithDelayedDatagram(nodeOracleExecutable(), [fixture], process.env);
   const rust = await runWithDelayedDatagram(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   expect(node.stdout).toBe("ready\ndgram\n");
   expect(node.elapsedMs).toBeLessThan(1_500);
@@ -152,7 +152,7 @@ test("Rust UDP corpus matches Node with open stdin: 2808-event-loop-stdin-dgram-
 
 test("Rust UDP waits use descriptor polling: 2810-dgram-poll-context-switches.ts", async () => {
   const fixture = resolve("tests/corpus/2810-dgram-poll-context-switches.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dgram-poll-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dgram-poll-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "dgram-poll-context-switches"),
@@ -168,7 +168,7 @@ test("Rust UDP waits use descriptor polling: 2810-dgram-poll-context-switches.ts
   const node = await runWithDelayedDatagram(nodeOracleExecutable(), [fixture], process.env, 750);
   const rust = await runWithDelayedDatagram(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   }, 750);
   expect(node.stdout).toBe("ready\ndgram true\n");
   expect(rust.stdout).toBe(node.stdout);

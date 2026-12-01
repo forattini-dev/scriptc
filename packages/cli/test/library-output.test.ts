@@ -14,9 +14,9 @@ const tsxLoader = join(dirname(require.resolve("tsx/package.json")), "dist/loade
 
 test("library identity source stays private and cannot overwrite a sidecar", async () => {
   const tempRoot = process.platform === "win32" ? tmpdir() : "/tmp";
-  const dir = await mkdtemp(join(tempRoot, "scriptc-cli-library-output-"));
+  const dir = await mkdtemp(join(tempRoot, "js-rust-cli-library-output-"));
   const cacheRoot = join(dir, "cache");
-  const outDir = join(dir, ".scriptc");
+  const outDir = join(dir, ".js-rust");
   const profilePath = join(dir, "profile.json");
   try {
     await mkdir(cacheRoot, { mode: 0o700 });
@@ -76,7 +76,7 @@ test("library identity source stays private and cannot overwrite a sidecar", asy
           env: {
             ...process.env,
             TMPDIR: tempRoot,
-            SCRIPTC_CACHE_DIR: cacheRoot,
+            JS_RUST_CACHE_DIR: cacheRoot,
           },
           maxBuffer: 1024 * 1024,
         },

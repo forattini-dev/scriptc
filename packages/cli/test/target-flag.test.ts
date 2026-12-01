@@ -13,7 +13,7 @@ function runCli(args: string[]): Promise<{ exitCode: number; stdout: string; std
     execFile(
       process.execPath,
       ["--import", tsxLoader, cliEntry, ...args],
-      { maxBuffer: 1024 * 1024, env: { ...process.env, SCRIPTC_RUNTIME_TARGET: "" } },
+      { maxBuffer: 1024 * 1024, env: { ...process.env, JS_RUST_RUNTIME_TARGET: "" } },
       (error, stdout, stderr) => {
         if (error === null) return resolve({ exitCode: 0, stdout, stderr });
         if (typeof error.code !== "number") return reject(error);

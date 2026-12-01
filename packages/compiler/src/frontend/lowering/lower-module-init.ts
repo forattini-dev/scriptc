@@ -210,7 +210,7 @@ export function prepareModuleInits(L: Lowerer, parts: FileParts[]): void {
             const depAsync = L.asyncInitFiles.has(dep);
             if (depAsync && !isAsync) {
               L.unsupported(
-                "SC1090",
+                "JSR1090",
                 stmt,
                 `loading '${dep.fileName}' from a CommonJS module ` +
                   "(the required ES-module graph uses top-level await; use import() instead)",

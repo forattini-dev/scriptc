@@ -1,4 +1,4 @@
-mixins.ts:17:10 - error SC2008: values of type 'M.(Anonymous class) & Base' cannot be compiled: this intersection resolves to no runtime shape
+mixins.ts:17:10 - error JSR2008: values of type 'M.(Anonymous class) & Base' cannot be compiled: this intersection resolves to no runtime shape
 
   16 | // one immortal class object cannot be exact there.
   17 | function makeClass() {
@@ -7,7 +7,7 @@ mixins.ts:17:10 - error SC2008: values of type 'M.(Anonymous class) & Base' cann
 
   hint: restate the intersection as a single interface or type literal with the combined members; mixin-produced intersections compile where the mixin chain pins one instantiation
 
-mixins.ts:21:13 - error SC2004: uses of 'makeClass' inherit the blocker on its declaration
+mixins.ts:21:13 - error JSR2004: uses of 'makeClass' inherit the blocker on its declaration
 
   20 | }
   21 | console.log(makeClass().m);
@@ -16,21 +16,21 @@ mixins.ts:21:13 - error SC2004: uses of 'makeClass' inherit the blocker on its d
 
   hint: the declaration of 'makeClass' did not compile — fix the diagnostic reported there and these sites clear with it
 
-mixins.ts:25:19 - error SC1090: mixins over the builtin class 'Error' (its construction is libCall-shaped — only program classes compose) is not supported yet
+mixins.ts:25:19 - error JSR1090: mixins over the builtin class 'Error' (its construction is libCall-shaped — only program classes compose) is not supported yet
 
   24 | // sit under a mixin layer.
   25 | class E extends M(Error) {}
      |                   ^~~~~
   26 | console.log(new E().m);
 
-mixins.ts:26:13 - error SC1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
+mixins.ts:26:13 - error JSR1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
 
   25 | class E extends M(Error) {}
   26 | console.log(new E().m);
      |             ^~~~~~~
   27 | 
 
-mixins.ts:33:7 - error SC2008: values of type 'M.(Anonymous class) & Base' cannot be compiled: this intersection resolves to no runtime shape
+mixins.ts:33:7 - error JSR2008: values of type 'M.(Anonymous class) & Base' cannot be compiled: this intersection resolves to no runtime shape
 
   32 | const A2 = M(Base);
   33 | const a = new A1();
@@ -39,7 +39,7 @@ mixins.ts:33:7 - error SC2008: values of type 'M.(Anonymous class) & Base' canno
 
   hint: restate the intersection as a single interface or type literal with the combined members; mixin-produced intersections compile where the mixin chain pins one instantiation
 
-mixins.ts:34:7 - error SC2008: values of type 'M.(Anonymous class) & Base' cannot be compiled: this intersection resolves to no runtime shape
+mixins.ts:34:7 - error JSR2008: values of type 'M.(Anonymous class) & Base' cannot be compiled: this intersection resolves to no runtime shape
 
   33 | const a = new A1();
   34 | const b = new A2();
@@ -48,7 +48,7 @@ mixins.ts:34:7 - error SC2008: values of type 'M.(Anonymous class) & Base' canno
 
   hint: restate the intersection as a single interface or type literal with the combined members; mixin-produced intersections compile where the mixin chain pins one instantiation
 
-mixins.ts:35:13 - error SC2004: uses of 'a' inherit the blocker on its declaration
+mixins.ts:35:13 - error JSR2004: uses of 'a' inherit the blocker on its declaration
 
   34 | const b = new A2();
   35 | console.log(a.m + b.m);
@@ -57,35 +57,35 @@ mixins.ts:35:13 - error SC2004: uses of 'a' inherit the blocker on its declarati
 
   hint: the declaration of 'a' did not compile — fix the diagnostic reported there and these sites clear with it
 
-mixins.ts:41:20 - error SC1090: generic functions as values without a pinned concrete signature (annotate the destination — e.g. 'const f: (x: number) => number = M' — instantiate explicitly ('M<number>'), or call 'M' directly) is not supported yet
+mixins.ts:41:20 - error JSR1090: generic functions as values without a pinned concrete signature (annotate the destination — e.g. 'const f: (x: number) => number = M' — instantiate explicitly ('M<number>'), or call 'M' directly) is not supported yet
 
   40 | const held = M;
   41 | console.log(typeof held);
      |                    ^~~~
   42 | 
 
-mixins.ts:48:17 - error SC1090: mixin constructors whose rest parameter does anything but forward (`super(...args)` as the first statement is the compiled shape) is not supported yet (instantiating mixin 'Sneaky' over 'Base')
+mixins.ts:48:17 - error JSR1090: mixin constructors whose rest parameter does anything but forward (`super(...args)` as the first statement is the compiled shape) is not supported yet (instantiating mixin 'Sneaky' over 'Base')
 
   47 |     argc: number;
   48 |     constructor(...args: any[]) {
      |                 ^~~~~~~~~~~~~~
   49 |       super(...args);
 
-mixins.ts:56:13 - error SC1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
+mixins.ts:56:13 - error JSR1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
 
   55 | class S extends Sneaky(Base) {}
   56 | console.log(new S().argc);
      |             ^~~~~~~
   57 | 
 
-mixins.ts:67:9 - error SC1090: extending computed expressions are not supported yet
+mixins.ts:67:9 - error JSR1090: extending computed expressions are not supported yet
 
   66 | }
   67 | class L extends Leaky(Base) {}
      |         ^~~~~~~~~~~~~~~~~~~
   68 | console.log(new L().l);
 
-mixins.ts:68:13 - error SC1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
+mixins.ts:68:13 - error JSR1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
 
   67 | class L extends Leaky(Base) {}
   68 | console.log(new L().l);

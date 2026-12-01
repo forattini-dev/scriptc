@@ -15,7 +15,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
   ["3440-js-async-method-modules/main.mjs", "before false 1 false\nafter true 1 false\n"],
 ])(`Rust ${optimization} preserves JavaScript async instance methods: %s`, async (fixture, stdout) => {
   const entry = resolve("tests/corpus", fixture);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-js-async-method-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-js-async-method-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -30,7 +30,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);
@@ -39,13 +39,13 @@ for (const optimization of ["dev", "release"] as const) test.each([
 });
 
 test("JavaScript async generator methods retain their deferred call boundary", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-js-async-generator-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-js-async-generator-"));
   try {
     const entry = join(directory, "main.mjs");
     await writeFile(entry, "class Resource { async *read() { yield 1; } }\nnew Resource().read();\n");
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     expect(coverage.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "SC3003", message: expect.stringContaining("method calls") }),
+      expect.objectContaining({ code: "JSR3003", message: expect.stringContaining("method calls") }),
     ]));
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
@@ -55,33 +55,33 @@ test.each([
   ["sync override of async", "async value() { return 1; }", "value() { return 2; }"],
   ["async override of sync", "value() { return 1; }", "async value() { return 2; }"],
 ])("JavaScript async instance methods retain the %s refusal", async (_, base, derived) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-js-async-override-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-js-async-override-"));
   try {
     const entry = join(directory, "main.mjs");
     await writeFile(entry, `// @ts-nocheck\nclass Base { ${base} }\nclass Derived extends Base { ${derived} }\nconst value = new Derived();\nawait value.value();\nawait new Base().value();\n`);
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     expect(coverage.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "SC3003", message: expect.stringContaining("method calls") }),
+      expect.objectContaining({ code: "JSR3003", message: expect.stringContaining("method calls") }),
     ]));
-    expect(coverage.diagnostics.some(diagnostic => diagnostic.code === "SC9001")).toBe(false);
+    expect(coverage.diagnostics.some(diagnostic => diagnostic.code === "JSR9001")).toBe(false);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
 test("a reached unsupported async body still refuses rather than disappearing", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-js-async-reached-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-js-async-reached-"));
   try {
     const entry = join(directory, "main.mjs");
     await writeFile(entry, 'class Resource { async unused() { eval("unsupported"); } }\nawait new Resource().unused();\n');
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     expect(coverage.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "SC3003", message: expect.stringContaining("[SC2009]") }),
+      expect.objectContaining({ code: "JSR3003", message: expect.stringContaining("[JSR2009]") }),
     ]));
-    expect(coverage.diagnostics.some(diagnostic => diagnostic.code === "SC9001")).toBe(false);
+    expect(coverage.diagnostics.some(diagnostic => diagnostic.code === "JSR9001")).toBe(false);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
 test("a non-exact receiver cannot dispatch to a deferred async descendant", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-js-async-virtual-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-js-async-virtual-"));
   try {
     const entry = join(directory, "main.mjs");
     await writeFile(entry, `class Base { value() { return Promise.resolve(1); } }
@@ -92,8 +92,8 @@ console.log(await read(new Derived()));
 `);
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     expect(coverage.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "SC3003", message: expect.stringContaining("deferred async override") }),
+      expect.objectContaining({ code: "JSR3003", message: expect.stringContaining("deferred async override") }),
     ]));
-    expect(coverage.diagnostics.some(diagnostic => diagnostic.code === "SC9001")).toBe(false);
+    expect(coverage.diagnostics.some(diagnostic => diagnostic.code === "JSR9001")).toBe(false);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

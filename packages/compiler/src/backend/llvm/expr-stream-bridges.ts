@@ -359,7 +359,7 @@ export function liveDynUnionRefAdapter(host: LlvmEmitterContext,
     });
     B.startBlock(fallback);
     host.declare(`declare void @scr_trap(ptr)`);
-    B.line(`call void @scr_trap(ptr ${host.cstr("scriptc: internal error: invalid union tag\n")})`);
+    B.line(`call void @scr_trap(ptr ${host.cstr("js-rust: internal error: invalid union tag\n")})`);
     B.terminate(`unreachable`);
     host.resolveThunkDefs.push(
       `define internal ptr @${sym}(ptr %u) ${FN_ATTRS} { ; materialize live union value ${key}`,
@@ -456,7 +456,7 @@ function nestedTypedRefUnionAdapter(
     });
     B.startBlock(bad);
     host.declare(`declare void @scr_trap(ptr)`);
-    B.line(`call void @scr_trap(ptr ${host.cstr("scriptc: internal error: invalid union tag\n")})`);
+    B.line(`call void @scr_trap(ptr ${host.cstr("js-rust: internal error: invalid union tag\n")})`);
     B.terminate(`unreachable`);
     host.resolveThunkDefs.push(
       `define internal ptr @${sym}(ptr %u) ${FN_ATTRS} { ; typed-ref union ${key}`,

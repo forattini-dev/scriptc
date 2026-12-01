@@ -688,7 +688,7 @@ mod tests {
         graph.demand(8, site(), UseKind::Value).unwrap();
         graph.demand(8, site(), UseKind::Value).unwrap();
         assert_eq!(graph.edges.len(), 2);
-        let error = graph.explain(8, "SCN1001: unsupported".into());
+        let error = graph.explain(8, "JSRN1001: unsupported".into());
         assert!(error.contains("entry initialization -> call 'first'"));
         assert!(error.contains("function value 'unsupported'"));
         assert_eq!(graph.explain(7, error.clone()), error);

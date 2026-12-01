@@ -4,7 +4,7 @@ Continuação do [checkpoint de regex](regex-stateful-rust.md), sobre o compilad
 
 ## Reprodução e causa
 
-O caso mínimo compilava, mas o binário lançava o erro do adaptador de função ao chamar callbacks que retornavam `Promise<number>` ou `Promise<string>`. Um callback que rejeitava com `original rejection` também perdia sua Promise: além do erro do adaptador, aparecia `UnhandledPromiseRejection`, e o processo terminava com status 1. O Node entregava os valores e a rejeição original ao consumidor, com status 0. Evidência inicial: `/tmp/scriptc-promise-covariance-repro.log`.
+O caso mínimo compilava, mas o binário lançava o erro do adaptador de função ao chamar callbacks que retornavam `Promise<number>` ou `Promise<string>`. Um callback que rejeitava com `original rejection` também perdia sua Promise: além do erro do adaptador, aparecia `UnhandledPromiseRejection`, e o processo terminava com status 1. O Node entregava os valores e a rejeição original ao consumidor, com status 0. Evidência inicial: `/tmp/js-rust-promise-covariance-repro.log`.
 
 A sondagem `coercibleValue` não reconhecia a conversão entre os tipos de Promise. Por isso `funcCoerceAdapter` emitia seu caminho de retorno incompatível: chamava o callback, descartava o resultado e lançava uma exceção. O runtime Rust já possuía `promise_view_map`, que preserva a identidade e registra observadores na Promise original; faltava ao frontend produzir essa operação.
 
@@ -13,7 +13,7 @@ A sondagem `coercibleValue` não reconhecia a conversão entre os tipos de Promi
 - Uma capacidade explícita `nativePromiseViews`, habilitada para Rust, acompanha as passagens de lowering de build e análise.
 - A operação interna `promise.view` aplica ao payload uma conversão admitida pelo compilador. A função de conversão é compartilhada por par de tipos, não captura variáveis e não adota nem resolve novamente a Promise.
 - O backend usa a view existente no runtime. Atribuições diretas e resultados de callbacks utilizam a mesma conversão; tipos já iguais continuam passando diretamente.
-- A validação da IR verifica origem, resultado e assinatura da conversão, inclusive após serialização. Conversores com capturas ou tipos incompatíveis são recusados. C/LLVM recusam explicitamente essa operação com `SC3001`; seus caminhos anteriores de lowering permanecem.
+- A validação da IR verifica origem, resultado e assinatura da conversão, inclusive após serialização. Conversores com capturas ou tipos incompatíveis são recusados. C/LLVM recusam explicitamente essa operação com `JSR3001`; seus caminhos anteriores de lowering permanecem.
 - A sondagem de conversões foi extraída de `lowerer.ts` para `value-coercion.ts`; o teto congelado caiu de 9328 para 9290 linhas. Nenhum teto foi aumentado. O runtime não precisou de alterações.
 
 ## Evidência comportamental
@@ -26,11 +26,11 @@ Durante a ampliação da fixture, comparações diretas entre representações t
 
 ## Validação e limites
 
-- Regressão original corrigida e reexecutada contra Node; o corpus 3252 final passou (`/tmp/scriptc-promise-corpus-final.log`).
-- A seleção ampliada aprovou outros 15 programas existentes de async, Promise, Effect, regex e escalares (`/tmp/scriptc-promise-regressions.log`). O programa novo foi reexecutado separadamente após estabilizar o último caso de união com `void`. A execução ampliada não foi um gate integral verde: uma edição da fixture durante a compilação comparou versões diferentes, e o worker já carregado ainda continha a versão anterior da conversão de `void`. Os runs finais partiram dos arquivos estabilizados.
-- Faixa sanitized final: 5 testes aprovados, cobrindo a nova fixture, os dois contratos de Proxy e os dois testes de IR (`/tmp/scriptc-promise-focused-final.log`). As duas fixtures de regex também passaram na seleção anterior. Isso não representa instrumentação ASan do runtime Rust.
+- Regressão original corrigida e reexecutada contra Node; o corpus 3252 final passou (`/tmp/js-rust-promise-corpus-final.log`).
+- A seleção ampliada aprovou outros 15 programas existentes de async, Promise, Effect, regex e escalares (`/tmp/js-rust-promise-regressions.log`). O programa novo foi reexecutado separadamente após estabilizar o último caso de união com `void`. A execução ampliada não foi um gate integral verde: uma edição da fixture durante a compilação comparou versões diferentes, e o worker já carregado ainda continha a versão anterior da conversão de `void`. Os runs finais partiram dos arquivos estabilizados.
+- Faixa sanitized final: 5 testes aprovados, cobrindo a nova fixture, os dois contratos de Proxy e os dois testes de IR (`/tmp/js-rust-promise-focused-final.log`). As duas fixtures de regex também passaram na seleção anterior. Isso não representa instrumentação ASan do runtime Rust.
 - Build do compiler aprovada; lint com zero erros e os 3140 avisos preexistentes. Manifest e tabela de reconhecimento de libcalls regenerados; a verificação de compatibilidade Node passou, sem mudanças nos artefatos da matriz. Limites de linhas e diff sem erros.
-- Gates completos locais plain e sanitized, ambos com `--bail=1`, pararam na falha preexistente de `native-toolchain.test.ts:330` por ausência de `ccache.log`: 6 testes aprovados e 1 falha em cada faixa. Logs: `/tmp/scriptc-promise-full-plain.log` e `/tmp/scriptc-promise-full-sanitized.log`. Foi usado o fallback local devido à sessão Sandbox expirada registrada anteriormente. O checkpoint não está aprovado para publicação.
+- Gates completos locais plain e sanitized, ambos com `--bail=1`, pararam na falha preexistente de `native-toolchain.test.ts:330` por ausência de `ccache.log`: 6 testes aprovados e 1 falha em cada faixa. Logs: `/tmp/js-rust-promise-full-plain.log` e `/tmp/js-rust-promise-full-sanitized.log`. Foi usado o fallback local devido à sessão Sandbox expirada registrada anteriormente. O checkpoint não está aprovado para publicação.
 
 O suporte cobre as conversões de payload admitidas pelo compilador, não todas as formas de Promise, thenables ou TypeScript. Este ciclo não mede tempo de execução, CPU, RAM ou tamanho de binário comparável ao Bun.
 

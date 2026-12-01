@@ -50,8 +50,8 @@ fn crypto_one_shot_key(key: &JsString) -> CryptoOneShotKey {
 
 fn crypto_one_shot_unported(what: &str) -> ! {
     throw_error_code(
-        format!("scriptc: crypto.sign/verify with {what} is not ported"),
-        "SC1031",
+        format!("js-rust: crypto.sign/verify with {what} is not ported"),
+        "JSR1031",
     )
 }
 

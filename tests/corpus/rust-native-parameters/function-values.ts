@@ -1,6 +1,6 @@
 // @rust-only
 // @no-engine
-// Native frontend entry: the legacy TS frontend refuses optional function values (SC1090).
+// Native frontend entry: the legacy TS frontend refuses optional function values (JSR1090).
 import { defaults, optional } from "./main.ts";
 const alias = defaults;
 console.log("alias", alias(), alias(2));

@@ -1,53 +1,53 @@
-private-members.ts:16:3 - error SC1090: redeclaring the private name '#x' of a base class (JS gives each class its own distinct '#x' slot; these layouts have one slot per name — rename one) is not supported yet
+private-members.ts:16:3 - error JSR1090: redeclaring the private name '#x' of a base class (JS gives each class its own distinct '#x' slot; these layouts have one slot per name — rename one) is not supported yet
 
   15 | class RedeclareSub extends RedeclareBase {
   16 |   #x = 2;
      |   ^~
   17 |   own(): number {
 
-private-members.ts:21:12 - error SC1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
+private-members.ts:21:12 - error JSR1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
 
   20 | }
   21 | const rs = new RedeclareSub();
      |            ^~~~~~~~~~~~~~~~~~
   22 | console.log(rs.read());
 
-private-members.ts:22:13 - error SC1090: method calls like 'rs.read' is not supported yet
+private-members.ts:22:13 - error JSR1090: method calls like 'rs.read' is not supported yet
 
   21 | const rs = new RedeclareSub();
   22 | console.log(rs.read());
      |             ^~~~~~~~~
   23 | 
 
-private-members.ts:32:15 - error SC1090: bound method references (call '#m' directly) are not supported yet
+private-members.ts:32:15 - error JSR1090: bound method references (call '#m' directly) are not supported yet
 
   31 |   grab(): () => number {
   32 |     const f = this.#m;
      |               ^~~~~~~
   33 |     return f;
 
-private-members.ts:44:51 - error SC1090: '#v in …' on 'unknown' receivers (only class-instance receivers — and unions of classes below or beside the declarer — have a static brand answer; narrow first) are not supported yet
+private-members.ts:44:51 - error JSR1090: '#v in …' on 'unknown' receivers (only class-instance receivers — and unions of classes below or beside the declarer — have a static brand answer; narrow first) are not supported yet
 
   43 |   static probe(o: unknown): boolean {
   44 |     return typeof o === "object" && o !== null && #v in o;
      |                                                   ^~~~~~~
   45 |   }
 
-private-members.ts:56:12 - error SC1090: '#s in …' brand checks for private STATICS (JS brands the declaring class OBJECT, not instances — compare against the class value directly) is not supported yet
+private-members.ts:56:12 - error JSR1090: '#s in …' brand checks for private STATICS (JS brands the declaring class OBJECT, not instances — compare against the class value directly) is not supported yet
 
   55 |   check(o: StaticBrand): boolean {
   56 |     return #s in o;
      |            ^~~~~~~
   57 |   }
 
-private-members.ts:68:12 - error SC1090: reading the private static '#origin' through a class value (JS brands the declaring class object alone — spell the declaring class's name) is not supported yet
+private-members.ts:68:12 - error JSR1090: reading the private static '#origin' through a class value (JS brands the declaring class object alone — spell the declaring class's name) is not supported yet
 
   67 |   static read(k: typeof ViaValue): number {
   68 |     return k.#origin;
      |            ^~~~~~~~~
   69 |   }
 
-private-members.ts:79:12 - error SC1090: '#tag in …' inside a generic class (JS shares one brand across every instantiation; these layouts mint one class per instantiation) is not supported yet (instantiating class 'GenBrand' with <number>)
+private-members.ts:79:12 - error JSR1090: '#tag in …' inside a generic class (JS shares one brand across every instantiation; these layouts mint one class per instantiation) is not supported yet (instantiating class 'GenBrand' with <number>)
 
   78 |   same(o: GenBrand<number>): boolean {
   79 |     return #tag in o;

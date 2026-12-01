@@ -1,18 +1,18 @@
-date-union-fences.ts:5:3 - error SC1090: definite assignment assertions on fields not assigned at the constructor's top level ('value!' defers the first assignment past construction — the field would hold garbage, not undefined, until it runs; assign it in the constructor or include undefined in its type) is not supported yet
+date-union-fences.ts:5:3 - error JSR1090: definite assignment assertions on fields not assigned at the constructor's top level ('value!' defers the first assignment past construction — the field would hold garbage, not undefined, until it runs; assign it in the constructor or include undefined in its type) is not supported yet
 
   4 | class DeferredDate {
   5 |   value!: Date;
     |   ^~~~~
   6 |   initialize(): void {
 
-date-union-fences.ts:10:18 - error SC1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
+date-union-fences.ts:10:18 - error JSR1090: constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic) is not supported yet
 
    9 | }
   10 | const deferred = new DeferredDate();
      |                  ^~~~~~~~~~~~~~~~~~
   11 | deferred.initialize();
 
-date-union-fences.ts:11:1 - error SC1090: method calls like 'deferred.initialize' is not supported yet
+date-union-fences.ts:11:1 - error JSR1090: method calls like 'deferred.initialize' is not supported yet
 
   10 | const deferred = new DeferredDate();
   11 | deferred.initialize();

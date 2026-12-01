@@ -33,5 +33,5 @@ artifacts are retained as stale-dist-redwall and excluded from performance
 claims; the accepted build was started after the workspace build completed.
 No consumer source or installed binary was changed.
 
-Evidence: `/tmp/scriptc-byte-read-regions-20260909/` and
+Evidence: `/tmp/js-rust-byte-read-regions-20260909/` and
 `.red/tmp/native-byte-read-regions-checkpoint-20260909/`.

@@ -10,7 +10,7 @@ import { compile } from "../src/index.js";
 const run = promisify(execFile);
 
 test("native shared membership preserves ordinary own keys and refuses Proxy without Get", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-native-proxy-membership-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-native-proxy-membership-"));
   try {
     const entry = join(directory, "main.ts");
     await writeFile(entry, `
@@ -65,7 +65,7 @@ export {};
     expect(result.runtimeFences).toEqual([]);
     const [node, rust] = await Promise.all([
       run(nodeOracleExecutable(), [entry], { timeout: 10_000 }),
-      run(result.binaryPath, [], { timeout: 10_000, env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+      run(result.binaryPath, [], { timeout: 10_000, env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
     ]);
     const ordinary = [
       "ordinary-in true true false true",
@@ -82,7 +82,7 @@ export {};
     // Membership is outside the current native Proxy slice. This acceptance
     // test pins an explicit refusal; it is deliberately not a Node-equality
     // corpus program. Neither implementation should invoke the Get trap.
-    const refusal = (label: string, own = false) => `${label} scriptc: ${own ? "own property membership" : "property membership"} on native Proxy objects is not supported yet`;
+    const refusal = (label: string, own = false) => `${label} js-rust: ${own ? "own property membership" : "property membership"} on native Proxy objects is not supported yet`;
     expect(rust.stdout).toBe([
       ...ordinary, refusal("declared"), refusal("optional"), refusal("missing"), refusal("extra"),
       refusal("computed"), refusal("computed-missing"), refusal("own", true), refusal("legacy", true),

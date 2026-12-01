@@ -8,7 +8,7 @@ process.chdir(original);
 console.log(process.cwd() === original);
 
 try {
-  process.chdir("scriptc-process-chdir-definitely-missing");
+  process.chdir("js-rust-process-chdir-definitely-missing");
 } catch (error) {
   if (error instanceof Error) {
     console.log(error.name, (error as NodeJS.ErrnoException).code);

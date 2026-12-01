@@ -76,13 +76,13 @@ function literalBooleanOption(
     argumentNode === undefined ||
     ts.isSpreadElement(argumentNode)
   ) {
-    lowerer.unsupported("SC1090", call, `${api} with this argument shape`);
+    lowerer.unsupported("JSR1090", call, `${api} with this argument shape`);
     return fallback;
   }
   const argument = unwrapExpression(argumentNode);
   if (!ts.isObjectLiteralExpression(argument)) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       argumentNode,
       `${api} with runtime-computed options (use an object literal with a boolean '${option}')`,
     );
@@ -95,7 +95,7 @@ function literalBooleanOption(
       const value = ts.isPropertyAssignment(member) ? member.initializer : null;
       if (value === null || !sideEffectFreeOptionValue(value)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           member,
           `${api} option entries outside the static '${option}' boolean`,
         );
@@ -104,7 +104,7 @@ function literalBooleanOption(
     }
     if (!ts.isPropertyAssignment(member)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         member,
         `${api} with a runtime '${option}' value (write '${option}: true' or '${option}: false')`,
       );
@@ -114,7 +114,7 @@ function literalBooleanOption(
     else if (value.kind === ts.SyntaxKind.FalseKeyword) answer = false;
     else {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         member.initializer,
         `${api} with a runtime '${option}' value (use a boolean literal)`,
       );
@@ -281,27 +281,27 @@ function checkForAwaitBinding(
   stmt: ts.ForOfStatement,
 ): { declaration: ts.VariableDeclaration & { name: ts.Identifier }; mutable: boolean } {
   if (!lowerer.ctx.isAsync) {
-    lowerer.unsupported("SC1090", stmt, "top-level 'for await' (await outside async functions)");
+    lowerer.unsupported("JSR1090", stmt, "top-level 'for await' (await outside async functions)");
   }
   if (!ts.isVariableDeclarationList(stmt.initializer)) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       stmt.initializer,
       "for-await over a pre-declared variable (declare the loop variable in the loop: for await (const value of ...))",
     );
   }
   const list = stmt.initializer;
   if ((list.flags & ts.NodeFlags.Using) !== 0) {
-    lowerer.unsupported("SC1090", list, "'await using' loop bindings over async iterators");
+    lowerer.unsupported("JSR1090", list, "'await using' loop bindings over async iterators");
   }
   const isConst = (list.flags & ts.NodeFlags.Const) !== 0;
   const isLet = (list.flags & ts.NodeFlags.Let) !== 0;
   if (!isConst && !isLet) {
-    lowerer.unsupported("SC1030", list, "'var' loop bindings in 'for await' (use const)");
+    lowerer.unsupported("JSR1030", list, "'var' loop bindings in 'for await' (use const)");
   }
   const declaration = list.declarations[0];
   if (!declaration) throw new InternalCompilerError("for-await declaration list has no binding");
-  if (!ts.isIdentifier(declaration.name)) lowerer.unsupported("SC1031", declaration.name);
+  if (!ts.isIdentifier(declaration.name)) lowerer.unsupported("JSR1031", declaration.name);
   return {
     declaration: declaration as ts.VariableDeclaration & { name: ts.Identifier },
     mutable: isLet,
@@ -424,7 +424,7 @@ function lowerWebReadable(
   const resultT = genResultRecord(plan.element, VOID, lowerer.shapes, lowerer.unions);
   if (!resultT) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       stmt.expression,
       `for-await over a ReadableStream yielding '${lowerer.fmt(plan.element)}' (no IteratorResult representation exists)`,
     );
@@ -464,7 +464,7 @@ function lowerWebReadable(
     const extracted = extractIteratorValue(lowerer, plan.element, valueT, rawValue, loc);
     if (!extracted) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.expression,
         `for-await over a ReadableStream yielding '${lowerer.fmt(plan.element)}' (no per-element extraction exists)`,
       );

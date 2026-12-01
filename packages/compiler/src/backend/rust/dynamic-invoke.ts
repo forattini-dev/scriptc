@@ -173,7 +173,7 @@ class RustDynamicInvokeEmitter {
     this.context.line(`"every" => ${this.dyn}::Boolean(true),`);
     this.context.line(`"find" | "forEach" => ${this.dyn}::Undefined,`);
     this.context.line(`"findIndex" => ${this.dyn}::Number(-1.0),`);
-    this.context.line("_ => unreachable!(\"scriptc invariant: invalid dynamic array iterator\"),");
+    this.context.line("_ => unreachable!(\"js-rust invariant: invalid dynamic array iterator\"),");
     this.close("}");
     this.close("}");
   }
@@ -378,7 +378,7 @@ class RustDynamicInvokeEmitter {
     this.open(`fn sc_dyn_function_with_length(value: ${this.dyn}, length: usize) -> ${this.dyn} {`);
     this.open("let identity = match &value {");
     for (const shape of this.boxedShapes) this.context.line(`${this.dyn}::${this.context.dynFunctionVariant(shape)}(closure, _, _) => closure.identity(),`);
-    this.context.line('_ => unreachable!("scriptc: function length on non-function"),');
+    this.context.line('_ => unreachable!("js-rust: function length on non-function"),');
     this.close("};");
     this.context.line("SC_DYN_FUNCTION_CACHE.with(|cache| { if let Some((_, stored, _)) = cache.borrow_mut().iter_mut().find(|(candidate, _, _)| *candidate == identity) { *stored = length; } });");
     this.context.line("value");
@@ -396,7 +396,7 @@ class RustDynamicInvokeEmitter {
     this.open("match recv {");
     this.context.line(`${this.dyn}::Undefined | ${this.dyn}::Null => runtime::throw_type_error(format!("Cannot read properties of {} (reading '{method}')", sc_dyn_kind(recv))),`);
     this.context.line(`${this.dyn}::Effect(..) => sc_dyn_effect_reflection("method invocation"),`);
-    this.context.line(`${this.dyn}::Symbol(..) => runtime::throw_error("scriptc: checked-dynamic Symbol method invocation is not supported yet".to_owned()),`);
+    this.context.line(`${this.dyn}::Symbol(..) => runtime::throw_error("js-rust: checked-dynamic Symbol method invocation is not supported yet".to_owned()),`);
     if (this.context.hasEmbeddedModules()) this.context.line(`${this.dyn}::Island(value) => { let args = args.iter().map(sc_dyn_to_island).collect::<Vec<_>>(); sc_dyn_from_island(runtime::island_call_method(value, method, &args)) },`);
     this.emitObjectArm();
     this.emitFunctionArm();

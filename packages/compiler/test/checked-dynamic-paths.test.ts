@@ -9,7 +9,7 @@ import { compile } from "../src/index.js";
 const execFileAsync = promisify(execFile);
 
 test("native checked views retain field and index paths through nested containers", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-checked-paths-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-checked-paths-"));
   const cases = [
     ['{"items":[1,"wrong"]}', '{ items: number[] }', 'number at $.items[1], got string'],
     ['{"outer":{"enabled":"wrong"}}', '{ outer: { enabled: boolean } }', 'boolean at $.outer.enabled, got string'],
@@ -33,7 +33,7 @@ test("native checked views retain field and index paths through nested container
     });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
     const native = await execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     });
     expect(native.stderr).toBe("");
     expect(native.stdout).toBe(cases.map(([, , message]) => `TypeError: expected ${message}\n`).join(""));

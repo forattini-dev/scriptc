@@ -87,7 +87,7 @@ function sqlInvoke(context: RustLibCallContext, carrier: RustLibCallExpr["args"]
     const fn = field.type;
     const read = isSharedRecord(shape)
       ? `sc_record.get_${mangleField(name)}()`
-      : `sc_record.with(|record| record.${mangleField(name)}${context.isEdgeValue(fn) ? `.as_ref().expect("scriptc: cleared live record field").clone()` : ".clone()"})`;
+      : `sc_record.with(|record| record.${mangleField(name)}${context.isEdgeValue(fn) ? `.as_ref().expect("js-rust: cleared live record field").clone()` : ".clone()"})`;
     const args = fn.params.map((param, index): string => {
       if (index === 0) return param.kind === "string" ? "sc_sql.clone()" : context.unsupported(`connection.${name} sql parameter of kind '${param.kind}'`, loc);
       if (index === 1) return param.kind === "dyn" ? "sc_params.clone()" : context.unsupported(`connection.${name} params of kind '${param.kind}'`, loc);
@@ -778,7 +778,7 @@ function emitRustSchemaCall(expr: RustLibCallExpr, context: RustLibCallContext):
       const dispatch = context.emitClosureDispatch(callback, transform.type, ["sc_arg"], expr.loc);
       const dynIn = context.emitDynCheckValue(param, "sc_dyn", expr.loc);
       const dynOut = context.emitDynFromValue(transform.type.ret, dispatch, expr.loc);
-      return `{ let ${callback} = ${context.emitExpr(transform)}; let ${keep} = ${callback}.clone(); let _ = &${keep}; runtime::schema_decode_to(&${context.emitExpr(first)}, &${context.emitExpr(second)}, std::rc::Rc::new(move |sc_boxed: runtime::EffectValue| { let sc_dyn: sc_dyn_value = match sc_boxed.downcast_ref::<sc_dyn_value>() { Some(sc_v) => sc_v.clone(), None => runtime::throw_error("scriptc: a schema transform received a foreign value".to_owned()) }; let sc_arg: ${context.rustType(param, expr.loc)} = ${dynIn}; std::rc::Rc::new(${dynOut}) as runtime::EffectValue })) }`;
+      return `{ let ${callback} = ${context.emitExpr(transform)}; let ${keep} = ${callback}.clone(); let _ = &${keep}; runtime::schema_decode_to(&${context.emitExpr(first)}, &${context.emitExpr(second)}, std::rc::Rc::new(move |sc_boxed: runtime::EffectValue| { let sc_dyn: sc_dyn_value = match sc_boxed.downcast_ref::<sc_dyn_value>() { Some(sc_v) => sc_v.clone(), None => runtime::throw_error("js-rust: a schema transform received a foreign value".to_owned()) }; let sc_arg: ${context.rustType(param, expr.loc)} = ${dynIn}; std::rc::Rc::new(${dynOut}) as runtime::EffectValue })) }`;
     }
     case "schema.wrap":
       if (first === undefined || second === undefined) break;

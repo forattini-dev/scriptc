@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function coverageOf(body: string, backend: "rust" | "c" | "llvm", strict = true) {
-  const root = mkdtempSync(join(tmpdir(), "scriptc-empty-array-return-"));
+  const root = mkdtempSync(join(tmpdir(), "js-rust-empty-array-return-"));
   try {
     const entry = join(root, "main.ts");
     writeFileSync(entry, 'type Row = { id: string; reason: string };\n' + body + '\nexport {};');

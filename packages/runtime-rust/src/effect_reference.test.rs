@@ -116,7 +116,7 @@ fn effect_reference_data_handles_do_not_become_executable_by_sharing_the_abi() {
     for handle in [option_none(), option_some(effect_box(7.0)), schema_prim(&string("string")), effect_duration_zero()] {
         let Err(EffectFailure::Die(error)) = exit_of(&effect_run_sync_exit(&handle)) else { panic!("data is not executable"); };
         let error = effect_unbox::<JsError>(&error);
-        assert_eq!(error_message(&error), string("scriptc: this kernel data handle is not an effect"));
+        assert_eq!(error_message(&error), string("js-rust: this kernel data handle is not an effect"));
     }
 }
 

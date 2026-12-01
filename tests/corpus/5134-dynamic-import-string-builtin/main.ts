@@ -8,7 +8,7 @@ interface Check {
 const checks: Check[] = [{
   applies: async (environment) => {
     const { localPath } = await import("./lib.ts");
-    return existsSync(localPath("missing-scriptc-path", environment));
+    return existsSync(localPath("missing-js-rust-path", environment));
   },
 }];
 

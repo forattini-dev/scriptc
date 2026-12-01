@@ -22,6 +22,6 @@ export function cmakeReleaseOutput(build, env = process.env) {
       `-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=${directory}`,
       `-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=${directory}`,
     ],
-    executable: join(directory, "scriptc-llvm-codegen.exe"),
+    executable: join(directory, "js-rust-llvm-codegen.exe"),
   };
 }

@@ -1,6 +1,6 @@
 // Recker's tryFn copies `new Error().stack` onto its own error. A stack the
 // program assigned reads back natively; capturing a fresh source stack is not
-// ported yet, so reading an unassigned one throws SC1031 (`main.ts capture`).
+// ported yet, so reading an unassigned one throws JSR1031 (`main.ts capture`).
 const error = new Error('probe');
 error.stack = 'Error: probe\n    at custom';
 console.log(error.stack.split('\n')[0], typeof error.stack, error.message);

@@ -45,7 +45,7 @@ function describeComptimeValue(v: unknown): string {
    * 4. the call's checker type T must bake as a literal (number/string/
    *    boolean/arrays/records, nested);
    * 5. evaluation runs under a wall-clock budget; a throw or timeout is a
-   *    SC1110 diagnostic quoting the message;
+   *    JSR1110 diagnostic quoting the message;
    * 6. the returned VALUE is checked against T, path-annotated
    *    (dynCheck-style) — NaN/Infinity, undefined/null/functions, and shape
    *    mismatches are rejected, never miscompiled. */
@@ -56,7 +56,7 @@ function describeComptimeValue(v: unknown): string {
     while (cb && ts.isParenthesizedExpression(cb)) cb = cb.expression;
     if (!cb || !(ts.isArrowFunction(cb) || ts.isFunctionExpression(cb))) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr.arguments[0] ?? expr,
         "comptime arguments other than inline function literals " +
           "(write the callback directly in the call: comptime(() => ...))",
@@ -67,7 +67,7 @@ function describeComptimeValue(v: unknown): string {
       ts.isFunctionExpression(cb) && cb.asteriskToken ||
       cb.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)
     ) {
-      lowerer.unsupported("SC1090", cb, "async or generator comptime callbacks");
+      lowerer.unsupported("JSR1090", cb, "async or generator comptime callbacks");
     }
     // 3. Self-containment.
     lowerer.rejectComptimeCaptures(cb);
@@ -75,7 +75,7 @@ function describeComptimeValue(v: unknown): string {
     const target = lowerer.irTypeOf(expr);
     if (!lowerer.comptimeBakeable(target)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `baking comptime results of type '${lowerer.fmt(target)}' into the binary ` +
           `(only number, string, boolean, arrays, and records lower to literals)`,
@@ -174,7 +174,7 @@ function describeComptimeValue(v: unknown): string {
             if (!ownLocal) {
               if (node.text === "comptime" && lowerer.isStdlibSymbol(symbol)) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   node,
                   "comptime calls inside comptime callbacks " +
                     "(the callback already runs at compile time — compute the value directly)",
@@ -188,7 +188,7 @@ function describeComptimeValue(v: unknown): string {
               // fail loudly at evaluation.
               if (node.text === "console" && lowerer.isStdlibSymbol(symbol)) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   node,
                   "console calls inside comptime callbacks " +
                     "(the callback computes a value at compile time — return it and log at runtime)",
@@ -196,7 +196,7 @@ function describeComptimeValue(v: unknown): string {
               }
               if (!lowerer.isStdlibSymbol(symbol)) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   node,
                   `comptime callbacks referencing outer bindings ` +
                     `('${node.text}' — the callback runs at compile time in an isolated ` +
@@ -213,7 +213,7 @@ function describeComptimeValue(v: unknown): string {
   }
 
 /** A JS value computed at compile time → literal IR of the expected type,
-   * recursively. Mismatches are SC1110 with the offending path
+   * recursively. Mismatches are JSR1110 with the offending path
    * (dynCheck-style: `$.items[2].price`) and both sides rendered. */
   export function comptimeValueToIr(lowerer: Lowerer, value: unknown,
     expected: IrType,

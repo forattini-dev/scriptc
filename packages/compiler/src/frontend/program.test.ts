@@ -7,7 +7,7 @@ import { loadProgram, checkPreflight } from "./program.js";
 import { FrontendInputTracker, frontendInputsStillMatch } from "./input-tracker.js";
 
 test("static JS source discovery crosses deep and shared declaration paths without truncation", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-static-depth-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-static-depth-"));
   const entry = join(dir, "entry.ts");
   try {
     for (const [name, next] of Object.entries({ short: "shared", long: "extra", extra: "middle", middle: "shared", shared: "leaf" })) {
@@ -39,7 +39,7 @@ test("static JS source discovery crosses deep and shared declaration paths witho
 });
 
 test("preflight releases its temporary project type world before continuing", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-preflight-lifecycle-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-preflight-lifecycle-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, "const data = JSON.parse('{}'); console.log(data.value);\n");
   writeFileSync(join(dir, "package.json"), '{"type":"module"}');
@@ -67,7 +67,7 @@ test("preflight releases its temporary project type world before continuing", ()
 });
 
 test("configless Node type discovery tracks a missing local installation", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-node-type-inputs-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-node-type-inputs-"));
   try {
     const entry = join(dir, "entry.mts");
     writeFileSync(entry, "console.log(42);");

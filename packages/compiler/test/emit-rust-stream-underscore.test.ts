@@ -14,7 +14,7 @@ test.each([
   "2313-stream-underscore-assign-js.cjs",
 ])("Rust streams replace underscore callbacks after construction: %s", async (fixtureName) => {
   const fixture = resolve("tests/corpus", fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-stream-underscore-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-stream-underscore-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -30,7 +30,7 @@ test.each([
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

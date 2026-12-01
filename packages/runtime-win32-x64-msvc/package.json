@@ -1,7 +1,7 @@
 {
-  "name": "@scriptc/runtime-win32-x64-msvc",
+  "name": "@js-rust/runtime-win32-x64-msvc",
   "version": "0.1.1-rust.0",
-  "description": "Precompiled scriptc runtime pack for Windows x64 MSVC",
+  "description": "Precompiled js-rust runtime pack for Windows x64 MSVC",
   "license": "Apache-2.0",
   "homepage": "https://scriptc.dev",
   "repository": {

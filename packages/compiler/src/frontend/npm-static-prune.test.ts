@@ -28,7 +28,7 @@ describe("npm static namespace re-export pruning", () => {
   test("a requested namespace retains its module edge and its preflight fence", () => {
     const { files, diagnostics } = moduleOrder("purebarrel-spare-cli.ts", "purebarrel");
     expect(files.some((file) => file.endsWith("/purebarrel/dist/esm/spare.js"))).toBe(true);
-    expect(diagnostics).toContain("SC1014");
+    expect(diagnostics).toContain("JSR1014");
   });
 
   test("a package without sideEffects metadata retains unused module initialization", () => {

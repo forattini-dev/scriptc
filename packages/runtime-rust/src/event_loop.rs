@@ -58,9 +58,9 @@ pub fn finish_sync() {
 }
 
 fn audit_finished_heap() {
-    if std::env::var_os("SCRIPTC_RUST_HEAP_AUDIT").is_some() {
+    if std::env::var_os("JS_RUST_RUST_HEAP_AUDIT").is_some() {
         let live = live_heap_objects();
-        assert_eq!(live, 0, "scriptc: {live} Rust heap object(s) still live");
+        assert_eq!(live, 0, "js-rust: {live} Rust heap object(s) still live");
     }
 }
 
@@ -116,7 +116,7 @@ fn timer_schedule(callback: Box<dyn FnMut()>, delay_ms: f64, repeat: bool) -> f6
     let delay = timer_delay(delay_ms);
     let id = NEXT_TIMER_ID.with(|next| {
         let id = next.get();
-        next.set(id.checked_add(1).expect("scriptc: exhausted timer ids"));
+        next.set(id.checked_add(1).expect("js-rust: exhausted timer ids"));
         id
     });
     TIMER_TASKS.with(|tasks| {
@@ -282,7 +282,7 @@ pub fn timer_set_immediate(callback: Box<dyn FnOnce()>) -> f64 {
     });
     let id = NEXT_IMMEDIATE_ID.with(|next| {
         let id = next.get();
-        next.set(id.checked_add(1).expect("scriptc: exhausted immediate ids"));
+        next.set(id.checked_add(1).expect("js-rust: exhausted immediate ids"));
         id
     });
     let turn = EVENT_TURN.with(|turn| turn.get());
@@ -725,7 +725,7 @@ fn run_event_loop_with_first_checkpoint(
         if has_future_turn {
             turn = turn
                 .checked_add(1)
-                .expect("scriptc: exhausted event-loop turns");
+                .expect("js-rust: exhausted event-loop turns");
             continue;
         }
         let next_due = TIMER_TASKS.with(|tasks| {

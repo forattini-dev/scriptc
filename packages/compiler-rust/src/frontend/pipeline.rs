@@ -296,7 +296,7 @@ fn lower_internal(
     allow_semantic_errors: bool,
 ) -> Result<Outcome, String> {
     if input.to_str().is_none() {
-        return Err("SCN0001: non-Unicode input paths are not ported".into());
+        return Err("JSRN0001: non-Unicode input paths are not ported".into());
     }
     let source = path_for_frontend(input);
     let crate::project::Loaded {
@@ -320,7 +320,7 @@ fn lower_internal(
     })?;
     if diagnostic.is_none() && allow_semantic_errors && !typescript_diagnostics.is_empty() {
         eprintln!(
-            "scriptc: proceeding past {} semantic TypeScript diagnostic(s) by explicit request; native lowering and IR validation remain required",
+            "js-rust: proceeding past {} semantic TypeScript diagnostic(s) by explicit request; native lowering and IR validation remain required",
             typescript_diagnostics.len()
         );
         for diagnostic in &typescript_diagnostics {
@@ -396,7 +396,7 @@ fn lower_internal(
     let file = program::source_files()
         .into_iter()
         .find(|node| source_file_info(*node).file_name == source)
-        .ok_or_else(|| "SCN0002: frontend did not return the input source file".to_string())?;
+        .ok_or_else(|| "JSRN0002: frontend did not return the input source file".to_string())?;
     let project_label = project.map(path_for_frontend);
     program::with_type_checker_for_file(file, move |checker| {
         let linked = catalog.map(|catalog| catalog.link(checker));
@@ -663,10 +663,10 @@ fn lower_internal(
             let available_units = candidates.len();
             if start_unit > available_units {
                 return Err(format!(
-                    "SCN0001: --start-unit {start_unit} exceeds {available_units} available units"
+                    "JSRN0001: --start-unit {start_unit} exceeds {available_units} available units"
                 ));
             }
-            let mut journal = std::env::var_os("SCRIPTC_DIAGNOSTIC_JOURNAL")
+            let mut journal = std::env::var_os("JS_RUST_DIAGNOSTIC_JOURNAL")
                 .map(|path| {
                     std::fs::OpenOptions::new()
                         .write(true)
@@ -674,7 +674,7 @@ fn lower_internal(
                         .open(path)
                 })
                 .transpose()
-                .map_err(|e| format!("SCN0001: diagnostic journal: {e}"))?;
+                .map_err(|e| format!("JSRN0001: diagnostic journal: {e}"))?;
             let mut units = Vec::new();
             for (offset, (module, node)) in candidates
                 .into_iter()
@@ -682,9 +682,9 @@ fn lower_internal(
                 .take(max_units)
                 .enumerate()
             {
-                if std::env::var_os("SCRIPTC_TRACE_DIAGNOSTIC_UNITS").is_some() {
+                if std::env::var_os("JS_RUST_TRACE_DIAGNOSTIC_UNITS").is_some() {
                     eprintln!(
-                        "scriptc: diagnosing unit {} {:?} at {}:{}..{}",
+                        "js-rust: diagnosing unit {} {:?} at {}:{}..{}",
                         start_unit + offset,
                         node.kind(),
                         source_file_info(module).file_name,
@@ -759,7 +759,7 @@ fn lower_internal(
                         .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
                         .unwrap_or("non-string checker panic");
                     Err(format!(
-                        "SCN9001: isolated lowering probe panicked: {detail}"
+                        "JSRN9001: isolated lowering probe panicked: {detail}"
                     ))
                 });
                 let mut diagnostics = probe.diagnostic_errors.take().unwrap_or_default();
@@ -852,9 +852,9 @@ fn lower_internal(
         let mut async_entry = false;
         for module in &plan.execution_order {
             lowerer.file = source_file_info(*module).file_name.to_string();
-            if std::env::var_os("SCRIPTC_TRACE_FUNCTIONS").is_some() {
+            if std::env::var_os("JS_RUST_TRACE_FUNCTIONS").is_some() {
                 eprintln!(
-                    "scriptc: lowering module {} (+{} ms)",
+                    "js-rust: lowering module {} (+{} ms)",
                     lowerer.file,
                     crate::trace_elapsed_ms()
                 );
@@ -1056,16 +1056,16 @@ fn lower_internal(
                 }
             }
             if let Some(index) = lowerer.classes.next() {
-                if std::env::var_os("SCRIPTC_TRACE_FUNCTIONS").is_some() {
-                    eprintln!("scriptc: lowering constructor {index}");
+                if std::env::var_os("JS_RUST_TRACE_FUNCTIONS").is_some() {
+                    eprintln!("js-rust: lowering constructor {index}");
                 }
                 functions.push(lowerer.lower_constructor(index)?);
                 continue;
             }
             if let Some(signature) = lowerer.classes.next_method() {
-                if std::env::var_os("SCRIPTC_TRACE_FUNCTIONS").is_some() {
+                if std::env::var_os("JS_RUST_TRACE_FUNCTIONS").is_some() {
                     eprintln!(
-                        "scriptc: lowering method {} at {}:{}..{}",
+                        "js-rust: lowering method {} at {}:{}..{}",
                         signature.name,
                         signature.file,
                         signature.node.pos(),
@@ -1191,9 +1191,9 @@ fn lower_internal(
                 }
                 continue;
             };
-            if std::env::var_os("SCRIPTC_TRACE_FUNCTIONS").is_some() {
+            if std::env::var_os("JS_RUST_TRACE_FUNCTIONS").is_some() {
                 eprintln!(
-                    "scriptc: lowering function {} at {}:{}..{}",
+                    "js-rust: lowering function {} at {}:{}..{}",
                     signature.name,
                     signature.file,
                     signature.node.pos(),

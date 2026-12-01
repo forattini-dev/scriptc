@@ -4,14 +4,14 @@
  * whole corpus, so this suite runs every corpus program under an explicit
  * `backend: "rust"` pin and requires it to compile AND match the Node
  * oracle — stdout (always), stderr (exit-0 programs), exit code. A refusal
- * (SC3001) is a regression here, reported with its unsupported-construct
+ * (JSR3001) is a regression here, reported with its unsupported-construct
  * kind. New corpus programs join this lane automatically; nothing is
  * hand-listed.
  *
- * The ordinary SCRIPTC_SAN=1 sweep keeps its C/LLVM scope. The explicit
- * Rust ASan gate sets SCRIPTC_RUST_SAN=1 and requires a dated nightly;
+ * The ordinary JS_RUST_SAN=1 sweep keeps its C/LLVM scope. The explicit
+ * Rust ASan gate sets JS_RUST_RUST_SAN=1 and requires a dated nightly;
  * it must execute this same strict corpus, never skip it for sanitization.
- * Binaries run with SCRIPTC_RUST_HEAP_AUDIT=1: a leaked heap object makes
+ * Binaries run with JS_RUST_RUST_HEAP_AUDIT=1: a leaked heap object makes
  * the runtime print "Rust heap object(s) still live" on stderr, which the
  * exit-0 stderr parity catches directly and the nonzero-exit branch
  * asserts against explicitly.
@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { NODE_COMPAT_MATRIX, compile, isRuntimeTargetId, type RuntimeTargetId } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile, isRuntimeTargetId, type RuntimeTargetId } from "@js-rust/compiler";
 import { shardSelect, shardSuffix } from "./shard.js";
 import { discardPassedBinary } from "./passed-binary.js";
 import { DRIVER_FIXTURES } from "./driver-fixtures.js";
@@ -36,12 +36,12 @@ import { windowsJobInvocation, type WindowsJobReceipt } from "./windows-job.js";
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const corpusDir = join(repoRoot, "tests/corpus");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
 // The SEMANTIC oracle pins to the compat matrix's primary, not the host —
 // see the note in differential.test.ts.
 const oracleExecutable = primaryOracleExecutable(NODE_COMPAT_MATRIX);
 
-// Same corpus, same SCRIPTC_TEST_SHARD slice as differential.test.ts (the
+// Same corpus, same JS_RUST_TEST_SHARD slice as differential.test.ts (the
 // three lanes split identically, so a shard's oracle work serves them all).
 const ENTRY_EXTS = ["ts", "js", "mjs", "cjs"];
 const files = shardSelect(
@@ -53,11 +53,11 @@ const files = shardSelect(
     .sort(),
   (f) => f.slice(corpusDir.length + 1),
 );
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
-const rustSanitize = process.env["SCRIPTC_RUST_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
+const rustSanitize = process.env["JS_RUST_RUST_SAN"] === "1";
 
 // Same known-env contract as the main differential suite.
-process.env["SCRIPTC_TEST_ENV"] = "from-harness";
+process.env["JS_RUST_TEST_ENV"] = "from-harness";
 
 /** Programs that read stdin during the run (the corpus twin of
  * emit-rust.test.ts's readline case); everything else gets stdin closed
@@ -120,13 +120,13 @@ function islandModulesOf(file: string): string[] {
 }
 
 /** The oracle for a target, or the reason it is unavailable on this host
- * (a skip locally; a failure under SCRIPTC_REQUIRE_TARGETS=1). */
+ * (a skip locally; a failure under JS_RUST_REQUIRE_TARGETS=1). */
 function oracleFor(target: RuntimeTargetId): { executable: string } | { missing: string } {
   if (target === "node24") return { executable: oracleExecutable };
   try {
     return { executable: oracleExecutableForTarget(target, NODE_COMPAT_MATRIX) };
   } catch (error) {
-    if (process.env["SCRIPTC_REQUIRE_TARGETS"] === "1") throw error;
+    if (process.env["JS_RUST_REQUIRE_TARGETS"] === "1") throw error;
     return { missing: error instanceof Error ? error.message : String(error) };
   }
 }
@@ -139,8 +139,8 @@ async function runBinary(cmd: string, args: string[], stdin: string): Promise<Ru
     const invocation = windowsJobInvocation(cmd, args, cacheDir);
     const pending = execFileAsync(invocation.command, invocation.args, {
       encoding: "buffer",
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
-      ...(process.env["SCRIPTC_RUST_RUN_TIMEOUT_MS"] ? { timeout: Number(process.env["SCRIPTC_RUST_RUN_TIMEOUT_MS"]) } : {}),
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
+      ...(process.env["JS_RUST_RUST_RUN_TIMEOUT_MS"] ? { timeout: Number(process.env["JS_RUST_RUST_RUN_TIMEOUT_MS"]) } : {}),
     });
     // A short-lived program may exit before the input pipe closes; only a
     // non-EPIPE writer failure is a harness bug (runToExit's stance).
@@ -230,11 +230,11 @@ async function build(file: string) {
   const key = hash
     .update(wantsDynamic(file) ? "dyn" : "")
     .update("rust")
-    .update(rustSanitize ? `asan\0${process.env["SCRIPTC_RUST_SAN_TOOLCHAIN"] ?? "missing-pin"}` : "plain")
-    .update(rustSanitize ? `${process.env["CARGO_ENCODED_RUSTFLAGS"] ?? process.env["RUSTFLAGS"] ?? ""}\0${process.env["SCRIPTC_TARGET"] ?? ""}` : "")
+    .update(rustSanitize ? `asan\0${process.env["JS_RUST_RUST_SAN_TOOLCHAIN"] ?? "missing-pin"}` : "plain")
+    .update(rustSanitize ? `${process.env["CARGO_ENCODED_RUSTFLAGS"] ?? process.env["RUSTFLAGS"] ?? ""}\0${process.env["JS_RUST_TARGET"] ?? ""}` : "")
     // Engine matrices may share a worktree: generated sources and binaries
     // must not overwrite one another while compiling or running.
-    .update(process.env["SCRIPTC_ISLAND_ENGINE"] === "boa" ? "boa" : "v8")
+    .update(process.env["JS_RUST_ISLAND_ENGINE"] === "boa" ? "boa" : "v8")
     .update(targetOf(file))
     .update(islandModulesOf(file).join("\0"))
     .digest("hex")
@@ -289,7 +289,7 @@ describe.skipIf(sanitize && !rustSanitize)(`rust${rustSanitize ? " ASan" : ""} d
       if ("missing" in oracle) skip(`no oracle for // @target ${targetOf(file)}: ${oracle.missing}`);
       const res = await build(file);
       if (!res.ok) {
-        for (const d of res.diagnostics.filter((d) => d.code === "SC3001")) {
+        for (const d of res.diagnostics.filter((d) => d.code === "JSR3001")) {
           const kind = refusalKind(d.message);
           const programs = refusalPrograms.get(kind) ?? new Set<string>();
           programs.add(rel);
@@ -366,7 +366,7 @@ describe.skipIf(sanitize && !rustSanitize)(`rust${rustSanitize ? " ASan" : ""} d
           ? ""
           : `; REGRESSED kinds: ${hist.map(([k, n]) => `${k}×${n}`).join(", ")}`),
     );
-    if (process.env["SCRIPTC_RUST_REFUSALS"] === "1") {
+    if (process.env["JS_RUST_RUST_REFUSALS"] === "1") {
       for (const [kind] of hist) {
         const programs = refusalPrograms.get(kind);
         if (programs) console.info(`  ${kind}: ${[...programs].join(" ")}`);

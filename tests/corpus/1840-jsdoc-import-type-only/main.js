@@ -3,7 +3,7 @@
 // the class never enters the lowered program, so its instance type is
 // unmappable and the annotated functions fall back to the JS dynamic
 // param — Node-exact, where this shape used to ICE the IR validator
-// (SC9001 `global "test" names undeclared class "Base"`, the 2026-07-20
+// (JSR9001 `global "test" names undeclared class "Base"`, the 2026-07-20
 // sweep's signature 01, minimized from
 // jsDeclarationsParameterTagReusesInputNodeInEmit2).
 

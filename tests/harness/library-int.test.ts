@@ -18,7 +18,7 @@
  *                -0, -1 for -7 % 3, 4294967295).
  *   inbound trap the host-contract edge: an inbound i64/u64 past
  *                ±(2^53 − 1) cannot ride f64 exactly, so the wrapper
- *                delivers the structured SC4012 trap (profile teaching +
+ *                delivers the structured JSR4012 trap (profile teaching +
  *                remediation riding it) instead of silently rounding;
  *                in-range extremes convert exactly.
  *   sidecar      sidecar-declared slots (msg arms, record fields, helper
@@ -27,7 +27,7 @@
  *                spelled i64 in the document (V10 bijection), program-side
  *                writes proven or refused by slot path, and unresolvable
  *                or non-number declarations refused at projection.
- *   layer 1      the unobservability differential: scriptc implements NO
+ *   layer 1      the unobservability differential: js-rust implements NO
  *                Layer-1 integer representation, so the reference
  *                package's on/off differential is trivially satisfied;
  *                what CAN be pinned is the observable consequence — the
@@ -39,12 +39,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compileLibrary, renderDiagnostics, validateSidecar } from "@scriptc/compiler";
+import { compileLibrary, renderDiagnostics, validateSidecar } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureRoot = join(repoRoot, "tests/library-mode");
-const flavor = process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain";
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/library-int", flavor);
+const flavor = process.env["JS_RUST_SAN"] === "1" ? "san" : "plain";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/library-int", flavor);
 
 type Emission = "llvm" | "c";
 const EMISSIONS: Emission[] = ["llvm", "c"];
@@ -77,7 +77,7 @@ const CORPUS: CorpusCase[] = [
     body: `send(9007199254740993);`,
     expected: "refuse",
     obligation: "representability",
-    code: "SC4021",
+    code: "JSR4021",
     slot: "exports.send.params[0]",
     // The refusal fires on the SPELLING, and the evidence names both the
     // author's text and its f64 read-back.
@@ -89,7 +89,7 @@ const CORPUS: CorpusCase[] = [
     param: true,
     expected: "refuse",
     obligation: "range",
-    code: "SC4023",
+    code: "JSR4023",
     slot: "exports.send.params[0]",
     evidence: ["±(2^53 − 1)"],
   },
@@ -104,7 +104,7 @@ const CORPUS: CorpusCase[] = [
     param: true,
     expected: "refuse",
     obligation: "wholeness",
-    code: "SC4022",
+    code: "JSR4022",
     slot: "exports.send.params[0]",
     // The guard already proved the range and excluded NaN: the ONLY
     // failed obligation is wholeness, and the evidence says so.
@@ -127,7 +127,7 @@ const CORPUS: CorpusCase[] = [
     body: `send(7 / 2);`,
     expected: "refuse",
     obligation: "wholeness",
-    code: "SC4022",
+    code: "JSR4022",
     slot: "exports.send.params[0]",
   },
   {
@@ -155,7 +155,7 @@ const CORPUS: CorpusCase[] = [
     param: true,
     expected: "refuse",
     obligation: "range",
-    code: "SC4023",
+    code: "JSR4023",
     slot: "exports.sendU64.params[0]",
     evidence: ["[-100, 100]", "non-negative"],
   },
@@ -186,7 +186,7 @@ const CORPUS: CorpusCase[] = [
     param: true,
     expected: "refuse",
     obligation: "range",
-    code: "SC4023",
+    code: "JSR4023",
     slot: "exports.send.params[0]",
   },
   {
@@ -194,7 +194,7 @@ const CORPUS: CorpusCase[] = [
     body: `send(0 / 0);`,
     expected: "refuse",
     obligation: "wholeness",
-    code: "SC4022",
+    code: "JSR4022",
     slot: "exports.send.params[0]",
     evidence: ["NaN"],
   },
@@ -203,7 +203,7 @@ const CORPUS: CorpusCase[] = [
     body: `send(1 / 0);`,
     expected: "refuse",
     obligation: "range",
-    code: "SC4023",
+    code: "JSR4023",
     slot: "exports.send.params[0]",
     evidence: ["Infinity"],
   },
@@ -364,7 +364,7 @@ describe.each(EMISSIONS)("ask-4 corpus, %s emission", (emission) => {
 
   /* ── the inbound host-contract trap ─────────────────────────────────── */
 
-  test("an inbound integer past 2^53−1 traps SC4012; in-range extremes convert exactly", async () => {
+  test("an inbound integer past 2^53−1 traps JSR4012; in-range extremes convert exactly", async () => {
     const dir = join(fixtureRoot, "int-trap");
     const outDir = join(cacheDir, `int-trap-${emission}`);
     mkdirSync(outDir, { recursive: true });
@@ -388,13 +388,13 @@ describe.each(EMISSIONS)("ask-4 corpus, %s emission", (emission) => {
       const run = runProbe(probe, [mode]);
       expect(run.signal).toBeNull();
       expect(run.status).toBe(0);
-      // The structured SC4012 message: the profile's teaching as the
+      // The structured JSR4012 message: the profile's teaching as the
       // text, the code, the trapping export's symbol, the remediation —
       // and the host survives (nothing was silently rounded).
       expect(run.stdout).toBe(
         `sink[1]:
 text=[this core's integer channel carries at most 2^53 - 1]
-code=[SC4012]
+code=[JSR4012]
 symbol=[${mode === "trap-i64" ? "kt_take" : "kt_take_u"}]
 remediation=[keep host-side ids within the exact-integer range]
 fields=4
@@ -407,7 +407,7 @@ survived, sink_calls=1
   /* ── Layer-1 unobservability ────────────────────────────────────────── */
 
   test("declaring the slot integer changes no program output (Layer 1 differential)", async () => {
-    // scriptc implements NO Layer-1 integer representation (semantics
+    // js-rust implements NO Layer-1 integer representation (semantics
     // stay f64, byte-exact to Node), so the reference's on/off flip is
     // trivially satisfied; the observable consequence pinned here: the
     // SAME program under an f64-declared and an i64-declared send slot
@@ -438,7 +438,7 @@ survived, sink_calls=1
  * diagnostics-corpus discipline applied to the library-only codes the
  * executable-lane corpus cannot reach. */
 
-test("SC4021/SC4022/SC4023 render with the teaching triple (snapshot)", async () => {
+test("JSR4021/JSR4022/JSR4023 render with the teaching triple (snapshot)", async () => {
   const source = `${PRELUDE}send(9007199254740993);
 export function half(a: number): void {
   if (a >= 0 && a <= 1000) {
@@ -467,7 +467,7 @@ export function grow(a: number): void {
   const result = await compileLibrary({ profilePath, outDir });
   expect(result.ok).toBe(false);
   if (result.ok) return;
-  expect(result.diagnostics.map((d) => d.code).sort()).toEqual(["SC4021", "SC4022", "SC4023"]);
+  expect(result.diagnostics.map((d) => d.code).sort()).toEqual(["JSR4021", "JSR4022", "JSR4023"]);
   const rendered = renderDiagnostics(result.diagnostics, result.sourceTexts, { color: false }).replaceAll(outDir + "/", "");
   await expect(rendered).toMatchFileSnapshot("__snapshots__/library-int-refusals.txt");
 });
@@ -636,7 +636,7 @@ export function replace(m: Model, id: number): Model {
     expect(
       r.diagnostics.map((d) => d.code),
       r.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n"),
-    ).toEqual(["SC4022"]);
+    ).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.maybeId'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -722,7 +722,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.value'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -754,7 +754,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Nested.dup'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -784,7 +784,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg.dup.n'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -808,7 +808,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4009"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4009"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg.dup.n'");
     expect(r.diagnostics[0]!.message).toContain("same required number-then-bytes fields");
   });
@@ -835,7 +835,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.maybe'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -893,7 +893,7 @@ export function update(m: Model, msg: Msg): Model { return m }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.value'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -914,7 +914,7 @@ export function update(m: Model, msg: Msg): Model { return m }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.value'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -938,7 +938,7 @@ export function init(): Model { throw new Error("unreachable") }
 export function update(m: Model, msg: Msg): Model { return m }
 `,
     },
-  ])("integer pattern construction preserves the SC4009 refusal for $name", async ({ name, evidence, source }) => {
+  ])("integer pattern construction preserves the JSR4009 refusal for $name", async ({ name, evidence, source }) => {
     const r = await buildCase(
       `sidecar-int-invalid-shape-${name.replaceAll(" ", "-")}`,
       source,
@@ -946,7 +946,7 @@ export function update(m: Model, msg: Msg): Model { return m }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4009"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4009"]);
     expect(r.diagnostics[0]!.message).toContain(evidence);
   });
 
@@ -987,7 +987,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(refused.ok).toBe(false);
     if (refused.ok) return;
-    expect(refused.diagnostics.map((d) => d.code)).toEqual(["SC4022", "SC4022"]);
+    expect(refused.diagnostics.map((d) => d.code)).toEqual(["JSR4022", "JSR4022"]);
     expect(refused.diagnostics.map((d) => d.message)).toEqual(
       expect.arrayContaining([
         expect.stringContaining("'Msg.first' (i64)"),
@@ -1015,7 +1015,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4009"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4009"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg.first' (u64)");
     expect(r.diagnostics[0]!.message).toContain("'Msg.second' (i64)");
     expect(r.diagnostics[0]!.message).toContain("same lowered record field");
@@ -1035,7 +1035,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
     const r = await buildCase("sidecar-refuse-model-update", broken, sidecarProfile([{ slot: "Model.total", class: "i64" }]));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.total'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
     expect(r.diagnostics[0]!.hint).toBeTruthy();
@@ -1053,7 +1053,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
     const r = await buildCase("sidecar-refuse-model-counter", broken, sidecarProfile([{ slot: "Model.total", class: "i64" }]));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4023"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4023"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.total'");
     expect(r.diagnostics[0]!.message).toContain("range failed");
   });
@@ -1150,7 +1150,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4023"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4023"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.total'");
     expect(r.diagnostics[0]!.message).toContain("range failed");
   });
@@ -1174,7 +1174,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4023"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4023"]);
     expect(r.diagnostics[0]!.message).toContain("'Model.total'");
     expect(r.diagnostics[0]!.message).toContain("range failed");
   });
@@ -1196,7 +1196,7 @@ export function update(m: Model, msg: Msg): Model {
     const r = await buildCase("sidecar-refuse-arm", broken, sidecarProfile(DECLARED));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg.count'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -1264,7 +1264,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'TextInputEvent_set_composition.cursor'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -1296,7 +1296,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Nested_dup.value'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -1338,7 +1338,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Nested_payload_nested.value'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
 
@@ -1377,7 +1377,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4009"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4009"]);
     expect(r.diagnostics[0]!.message).toContain("'A_B.C'");
     expect(r.diagnostics[0]!.message).toContain("'A.B_C'");
     expect(r.diagnostics[0]!.message).toContain("'A_B_C'");
@@ -1404,7 +1404,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg_audio_event.at'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -1434,7 +1434,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg_payload.value'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -1464,7 +1464,7 @@ export function update(m: Model, msg: Msg): Model {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg_dup.value'");
     expect(r.diagnostics[0]!.message).toContain("wholeness failed");
   });
@@ -1474,7 +1474,7 @@ export function update(m: Model, msg: Msg): Model {
     const r = await buildCase("sidecar-refuse-helper", broken, sidecarProfile(DECLARED));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4022"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4022"]);
     expect(r.diagnostics[0]!.message).toContain("'helpers.clampIdx.return'");
   });
 
@@ -1482,7 +1482,7 @@ export function update(m: Model, msg: Msg): Model {
     const r = await buildCase("sidecar-refuse-nopath", SIDECAR_ENTRY, sidecarProfile([{ slot: "Msg.nope", class: "i64" }]));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4009"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4009"]);
     expect(r.diagnostics[0]!.message).toContain("'Msg.nope'");
     expect(r.diagnostics[0]!.message).toContain("no number slot");
   });
@@ -1491,7 +1491,7 @@ export function update(m: Model, msg: Msg): Model {
     const r = await buildCase("sidecar-refuse-nonnum", SIDECAR_ENTRY, sidecarProfile([{ slot: "Model.label", class: "u64" }]));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["SC4009"]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["JSR4009"]);
     expect(r.diagnostics[0]!.message).toContain("not a number or optional number slot");
   });
 
@@ -1501,12 +1501,12 @@ export function update(m: Model, msg: Msg): Model {
       "sidecar-refuse-teach",
       broken,
       sidecarProfile(DECLARED, {
-        determinism: { teachings: { SC4022: "counters in this core are integral by contract; truncate before posting" } },
+        determinism: { teachings: { JSR4022: "counters in this core are integral by contract; truncate before posting" } },
       }),
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.diagnostics[0]!.code).toBe("SC4022");
+    expect(r.diagnostics[0]!.code).toBe("JSR4022");
     expect(r.diagnostics[0]!.note).toBe(
       "from the 'int-sidecar' profile: counters in this core are integral by contract; truncate before posting",
     );

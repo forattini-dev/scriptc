@@ -25,7 +25,7 @@ only by restoring `return 0`, the original emitter's static exit spelling;
 exits 0. Its size reproduces the old documented 387,600 bytes within 8 bytes.
 The HEAD and WIP probes use exactly the same current generated C and actual
 `compileC` driver, selecting extracted runtime sources through the existing
-`SCRIPTC_TEST_RUNTIME_SRC_DIR` seam. All successful probes print the same output.
+`JS_RUST_TEST_RUNTIME_SRC_DIR` seam. All successful probes print the same output.
 The historical runtime cannot be compiled directly with the current source
 list: scr_dtoa.c and scr_ffi.c had not been added yet. That unsuccessful probe
 is retained and is not counted as a historical build result.
@@ -50,8 +50,8 @@ optimization, a size reduction, or approval of the full repository gates.
 
 Focused validation of both updated size tests passed (2/2). The final Rust
 12-scenario rejection regression and both Commander matrices also pass with
-`SCRIPTC_RUST_HEAP_AUDIT=1`. Both full plain/sanitized gates remain pending.
+`JS_RUST_RUST_HEAP_AUDIT=1`. Both full plain/sanitized gates remain pending.
 
 Recipes, binaries, command lines, hashes, symbol deltas and before/after logs:
-`/tmp/scriptc-native-size-audit-20260909/`. Persisted evidence:
+`/tmp/js-rust-native-size-audit-20260909/`. Persisted evidence:
 `.red/tmp/native-size-gate-checkpoint-20260909/`.

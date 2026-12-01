@@ -1,4 +1,4 @@
-const name = "scriptc";
+const name = "js-rust";
 const version = 0.1;
 console.log(`hello from ${name} v${version}`);
 console.log(`${1 + 1} + ${2} = ${1 + 1 + 2}`);

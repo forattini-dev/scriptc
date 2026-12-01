@@ -9,7 +9,7 @@ type FileWithBytes = ReturnType<typeof Bun.file> & {
   bytes(): Promise<Uint8Array>;
 };
 
-const root = mkdtempSync(join(tmpdir(), "scriptc-bun-bytes-"));
+const root = mkdtempSync(join(tmpdir(), "js-rust-bun-bytes-"));
 const path = join(root, "value.txt");
 
 async function main(): Promise<void> {

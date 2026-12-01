@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../src/index.js";
 
 test("Bun.spawn preserves handle aliases and refuses unsupported forms without an engine", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-bun-spawn-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-bun-spawn-"));
   try {
     await mkdir(join(root, "node_modules"));
     await cp(resolve("tests/corpus/rust-bun-spawn/node_modules/bun-types"), join(root, "node_modules/bun-types"), { recursive: true });
@@ -36,7 +36,7 @@ test("Bun.spawn preserves handle aliases and refuses unsupported forms without a
       await writeFile(entry, source);
       const result = await compile(entry, { backend: "rust", outputKind: "rust", allowEngine: false, target: "bun", outPath: output, outDir: root });
       expect(result.ok, source).toBe(false);
-      if (!result.ok) expect(result.diagnostics.some(d => d.code === "SC1090" || d.code === "SC2020"), source + JSON.stringify(result)).toBe(true);
+      if (!result.ok) expect(result.diagnostics.some(d => d.code === "JSR1090" || d.code === "JSR2020"), source + JSON.stringify(result)).toBe(true);
     }
     await writeFile(entry, 'Bun.spawn(["x"], { stdout: "ignore" });');
     expect((await compile(entry, { backend: "rust", outputKind: "rust", allowEngine: false, target: "node24", outPath: output, outDir: root })).ok).toBe(false);

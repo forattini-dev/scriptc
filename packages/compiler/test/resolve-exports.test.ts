@@ -12,11 +12,11 @@ import {
 import { npmStaticTransformPkgJson, setNpmStaticPackages } from "../src/frontend/npm-static.js";
 
 describe("npm-static export conditions", () => {
-  it("selects a package's scriptc entry before its normal import entry", () => {
+  it("selects a package's js-rust entry before its normal import entry", () => {
     const exports = {
       ".": {
         types: "./dist/index.d.ts",
-        scriptc: "./dist/portable.js",
+        js-rust: "./dist/portable.js",
         import: "./dist/index.js",
         default: "./dist/index.js",
       },
@@ -26,7 +26,7 @@ describe("npm-static export conditions", () => {
       .toBe("./dist/portable.js");
   });
 
-  it("falls back to import when a package has no scriptc entry", () => {
+  it("falls back to import when a package has no js-rust entry", () => {
     const exports = {
       ".": {
         import: "./dist/index.js",
@@ -38,12 +38,12 @@ describe("npm-static export conditions", () => {
       .toBe("./dist/index.js");
   });
 
-  it("exposes the scriptc entry to the TypeScript import condition", () => {
+  it("exposes the js-rust entry to the TypeScript import condition", () => {
     const pkg = {
       exports: {
         ".": {
           types: "./dist/index.d.ts",
-          scriptc: "./dist/portable.js",
+          js-rust: "./dist/portable.js",
           import: "./dist/index.js",
           default: "./dist/index.js",
         },
@@ -59,8 +59,8 @@ describe("npm-static export conditions", () => {
     });
   });
 
-  it("resolves an explicit TypeScript scriptc entry as runtime source", async () => {
-    const root = await mkdtemp(join(tmpdir(), "scriptc-export-condition-"));
+  it("resolves an explicit TypeScript js-rust entry as runtime source", async () => {
+    const root = await mkdtemp(join(tmpdir(), "js-rust-export-condition-"));
     try {
       const packageDir = join(root, "node_modules", "portable-package");
       await mkdir(join(packageDir, "src"), { recursive: true });
@@ -78,7 +78,7 @@ describe("npm-static export conditions", () => {
           version: "1.0.0",
           exports: {
             ".": {
-              scriptc: "./src/portable.ts",
+              js-rust: "./src/portable.ts",
               import: "./dist.js",
             },
           },
@@ -99,8 +99,8 @@ describe("npm-static export conditions", () => {
     }
   });
 
-  it("does not accept a declaration file as a scriptc runtime entry", async () => {
-    const root = await mkdtemp(join(tmpdir(), "scriptc-declaration-condition-"));
+  it("does not accept a declaration file as a js-rust runtime entry", async () => {
+    const root = await mkdtemp(join(tmpdir(), "js-rust-declaration-condition-"));
     try {
       const packageDir = join(root, "node_modules", "types-only-package");
       await mkdir(packageDir, { recursive: true });
@@ -113,7 +113,7 @@ describe("npm-static export conditions", () => {
           version: "1.0.0",
           exports: {
             ".": {
-              scriptc: "./portable.d.ts",
+              js-rust: "./portable.d.ts",
               import: "./dist.js",
             },
           },
@@ -130,7 +130,7 @@ describe("npm-static export conditions", () => {
   });
 
   it("resolves JS-suffixed wildcard subpaths to their declaration twins", async () => {
-    const root = await mkdtemp(join(tmpdir(), "scriptc-export-wildcard-types-"));
+    const root = await mkdtemp(join(tmpdir(), "js-rust-export-wildcard-types-"));
     try {
       const importer = join(root, "packages", "consumer", "src", "index.ts");
       const packageDir = join(root, "packages", "consumer", "node_modules", "typed-sdk");

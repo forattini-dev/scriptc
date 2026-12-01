@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { expect, test } from "vitest";
 
 test("the packaged checker satisfies the migration contract with an actual server", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-checker-contract-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-checker-contract-"));
   const output = join(directory, "result");
   try {
     const root = fileURLToPath(new URL("../../../..", import.meta.url));

@@ -7,7 +7,7 @@
  *     own instance, and streams concurrently (a barrier forces overlap);
  *     chunks route to the registering thread's log with exact contents,
  *     order, and thread identity — nothing crosses instances;
- *   - thread A then reaches the channel it never registered: the SC4025
+ *   - thread A then reaches the channel it never registered: the JSR4025
  *     structured trap arrives at A's sink exactly once (A's ctx, symbol
  *     cbt_poke_orphan) and poisons only A's instance;
  *   - thread B keeps streaming through and after A's trap window with
@@ -144,7 +144,7 @@ static void *worker_a(void *arg) {
   arrive(&streamed, 2, 2);
   stage_wait(2);
   if (setjmp(w->trap_jmp) == 0) {
-    cbt_poke_orphan(); /* A never registered 'orphan': SC4025 to A's sink */
+    cbt_poke_orphan(); /* A never registered 'orphan': JSR4025 to A's sink */
     printf("UNREACHABLE A\n");
   }
   stage_set(3);

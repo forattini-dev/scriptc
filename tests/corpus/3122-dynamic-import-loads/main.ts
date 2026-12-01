@@ -17,7 +17,7 @@ async function run(): Promise<void> {
   logExport("cluster", await import("cluster"), "fork");
   logExport("events", await import("events"), "addAbortListener");
   logExport("module", await import("module"), "findPackageJSON");
-  const name = "scriptc-missing-package-" + tag();
+  const name = "js-rust-missing-package-" + tag();
   try {
     await import(name);
     console.log("unexpected module");

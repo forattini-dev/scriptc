@@ -2,7 +2,7 @@
   "schema": 1,
   "createdAt": "2026-09-07T05:49:16.594Z",
   "spec": {
-    "path": "/tmp/scriptc-redwall-repro/benchmark.json",
+    "path": "/tmp/js-rust-redwall-repro/benchmark.json",
     "sha256": "71a780e44d6baaa02e0f3a5574045ee962354aa66f0df5b81ce481c61c4a6619",
     "bytes": 952
   },
@@ -46,7 +46,7 @@
       "bytes": 6860
     },
     {
-      "path": "/tmp/scriptc-redwall-repro/input.json",
+      "path": "/tmp/js-rust-redwall-repro/input.json",
       "sha256": "f638224cf355378cd8ceb30efead2feef26e948596d509cbd0ae31a292854b89",
       "bytes": 665
     }
@@ -55,20 +55,20 @@
     {
       "name": "rust",
       "command": [
-        "/tmp/scriptc-redwall-contract/acceptance/program",
-        "/tmp/scriptc-redwall-repro/input.json"
+        "/tmp/js-rust-redwall-contract/acceptance/program",
+        "/tmp/js-rust-redwall-repro/input.json"
       ],
-      "cwd": "/tmp/scriptc-redwall-repro",
+      "cwd": "/tmp/js-rust-redwall-repro",
       "artifacts": [
-        "/tmp/scriptc-redwall-repro/output.png"
+        "/tmp/js-rust-redwall-repro/output.png"
       ],
       "executable": {
-        "path": "/tmp/scriptc-redwall-contract/acceptance/program",
+        "path": "/tmp/js-rust-redwall-contract/acceptance/program",
         "sha256": "5195a9b3cf1780aa2bcdf173b87cb0c904fecb2299dcf46d0347936c4d5ba69f",
         "bytes": 3836816
       },
       "acceptance": {
-        "path": "/tmp/scriptc-redwall-contract/acceptance/acceptance.json",
+        "path": "/tmp/js-rust-redwall-contract/acceptance/acceptance.json",
         "sha256": "ccff6db3c941ccd2092d7d4a1d2b9092e4a63c634e3853357eb866a0397e77a0",
         "bytes": 21703,
         "compiler": {
@@ -89,15 +89,15 @@
     {
       "name": "bun",
       "command": [
-        "/tmp/scriptc-redwall-repro/bun-program",
-        "/tmp/scriptc-redwall-repro/input.json"
+        "/tmp/js-rust-redwall-repro/bun-program",
+        "/tmp/js-rust-redwall-repro/input.json"
       ],
-      "cwd": "/tmp/scriptc-redwall-repro",
+      "cwd": "/tmp/js-rust-redwall-repro",
       "artifacts": [
-        "/tmp/scriptc-redwall-repro/output.png"
+        "/tmp/js-rust-redwall-repro/output.png"
       ],
       "executable": {
-        "path": "/tmp/scriptc-redwall-repro/bun-program",
+        "path": "/tmp/js-rust-redwall-repro/bun-program",
         "sha256": "a1e7e437ce3d8585f06d693ca170361cb22a8450cc290b2a9ac917b145e42046",
         "bytes": 81393120
       },

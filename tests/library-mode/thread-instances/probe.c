@@ -5,7 +5,7 @@
  * DIFFERENT length, so per-thread call counters prove instance
  * independence numerically. Collects run per instance. After every fixed
  * loop finishes, thread 0 takes a deliberate range trap: its sink fires
- * exactly once with the structured message (SC4014, mt_boom) and its ctx,
+ * exactly once with the structured message (JSR4014, mt_boom) and its ctx,
  * poisoning only ITS instance, while threads 1..3 keep looping through
  * the trap window and answer again afterwards with exact values. Workers
  * record results; main prints after all joins, so stdout is deterministic

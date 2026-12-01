@@ -3,7 +3,7 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 
-const dir = path.join(os.tmpdir(), 'scriptc-fs-callbacks-' + process.pid)
+const dir = path.join(os.tmpdir(), 'js-rust-fs-callbacks-' + process.pid)
 const file = path.join(dir, 'nested', 'log.txt')
 
 fs.mkdir(path.dirname(file), { recursive: true }, (mkdirError) => {

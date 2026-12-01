@@ -1,12 +1,12 @@
 import { discardPassedBinary } from "./passed-binary.js";
-/* The oracle: every corpus program runs under Node AND as a scriptc-compiled
+/* The oracle: every corpus program runs under Node AND as a js-rust-compiled
  * native binary; stdout AND stderr must match byte-for-byte and exit codes
  * must agree (stderr only for exit-0 programs: the uncaught-throw report
  * format is a documented divergence, so `// @exit:` programs keep the
  * historical stdout-only contract).
  * No golden files — Node IS the expected output, so tests can't drift.
  *
- * SCRIPTC_SAN=1 re-runs every program built with ASan + the runtime RC audit,
+ * JS_RUST_SAN=1 re-runs every program built with ASan + the runtime RC audit,
  * turning the whole corpus into leak/use-after-free tests (default in CI).
  */
 import { execFile } from "node:child_process";
@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { NODE_COMPAT_MATRIX, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
 import { nodeTransformTypesArgs, oracleCacheKeyBase } from "./oracle-environment.js";
 import { primaryOracleExecutable } from "./node-matrix.js";
 import { shardSelect, shardSuffix } from "./shard.js";
@@ -26,7 +26,7 @@ import { DRIVER_FIXTURES } from "./driver-fixtures.js";
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const corpusDir = join(repoRoot, "tests/corpus");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
 // This is a SEMANTIC oracle, so it pins to the compat matrix's primary
 // rather than following the host (node-matrix.ts): a compiled binary
 // reproduces ONE Node's observable behavior and cannot reproduce two, so
@@ -34,15 +34,15 @@ const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
 // reds on things that say nothing about the compiler — v26 reworded
 // errors, dropped read()'s buffer concatenation (nodejs/node#60441), moved
 // builtinModules' length, and removed the native type-transform this
-// harness feeds @transform-types programs through. SCRIPTC_NODE_ORACLE
+// harness feeds @transform-types programs through. JS_RUST_NODE_ORACLE
 // still overrides, which is how you go LOOKING for those divergences.
 const oracleExecutable = primaryOracleExecutable(NODE_COMPAT_MATRIX);
 
 // Flat single-file tests plus directory tests (<name>/main.<ext> as the
 // entry with sibling modules). JavaScript entries (.js/.mjs/.cjs) are
 // first-class corpus programs: Node runs them directly (no type strip),
-// scriptc compiles them through checkJs inference.
-// SCRIPTC_TEST_SHARD="i/n" (CI's matrix) keeps only this shard's slice of
+// js-rust compiles them through checkJs inference.
+// JS_RUST_TEST_SHARD="i/n" (CI's matrix) keeps only this shard's slice of
 // the corpus — the file is this suite's wall-time monster, so vitest's
 // file-granular --shard alone cannot split it. Unset = everything.
 const ENTRY_EXTS = ["ts", "js", "mjs", "cjs"];
@@ -63,12 +63,12 @@ const files = shardSelect(
     .sort(),
   (f) => f.slice(corpusDir.length + 1),
 );
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 // Both children (node and the native binary) inherit this process's env, so
 // corpus programs can read a KNOWN variable value-exactly — not just the
 // presence of machine-dependent ones like PATH.
-process.env["SCRIPTC_TEST_ENV"] = "from-harness";
+process.env["JS_RUST_TEST_ENV"] = "from-harness";
 
 interface RunResult {
   stdout: Buffer;
@@ -85,7 +85,7 @@ function directiveHead(file: string): string[] {
 
 /** Expected exit code of a corpus program: 0 unless the entry file's head
  * says otherwise (`// @exit: 1` — uncaught-throw programs exit 1 under
- * Node and under scriptc; stderr is not compared there — the report format
+ * Node and under js-rust; stderr is not compared there — the report format
  * is a documented divergence — stdout still is). */
 function expectedExitCode(file: string): number {
   for (const line of directiveHead(file)) {
@@ -204,7 +204,7 @@ async function runBinary(cmd: string, args: string[]): Promise<RunResult> {
 
 /** The native lane's stderr, normalized for comparison: sanitized builds
  * may append the RC-audit skip notice for deliberately abandoned fibers
- * (scriptc-only diagnostics, not program output) — dropped before the
+ * (js-rust-only diagnostics, not program output) — dropped before the
  * byte comparison. Linux ASan additionally prints a once-per-process
  * warning at the first fiber swapcontext (no off switch in the
  * interceptor; Apple's ASan never intercepts ucontext) — same treatment. */
@@ -213,7 +213,7 @@ function comparableStderr(stderr: Buffer): Buffer {
   const lines = stderr.toString("utf8").split("\n");
   const kept = lines.filter(
     (l) =>
-      !l.startsWith("scriptc RC audit skipped:") &&
+      !l.startsWith("js-rust RC audit skipped:") &&
       !/^==\d+==WARNING: ASan doesn't fully support makecontext\/swapcontext/.test(l),
   );
   return Buffer.from(kept.join("\n"), "utf8");
@@ -249,12 +249,12 @@ function programInputs(file: string): string[] {
 // construction — it must match a non-Node native binary byte-for-byte). So
 // cache it, keyed by all of those plus the invocation shape (the complete
 // inherited environment and the cwd). Only the SPAWN is skipped: the native side always runs live
-// and the comparison itself never changes. SCRIPTC_NO_CACHE=1 (or an unset
-// SCRIPTC_CACHE_DIR) disables the cache in both directions — no reads, no writes.
+// and the comparison itself never changes. JS_RUST_NO_CACHE=1 (or an unset
+// JS_RUST_CACHE_DIR) disables the cache in both directions — no reads, no writes.
 // Storage shares the compile cache's root and its LRU sweep (see native-toolchain.ts).
 const oracleDir =
-  process.env["SCRIPTC_NO_CACHE"] !== "1" && process.env["SCRIPTC_CACHE_DIR"]
-    ? join(process.env["SCRIPTC_CACHE_DIR"], "oracle")
+  process.env["JS_RUST_NO_CACHE"] !== "1" && process.env["JS_RUST_CACHE_DIR"]
+    ? join(process.env["JS_RUST_CACHE_DIR"], "oracle")
     : null;
 if (oracleDir !== null) mkdirSync(oracleDir, { recursive: true });
 

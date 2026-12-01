@@ -21,7 +21,7 @@ afterEach(async () => {
 
 describe.runIf(supported)("precompiled runtime executable builds", () => {
   test("ordinary LLVM executables invoke the linker but no C compiler mode", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-cli-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-cli-"));
     dirs.push(dir);
     const entry = join(dir, "main.ts");
     const output = join(dir, "program");
@@ -40,8 +40,8 @@ describe.runIf(supported)("precompiled runtime executable builds", () => {
     ];
     const env = {
       ...process.env,
-      SCRIPTC_NO_CACHE: "1",
-      SCRIPTC_LINKER: wrapper,
+      JS_RUST_NO_CACHE: "1",
+      JS_RUST_LINKER: wrapper,
     };
     await execFileAsync(process.execPath, cliArgs, {
       env: {
@@ -52,7 +52,7 @@ describe.runIf(supported)("precompiled runtime executable builds", () => {
     expect(args).not.toContain("-c");
     expect(args.some((arg) => arg.endsWith(".c") || arg.endsWith(".ll"))).toBe(false);
     expect(args.some((arg) =>
-      arg.includes("scriptc-runtime-pack-link-") && arg.includes("/artifacts/")
+      arg.includes("js-rust-runtime-pack-link-") && arg.includes("/artifacts/")
     )).toBe(true);
     expect(args.some((arg) => arg.includes("runtime-darwin-arm64/artifacts"))).toBe(false);
     await expect(execFileAsync(output, [], { encoding: "utf8" }))
@@ -66,7 +66,7 @@ describe.runIf(supported)("precompiled runtime executable builds", () => {
   });
 
   test("the object-plus-runtime-pack route remains live with the legacy C pipeline disabled", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-no-legacy-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-no-legacy-"));
     dirs.push(dir);
     const entry = join(dir, "main.ts");
     const output = join(dir, "program");
@@ -77,8 +77,8 @@ describe.runIf(supported)("precompiled runtime executable builds", () => {
       {
         env: {
           ...process.env,
-          SCRIPTC_NO_CACHE: "1",
-          SCRIPTC_LEGACY_C_PIPELINE: "0",
+          JS_RUST_NO_CACHE: "1",
+          JS_RUST_LEGACY_C_PIPELINE: "0",
         },
       },
     );

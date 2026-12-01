@@ -3,7 +3,7 @@
 // from the checked-dynamic tree and validate into the shape's field type (dynKeyGet +
 // dynCheck — the member-read discipline); keyed reads/writes (bracket and
 // dot spellings, literal and runtime keys) ride dynKeyGet / dyn.keySet.
-// Every one of these was an SC9001 ICE (recordGet/recordKeyGet/recordKeySet
+// Every one of these was an JSR9001 ICE (recordGet/recordKeyGet/recordKeySet
 // receiver: expected record, got dyn) before the dispatch learned the checked-dynamic tree.
 'use strict';
 const conf = { host: 'nodejs.org', port: '443' };

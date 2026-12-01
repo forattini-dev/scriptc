@@ -1,6 +1,6 @@
 // The V8 island: the runtime's island surface (the same `island_*`
 // entry points, types and host members the boa lane serves) over the
-// sibling crate scriptc_island_v8. Everything engine-specific is one call
+// sibling crate js_rust_island_v8. Everything engine-specific is one call
 // into that crate; everything runtime-specific — module tables, native
 // promises, timers, fs/child/sqlite kernels — is the same code the boa
 // lane calls.
@@ -8,7 +8,7 @@
 // Realm creation is lazy (the first island use), so a program that
 // never reaches island code never pays for the engine.
 
-use scriptc_island_v8 as v8e;
+use js_rust_island_v8 as v8e;
 
 #[derive(Clone)]
 pub struct IslandValue(pub(crate) v8e::Value);
@@ -45,7 +45,7 @@ thread_local! {
 }
 
 fn v8_trace() -> bool {
-    std::env::var_os("SCRIPTC_ISLAND_TRACE").is_some()
+    std::env::var_os("JS_RUST_ISLAND_TRACE").is_some()
 }
 
 /* ── errors ────────────────────────────────────────────────────────── */
@@ -96,9 +96,9 @@ fn v8_value_of_caught(caught: &Caught) -> Option<v8e::Value> {
 fn v8_throw(error: v8e::Error) -> ! {
     if v8_trace() {
         match &error.stack {
-            Some(stack) => eprintln!("scriptc island (v8): {stack}"),
+            Some(stack) => eprintln!("js-rust island (v8): {stack}"),
             None => eprintln!(
-                "scriptc island (v8): {}: {} (code {:?}, no stack)",
+                "js-rust island (v8): {}: {} (code {:?}, no stack)",
                 error.name, error.message, error.code
             ),
         }
@@ -110,7 +110,7 @@ fn ok<T>(result: Result<T, v8e::Error>) -> T {
     result.unwrap_or_else(|error| v8_throw(error))
 }
 
-/// A caught scriptc error as the engine's error (name, message, code).
+/// A caught js-rust error as the engine's error (name, message, code).
 fn v8_error_of_caught(caught: &Caught) -> v8e::Error {
     if !caught_is_error(caught) {
         let value = v8_value_of_caught(caught);
@@ -133,13 +133,13 @@ fn v8_error_of_caught(caught: &Caught) -> v8e::Error {
     }
 }
 
-/// Runs a runtime primitive under a host function: a scriptc throw
+/// Runs a runtime primitive under a host function: a js-rust throw
 /// becomes the engine's exception; any other panic keeps unwinding.
 fn v8_guard<T>(body: impl FnOnce() -> T) -> Result<T, v8e::Error> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)) {
         Ok(value) => Ok(value),
         Err(payload) => {
-            if is_scriptc_unwind(payload.as_ref()) {
+            if is_js_rust_unwind(payload.as_ref()) {
                 Err(v8_error_of_caught(&caught_from_panic(payload)))
             } else {
                 std::panic::resume_unwind(payload)
@@ -162,7 +162,7 @@ fn helper(name: &'static str, source: &str) -> v8e::Value {
     if let Some(cached) = V8_HELPERS.with(|helpers| helpers.borrow().get(name).cloned()) {
         return cached;
     }
-    let function = ok(v8e::eval(source, &format!("scriptc:helper:{name}")));
+    let function = ok(v8e::eval(source, &format!("js-rust:helper:{name}")));
     V8_HELPERS.with(|helpers| {
         helpers.borrow_mut().insert(name, function.clone());
     });
@@ -238,7 +238,7 @@ fn v8_ensure() {
     }
     V8_BOOTED.with(|flag| flag.set(true));
     if v8_trace() {
-        eprintln!("scriptc island: creating realm (v8) on {:?}", std::thread::current().name());
+        eprintln!("js-rust island: creating realm (v8) on {:?}", std::thread::current().name());
     }
     v8e::init();
     v8e::set_module_resolver(Rc::new(|referrer, specifier| {
@@ -262,20 +262,20 @@ fn v8_ensure() {
     }));
     ok(v8e::set(&console, "log", &log));
     ok(v8e::set(&global, "console", &console));
-    ok(v8e::eval(&format!("globalThis.__scr_runtime_target = {:?};", target_runtime_id()), "scriptc:target"));
+    ok(v8e::eval(&format!("globalThis.__scr_runtime_target = {:?};", target_runtime_id()), "js-rust:target"));
     let host = v8_host_object();
     for (name, source) in [
-        ("scriptc:streams", ISLAND_STREAM_BOOTSTRAP),
-        ("scriptc:web", ISLAND_WEB_BOOTSTRAP),
-        ("scriptc:web-globals", ISLAND_WEB_GLOBALS_BOOTSTRAP),
-        ("scriptc:modules", ISLAND_MODULE_BOOTSTRAP),
+        ("js-rust:streams", ISLAND_STREAM_BOOTSTRAP),
+        ("js-rust:web", ISLAND_WEB_BOOTSTRAP),
+        ("js-rust:web-globals", ISLAND_WEB_GLOBALS_BOOTSTRAP),
+        ("js-rust:modules", ISLAND_MODULE_BOOTSTRAP),
     ] {
         let boot = match v8e::eval_cached(name, source, name, v8_code_cache_get(name)) {
             Ok(value) => value,
             Err(error) => v8_throw(error),
         };
         if !v8e::is_function(&boot) {
-            throw_type_error(format!("scriptc: island bootstrap {name} is not callable"));
+            throw_type_error(format!("js-rust: island bootstrap {name} is not callable"));
         }
         ok(v8e::call(&boot, None, std::slice::from_ref(&host)));
     }
@@ -296,7 +296,7 @@ fn island_eval_finish() {
     let started = std::time::Instant::now();
     v8e::finish();
     if v8_trace() {
-        eprintln!("scriptc island: isolate disposed in {:.1} ms", started.elapsed().as_secs_f64() * 1e3);
+        eprintln!("js-rust island: isolate disposed in {:.1} ms", started.elapsed().as_secs_f64() * 1e3);
     }
     V8_BOOTED.with(|flag| flag.set(false));
 }
@@ -309,7 +309,7 @@ fn island_eval_finish() {
  * in ONE file keyed by the build's identity and V8's cache version tag,
  * and later runs of the same binary compile from it. The store is
  * append-only within a file: a module loaded for the first time by a
- * later command joins the file at that run's teardown. `SCRIPTC_V8_CODE_CACHE=0`
+ * later command joins the file at that run's teardown. `JS_RUST_V8_CODE_CACHE=0`
  * disables both reading and writing. */
 
 struct V8CodeCache {
@@ -324,7 +324,7 @@ thread_local! {
     static V8_RESOLVE_NS: Cell<u128> = const { Cell::new(0) };
 }
 
-/// The boot summary `SCRIPTC_ISLAND_TRACE=1` prints at teardown.
+/// The boot summary `JS_RUST_ISLAND_TRACE=1` prints at teardown.
 fn v8_trace_summary() {
     if !v8_trace() {
         return;
@@ -332,7 +332,7 @@ fn v8_trace_summary() {
     let stats = v8e::stats();
     let ms = |ns: u128| ns as f64 / 1e6;
     eprintln!(
-        "scriptc island: {} modules compiled ({} from the code cache) in {:.1} ms; resolve+inflate {:.1} ms; root instantiate {:.1} ms; root evaluate {:.1} ms; process {:.1} ms",
+        "js-rust island: {} modules compiled ({} from the code cache) in {:.1} ms; resolve+inflate {:.1} ms; root instantiate {:.1} ms; root evaluate {:.1} ms; process {:.1} ms",
         stats.compiles,
         stats.cache_hits,
         ms(stats.compile_ns),
@@ -346,7 +346,7 @@ fn v8_trace_summary() {
 const V8_CODE_CACHE_MAGIC: &[u8; 8] = b"SCV8CC01";
 
 fn v8_code_cache_dir() -> Option<std::path::PathBuf> {
-    if let Ok(dir) = std::env::var("SCRIPTC_CACHE_DIR")
+    if let Ok(dir) = std::env::var("JS_RUST_CACHE_DIR")
         && !dir.is_empty()
     {
         return Some(std::path::PathBuf::from(dir));
@@ -354,10 +354,10 @@ fn v8_code_cache_dir() -> Option<std::path::PathBuf> {
     if let Ok(dir) = std::env::var("XDG_CACHE_HOME")
         && !dir.is_empty()
     {
-        return Some(std::path::PathBuf::from(dir).join("scriptc"));
+        return Some(std::path::PathBuf::from(dir).join("js-rust"));
     }
     let home = std::env::var("HOME").ok().filter(|home| !home.is_empty())?;
-    Some(std::path::PathBuf::from(home).join(".cache").join("scriptc"))
+    Some(std::path::PathBuf::from(home).join(".cache").join("js-rust"))
 }
 
 fn v8_code_cache_parse(bytes: &[u8]) -> Option<HashMap<String, Rc<Vec<u8>>>> {
@@ -410,14 +410,14 @@ fn v8_code_cache_open() {
             return;
         }
         let build_id = island_build_id();
-        if build_id.is_empty() || std::env::var("SCRIPTC_V8_CODE_CACHE").is_ok_and(|v| v == "0") {
+        if build_id.is_empty() || std::env::var("JS_RUST_V8_CODE_CACHE").is_ok_and(|v| v == "0") {
             return;
         }
         let Some(dir) = v8_code_cache_dir() else { return };
         let path = dir.join("v8-code-cache").join(format!("{build_id}-{}.bin", v8e::code_cache_version()));
         let entries = std::fs::read(&path).ok().and_then(|bytes| v8_code_cache_parse(&bytes)).unwrap_or_default();
         if v8_trace() {
-            eprintln!("scriptc island: code cache {} ({} modules)", path.display(), entries.len());
+            eprintln!("js-rust island: code cache {} ({} modules)", path.display(), entries.len());
         }
         *slot.borrow_mut() = Some(V8CodeCache { path, entries });
     });
@@ -456,7 +456,7 @@ fn v8_code_cache_flush() {
         };
         if v8_trace() {
             eprintln!(
-                "scriptc island: code cache {} +{added} modules, {} bytes{}",
+                "js-rust island: code cache {} +{added} modules, {} bytes{}",
                 cache.path.display(),
                 bytes.len(),
                 if written { "" } else { " (not written)" }
@@ -497,7 +497,7 @@ fn v8_source_of(key: &str) -> Result<v8e::ModuleSource, String> {
 fn v8_resolve(referrer: &str, specifier: &str) -> Result<v8e::ModuleSource, String> {
     // A root import: the runtime's own request (empty referrer) or an
     // `import()` issued from one of its helper scripts.
-    if specifier.starts_with("node:") || referrer.is_empty() || referrer.starts_with("scriptc:") {
+    if specifier.starts_with("node:") || referrer.is_empty() || referrer.starts_with("js-rust:") {
         return v8_source_of(specifier);
     }
     if let Some(key) = island_edge_find(referrer, specifier, IslandEdgeKind::Import) {
@@ -512,13 +512,13 @@ fn v8_resolve(referrer: &str, specifier: &str) -> Result<v8e::ModuleSource, Stri
         V8_EXTERNAL.with(|external| external.borrow_mut().insert(key.clone()));
         return v8_source_of(&key);
     }
-    Err(format!("cannot resolve module '{specifier}' from '{referrer}' (scriptc embeds npm code at build time)"))
+    Err(format!("cannot resolve module '{specifier}' from '{referrer}' (js-rust embeds npm code at build time)"))
 }
 
 fn v8_namespace(key: &str, binding: Option<(&str, &str)>) -> v8e::Value {
     v8_ensure();
     if v8_trace() {
-        eprintln!("scriptc island: evaluate {key}");
+        eprintln!("js-rust island: evaluate {key}");
     }
     let result = match binding {
         Some((export, specifier)) => v8e::import_module_checked(key, export, specifier),
@@ -808,7 +808,7 @@ where
 
 pub fn island_eval(code: &JsString) -> JsString {
     v8_ensure();
-    let value = ok(v8e::eval(code, "scriptc:eval"));
+    let value = ok(v8e::eval(code, "js-rust:eval"));
     js_string_of(&value)
 }
 

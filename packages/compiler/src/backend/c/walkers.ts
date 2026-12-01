@@ -53,7 +53,7 @@ import { CUnsupportedError } from "./unsupported.js";
       }
     });
     d.push(
-      `  default: scr_trap("scriptc: internal error: invalid union tag\\n");`,
+      `  default: scr_trap("js-rust: internal error: invalid union tag\\n");`,
       `  }`,
       `}`,
       ``,
@@ -112,7 +112,7 @@ import { CUnsupportedError } from "./unsupported.js";
       }
     });
     d.push(
-      `  default: scr_trap("scriptc: internal error: invalid union tag\\n");`,
+      `  default: scr_trap("js-rust: internal error: invalid union tag\\n");`,
       `  }`,
       `}`,
       ``,
@@ -166,7 +166,7 @@ import { CUnsupportedError } from "./unsupported.js";
       }
     });
     d.push(
-      `  default: scr_trap("scriptc: internal error: invalid union tag\\n");`,
+      `  default: scr_trap("js-rust: internal error: invalid union tag\\n");`,
       `  }`,
       `}`,
       ``,
@@ -717,7 +717,7 @@ export function jsonWriteHelper(emitter: CEmitter, t: IrType): string {
             d.push(`  case ${i}: ${w}(b, (${cType(arm).trim()})scr_union_peek(v)); break;`);
           }
         });
-        d.push(`  default: scr_trap("scriptc: internal error: invalid union tag\\n");`);
+        d.push(`  default: scr_trap("js-rust: internal error: invalid union tag\\n");`);
         d.push(`  }`);
         break;
       }
@@ -942,7 +942,7 @@ export function jsonWriteHelper(emitter: CEmitter, t: IrType): string {
     }
     const name = operation === "object rest" ? "sc_dyn_object_rest_check" : "sc_dyn_object_assign_source_check";
     emitter.dynBuilders.set(memoKey, name);
-    const message = Buffer.from(`scriptc SC1031: checked-dynamic ${operation} requires an ordinary object without descriptor-defined properties`, "utf8");
+    const message = Buffer.from(`js-rust JSR1031: checked-dynamic ${operation} requires an ordinary object without descriptor-defined properties`, "utf8");
     const sig = `static void ${name}(const ScrDyn *d)`;
     emitter.walkerProtos.push(`${sig}; /* checked-dynamic object-rest boundary */`);
     emitter.walkerDefs.push(
@@ -952,7 +952,7 @@ export function jsonWriteHelper(emitter: CEmitter, t: IrType): string {
       `    if (!sc_error) return;`,
       `    scr_error_release(sc_error);`,
       `  }`,
-      `  scr_throw_error_msg_code(SCR_ERR_ERROR, ${cStringLiteral(message)}, ${message.length}, "SC1031");`,
+      `  scr_throw_error_msg_code(SCR_ERR_ERROR, ${cStringLiteral(message)}, ${message.length}, "JSR1031");`,
       `}`,
       ``,
     );
@@ -1715,7 +1715,7 @@ export function jsonWriteHelper(emitter: CEmitter, t: IrType): string {
             d.push(`  case ${i}: return ${emitter.toDynHelper(arm)}((${cType(arm).trim()})scr_union_peek(v));`);
           }
         });
-        d.push(`  default: scr_trap("scriptc: internal error: invalid union tag\\n");`);
+        d.push(`  default: scr_trap("js-rust: internal error: invalid union tag\\n");`);
         d.push(`  }`);
         break;
       }
@@ -2095,7 +2095,7 @@ export function jsonWriteHelper(emitter: CEmitter, t: IrType): string {
       // JS would answer undefined; T has no way to say it (the checker
       // claimed T without noUncheckedIndexedAccess) — trap like an array
       // OOB read instead of corrupting a typed slot (SEMANTICS.md).
-      d.push(`  scr_trap_fmt("scriptc: TypeError: record has no key '%.*s' (typed '${dynDesc(t, emitter.recordsById, emitter.unionsById)}' — no undefined is representable)\\n", (int)k->len, k->data);`);
+      d.push(`  scr_trap_fmt("js-rust: TypeError: record has no key '%.*s' (typed '${dynDesc(t, emitter.recordsById, emitter.unionsById)}' — no undefined is representable)\\n", (int)k->len, k->data);`);
     }
     d.push(`}`, ``);
     emitter.walkerDefs.push(...d);

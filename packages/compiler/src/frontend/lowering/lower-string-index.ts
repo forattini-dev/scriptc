@@ -20,7 +20,7 @@ export function lowerStringIndexAccess(lowerer: Lowerer, expr: ts.ElementAccessE
   if (index.type.kind === "f64" && resultType?.kind === "string") {
     return { kind: "strIntrinsic", method: "charAt", receiver, args: [index], type: STRING, loc };
   }
-  return lowerer.unsupported("SC1090", expr, "string indexing with a non-number index or unsupported result type");
+  return lowerer.unsupported("JSR1090", expr, "string indexing with a non-number index or unsupported result type");
 }
 
 /** Optional numeric string access reads one UTF-16 code unit only for an

@@ -16,9 +16,9 @@ afterEach(() => {
 });
 
 async function fixture(action: (directory: string) => Promise<void>): Promise<void> {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-rust-san-api-"));
-  vi.stubEnv("SCRIPTC_TARGET", "");
-  vi.stubEnv("SCRIPTC_CACHE_DIR", join(directory, "cache"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-rust-san-api-"));
+  vi.stubEnv("JS_RUST_TARGET", "");
+  vi.stubEnv("JS_RUST_CACHE_DIR", join(directory, "cache"));
   try { await action(directory); }
   finally { await rm(directory, { recursive: true, force: true }); }
 }
@@ -33,13 +33,13 @@ test.each([false, true])("executable API passes sanitize=%s to the Rust backend"
   });
 });
 
-test("executable API reports sanitizer provisioning as SC3002, not SC3001 or an ICE", async () => {
+test("executable API reports sanitizer provisioning as JSR3002, not JSR3001 or an ICE", async () => {
   await fixture(async directory => {
-    vi.mocked(compileRust).mockRejectedValueOnce(new RustBuildConfigurationError("configure SCRIPTC_RUST_SAN_TOOLCHAIN"));
+    vi.mocked(compileRust).mockRejectedValueOnce(new RustBuildConfigurationError("configure JS_RUST_RUST_SAN_TOOLCHAIN"));
     const result = await compile(resolve("tests/corpus/3321-json-stringify-no-arguments.js"), {
       backend: "rust", sanitize: true, outDir: directory, outPath: join(directory, "program"),
     });
-    expect(result).toMatchObject({ ok: false, diagnostics: [{ code: "SC3002", message: "configure SCRIPTC_RUST_SAN_TOOLCHAIN" }] });
+    expect(result).toMatchObject({ ok: false, diagnostics: [{ code: "JSR3002", message: "configure JS_RUST_RUST_SAN_TOOLCHAIN" }] });
   });
 });
 
@@ -54,13 +54,13 @@ test.each([false, true])("library API passes sanitize=%s to the Rust backend", a
   });
 });
 
-test("library API reports sanitizer provisioning as SC3002 instead of an ICE", async () => {
+test("library API reports sanitizer provisioning as JSR3002 instead of an ICE", async () => {
   await fixture(async directory => {
     const profile = JSON.parse(await readFile(resolve("tests/library-mode/scalars/profile.json"), "utf8"));
     const profilePath = join(directory, "profile.json");
     await writeFile(profilePath, JSON.stringify({ ...profile, entry: resolve("tests/library-mode/scalars/lib.ts"), emission: "rust", optimization: "dev" }));
-    vi.mocked(compileRustLibrary).mockRejectedValueOnce(new RustBuildConfigurationError("configure SCRIPTC_RUST_SAN_TOOLCHAIN"));
+    vi.mocked(compileRustLibrary).mockRejectedValueOnce(new RustBuildConfigurationError("configure JS_RUST_RUST_SAN_TOOLCHAIN"));
     const result = await compileLibrary({ profilePath, outDir: directory, sanitize: true });
-    expect(result).toMatchObject({ ok: false, diagnostics: [{ code: "SC3002", message: "configure SCRIPTC_RUST_SAN_TOOLCHAIN" }] });
+    expect(result).toMatchObject({ ok: false, diagnostics: [{ code: "JSR3002", message: "configure JS_RUST_RUST_SAN_TOOLCHAIN" }] });
   });
 });

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function inspect(source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-class-base-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-class-base-"));
   const entry = join(dir, "main.mjs");
   writeFileSync(entry, source);
   try {

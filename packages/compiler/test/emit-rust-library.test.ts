@@ -19,7 +19,7 @@ plumb: 40000254995
 
 test("Rust library archives expose scalar exports to a native host", async () => {
   const fixture = resolve("tests/library-mode/scalars");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-"));
   try {
     const profile = JSON.parse(
       readFileSync(join(fixture, "profile.json"), "utf8"),
@@ -59,7 +59,7 @@ test("Rust library archives expose scalar exports to a native host", async () =>
 
 test("Rust library archives decode host string spans", async () => {
   const fixture = resolve("tests/library-mode/buffers");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-string-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-string-"));
   try {
     const profilePath = join(work, "profile.json");
     writeFileSync(profilePath, JSON.stringify({
@@ -128,7 +128,7 @@ test("Rust library archives decode host string spans", async () => {
 
 test("Rust library archives retain string results for the native host", async () => {
   const fixture = resolve("tests/library-mode/buffers");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-string-out-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-string-out-"));
   try {
     const profilePath = join(work, "profile.json");
     writeFileSync(profilePath, JSON.stringify({
@@ -200,7 +200,7 @@ test("Rust library archives retain string results for the native host", async ()
 
 test("Rust library archives round-trip the official buffer ABI fixture", async () => {
   const fixture = resolve("tests/library-mode/buffers");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-buffers-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-buffers-"));
   try {
     const profile = JSON.parse(
       readFileSync(join(fixture, "profile.json"), "utf8"),
@@ -248,7 +248,7 @@ test("Rust library archives round-trip the official buffer ABI fixture", async (
 
 test("Rust library init starts byte-identical sessions", async () => {
   const fixture = resolve("tests/library-mode/reinit");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-reinit-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-reinit-"));
   try {
     const profile = JSON.parse(
       readFileSync(join(fixture, "profile.json"), "utf8"),
@@ -295,7 +295,7 @@ test("Rust library init starts byte-identical sessions", async () => {
 
 test("Rust library exceptions escape through the registered panic sink", async () => {
   const fixture = resolve("tests/library-mode/traps");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-trap-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-trap-"));
   try {
     const profile = JSON.parse(
       readFileSync(join(fixture, "profile.json"), "utf8"),
@@ -334,7 +334,7 @@ test("Rust library exceptions escape through the registered panic sink", async (
       "sink[1]:",
       "text=[Uncaught Error: kaput",
       "]",
-      "code=[SC4013]",
+      "code=[JSR4013]",
       "symbol=[kp_fail]",
       "fields=3 text_printable=1",
       "addr: nonzero",
@@ -347,7 +347,7 @@ test("Rust library exceptions escape through the registered panic sink", async (
 }, 120_000);
 
 test("Rust library callbacks synchronously round-trip scalars through the host", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-callback-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-callback-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -429,8 +429,8 @@ test("Rust library callbacks synchronously round-trip scalars through the host",
   }
 }, 120_000);
 
-test("Rust library callbacks report an unregistered channel as SC4025", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-orphan-"));
+test("Rust library callbacks report an unregistered channel as JSR4025", async () => {
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-orphan-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -509,8 +509,8 @@ test("Rust library callbacks report an unregistered channel as SC4025", async ()
     ]);
     expect(execFileSync(probe, { encoding: "utf8" })).toBe([
       "orphan ready",
-      "sink:scriptc: library callback 'hostAdd' invoked before registration",
-      "|SC4025|ro_run",
+      "sink:js-rust: library callback 'hostAdd' invoked before registration",
+      "|JSR4025|ro_run",
       "survived",
       "",
     ].join("\n"));
@@ -520,7 +520,7 @@ test("Rust library callbacks report an unregistered channel as SC4025", async ()
 }, 120_000);
 
 test("Rust library callbacks synchronously deliver scalar notifications", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-notify-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-notify-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -597,7 +597,7 @@ test("Rust library callbacks synchronously deliver scalar notifications", async 
 }, 120_000);
 
 test("Rust library callbacks marshal multiple scalars and an i32 result", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-progress-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-progress-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -676,7 +676,7 @@ test("Rust library callbacks marshal multiple scalars and an i32 result", async 
 }, 120_000);
 
 test("Rust library callbacks marshal integer plumbing classes", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-mix-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-mix-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -752,7 +752,7 @@ test("Rust library callbacks marshal integer plumbing classes", async () => {
 }, 120_000);
 
 test("Rust library callbacks borrow string spans and marshal booleans", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-note-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-note-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -831,7 +831,7 @@ test("Rust library callbacks borrow string spans and marshal booleans", async ()
 }, 120_000);
 
 test("Rust library callbacks borrow byte spans and marshal u32 values", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-chunk-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-chunk-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -915,7 +915,7 @@ test("Rust library callbacks borrow byte spans and marshal u32 values", async ()
 
 test("Rust library archives pass the official host callback acceptance fixture", async () => {
   const fixture = resolve("tests/library-mode/callbacks");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-callbacks-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-callbacks-"));
   try {
     const profile = JSON.parse(
       readFileSync(join(fixture, "profile.json"), "utf8"),
@@ -977,9 +977,9 @@ test("Rust library archives pass the official host callback acceptance fixture",
       "  seq=0 len=3 bytes=A9!",
       "reg emitChunk clear: 0",
       "sink[1]:",
-      "text=[scriptc: library callback 'emitChunk' invoked before registration",
+      "text=[js-rust: library callback 'emitChunk' invoked before registration",
       "]",
-      "code=[SC4025]",
+      "code=[JSR4025]",
       "symbol=[cb_stream]",
       "fields=3 text_printable=1",
       "addr: nonzero",
@@ -992,7 +992,7 @@ test("Rust library archives pass the official host callback acceptance fixture",
 }, 120_000);
 
 test("Rust library entries trap synchronous reentry from a host callback", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-reentry-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-reentry-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -1082,8 +1082,8 @@ test("Rust library entries trap synchronous reentry from a host callback", async
     expect(run.status).toBe(0);
     expect(run.stdout).toBe([
       "reentry ready",
-      "sink:scriptc: library entry called from a host callback",
-      "|SC4019|rr_run",
+      "sink:js-rust: library entry called from a host callback",
+      "|JSR4019|rr_run",
       "survived calls=1",
       "",
     ].join("\n"));
@@ -1093,7 +1093,7 @@ test("Rust library entries trap synchronous reentry from a host callback", async
 }, 120_000);
 
 test("Rust library callback registration traps reentry from a host callback", async () => {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-register-reentry-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-register-reentry-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, [
@@ -1147,8 +1147,8 @@ test("Rust library callback registration traps reentry from a host callback", as
     expect(run.status).toBe(0);
     expect(run.stdout).toBe([
       "register reentry ready",
-      "sink:scriptc: library entry called from a host callback",
-      "|SC4019|rg_set_callback",
+      "sink:js-rust: library entry called from a host callback",
+      "|JSR4019|rg_set_callback",
       "survived calls=1",
       "",
     ].join("\n"));

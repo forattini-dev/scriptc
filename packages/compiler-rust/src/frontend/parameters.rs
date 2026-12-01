@@ -18,7 +18,7 @@ mod tests {
                 for name in ["weak-map.ts", "set-inspection.ts"] {
                     let input = std::fs::canonicalize(root.join(name)).unwrap();
                     let work = tempfile::Builder::new()
-                        .prefix("scriptc-generic-rest-")
+                        .prefix("js-rust-generic-rest-")
                         .tempdir()
                         .unwrap();
                     let error = match crate::frontend::lower(&input, work.path(), None, false) {

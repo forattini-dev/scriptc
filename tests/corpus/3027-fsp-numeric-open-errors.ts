@@ -3,7 +3,7 @@ import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const path = join(tmpdir(), `scriptc-3027-${process.pid}.txt`);
+const path = join(tmpdir(), `js-rust-3027-${process.pid}.txt`);
 for (const flags of [NaN, 1.5, 2147483648, -2147483649]) {
   try {
     const handle = await open(path, flags);

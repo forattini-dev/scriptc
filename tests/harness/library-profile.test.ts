@@ -1,5 +1,5 @@
 /* Library-mode profile loader/validator (stage 1 of the library emission mode):
- * every malformation family the design names is SC4001 with the offending
+ * every malformation family the design names is JSR4001 with the offending
  * JSON path in the message; a well-formed profile round-trips into the
  * resolved LibraryProfile shape (entry made absolute against the profile's
  * own directory, teachings and remediations riders captured — reserved
@@ -8,9 +8,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
-import { loadLibraryProfile, profileRemediation, profileTeaching } from "@scriptc/compiler";
+import { loadLibraryProfile, profileRemediation, profileTeaching } from "@js-rust/compiler";
 
-const dir = mkdtempSync(join(tmpdir(), "scriptc-lib-profile-"));
+const dir = mkdtempSync(join(tmpdir(), "js-rust-lib-profile-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 let n = 0;
@@ -43,7 +43,7 @@ function expectSc4001(json: unknown, fragment: string): void {
   expect(r.ok).toBe(false);
   if (r.ok) return;
   expect(r.diagnostics).toHaveLength(1);
-  expect(r.diagnostics[0]!.code).toBe("SC4001");
+  expect(r.diagnostics[0]!.code).toBe("JSR4001");
   expect(r.diagnostics[0]!.message).toContain(fragment);
 }
 
@@ -70,14 +70,14 @@ describe("library profile validation", () => {
     const r = loadLibraryProfile(
       writeProfile({
         ...good,
-        determinism: { teachings: { async: "use kx_schedule instead", SC4004: "wrap it in a sync facade" } },
+        determinism: { teachings: { async: "use kx_schedule instead", JSR4004: "wrap it in a sync facade" } },
       }),
     );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(profileTeaching(r.profile, "SC4004")).toBe("wrap it in a sync facade");
-    expect(profileTeaching(r.profile, "SC4005")).toBe("use kx_schedule instead");
-    expect(profileTeaching(r.profile, "SC4001")).toBeUndefined();
+    expect(profileTeaching(r.profile, "JSR4004")).toBe("wrap it in a sync facade");
+    expect(profileTeaching(r.profile, "JSR4005")).toBe("use kx_schedule instead");
+    expect(profileTeaching(r.profile, "JSR4001")).toBeUndefined();
   });
 
   test("remediations rider round-trips; embedder code keys pass as bare tokens", () => {
@@ -86,7 +86,7 @@ describe("library profile validation", () => {
         ...good,
         determinism: {
           teachings: { NS1207: "the host and this core disagree about the contract" },
-          remediations: { NS1207: "rebuild the app from one build", SC4012: "pass the true byte length" },
+          remediations: { NS1207: "rebuild the app from one build", JSR4012: "pass the true byte length" },
         },
       }),
     );
@@ -96,50 +96,50 @@ describe("library profile validation", () => {
     // reserved bytes — never for registry membership.
     expect(profileTeaching(r.profile, "NS1207")).toBe("the host and this core disagree about the contract");
     expect(profileRemediation(r.profile, "NS1207")).toBe("rebuild the app from one build");
-    expect(profileRemediation(r.profile, "SC4012")).toBe("pass the true byte length");
-    expect(profileRemediation(r.profile, "SC4004")).toBeUndefined();
+    expect(profileRemediation(r.profile, "JSR4012")).toBe("pass the true byte length");
+    expect(profileRemediation(r.profile, "JSR4004")).toBeUndefined();
   });
 
   test("teaching and remediation text reject the encoding's reserved bytes", () => {
     // 0x01 is the structured message's version marker, 0x1F its field
     // separator: either byte inside profile-authored text would corrupt
-    // the assembled sink message, so the load refuses (SC4001). The full
+    // the assembled sink message, so the load refuses (JSR4001). The full
     // ratified constraint bans every control byte below 0x20 except
     // newline in TEXT (and every control byte, newline included, in keys).
     expectSc4001(
-      { ...good, determinism: { teachings: { SC4012: "bad \u0001 marker" } } },
-      "determinism.teachings.SC4012",
+      { ...good, determinism: { teachings: { JSR4012: "bad \u0001 marker" } } },
+      "determinism.teachings.JSR4012",
     );
     expectSc4001(
-      { ...good, determinism: { remediations: { SC4012: "bad \u001f separator" } } },
-      "determinism.remediations.SC4012",
+      { ...good, determinism: { remediations: { JSR4012: "bad \u001f separator" } } },
+      "determinism.remediations.JSR4012",
     );
     expectSc4001(
       { ...good, determinism: { teachings: { "NS\u001f12": "text is fine" } } },
       "reserved byte",
     );
     expectSc4001(
-      { ...good, determinism: { teachings: { SC4012: "tabs\tare control bytes" } } },
-      "determinism.teachings.SC4012",
+      { ...good, determinism: { teachings: { JSR4012: "tabs\tare control bytes" } } },
+      "determinism.teachings.JSR4012",
     );
     const withNewline = loadLibraryProfile(
-      writeProfile({ ...good, determinism: { teachings: { SC4012: "line one\nline two" } } }),
+      writeProfile({ ...good, determinism: { teachings: { JSR4012: "line one\nline two" } } }),
     );
     expect(withNewline.ok).toBe(true);
   });
 
   test("teaching and remediation text cap at 512 bytes, refuse over", () => {
     const atCap = loadLibraryProfile(
-      writeProfile({ ...good, determinism: { teachings: { SC4012: "x".repeat(512) } } }),
+      writeProfile({ ...good, determinism: { teachings: { JSR4012: "x".repeat(512) } } }),
     );
     expect(atCap.ok).toBe(true);
-    expectSc4001({ ...good, determinism: { teachings: { SC4012: "x".repeat(513) } } }, "512 bytes");
+    expectSc4001({ ...good, determinism: { teachings: { JSR4012: "x".repeat(513) } } }, "512 bytes");
     expectSc4001(
-      { ...good, determinism: { remediations: { SC4012: "x".repeat(513) } } },
-      "determinism.remediations.SC4012",
+      { ...good, determinism: { remediations: { JSR4012: "x".repeat(513) } } },
+      "determinism.remediations.JSR4012",
     );
     // The cap counts UTF-8 BYTES, not code points.
-    expectSc4001({ ...good, determinism: { teachings: { SC4012: "\u00e9".repeat(300) } } }, "512");
+    expectSc4001({ ...good, determinism: { teachings: { JSR4012: "\u00e9".repeat(300) } } }, "512");
   });
 
   test("parse error", () => expectSc4001("{ not json", "not valid JSON"));
@@ -177,8 +177,8 @@ describe("library profile validation", () => {
       { ...good, fences: [{ id: "stdlib.math.random" }] },
       "the ask-5 determinism surface lives under 'determinism.fences'",
     );
-    expectSc4001({ ...good, teachings: { SC4005: "x" } }, "'determinism.teachings'");
-    expectSc4001({ ...good, remediations: { SC4012: "x" } }, "'determinism.remediations'");
+    expectSc4001({ ...good, teachings: { JSR4005: "x" } }, "'determinism.teachings'");
+    expectSc4001({ ...good, remediations: { JSR4012: "x" } }, "'determinism.remediations'");
   });
   test("unknown keys INSIDE determinism stay reserved surface, ignored", () => {
     const r = loadLibraryProfile(writeProfile({ ...good, determinism: { deny: ["Math.random"] } }));
@@ -342,7 +342,7 @@ describe("library profile sidecar section", () => {
 /* ── the ask-5 fences array ────────────────────────────────────────────────
  * Selector strictness is RATIFIED: fence profiles pin per compiler
  * release, so an id or prefix matching nothing in this release's surface
- * manifest refuses SC4001 at load — there is no forward-compatible
+ * manifest refuses JSR4001 at load — there is no forward-compatible
  * acceptance of unknown selectors, and no silently-inert fence. Static
  * surfaces no detector can police refuse the same way, with the reason
  * named (folded constants, desugared methods). */

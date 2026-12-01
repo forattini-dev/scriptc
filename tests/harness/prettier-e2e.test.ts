@@ -1,6 +1,6 @@
 /* prettier CLI end-to-end: the REAL published prettier (the `prettier`
  * npm package, unmodified) runs its actual CLI workflows under Node
- * (bin/prettier.cjs — the acceptance oracle) AND as a scriptc --dynamic
+ * (bin/prettier.cjs — the acceptance oracle) AND as a js-rust --dynamic
  * binary; stdout, stderr, exit codes, and every written file's bytes
  * must agree. The driver imports the package's own CLI module
  * (internal/legacy-cli.mjs, exported via the package's "./*" pattern)
@@ -17,7 +17,7 @@
  * SETUP (the suite SKIPS when the scratch install is absent):
  *   mkdir -p ~/Developer/prettier-scratch && cd ~/Developer/prettier-scratch
  *   npm init -y && npm i prettier@3.9.5
- * SCRIPTC_PRETTIER_ROOT overrides the location. No output snapshots are
+ * JS_RUST_PRETTIER_ROOT overrides the location. No output snapshots are
  * committed — every assertion is Node-vs-native at run time — so a newer
  * prettier keeps the suite honest as long as both lanes share the install.
  *
@@ -31,20 +31,20 @@ import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, readdirSync
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 const executionTag = [
   sanitize ? "san" : "plain",
-  process.env["SCRIPTC_TEST_RUN_ID"] ?? `pid-${process.pid}`,
-  process.env["SCRIPTC_TEST_SHARD"] ?? "all",
+  process.env["JS_RUST_TEST_RUN_ID"] ?? `pid-${process.pid}`,
+  process.env["JS_RUST_TEST_SHARD"] ?? "all",
 ]
   .join("-")
   .replace(/[^a-zA-Z0-9_.-]+/g, "-");
 
-const prettierRoot = process.env["SCRIPTC_PRETTIER_ROOT"] ?? join(homedir(), "Developer/prettier-scratch");
+const prettierRoot = process.env["JS_RUST_PRETTIER_ROOT"] ?? join(homedir(), "Developer/prettier-scratch");
 const prettierPkg = join(prettierRoot, "node_modules/prettier");
 const cliEntry = join(prettierPkg, "internal/legacy-cli.mjs");
 const binEntry = join(prettierPkg, "bin/prettier.cjs");
@@ -103,7 +103,7 @@ function hashInputs(): string {
 async function buildDriver(): Promise<string> {
   // realpath: macOS's tmpdir is a symlink (/var → /private/var), and Node
   // resolves the entry at its REAL path.
-  driverDir = join(realpathSync(tmpdir()), `scriptc-prettier-e2e-driver-${executionTag}`);
+  driverDir = join(realpathSync(tmpdir()), `js-rust-prettier-e2e-driver-${executionTag}`);
   rmSync(driverDir, { recursive: true, force: true });
   mkdirSync(driverDir, { recursive: true });
   writeFileSync(join(driverDir, "main.ts"), DRIVER_ENTRY);

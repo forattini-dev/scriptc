@@ -16,7 +16,7 @@ type BunWithHasher = typeof Bun & {
   CryptoHasher: new (algorithm: string) => CryptoHasherValue;
 };
 
-const root = mkdtempSync(join(tmpdir(), "scriptc-bun-hash-"));
+const root = mkdtempSync(join(tmpdir(), "js-rust-bun-hash-"));
 const path = join(root, "value.txt");
 
 async function main(): Promise<void> {

@@ -7,7 +7,7 @@ fn native_file_write_stream_value(path: runtime::JsString, options: NativeValue)
     if !matches!(flags, NativeValue::Undefined)
         && !matches!(flags, NativeValue::String(ref value) if value == "w")
     {
-        runtime::throw_error_code("scriptc: createWriteStream currently requires flags: 'w'".into(), "SC1031");
+        runtime::throw_error_code("js-rust: createWriteStream currently requires flags: 'w'".into(), "JSR1031");
     }
     let writer = runtime::file_writer_new(&path);
     NativeValue::Object(runtime::Gc::new(NativeMap {
@@ -79,7 +79,7 @@ fn native_file_write_stream_call(
                     std::rc::Rc::new(move |tracer| traced.trace_native(tracer)),
                     method == 3,
                 ),
-                _ => runtime::throw_error_code("scriptc: WriteStream event is not ported".into(), "SC1031"),
+                _ => runtime::throw_error_code("js-rust: WriteStream event is not ported".into(), "JSR1031"),
             }
             receiver
         }

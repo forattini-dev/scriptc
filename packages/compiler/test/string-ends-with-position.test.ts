@@ -15,7 +15,7 @@ test("static backends honor String.prototype.endsWith endPosition", async () => 
   expect(node.stdout).toBe("true\n");
 
   for (const backend of ["c", "llvm", "rust"] as const) {
-    const dir = await mkdtemp(join(tmpdir(), `scriptc-${backend}-string-ends-with-`));
+    const dir = await mkdtemp(join(tmpdir(), `js-rust-${backend}-string-ends-with-`));
     const result = await compile(fixture, {
       outDir: dir,
       outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ test("static backends honor String.prototype.endsWith endPosition", async () => 
     ).toBe(true);
     if (!result.ok) continue;
     const native = await execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     });
     expect(native.stdout, backend).toBe(node.stdout);
     expect(native.stderr, backend).toBe(node.stderr);

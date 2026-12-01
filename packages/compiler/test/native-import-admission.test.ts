@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function coverageOf(source: string, dependency = "export let count = 0; export function bump(): void { count++; }\n") {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-native-import-admission-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-native-import-admission-"));
   try {
     const entry = join(directory, "main.ts");
     writeFileSync(entry, source);
@@ -61,7 +61,7 @@ test("a computed import still requires an explicit supported runtime path", () =
     main();
   `);
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics.some(d => d.code === "SC2012" && d.message.includes("import()"))).toBe(true);
+  expect(coverage.diagnostics.some(d => d.code === "JSR2012" && d.message.includes("import()"))).toBe(true);
 });
 
 
@@ -77,7 +77,7 @@ test.each([
 ] as const)("native import refuses unsupported %s explicitly", (_name, dependency, detail) => {
   const coverage = coverageOf(`async function main(): Promise<void> { await import("./module.ts"); } main();`, dependency);
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics.some(d => d.code === "SC1090" && d.message.includes(detail))).toBe(true);
+  expect(coverage.diagnostics.some(d => d.code === "JSR1090" && d.message.includes(detail))).toBe(true);
 });
 
 test.each([
@@ -132,7 +132,7 @@ test("static namespace identity cannot silently become a record snapshot", () =>
     main();
   `, "export const count = 1;");
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics.some(d => d.code === "SC1013" && d.message.includes("shared namespace"))).toBe(true);
+  expect(coverage.diagnostics.some(d => d.code === "JSR1013" && d.message.includes("shared namespace"))).toBe(true);
 });
 
 test.each([
@@ -144,5 +144,5 @@ test.each([
 ])("native namespaces cannot silently copy into a typed record: %s", source => {
   const coverage = coverageOf(source);
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics.some(d => d.code === "SC1090" && d.message.includes("namespace"))).toBe(true);
+  expect(coverage.diagnostics.some(d => d.code === "JSR1090" && d.message.includes("namespace"))).toBe(true);
 });

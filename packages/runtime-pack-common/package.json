@@ -1,5 +1,5 @@
 {
-  "name": "@scriptc/runtime-pack-common",
+  "name": "@js-rust/runtime-pack-common",
   "version": "0.0.36",
   "private": true,
   "type": "module"

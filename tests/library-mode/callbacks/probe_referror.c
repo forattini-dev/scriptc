@@ -1,7 +1,7 @@
 /* CB6 (callback-free posture): the same signature-only ambient call under
  * a profile with NO callbacks section keeps Node's ReferenceError
  * semantics — the entry throws, and the escaped exception reaches the
- * sink as the SC4013 structured message naming the entry. */
+ * sink as the JSR4013 structured message naming the entry. */
 #include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>

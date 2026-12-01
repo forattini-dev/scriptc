@@ -13,7 +13,7 @@ console.log(JSON.stringify(execSync("echo $((6 * 7))", { encoding: "utf8" })));
 console.log("cwd:", execFileSync("pwd", [], { encoding: "utf8", cwd: "/" }));
 
 // env REPLACES the child environment.
-console.log("env:", execSync("echo A=$SCRIPTC_A B=$SCRIPTC_TEST_ENV", { encoding: "utf8", env: { SCRIPTC_A: "one" } }));
+console.log("env:", execSync("echo A=$JS_RUST_A B=$JS_RUST_TEST_ENV", { encoding: "utf8", env: { JS_RUST_A: "one" } }));
 
 // input feeds stdin.
 console.log("input:", execFileSync("cat", [], { encoding: "utf8", input: "fed to cat" }));

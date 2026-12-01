@@ -6,7 +6,7 @@ import { checkPreflight, loadProgram } from "../src/frontend/program.js";
 import { FrontendInputTracker, frontendInputsStillMatch } from "../src/frontend/input-tracker.js";
 
 function fixture(run: (dir: string, pkg: string) => void): void {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-type-exports-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-type-exports-"));
   const pkg = join(dir, "node_modules", "type-exports");
   mkdirSync(join(pkg, "src"), { recursive: true });
   writeFileSync(join(pkg, "package.json"), JSON.stringify({

@@ -87,7 +87,7 @@ fn native_fetch_headers(value: NativeValue) -> runtime::JsArray<runtime::JsStrin
             });
         }
         _ => runtime::throw_type_error(
-            "scriptc: fetch headers require a plain string record".into(),
+            "js-rust: fetch headers require a plain string record".into(),
         ),
     }
     runtime::array_new(flattened)
@@ -207,7 +207,7 @@ fn native_fetch_call(args: Vec<NativeValue>) -> NativeValue {
         )),
         body => native_fetch_body_bytes(body).or_else(|| {
             runtime::throw_type_error(
-                "scriptc: fetch body currently requires string, ArrayBuffer or Uint8Array".into(),
+                "js-rust: fetch body currently requires string, ArrayBuffer or Uint8Array".into(),
             )
         }),
     };

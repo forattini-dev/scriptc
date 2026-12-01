@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 test("Bun default-reader result aliases retain native done/value projections", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-default-reader-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-default-reader-"));
   try {
     const types = join(dir, "node_modules/@types/node");
     mkdirSync(types, { recursive: true });

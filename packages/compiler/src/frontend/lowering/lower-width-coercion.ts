@@ -418,7 +418,7 @@ import { dynUndefinedExpr, type WidthLift } from "./lowerer.js";
     }
   }
 
-  /** Post-hoc classifier for SC2002's record→record residue: WHY the
+  /** Post-hoc classifier for JSR2002's record→record residue: WHY the
    * width family (recordWidthPlan and the overflow capture — widthCoerce's
    * two record arms) declined this pair — the FIRST blocking rule, named.
    * Pure description on the failure path (the site already carries the

@@ -6,7 +6,7 @@ import { npmStaticIneligibleReason } from "./npm-static.js";
 import { loadProgram } from "./program.js";
 
 test.each(["js", "cjs", "mjs"])("non-admitted %s implementations do not replace unreachable declarations with inferred types", async (extension) => {
-  const dir = await mkdtemp("/tmp/scriptc-npm-static-isolation-");
+  const dir = await mkdtemp("/tmp/js-rust-npm-static-isolation-");
   const entry = join(dir, "entry.ts");
   const selected = join(dir, "node_modules", "selected");
   const opaque = join(dir, "node_modules", "opaque");
@@ -51,7 +51,7 @@ const answer: number = broken(); console.log(run(), answer);
 });
 
 test("an unreadable runtime entry is an eligibility refusal", async () => {
-  const dir = await mkdtemp("/tmp/scriptc-npm-static-unreadable-");
+  const dir = await mkdtemp("/tmp/js-rust-npm-static-unreadable-");
   try {
     const root = join(dir, "node_modules", "example");
     expect(npmStaticIneligibleReason("example", `${root}/index.d.ts`, `${root}/index.js`)).toBe(
@@ -63,7 +63,7 @@ test("an unreadable runtime entry is an eligibility refusal", async () => {
 });
 
 test.each(["js", "mjs", "cjs"])("runtime inference admits readable %s only for executable AUTO", async (extension) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-npm-static-inference-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-npm-static-inference-"));
   try {
     const root = join(dir, "node_modules", "example");
     await mkdir(root, { recursive: true });
@@ -79,7 +79,7 @@ test.each([
   ["exports.answer = 42;", "its shipped JS looks minified"],
   ["const loader = __webpack_require__;\nexports.answer = loader(0);\n", "its shipped JS carries build-transform markers (bundled/transpiled dist)"],
 ] as const)("runtime inference preserves source refusal: %s", async (source, reason) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-npm-static-inference-refusal-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-npm-static-inference-refusal-"));
   try {
     const root = join(dir, "node_modules", "example");
     await mkdir(root, { recursive: true });
@@ -106,7 +106,7 @@ test.each([
   ["single-line data stays refused", `const table = ${literalTable}; export default table;`, "its shipped JS looks minified"],
   ["bundler marker stays refused", `const table = ${literalTable};\nconst loader = __webpack_require__;\nexport default table;\n`, "its shipped JS carries build-transform markers (bundled/transpiled dist)"],
 ] as const)("AUTO readability distinguishes data from code: %s", async (_name, source, reason) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-npm-static-data-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-npm-static-data-"));
   try {
     const root = join(dir, "node_modules", "example");
     await mkdir(root, { recursive: true });

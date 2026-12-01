@@ -98,4 +98,4 @@ function hashCode(s: string): number {
   }
   return h;
 }
-console.log(hashCode(""), hashCode("a"), hashCode("hello world"), hashCode("scriptc ⚙️"));
+console.log(hashCode(""), hashCode("a"), hashCode("hello world"), hashCode("js-rust ⚙️"));

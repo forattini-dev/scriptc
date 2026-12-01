@@ -35,7 +35,7 @@ Corpus 3142 verifies decoding, serialization and key enumeration.
   callable-record exit; both collapse 3142's distinct surrogate keys into
   U+FFFD. Their failing runs are retained, not counted as parity successes.
 
-Evidence: `/tmp/scriptc-namespace-union-20260909/`, including the baseline IR,
+Evidence: `/tmp/js-rust-namespace-union-20260909/`, including the baseline IR,
 original sources, pre-fix failures, generated-source hashes and test logs.
 The full plain/sanitized gate remains pending. No new Redwall performance
 claim is attached to these corrections.

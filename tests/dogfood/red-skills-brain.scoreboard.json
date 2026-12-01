@@ -25,8 +25,8 @@
   "reached": {
     "total": 5,
     "byCode": {
-      "SC1090": 4,
-      "SC2020": 1
+      "JSR1090": 4,
+      "JSR2020": 1
     },
     "byFamily": {
       "solid-idioms": 2,
@@ -41,7 +41,7 @@
         "family": "solid-idioms",
         "count": 2,
         "codes": {
-          "SC1090": 2
+          "JSR1090": 2
         },
         "packages": {
           "(other)": 2
@@ -55,7 +55,7 @@
         "family": "syntax-other",
         "count": 2,
         "codes": {
-          "SC1090": 2
+          "JSR1090": 2
         },
         "packages": {
           "(other)": 2
@@ -69,14 +69,14 @@
         "family": "stdlib-tail",
         "count": 1,
         "codes": {
-          "SC2020": 1
+          "JSR2020": 1
         },
         "packages": {
           "(other)": 1
         },
         "sample": {
           "file": "cli.ts",
-          "message": "'Buffer.isBuffer of 'Uint8Array' values' is part of the standard library types but has no scriptc lowering yet"
+          "message": "'Buffer.isBuffer of 'Uint8Array' values' is part of the standard library types but has no js-rust lowering yet"
         }
       }
     ],
@@ -111,22 +111,22 @@
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/channel-bridge.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2009 values of type 'ChannelBridgeProcess' cannot be compiled: the record shape is supported, but its member 'stderr' has type 'number | Stream | IOType | undefined', which does not compile"
+      "reason": "auto: round 1: JSR2009 values of type 'ChannelBridgeProcess' cannot be compiled: the record shape is supported, but its member 'stderr' has type 'number | Stream | IOType | undefined', which does not compile"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/auto-linker.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC1100 passing 'unknown' values where 'any[]' is expected is not supported yet"
+      "reason": "auto: round 1: JSR1100 passing 'unknown' values where 'any[]' is expected is not supported yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/config.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC1090 object spread into '{ [key: string]: string }' from these source shapes (spread sources must be index-signature records whose value type is, or lifts into, the target's) are not supported yet"
+      "reason": "auto: round 1: JSR1090 object spread into '{ [key: string]: string }' from these source shapes (spread sources must be index-signature records whose value type is, or lifts into, the target's) are not supported yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/resident-brain.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC1090 library functions as values (call 'existsSync' directly) are not supported yet"
+      "reason": "auto: round 1: JSR1090 library functions as values (call 'existsSync' directly) are not supported yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/hash.ts",
@@ -136,12 +136,12 @@
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/kpi-query.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC1090 narrowing '.filter' with a hand-written type predicate (a written 'x is T' is an unchecked assertion nothing validates at runtime — keep the receiver's element type instead — annotate the callback's return ': boolean' (the checker then skips the predicate) or annotate the result with the receiver's own element type — and narrow the elements after) is not supported yet"
+      "reason": "auto: round 1: JSR1090 narrowing '.filter' with a hand-written type predicate (a written 'x is T' is an unchecked assertion nothing validates at runtime — keep the receiver's element type instead — annotate the callback's return ': boolean' (the checker then skips the predicate) or annotate the result with the receiver's own element type — and narrow the elements after) is not supported yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/model-tier-bandit.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC1090 tuple indexing with a non-literal index (tuples are fixed-shape — use t[0], t[1], ...) is not supported yet"
+      "reason": "auto: round 1: JSR1090 tuple indexing with a non-literal index (tuples are fixed-shape — use t[0], t[1], ...) is not supported yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/schema.ts",
@@ -151,47 +151,47 @@
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/store.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2020 'Number of unknown values' is part of the standard library types but has no scriptc lowering yet"
+      "reason": "auto: round 1: JSR2020 'Number of unknown values' is part of the standard library types but has no js-rust lowering yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/runtime.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2009 values of type 'Promise<BrainRuntime>' cannot be compiled: the Promise shape is supported, but its value type 'BrainRuntime' does not compile"
+      "reason": "auto: round 1: JSR2009 values of type 'Promise<BrainRuntime>' cannot be compiled: the Promise shape is supported, but its value type 'BrainRuntime' does not compile"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/hook-runtime.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2009 values of type '(runtime: BrainRuntime) => Promise<ResolvedBrainConfig>' cannot be compiled: the function shape is supported, but its parameter 'runtime' has type 'BrainRuntime', which does not compile"
+      "reason": "auto: round 1: JSR2009 values of type '(runtime: BrainRuntime) => Promise<ResolvedBrainConfig>' cannot be compiled: the function shape is supported, but its parameter 'runtime' has type 'BrainRuntime', which does not compile"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/event-artifact-mapper.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2020 'Array.from with this argument shape' is part of the standard library types but has no scriptc lowering yet"
+      "reason": "auto: round 1: JSR2020 'Array.from with this argument shape' is part of the standard library types but has no js-rust lowering yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/ingest-events.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2009 values of type 'IngestEventsInput' cannot be compiled: the record shape is supported, but its member 'store' has type 'BrainStoreLike', which does not compile"
+      "reason": "auto: round 1: JSR2009 values of type 'IngestEventsInput' cannot be compiled: the record shape is supported, but its member 'store' has type 'BrainStoreLike', which does not compile"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/brain-act.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2009 values of type 'BrainActOptions' cannot be compiled: the record shape is supported, but its member 'connect' has type 'ChannelBridgeConnector | undefined', which does not compile"
+      "reason": "auto: round 1: JSR2009 values of type 'BrainActOptions' cannot be compiled: the record shape is supported, but its member 'connect' has type 'ChannelBridgeConnector | undefined', which does not compile"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/dashboard.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2020 'Server.off' is typed by @types/node but has no scriptc lowering yet"
+      "reason": "auto: round 1: JSR2020 'Server.off' is typed by @types/node but has no js-rust lowering yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/scheduled-ingestion.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC2009 values of type 'ScheduledIngestInput' cannot be compiled: the record shape is supported, but its member 'store' has type 'BrainStoreLike', which does not compile"
+      "reason": "auto: round 1: JSR2009 values of type 'ScheduledIngestInput' cannot be compiled: the record shape is supported, but its member 'store' has type 'BrainStoreLike', which does not compile"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/cli-args.ts",
       "tier": "island",
-      "reason": "auto: round 1: SC1090 'instanceof' right-hand sides other than classes declared in the program is not supported yet"
+      "reason": "auto: round 1: JSR1090 'instanceof' right-hand sides other than classes declared in the program is not supported yet"
     },
     {
       "module": "/home/cyber/Work/reddb.io/red-skills/apps/brain/src/cli.ts",

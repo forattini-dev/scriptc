@@ -40,12 +40,12 @@ focused tests do not substitute for those gates.
 
 Evidence directories:
 
-- `/tmp/scriptc-prototype-membership-20260910/`
-- `/tmp/scriptc-promise-crossing-20260910/`
-- `/tmp/scriptc-async-callback-record-20260910/`
-- `/tmp/scriptc-engine-membership-20260910/`
-- `/tmp/scriptc-consolidation-gate-20260910e/intentional-interruption.json`
-- `/tmp/scriptc-final-gate-inputs-20260910f/`
+- `/tmp/js-rust-prototype-membership-20260910/`
+- `/tmp/js-rust-promise-crossing-20260910/`
+- `/tmp/js-rust-async-callback-record-20260910/`
+- `/tmp/js-rust-engine-membership-20260910/`
+- `/tmp/js-rust-consolidation-gate-20260910e/intentional-interruption.json`
+- `/tmp/js-rust-final-gate-inputs-20260910f/`
 
 These corrections change compiler-generated code and the C runtime. The Rust
 runtime and Redwall consumer are unchanged. The final Redwall benchmark must

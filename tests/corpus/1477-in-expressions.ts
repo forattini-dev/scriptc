@@ -5,15 +5,15 @@
 // the slot's arm at runtime. The `in`-guard idiom composes with tsc's
 // narrowing as usual.
 
-// process.env: the harness pins SCRIPTC_TEST_ENV; the unset name is false.
-console.log("SCRIPTC_TEST_ENV" in process.env);
-console.log("SCRIPTC_DEFINITELY_UNSET_XYZ" in process.env);
+// process.env: the harness pins JS_RUST_TEST_ENV; the unset name is false.
+console.log("JS_RUST_TEST_ENV" in process.env);
+console.log("JS_RUST_DEFINITELY_UNSET_XYZ" in process.env);
 // An EMPTY value is still present — `in` is about the key, not truthiness.
-process.env.SCRIPTC_EMPTY_TEST = "";
-console.log("SCRIPTC_EMPTY_TEST" in process.env);
+process.env.JS_RUST_EMPTY_TEST = "";
+console.log("JS_RUST_EMPTY_TEST" in process.env);
 // Negated and condition positions.
-if ("SCRIPTC_TEST_ENV" in process.env) console.log("guarded: present");
-if (!("SCRIPTC_DEFINITELY_UNSET_XYZ" in process.env)) console.log("guarded: absent");
+if ("JS_RUST_TEST_ENV" in process.env) console.log("guarded: present");
+if (!("JS_RUST_DEFINITELY_UNSET_XYZ" in process.env)) console.log("guarded: absent");
 
 // Record shapes: a declared non-optional field is always present.
 interface AddrInfo {

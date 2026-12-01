@@ -13,5 +13,5 @@ export function nativeRegexBackendDiagnostics(mod: IrModule, backend: "c" | "llv
     } else for (const child of Object.values(value)) visit(child);
   }
   visit(mod);
-  return loc ? [{ code: "SC3001", message: `the ${backend} backend does not support stateful regex operations yet; use --backend rust`, loc }] : [];
+  return loc ? [{ code: "JSR3001", message: `the ${backend} backend does not support stateful regex operations yet; use --backend rust`, loc }] : [];
 }

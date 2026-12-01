@@ -20,7 +20,7 @@ class B extends A {
     this.foo = () => 3;
   }
 }
-const make = process.env.SCRIPTC_NEVER === "yes";
+const make = process.env.JS_RUST_NEVER === "yes";
 if (make) {
   const i = new B();
   console.log("got", i.foo());

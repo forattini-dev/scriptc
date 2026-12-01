@@ -25,16 +25,16 @@ if (!existsSync(path.join(project, "node_modules"))) {
   console.error(`no node_modules under ${project}`);
   process.exit(1);
 }
-const bench = path.join(project, ".scriptc-bench");
+const bench = path.join(project, ".js-rust-bench");
 rmSync(bench, { recursive: true, force: true });
 mkdirSync(bench, { recursive: true });
 cpSync(path.join(repoRoot, "tests/dogfood/island-bench"), bench, { recursive: true });
-writeFileSync(path.join(bench, "package.json"), '{"name":"scriptc-island-bench","private":true,"type":"module"}\n');
+writeFileSync(path.join(bench, "package.json"), '{"name":"js-rust-island-bench","private":true,"type":"module"}\n');
 
 const programs = ["effect-gen.ts", "solid-signals.ts", "json-exit.ts"];
 const cli = path.join(repoRoot, "packages/cli/dist/bootstrap.js");
 const which = (name) => { try { return execFileSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" }).trim(); } catch { return null; } };
-const bun = process.env["SCRIPTC_BUN"] ?? which("bun");
+const bun = process.env["JS_RUST_BUN"] ?? which("bun");
 const timed = (cmd, argv, cwd) => {
   const t0 = performance.now();
   const r = spawnSync(cmd, argv, { cwd, encoding: "utf8", timeout: 600_000 });
@@ -51,7 +51,7 @@ for (const program of programs) {
   // renderer every runtime resolves for this comparison.
   const build = timed(process.execPath, [cli, "build", entry, "--backend", "rust", "--dynamic", "--island-module", "auto", "--conditions", "browser", "-o", out], bench);
   const row = { build: { ms: build.ms, ok: build.code === 0, note: build.code === 0 ? "" : build.stderr } };
-  if (build.code === 0) row.scriptc = timed(out, [], bench);
+  if (build.code === 0) row.jsRust = timed(out, [], bench);
   row.node = timed(process.execPath, ["--conditions=browser", entry], bench);
   if (bun !== null) row.bun = timed(bun, ["run", "--conditions=browser", entry], bench);
   results[program] = row;

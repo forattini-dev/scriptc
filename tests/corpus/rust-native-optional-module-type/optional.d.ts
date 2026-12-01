@@ -1,4 +1,4 @@
-declare module 'scriptc-missing-optional' {
+declare module 'js-rust-missing-optional' {
   namespace Client {
     interface ConnectOptions { host: string; port?: number }
   }

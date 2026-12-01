@@ -4,7 +4,7 @@
  *
  * Node owns the denominator: the pinned index.md names every API chapter and all.json
  * supplies the structured API tree (classes, methods, properties, events,
- * globals, overloads, and conceptual sections). scriptc owns the projection:
+ * globals, overloads, and conceptual sections). js-rust owns the projection:
  * the compiler surface/dedicated manifests and the runtime island manifest.
  * Anything those sources do not prove is either "not-implemented" (when a
  * known implementation surface has no matching implementation) or
@@ -611,7 +611,7 @@ function publicDetail(tier) {
   if (source.startsWith("compiler-dedicated:")) return "Implemented by a dedicated static compiler/runtime path.";
   if (source.startsWith("compiler-feature:")) {
     if (tier.status === "not-applicable") return "Node configuration or documentation that does not map to a compiled program API.";
-    if (tier.status === "not-implemented") return "Not implemented in scriptc's static module-loader subset yet.";
+    if (tier.status === "not-implemented") return "Not implemented in js-rust's static module-loader subset yet.";
     if (source.startsWith("compiler-feature:stream.") || source.startsWith("compiler-feature:webstreams.")) {
       return "Implemented for the documented static async-iteration subset.";
     }
@@ -638,7 +638,7 @@ function publicDetail(tier) {
     if (/^compiler-feature:http\.(?:headersDistinct|rawHeaders|rawTrailers|trailers|trailersDistinct)$/.test(source)) {
       return "Static IncomingMessage header and trailer reads support the tested HTTP/1.1 forms.";
     }
-    return "Implemented for the documented scriptc module-loader subset.";
+    return "Implemented for the documented js-rust module-loader subset.";
   }
   if (source.startsWith("compiler-chapter-policy:")) {
     if (tier.status === "by-design") return "Intentionally outside the static native execution model.";
@@ -667,10 +667,10 @@ function publicDetail(tier) {
   if (source.startsWith("island-unmatched:")) return "This API is not implemented by the dynamic-island shim.";
   if (source === "documentation") return "Documentation section; not a runtime API.";
   if (source === "configuration") return "Node command-line or configuration entry; not a runtime API.";
-  if (tier.status === "not-applicable") return "This Node executable or embedding feature does not map to this scriptc tier.";
-  if (tier.status === "refused") return "Explicitly rejected by this scriptc tier.";
-  if (tier.status === "not-implemented") return "No implementation is registered for this scriptc tier yet.";
-  if (tier.status === "by-design") return "Intentionally outside this scriptc tier's execution model.";
+  if (tier.status === "not-applicable") return "This Node executable or embedding feature does not map to this js-rust tier.";
+  if (tier.status === "refused") return "Explicitly rejected by this js-rust tier.";
+  if (tier.status === "not-implemented") return "No implementation is registered for this js-rust tier yet.";
+  if (tier.status === "by-design") return "Intentionally outside this js-rust tier's execution model.";
   return "Implemented for a documented subset of this API.";
 }
 

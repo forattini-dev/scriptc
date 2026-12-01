@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { expect, test } from "vitest";
 
 test("coverage and build reject an engine requirement through the CLI", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-cli-no-engine-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-cli-no-engine-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, 'console.log(__island_eval("1 + 2"));');
@@ -16,7 +16,7 @@ test("coverage and build reject an engine requirement through the CLI", () => {
       ], { encoding: "utf8", timeout: 60_000 });
       expect(result.error).toBeUndefined();
       expect(result.status, result.stderr).toBe(1);
-      expect(result.stdout + result.stderr).toContain("SC3003");
+      expect(result.stdout + result.stderr).toContain("JSR3003");
       expect(result.stdout + result.stderr).toContain("--no-engine");
     }
   } finally {

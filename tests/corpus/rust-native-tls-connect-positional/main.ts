@@ -1,7 +1,7 @@
 // Recker's TLS inspector calls `tls.connect(port, host, { ...options, servername: host }, cb)`.
 // Node normalizes the positional form into options with that port and host.
 // Port 1 on loopback refuses the TCP connection before any handshake, so the
-// error event is deterministic. Unported options throw SC1031 natively
+// error event is deterministic. Unported options throw JSR1031 natively
 // (`node main.ts alpn`).
 import { connect } from 'node:tls';
 

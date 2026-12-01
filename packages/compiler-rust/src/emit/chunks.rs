@@ -220,7 +220,7 @@ fn plan_sources_with_affinity(
             module_chunk[module] = chunk_index;
         }
     }
-    let chunk_id = |index: usize| format!("scriptc_chunk_{index:04}");
+    let chunk_id = |index: usize| format!("js_rust_chunk_{index:04}");
     let chunks = chunks
         .into_iter()
         .enumerate()
@@ -537,7 +537,7 @@ mod tests {
         .unwrap();
         assert_eq!(plan.chunks.len(), 2);
         assert!(plan.chunks[0].contains_eager_modules);
-        assert_eq!(plan.chunks[0].dynamic_chunks, ["scriptc_chunk_0001"]);
+        assert_eq!(plan.chunks[0].dynamic_chunks, ["js_rust_chunk_0001"]);
         assert!(!plan.chunks[1].contains_eager_modules);
         assert!(plan.chunks[1].contains_lazy_modules);
     }

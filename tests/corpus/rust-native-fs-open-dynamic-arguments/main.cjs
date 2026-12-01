@@ -14,7 +14,7 @@ function open(sonic, file) {
   return fs.statSync(file).size;
 }
 
-const file = path.join(os.tmpdir(), `scriptc-open-dynamic-${process.pid}.log`);
+const file = path.join(os.tmpdir(), `js-rust-open-dynamic-${process.pid}.log`);
 fs.writeFileSync(file, 'previous\n');
 console.log('append keeps', open({ append: true }, file));
 console.log('write truncates', open({ append: false, mode: 0o644 }, file));

@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust unassigned dynamic class fields match Node", async () => {
   const fixture = resolve("tests/corpus/1587-any-field-unassigned.ts");
-  const outDir = await mkdtemp(join(tmpdir(), "scriptc-rust-dynamic-field-"));
+  const outDir = await mkdtemp(join(tmpdir(), "js-rust-rust-dynamic-field-"));
   const result = await compile(fixture, {
     outDir,
     outPath: join(outDir, "dynamic-field"),
@@ -28,7 +28,7 @@ test("Rust unassigned dynamic class fields match Node", async () => {
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

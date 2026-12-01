@@ -126,7 +126,7 @@ fn inspect_group(frame: &mut InspectFrame, trailing_more: bool, indent: usize) {
             frame
                 .entries
                 .last()
-                .expect("scriptc: missing inspect tail")
+                .expect("js-rust: missing inspect tail")
                 .clone(),
         );
     }
@@ -392,7 +392,7 @@ pub fn inspect_entry(value: &JsString, is_number: bool) {
         frames
             .borrow_mut()
             .last_mut()
-            .expect("scriptc: inspect entry without a frame")
+            .expect("js-rust: inspect entry without a frame")
             .entries
             .push((value.clone(), is_number));
     });
@@ -418,7 +418,7 @@ pub fn inspect_end(
         frames
             .borrow_mut()
             .pop()
-            .expect("scriptc: inspect end without a frame")
+            .expect("js-rust: inspect end without a frame")
     });
     let indent = ((recurse - 1.0).max(0.0) as usize) * 2;
     let original_entries = frame.entries.len();

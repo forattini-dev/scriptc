@@ -62,7 +62,7 @@ and the existing static Response.clone refusal. URL.hash was checked through
 the three native differential lanes before removing its stale refusal.
 
 Repository release validation remains separate. The Sandbox gate cannot start
-without SCRIPTC_SANDBOX_IMAGE; focused local plain/sanitized checks and the Rust
+without JS_RUST_SANDBOX_IMAGE; focused local plain/sanitized checks and the Rust
 crate gate do not replace a fresh full repository gate. See
 [native-gate.md](./native-gate.md) for the outstanding full-suite state.
 
@@ -74,9 +74,9 @@ compares with explicit C. This includes the seven new programs and the three
 existing HTTP-reader regressions above. The 4,183 unselected cases were not run.
 
 ```bash
-SCRIPTC_LIMIT_CPU=100% \
-SCRIPTC_CACHE_DIR=/home/cyber/.cache/scriptc-rust-native-gate \
-CARGO_TARGET_DIR=/home/cyber/.cache/scriptc/cargo-target \
+JS_RUST_LIMIT_CPU=100% \
+JS_RUST_CACHE_DIR=/home/cyber/.cache/js-rust-rust-native-gate \
+CARGO_TARGET_DIR=/home/cyber/.cache/js-rust/cargo-target \
 pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
   tests/harness/rust-differential.test.ts \
   tests/harness/llvm-differential.test.ts \
@@ -85,8 +85,8 @@ pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
 ```
 
 The standalone before/after adoption audit retains the original failure in
-`/tmp/scriptc-backend-equivalence-audit.json` and the successful three-backend
-result in `/tmp/scriptc-backend-equivalence-after.json`. All three resulting
+`/tmp/js-rust-backend-equivalence-audit.json` and the successful three-backend
+result in `/tmp/js-rust-backend-equivalence-after.json`. All three resulting
 executables exit zero with empty stdout/stderr and `engine: none`.
 
 The complete project-adoption file and default-backend API file pass all
@@ -100,12 +100,12 @@ pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
   tests/harness/project-config.test.ts --maxWorkers=1
 ```
 
-Final logs: `/tmp/scriptc-stream-parity-final.log`,
-`/tmp/scriptc-stream-adoption-final.log`,
-`/tmp/scriptc-stream-runtime-checkpoint.log`,
-`/tmp/scriptc-stream-static-checks.log`,
-`/tmp/scriptc-stream-build-final.log` and
-`/tmp/scriptc-stream-order-baselines-check.log`.
+Final logs: `/tmp/js-rust-stream-parity-final.log`,
+`/tmp/js-rust-stream-adoption-final.log`,
+`/tmp/js-rust-stream-runtime-checkpoint.log`,
+`/tmp/js-rust-stream-static-checks.log`,
+`/tmp/js-rust-stream-build-final.log` and
+`/tmp/js-rust-stream-order-baselines-check.log`.
 
 The selected sanitized run passes 27 tests: ten corpus cases per C/LLVM lane,
 the original adoption entry in C and LLVM, the diagnostic snapshot, and four
@@ -114,9 +114,9 @@ integration contracts also pass plain. These larger fixtures exercise C/LLVM
 transport behavior; they were not run through Rust in this checkpoint.
 
 ```bash
-SCRIPTC_SAN=1 SCRIPTC_LIMIT_CPU=100% \
-SCRIPTC_CACHE_DIR=/home/cyber/.cache/scriptc-rust-native-gate \
-CARGO_TARGET_DIR=/home/cyber/.cache/scriptc/cargo-target \
+JS_RUST_SAN=1 JS_RUST_LIMIT_CPU=100% \
+JS_RUST_CACHE_DIR=/home/cyber/.cache/js-rust-rust-native-gate \
+CARGO_TARGET_DIR=/home/cyber/.cache/js-rust/cargo-target \
 pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
   tests/harness/llvm-differential.test.ts tests/harness/differential.test.ts \
   tests/harness/project-config.test.ts tests/harness/fetch.test.ts \
@@ -124,10 +124,10 @@ pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
   --maxWorkers=1
 ```
 
-The final sanitizer log is `/tmp/scriptc-stream-sanitized-final.log`; the plain
-integration log is `/tmp/scriptc-stream-fetch-regression.log`. An independent
+The final sanitizer log is `/tmp/js-rust-stream-sanitized-final.log`; the plain
+integration log is `/tmp/js-rust-stream-fetch-regression.log`. An independent
 `nm` check found `__asan_init` in the final corpus 3039 LLVM executable; its
-binary identity is retained in `/tmp/scriptc-stream-asan-final.json`.
+binary identity is retained in `/tmp/js-rust-stream-asan-final.json`.
 
 Workspace build, maintained Rust/compiler source-size limits, generated
 backend-libcall inventory and ESLint for the changed compiler files pass.

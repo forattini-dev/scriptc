@@ -71,7 +71,7 @@ export function lowerTimersPromisesSetInterval(
 ): IrExpr | null {
   if (bi.module !== "timers/promises" || bi.member !== "setInterval") return null;
   if (expr.arguments.some(ts.isSpreadElement)) {
-    lowerer.unsupported("SC1090", expr, "spread arguments");
+    lowerer.unsupported("JSR1090", expr, "spread arguments");
   }
   if (expr.arguments.length !== 2) {
     lowerer.noLowering(
@@ -600,7 +600,7 @@ function lowerBuiltinOptionalDefault(
     const spec = cr.spec;
     if (canonicalBuiltinModule(spec) !== null) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `module namespace objects as values (bind it first: const m = require("${spec}"), then access members through the binding)`,
       );
@@ -963,7 +963,7 @@ function optionMember(p: ts.ObjectLiteralElementLike): { name: string; value: ts
    * libCalls that replicate the validation ladder over dyn values and
    * throw Node's exact ERR_INVALID_ARG_TYPE / ERR_INVALID_ARG_VALUE /
    * ERR_OUT_OF_RANGE — the honest tail (the real operation where one
-   * exists, the compiler-rendered SC2020 fence otherwise) runs only
+   * exists, the compiler-rendered JSR2020 fence otherwise) runs only
    * after every validation passes, exactly Node's order. Null when this
    * is not a claimed member/shape (the table or fence path stands). */
   export function lowerFsLadderCall(lowerer: Lowerer, expr: ts.CallExpression,
@@ -1235,7 +1235,7 @@ function optionMember(p: ts.ObjectLiteralElementLike): { name: string; value: ts
       }
       if (!callbackOk) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr.arguments[2]!,
           "fs.rename callbacks must accept at most one Error | null parameter",
         );
@@ -2509,21 +2509,21 @@ function optionMember(p: ts.ObjectLiteralElementLike): { name: string; value: ts
     const callbackNode = expr.arguments[expr.arguments.length - 1]!;
     const callback = lowerer.lowerExpr(callbackNode);
     if (callback.type.kind !== "func" || callback.type.rest || callback.type.ret.kind !== "void" || callback.type.params.length > 3) {
-      lowerer.unsupported("SC1090", callbackNode, "execFile callbacks with (error, stdout, stderr) and no return value");
+      lowerer.unsupported("JSR1090", callbackNode, "execFile callbacks with (error, stdout, stderr) and no return value");
     }
     const error = callback.type.params[0];
     if (error !== undefined) {
       const union = error.kind === "union" ? lowerer.unions.get(error.unionId) : undefined;
       if (union?.arms.length !== 2 || !union.arms.some((arm) => arm.kind === "nullT") ||
           !union.arms.some((arm) => arm.kind === "object" && arm.className === "%Error")) {
-        lowerer.unsupported("SC1090", callbackNode, "execFile callbacks whose first parameter is Error | null");
+        lowerer.unsupported("JSR1090", callbackNode, "execFile callbacks whose first parameter is Error | null");
       }
     }
     if (callback.type.params[1] !== undefined && callback.type.params[1]!.kind !== "string") {
-      lowerer.unsupported("SC1090", callbackNode, "execFile callbacks whose stdout parameter is string");
+      lowerer.unsupported("JSR1090", callbackNode, "execFile callbacks whose stdout parameter is string");
     }
     if (callback.type.params[2] !== undefined && callback.type.params[2]!.kind !== "string") {
-      lowerer.unsupported("SC1090", callbackNode, "execFile callbacks whose stderr parameter is string");
+      lowerer.unsupported("JSR1090", callbackNode, "execFile callbacks whose stderr parameter is string");
     }
 
     const second = expr.arguments[1];
@@ -3571,7 +3571,7 @@ function optionMember(p: ts.ObjectLiteralElementLike): { name: string; value: ts
       return { kind: "dynFrom", value: cb, type: DYN, loc: locOf(node) };
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `channel subscribers of type '${lowerer.fmt(cb.type)}' (subscribers cross as dyn functions — parameters must be dyn-representable)`,
     );
@@ -3593,7 +3593,7 @@ function optionMember(p: ts.ObjectLiteralElementLike): { name: string; value: ts
       return { kind: "dynFrom", value: msg, type: DYN, loc: locOf(node) };
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `publishing '${lowerer.fmt(msg.type)}' messages (messages cross as dyn values — JSON-safe data, Uint8Array, errors, and functions)`,
     );
@@ -3971,7 +3971,7 @@ function cryptoInputBytes(lowerer: Lowerer, node: ts.Expression, loc: SrcLoc): I
       const cb = lowerer.lowerExpr(call.arguments[1]!);
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > 1) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           "question callbacks with more than one parameter or a return value",
         );
@@ -3979,7 +3979,7 @@ function cryptoInputBytes(lowerer: Lowerer, node: ts.Expression, loc: SrcLoc): I
       const param = cb.type.params[0];
       if (param !== undefined && param.kind !== "string") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           `question callbacks whose parameter is not 'string' (got '${lowerer.fmt(param)}')`,
         );
@@ -4002,7 +4002,7 @@ function cryptoInputBytes(lowerer: Lowerer, node: ts.Expression, loc: SrcLoc): I
       }
       if (!ts.isExpressionStatement(call.parent)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "chaining readline listener registration (the result is void here — register each listener as its own statement)",
         );
@@ -4011,7 +4011,7 @@ function cryptoInputBytes(lowerer: Lowerer, node: ts.Expression, loc: SrcLoc): I
       const cb = lowerer.lowerExpr(call.arguments[1]!);
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > 0) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           "close listeners with parameters or a return value (use ())",
         );
@@ -4173,7 +4173,7 @@ function cryptoInputBytes(lowerer: Lowerer, node: ts.Expression, loc: SrcLoc): I
 export { lowerJsonMethodCall } from "./lower-json.js";
 
 /** The module specifier when `ident` is an import binding (named,
-   * default, or namespace) from a node BUILTIN module with no scriptc
+   * default, or namespace) from a node BUILTIN module with no js-rust
    * support — "child_process", "net", ... — or null. The coverage story's
    * use-site half: preflight fenced the import line; statements using the
    * binding poison with the same module-naming diagnostic. */
@@ -4694,13 +4694,13 @@ export { lowerJsonMethodCall } from "./lower-json.js";
       let acc: IrExpr = { kind: "libCall", fn: "sp.new", args: [], type: SEARCH_PARAMS_T, loc };
       for (const prop of arg.properties) {
         if (!ts.isPropertyAssignment(prop) || prop.name === undefined) {
-          lowerer.unsupported("SC1090", prop, "URLSearchParams record inits with spreads, accessors, or shorthand entries");
+          lowerer.unsupported("JSR1090", prop, "URLSearchParams record inits with spreads, accessors, or shorthand entries");
         }
         let key: string;
         if (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) {
           key = prop.name.text;
         } else {
-          lowerer.unsupported("SC1090", prop.name, "non-literal keys in a URLSearchParams record init");
+          lowerer.unsupported("JSR1090", prop.name, "non-literal keys in a URLSearchParams record init");
         }
         const value = lowerer.lowerExprExpecting(prop.initializer, STRING);
         const keyExpr: IrExpr = { kind: "strLit", value: key, type: STRING, loc: locOf(prop.name) };
@@ -4725,13 +4725,13 @@ export { lowerJsonMethodCall } from "./lower-json.js";
     }
     if (init.type.kind === "array" && init.type.elem.kind === "record") {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         arg,
         "URLSearchParams from tuple-typed pairs (type the pairs as string[][] — the tuple rows have a different layout)",
       );
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       arg,
       `URLSearchParams from '${lowerer.fmt(init.type)}' inits (a string, a string[][], another URLSearchParams, or an inline { key: value } literal — narrow unions first)`,
     );
@@ -4900,7 +4900,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if (t?.kind === "undefinedT") return null;
       if (t?.kind === "string") return strArg(1);
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         args[1]!,
         `URLSearchParams.${name} with a '${lowerer.checker.typeToString(lowerer.typeOf(args[1]!))}' value argument (pass a string, or narrow '| undefined' unions to the two call forms first)`,
       );
@@ -4948,7 +4948,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
     }
     if (name === "keys" || name === "values" || name === "entries") {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `URLSearchParams iterator objects outside a for-of head (write \`for (const x of sp.${name}())\` directly)`,
       );
@@ -5314,7 +5314,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
 
 /** `Atomics.wait(int32Array, idx, expected, timeoutMs)` — the
    * synchronous-sleep idiom (RouteStore's
-   * `Atomics.wait(sleepBuffer, 0, 0, ms)`): scriptc has no threads, so
+   * `Atomics.wait(sleepBuffer, 0, 0, ms)`): js-rust has no threads, so
    * nothing can ever notify a waiter and the spec's behavior for every
    * compilable program is exactly "compare, then sleep out the timeout"
    * — "not-equal" when the element differs, a real nanosleep and
@@ -5333,7 +5333,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
         `Atomics.${member}`,
         call,
         "Atomics.wait(int32Array, idx, expected, timeoutMs) is the supported Atomics surface " +
-          "(scriptc has no threads — wait is the synchronous-sleep idiom, and nothing else has anyone to race)",
+          "(js-rust has no threads — wait is the synchronous-sleep idiom, and nothing else has anyone to race)",
         lowerer.checker.getSymbolAtLocation(access.name),
       );
     }
@@ -5341,7 +5341,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       lowerer.noLowering(
         `Atomics.wait with ${call.arguments.length} arguments`,
         call,
-        "the timeout is required: without it the wait blocks forever — scriptc has no threads, " +
+        "the timeout is required: without it the wait blocks forever — js-rust has no threads, " +
           "so no notify can ever arrive (Atomics.wait(arr, idx, expected, timeoutMs))",
       );
     }
@@ -5389,7 +5389,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
         return { kind: "libCall", fn: "writer.writable", args: [receiver], type: BOOL, loc };
       }
       if (name === "write" || name === "end" || name === "destroy" || name === "on" || name === "once") {
-        lowerer.unsupported("SC1090", expr, `child stdin methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `child stdin methods as values (call '${name}' directly)`);
       }
       return null;
     }
@@ -5400,7 +5400,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       const methods = new Set(["close", "read", "write", "readFile", "writeFile", "appendFile", "stat"]);
       if (methods.has(name)) {
-        lowerer.unsupported("SC1090", expr, `FileHandle methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `FileHandle methods as values (call '${name}' directly)`);
       }
       lowerer.noLowering(
         `FileHandle.${name}`,
@@ -5478,7 +5478,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
   function ipcJsonMessage(lowerer: Lowerer, node: ts.Expression, loc: SrcLoc): IrExpr {
     const value = lowerer.lowerExpr(node);
     if (!lowerer.jsonStringifySafe(value.type) && value.type.kind !== "dyn") {
-      lowerer.unsupported("SC1090", node, `IPC messages whose type is not JSON-safe (got '${lowerer.fmt(value.type)}')`);
+      lowerer.unsupported("JSR1090", node, `IPC messages whose type is not JSON-safe (got '${lowerer.fmt(value.type)}')`);
     }
     return { kind: "jsonStringify", value, type: STRING, loc };
   }
@@ -5486,11 +5486,11 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
   function ipcMessageListener(lowerer: Lowerer, node: ts.Expression): IrExpr {
     const callback = lowerer.lowerExpr(node);
     if (callback.type.kind !== "func" || callback.type.params.length > 1 || !ignoredListenerReturn(callback.type.ret)) {
-      lowerer.unsupported("SC1090", node, "message listeners take at most one JSON-safe parameter and return void or Promise<void>");
+      lowerer.unsupported("JSR1090", node, "message listeners take at most one JSON-safe parameter and return void or Promise<void>");
     }
     const parameter = callback.type.params[0];
     if (parameter !== undefined && !lowerer.jsonStringifySafe(parameter) && parameter.kind !== "dyn") {
-      lowerer.unsupported("SC1090", node, `message listeners whose parameter is not JSON-safe (got '${lowerer.fmt(parameter)}')`);
+      lowerer.unsupported("JSR1090", node, `message listeners whose parameter is not JSON-safe (got '${lowerer.fmt(parameter)}')`);
     }
     return callback;
   }
@@ -5498,7 +5498,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
   function ipcDisconnectListener(lowerer: Lowerer, node: ts.Expression): IrExpr {
     const callback = lowerer.lowerExpr(node);
     if (callback.type.kind !== "func" || callback.type.params.length !== 0 || callback.type.ret.kind !== "void") {
-      lowerer.unsupported("SC1090", node, "disconnect listeners take no parameters and return void");
+      lowerer.unsupported("JSR1090", node, "disconnect listeners take no parameters and return void");
     }
     return callback;
   }
@@ -5506,14 +5506,14 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
   function ipcSendCallback(lowerer: Lowerer, node: ts.Expression): IrExpr {
     const callback = lowerer.lowerExpr(node);
     if (callback.type.kind !== "func" || callback.type.params.length > 1 || callback.type.ret.kind !== "void") {
-      lowerer.unsupported("SC1090", node, "send callbacks take () or (error: Error | null) and return void");
+      lowerer.unsupported("JSR1090", node, "send callbacks take () or (error: Error | null) and return void");
     }
     const parameter = callback.type.params[0];
     if (parameter !== undefined) {
       const union = parameter.kind === "union" ? lowerer.unions.get(parameter.unionId) : undefined;
       const valid = union?.arms.length === 2 && union.arms.some((arm) => arm.kind === "nullT") &&
         union.arms.some((arm) => arm.kind === "object" && arm.className === "%Error");
-      if (!valid) lowerer.unsupported("SC1090", node, "send callbacks whose parameter is Error | null");
+      if (!valid) lowerer.unsupported("JSR1090", node, "send callbacks whose parameter is Error | null");
     }
     return callback;
   }
@@ -5550,7 +5550,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
     }
     if (name === "disconnect" && call.arguments.length === 0) {
       if (!ts.isExpressionStatement(call.parent)) {
-        lowerer.unsupported("SC1090", call, "using the result of child.disconnect()");
+        lowerer.unsupported("JSR1090", call, "using the result of child.disconnect()");
       }
       return { kind: "libCall", fn: "child.disconnect", args: [lowerer.lowerExpr(access.expression)], type: VOID, loc };
     }
@@ -5566,7 +5566,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (!ts.isExpressionStatement(call.parent)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           `chaining child.${name}(...) (the result is void here — register each listener as its own statement)`,
         );
@@ -5583,7 +5583,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       const hasStatus = event === "exit" || event === "close";
       if (cb.type.kind !== "func" || cb.type.params.length > (hasStatus ? 2 : 1)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           hasStatus
             ? `${event} listeners with more than two parameters (use (code, signal), (code), or ())`
@@ -5595,7 +5595,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
         // registry's call ABI is void, so a value-returning closure is
         // fenced instead of silently called wrong.
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           "listeners returning a value (make the callback body a block, or return nothing)",
         );
@@ -5615,7 +5615,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
             })());
         if (!armsOk) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call.arguments[1]!,
             `${event} listeners whose parameter is not 'number | null' (got '${lowerer.fmt(param!)}')`,
           );
@@ -5637,7 +5637,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
             })());
         if (!sigOk) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call.arguments[1]!,
             `${event} listeners whose signal parameter is not 'Signals | null' (got '${lowerer.fmt(sigParam!)}')`,
           );
@@ -5652,7 +5652,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (param !== undefined && !(param.kind === "object" && param.className === "%Error")) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           `error listeners whose parameter is not 'Error' (got '${lowerer.fmt(param)}')`,
         );
@@ -5733,7 +5733,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (!ts.isExpressionStatement(call.parent)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "chaining stream listener registration (the result is void here — register each listener as its own statement)",
         );
@@ -5744,7 +5744,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" ||
           cb.type.params.length > (event === "data" ? 1 : 0)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           event === "data"
             ? "data listeners with more than one parameter or a return value (use (chunk) or ())"
@@ -5762,7 +5762,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       };
       if (param !== undefined && !(param.kind === "bytes" && param.elem === "u8") && !unionOk(param)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           `data listeners whose parameter is not 'Buffer' (or a Buffer-armed union; got '${lowerer.fmt(param)}')`,
         );
@@ -5916,7 +5916,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       const param = cb.type.params[0];
       if (param !== undefined && param.kind !== "string") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           listenerArg,
           `watch listeners whose parameter is not the eventType string (got '${lowerer.fmt(param)}')`,
         );
@@ -6006,7 +6006,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
   export function lowerJsonProperty(lowerer: Lowerer, expr: ts.PropertyAccessExpression): IrExpr | null {
     const member = lowerer.stdlibGlobalMember(expr, "JSON");
     if (member === null) return null;
-    lowerer.unsupported("SC1090", expr, `JSON methods as values (call '${member}' directly)`);
+    lowerer.unsupported("JSR1090", expr, `JSON methods as values (call '${member}' directly)`);
   }
 
 /** Named fs.constants imports use destination-platform numeric values. */
@@ -6225,13 +6225,13 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
         }
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "process.env as a value of this type (read one variable: process.env.NAME or process.env[name])",
       );
     }
     if (member === "exit" || member === "cwd" || member === "getuid" || member === "kill") {
-      lowerer.unsupported("SC1090", expr, `process methods as values (call '${member}' directly)`);
+      lowerer.unsupported("JSR1090", expr, `process methods as values (call '${member}' directly)`);
     }
     // process.stdout / process.stderr as first-class VALUES (flowing into
     // a `NodeJS.WritableStream` slot — the prefixStream idiom): the
@@ -6243,7 +6243,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
     }
     // Other members: type errors under the fallback declarations; with
     // @types/node they typecheck and fall through to stdlibMemberFence
-    // (SC2020 naming process.<member>, with the console.log hint for
+    // (JSR2020 naming process.<member>, with the console.log hint for
     // stdout/stderr).
     return null;
   }
@@ -6745,7 +6745,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
     const key: IrExpr = ts.isPropertyAccessExpression(expr)
       ? { kind: "strLit", value: expr.name.text, type: STRING, loc: locOf(expr.name) }
       : lowerer.lowerExpr(expr.argumentExpression);
-    if (key.type.kind !== "string") lowerer.unsupported("SC1090", expr, "indexing process.env with non-string keys");
+    if (key.type.kind !== "string") lowerer.unsupported("JSR1090", expr, "indexing process.env with non-string keys");
     return { kind: "libCall", fn: "process.envGet", args: [key], type: lowerer.envValueType(), loc };
   }
 
@@ -6762,13 +6762,13 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
         lowerer.noLowering(`process.disconnect with ${call.arguments.length} arguments`, call);
       }
       if (!ts.isExpressionStatement(call.parent)) {
-        lowerer.unsupported("SC1090", call, "using the result of process.disconnect() (call it as its own statement)");
+        lowerer.unsupported("JSR1090", call, "using the result of process.disconnect() (call it as its own statement)");
       }
       return { kind: "libCall", fn: "process.disconnect", args: [], type: VOID, loc: locOf(call) };
     }
     // tty.WriteStream resize events are SIGWINCH-backed in Node. Lower the
     // stdout/stderr on/once/off spelling onto the existing signal registry so
-    // terminal libraries do not need a scriptc-specific process-event shim.
+    // terminal libraries do not need a js-rust-specific process-event shim.
     if (
       (access.name.text === "on" || access.name.text === "once" ||
         access.name.text === "off" || access.name.text === "removeListener") &&
@@ -6792,14 +6792,14 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
         }
         if (!ts.isExpressionStatement(call.parent)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call,
             "chaining output-stream listener registration (register it as its own statement)",
           );
         }
         const cb = lowerer.lowerExpr(callbackArg);
         if (cb.type.kind !== "func" || cb.type.params.length !== 0 || cb.type.ret.kind !== "void") {
-          lowerer.unsupported("SC1090", callbackArg, "resize listeners must have the shape () => void");
+          lowerer.unsupported("JSR1090", callbackArg, "resize listeners must have the shape () => void");
         }
         const sig: IrExpr = { kind: "numLit", value: 28, type: F64, loc: locOf(call) };
         if (access.name.text === "off" || access.name.text === "removeListener") {
@@ -6850,7 +6850,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       const loc = locOf(call);
       if (!ts.isExpressionStatement(call.parent) && !ts.isArrowFunction(call.parent)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "using the result of stdin.setRawMode(...) (the ReadStream chain — call it as its own statement)",
         );
@@ -6898,7 +6898,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (!ts.isExpressionStatement(call.parent)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "chaining stdin listener registration (the result is void here — register each listener as its own statement)",
         );
@@ -6906,7 +6906,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       const cb = lowerer.lowerExpr(call.arguments[1]!);
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > 1) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           "stdin listeners with more than one parameter or a return value",
         );
@@ -6916,7 +6916,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if (event === "data") {
         if (param !== undefined && !(param.kind === "bytes" && param.elem === "u8")) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call.arguments[1]!,
             `data listeners whose parameter is not 'Uint8Array' (got '${lowerer.fmt(param)}')`,
           );
@@ -6925,13 +6925,13 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (event === "end") {
         if (param !== undefined) {
-          lowerer.unsupported("SC1090", call.arguments[1]!, "end listeners with parameters (use ())");
+          lowerer.unsupported("JSR1090", call.arguments[1]!, "end listeners with parameters (use ())");
         }
         return { kind: "libCall", fn: "stdin.onEnd", args: [cb, onceArg], type: VOID, loc };
       }
       if (param !== undefined && !(param.kind === "object" && param.className === "%Error")) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           `error listeners whose parameter is not 'Error' (got '${lowerer.fmt(param)}')`,
         );
@@ -7053,7 +7053,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
           }
           if (!callbackOk) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               callbackNode,
               "process output completion callbacks must accept at most one Error | null parameter",
             );
@@ -7135,7 +7135,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if ((event === "message" || event === "disconnect") && !isOff) {
         if (!ts.isExpressionStatement(call.parent)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call,
             "chaining process IPC listener registration (register each listener as its own statement)",
           );
@@ -7175,7 +7175,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if (event === "uncaughtException") {
         if (!ts.isExpressionStatement(call.parent)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call,
             "chaining process listener registration (the result is void here — register each listener as its own statement)",
           );
@@ -7188,7 +7188,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if (event === "unhandledRejection" || event === "rejectionHandled") {
         if (!ts.isExpressionStatement(call.parent)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call,
             "chaining process listener registration (the result is void here — register each listener as its own statement)",
           );
@@ -7206,7 +7206,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if (event === "warning" && (member === "on" || isOff)) {
         if (!ts.isExpressionStatement(call.parent)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call,
             "chaining process listener registration (the result is void here — register each listener as its own statement)",
           );
@@ -7229,7 +7229,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (!ts.isExpressionStatement(call.parent)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "chaining process listener registration (the result is void here — register each listener as its own statement)",
         );
@@ -7268,7 +7268,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > 1) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           "process listeners with more than one parameter or a return value",
         );
@@ -7278,7 +7278,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       if (signo !== undefined) {
         if (param !== undefined) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call.arguments[1]!,
             "signal listeners with parameters (the signal name argument has no lowering — use ())",
           );
@@ -7291,7 +7291,7 @@ function lowerOptionalStringSearchParams(lowerer: Lowerer, init: IrExpr, loc: Sr
       }
       if (param !== undefined && param.kind !== "f64") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           `exit listeners whose parameter is not 'number' (got '${lowerer.fmt(param)}')`,
         );
@@ -7943,7 +7943,7 @@ function staticTextDecoderEncoding(label: string): StaticTextDecoderEncoding | n
 /** `const encoder = new TextEncoder()` / a statically-labelled TextDecoder twin:
    * compile-time alias plumbing with no runtime object. Calls through the
    * stable binding are recognized by textCodecReceiverOf below; any other
-   * reached value use keeps the ordinary SC2020 representation fence. Both
+   * reached value use keeps the ordinary JSR2020 representation fence. Both
    * declaration walks call this and independently gate on constness. */
   export function textCodecBindingClassOf(
     lowerer: Lowerer,
@@ -8317,7 +8317,7 @@ function staticTextDecoderEncoding(label: string): StaticTextDecoderEncoding | n
         }
         if (!compatible(entry.type.inner)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             el,
             `Promise.race entries of inner type '${lowerer.fmt(entry.type.inner)}' under a ` +
               `'${lowerer.fmt(resultT.inner)}' result (every entry must be the result type, one ` +
@@ -8598,7 +8598,7 @@ function staticTextDecoderEncoding(label: string): StaticTextDecoderEncoding | n
     }
     // Promise.resolve — the already-settled promise. Zero arguments is
     // Promise<void>; a PROMISE argument is returned as-is (the spec's
-    // native-promise identity — every scriptc promise is native, so
+    // native-promise identity — every js-rust promise is native, so
     // Promise.resolve(p) === p exactly); a plain representable value
     // fulfills a fresh promise immediately. Thenables (a `then`-carrying
     // object would be ADOPTED in JS, not wrapped) and promise-armed
@@ -9172,7 +9172,7 @@ export function lowerImportMetaResolveCall(
 
     if ((name === "end" || name === "destroy") && call.arguments.length === 0) {
       if (!ts.isExpressionStatement(call.parent)) {
-        lowerer.unsupported("SC1090", call, `chaining child.stdin.${name}() (call it as its own statement)`);
+        lowerer.unsupported("JSR1090", call, `chaining child.stdin.${name}() (call it as its own statement)`);
       }
       const receiver = lowerer.lowerExprExpecting(access.expression, CHILDWRITER_T);
       return { kind: "libCall", fn: name === "end" ? "writer.end" : "writer.destroy", args: [receiver], type: VOID, loc };
@@ -9189,14 +9189,14 @@ export function lowerImportMetaResolveCall(
         );
       }
       if (!ts.isExpressionStatement(call.parent)) {
-        lowerer.unsupported("SC1090", call, "chaining child stdin listener registration");
+        lowerer.unsupported("JSR1090", call, "chaining child stdin listener registration");
       }
       const receiver = lowerer.lowerExprExpecting(access.expression, CHILDWRITER_T);
       const cb = lowerer.lowerExpr(call.arguments[1]!);
       const maxParams = event === "error" ? 1 : 0;
       if (cb.type.kind !== "func" || cb.type.ret.kind !== "void" || cb.type.params.length > maxParams) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[1]!,
           event === "error"
             ? "error listeners with at most one Error parameter and no return value"
@@ -9205,7 +9205,7 @@ export function lowerImportMetaResolveCall(
       }
       if (event === "error" && cb.type.params[0] !== undefined &&
           !(cb.type.params[0]!.kind === "object" && cb.type.params[0]!.className === "%Error")) {
-        lowerer.unsupported("SC1090", call.arguments[1]!, "child stdin error listeners whose parameter is Error");
+        lowerer.unsupported("JSR1090", call.arguments[1]!, "child stdin error listeners whose parameter is Error");
       }
       const once = boolLit(name === "once", loc);
       const fn = event === "drain" ? "writer.onDrain" : event === "finish" ? "writer.onFinish" : "writer.onError";

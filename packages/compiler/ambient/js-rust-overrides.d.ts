@@ -1,5 +1,5 @@
-/* scriptc's divergence and precision overrides — interface merges that
- * re-type a handful of standard-library members to scriptc's documented
+/* js-rust's divergence and precision overrides — interface merges that
+ * re-type a handful of standard-library members to js-rust's documented
  * runtime behavior. Merged interfaces resolve overloads later-declaration-
  * first, so these win at call sites that match them; call forms only the
  * lib signatures accept still typecheck and are fenced by the lowerer.
@@ -8,10 +8,10 @@
  * pass (checkPreflight) rebuilds the program WITHOUT it — the project's own
  * type world — so a program that typechecks under its own tsc is never
  * rejected over an override-manufactured error; the affected sites meet the
- * lowerer's honest fences instead (SC1100's checked-cast family for
+ * lowerer's honest fences instead (JSR1100's checked-cast family for
  * JSON.parse results, the executor fences for Promise shapes). The
  * primitives every world needs (comptime, setTimeout, __island_eval) live
- * in scriptc.d.ts, which ships to BOTH programs. */
+ * in js-rust.d.ts, which ships to BOTH programs. */
 
 /* `at(): string`, not the lib's `string | undefined`: undefined is
  * unrepresentable, so an out-of-range at() THROWS a catchable TypeError at
@@ -29,10 +29,10 @@ interface String {
  * A keyless structural type can still hide own values; use unknown for it.
  * Without this the result would be `any`-typed and drag every downstream
  * use into the island. */
-type ScriptcObjectValue<T extends object> = T extends unknown ? keyof T extends never ? unknown : T[keyof T] : never;
+type JsRustObjectValue<T extends object> = T extends unknown ? keyof T extends never ? unknown : T[keyof T] : never;
 interface ObjectConstructor {
-  values<T extends object>(o: T): Array<ScriptcObjectValue<T>>;
-  entries<T extends object>(o: T): Array<[string, ScriptcObjectValue<T>]>;
+  values<T extends object>(o: T): Array<JsRustObjectValue<T>>;
+  entries<T extends object>(o: T): Array<[string, JsRustObjectValue<T>]>;
 }
 
 /* `parse` returns `unknown`, not the lib's `any` — the dynamic boundary. A
@@ -69,7 +69,7 @@ interface PromiseConstructor {
   new <T>(
     executor: (resolve: (value: T) => void, reject: (reason: Error) => void) => void,
   ): Promise<T>;
-  /* ES2024's Promise.withResolvers, in the executor's own scriptc shape:
+  /* ES2024's Promise.withResolvers, in the executor's own js-rust shape:
    * resolve takes the plain value (no PromiseLike union; the conditional
    * collapses Promise<void>'s resolve to () => void so the record's
    * field types map exactly), reject is the executor's Error-pinned

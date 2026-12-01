@@ -46,12 +46,12 @@ function run(file: string, args: string[], input: string): Promise<RunResult> {
 }
 
 type Backend = "rust" | "c" | "llvm";
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 /** Compiles `source` through the selected backend and returns Node's output and
  * the binary's over the same stdin bytes. */
 async function bothLanes(backend: Backend, name: string, source: string, input: string): Promise<[RunResult, RunResult]> {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-c-readline-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-c-readline-"));
   const entry = join(dir, `${name}.ts`);
   await writeFile(entry, source, "utf8");
   const result = await compile(entry, {
@@ -181,13 +181,13 @@ void main();
 // Direct LLVM still lacks this lowering. Pin the named admission boundary;
 // the running contracts above cover the backends that implement the iterator.
 test("direct LLVM reports its readline iterator lowering gap", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-llvm-readline-fence-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-llvm-readline-fence-"));
   const entry = join(dir, "main.ts");
   await writeFile(entry, ITERATE);
   const result = await compile(entry, { backend: "llvm", outDir: dir, allowEngine: false, sanitize });
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.diagnostics).toEqual([expect.objectContaining({
-    code: "SC3001", message: expect.stringContaining("rl.nextLine"),
+    code: "JSR3001", message: expect.stringContaining("rl.nextLine"),
   })]);
 });

@@ -41,7 +41,7 @@
  *
  * decorateLibraryRefusals is the generalized teaching rider (spec §2):
  * profile text attaches to ANY library-mode refusal by diagnostic code
- * (the ratified SC4004/SC4005 rider's keys, "async" shared-key fallback
+ * (the ratified JSR4004/JSR4005 rider's keys, "async" shared-key fallback
  * included), by manifest id (matched against the refusal's code plus the
  * entry's surface name in the message; diagnostic-fence entries match on
  * code alone — the entry IS the code family), or by a fence entry
@@ -267,7 +267,7 @@ function classifySurface(entry: SurfaceManifestEntry, tax: FenceTaxonomy): Surfa
 
 /** Resolve the profile's fence declarations against this compiler
  * release's surface manifest. Every failure returns the exact-path detail
- * the loader wraps as SC4001. Selector strictness is RATIFIED: an id or
+ * the loader wraps as JSR4001. Selector strictness is RATIFIED: an id or
  * prefix matching nothing refuses; a covered static entry no detector can
  * police refuses (loudly, never silently inert). Compile-time-folded
  * constants refuse as `id` fences (the message says why) and are exempt
@@ -415,7 +415,7 @@ export interface FenceProfileView {
 }
 
 /** Evaluate the profile's fences against the COMPILED module graph: every
- * fenced static surface the graph reaches refuses as SC4008, anchored at
+ * fenced static surface the graph reaches refuses as JSR4008, anchored at
  * the reaching construct, the fence's teaching attached as the attributed
  * note. Unreached fences add nothing; a profile whose fences carry no
  * detector-backed surface skips the walk entirely. */
@@ -456,12 +456,12 @@ function surfaceMatchesDiag(
 }
 
 function teachingForRefusal(profile: FenceProfileView, diag: ScrDiagnostic): string | undefined {
-  // 1. Code-keyed teachings — the ratified SC4004/SC4005 rider's keys,
+  // 1. Code-keyed teachings — the ratified JSR4004/JSR4005 rider's keys,
   // "async" shared-key fallback included (profile.ts's profileTeaching
   // rule, restated here to keep the import graph acyclic).
   const direct =
     profile.teachings[diag.code] ??
-    (diag.code === "SC4004" || diag.code === "SC4005" ? profile.teachings["async"] : undefined);
+    (diag.code === "JSR4004" || diag.code === "JSR4005" ? profile.teachings["async"] : undefined);
   if (direct !== undefined) return direct;
   // 2. Manifest-id-keyed teachings (dotted keys — embedder refusal-code
   // tokens never carry dots; an id key resolves against the taxonomy and
@@ -484,7 +484,7 @@ function teachingForRefusal(profile: FenceProfileView, diag: ScrDiagnostic): str
 
 /** Attach the profile's teaching text to every library-mode refusal it
  * names — by code, by manifest id, or through a fence — as the visibly
- * attributed `note`. Diagnostics already carrying a note (SC4008 threads
+ * attributed `note`. Diagnostics already carrying a note (JSR4008 threads
  * its fence's teaching at mint time) pass through unchanged. */
 export function decorateLibraryRefusals(
   diagnostics: ScrDiagnostic[],

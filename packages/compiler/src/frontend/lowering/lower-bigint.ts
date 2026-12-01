@@ -56,7 +56,7 @@ export function lowerBigIntExpression(L: Lowerer, expr: ts.Expression): IrExpr |
     return { kind: "strConcat", left: leftBig ? lib("bigint.toString", [left], loc) : left,
       right: rightBig ? lib("bigint.toString", [right], loc) : right, type: STRING, loc };
   }
-  if (!comparison) return L.unsupported("SC1090", expr, "mixed BigInt arithmetic");
+  if (!comparison) return L.unsupported("JSR1090", expr, "mixed BigInt arithmetic");
   const stmts: IrStmt[] = [];
   const bind = (value: IrExpr): IrExpr => {
     const local = L.declareHiddenLocal("%bigintOperand", value.type);
@@ -69,7 +69,7 @@ export function lowerBigIntExpression(L: Lowerer, expr: ts.Expression): IrExpr |
     result = { kind: "boolLit", value: comparison === "!==", type: BOOL, loc };
   } else {
     const other = leftBig ? right : left;
-    if (!(leftBig && rightBig) && other.type.kind !== "f64") return L.unsupported("SC1090", expr, "this mixed BigInt comparison");
+    if (!(leftBig && rightBig) && other.type.kind !== "f64") return L.unsupported("JSR1090", expr, "this mixed BigInt comparison");
     const compare = leftBig && rightBig ? lib("bigint.cmp", values, loc)
       : lib("bigint.cmpNumber", leftBig ? values : [values[1], values[0]], loc);
     const op = !leftBig && rightBig ? ({ "<": ">", ">": "<", "<=": ">=", ">=": "<=", "===": "===", "!==": "!==" } as const)[comparison] : comparison;

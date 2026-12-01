@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 async function expectRustToMatchNode(fixtureName: string, expectedStdout: string): Promise<void> {
   const fixture = resolve(`tests/corpus/${fixtureName}`);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-reuse-port-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-reuse-port-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ async function expectRustToMatchNode(fixtureName: string, expectedStdout: string
     execFileAsync(nodeOracleExecutable(), [fixture], { timeout: 10_000 }),
     execFileAsync(result.binaryPath, [], {
       timeout: 10_000,
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe(expectedStdout);

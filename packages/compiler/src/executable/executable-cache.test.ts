@@ -60,7 +60,7 @@ async function fixture(): Promise<{
   cPath: string;
   irPath: string;
 }> {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-early-executable-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-early-executable-"));
   scratch.push(dir);
   const source = join(dir, "entry.ts");
   const cPath = join(dir, "entry.ll");

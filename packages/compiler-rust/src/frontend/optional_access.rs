@@ -22,7 +22,7 @@ mod tests {
                 )
                 .unwrap();
                 let work = tempfile::Builder::new()
-                    .prefix("scriptc-optional-getter-")
+                    .prefix("js-rust-optional-getter-")
                     .tempdir()
                     .unwrap();
                 let error = match crate::frontend::lower(&input, work.path(), None, false) {

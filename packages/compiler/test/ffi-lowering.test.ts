@@ -14,7 +14,7 @@ afterEach(async () => {
 });
 
 test("Rust retains manifest-bound FFI calls in global and local initializers", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ffi-initializers-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ffi-initializers-"));
   dirs.push(dir);
   const nativeSource = join(dir, "native.c");
   const nativeObject = join(dir, "native.o");

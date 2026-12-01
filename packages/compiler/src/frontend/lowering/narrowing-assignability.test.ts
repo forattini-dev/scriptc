@@ -7,7 +7,7 @@ import * as ts from "../ts7/adapter.js";
 import { NarrowingStability } from "./narrowing-stability.js";
 
 test("stale narrowing widens only when the declared TS type fits the contextual slot", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-narrowing-assignability-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-narrowing-assignability-"));
   const decisions = new Map<string, (ts.Type | null)[]>();
   const original = NarrowingStability.prototype.widenedType;
   const query = vi.spyOn(NarrowingStability.prototype, "widenedType").mockImplementation(function (this: NarrowingStability, node) {

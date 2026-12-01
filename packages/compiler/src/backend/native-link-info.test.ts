@@ -125,7 +125,7 @@ describe("native link info recipes", () => {
   });
 
   test("FFI symbols and resolved inputs remain ordered before the runtime", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-native-link-info-unit-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-native-link-info-unit-"));
     const library = join(dir, "native.o");
     const manifest = join(dir, "ffi.json");
     await writeFile(library, "fixture");

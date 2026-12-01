@@ -1,6 +1,6 @@
 /* vercel CLI end-to-end: the REAL Vercel CLI (the `vercel` npm package,
  * unmodified) runs its read-only AND mutation workflows under Node
- * (dist/index.js — the acceptance oracle) AND as a scriptc --dynamic
+ * (dist/index.js — the acceptance oracle) AND as a js-rust --dynamic
  * binary, against the LOCAL mock api.vercel.com
  * (tests/fixtures/vercel-e2e/mock-vercel-api.ts, every shape recorded from
  * the real CLI); stdout, stderr, and exit codes must agree. Mutations are
@@ -16,7 +16,7 @@
  * SETUP (the suite SKIPS when the scratch install is absent):
  *   mkdir -p ~/Developer/vercel-scratch && cd ~/Developer/vercel-scratch
  *   npm init -y && npm i vercel@56.2.0
- * SCRIPTC_VERCEL_ROOT overrides the location. The version is pinned:
+ * JS_RUST_VERCEL_ROOT overrides the location. The version is pinned:
  * committed snapshots record 56.2.0's exact output.
  *
  * THE NETWORK JAIL (verified in beforeAll, before any test's CLI run):
@@ -65,23 +65,23 @@ import { createServer, type Server } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 import { shardSelect } from "./shard.js";
 import { jailEnv, refusedLoopbackUrl } from "./net-jail.js";
 import { MOCK_PROJECT_LINK, startMockVercelApi, type RecordedRequest } from "../fixtures/vercel-e2e/mock-vercel-api.js";
 
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 const executionTag = [
   sanitize ? "san" : "plain",
-  process.env["SCRIPTC_TEST_RUN_ID"] ?? `pid-${process.pid}`,
-  process.env["SCRIPTC_TEST_SHARD"] ?? "all",
+  process.env["JS_RUST_TEST_RUN_ID"] ?? `pid-${process.pid}`,
+  process.env["JS_RUST_TEST_SHARD"] ?? "all",
 ]
   .join("-")
   .replace(/[^a-zA-Z0-9_.-]+/g, "-");
 
-const vercelRoot = process.env["SCRIPTC_VERCEL_ROOT"] ?? join(homedir(), "Developer/vercel-scratch");
+const vercelRoot = process.env["JS_RUST_VERCEL_ROOT"] ?? join(homedir(), "Developer/vercel-scratch");
 const vercelEntry = join(vercelRoot, "node_modules/vercel/dist/index.js");
 const haveVercel = existsSync(vercelEntry);
 
@@ -137,7 +137,7 @@ async function buildDriver(name: string, entrySource: (rel: string) => string): 
   // realpath: macOS's tmpdir is a symlink (/var → /private/var), and the
   // relative import back to the scratch install must survive Node
   // resolving the entry at its REAL path.
-  const dir = join(realpathSync(tmpdir()), `scriptc-vercel-e2e-${name}-${executionTag}`);
+  const dir = join(realpathSync(tmpdir()), `js-rust-vercel-e2e-${name}-${executionTag}`);
   driverBuildPaths.add(dir);
   mkdirSync(dir, { recursive: true });
   const rel = relative(dir, vercelEntry);
@@ -265,7 +265,7 @@ function requestsOf(token: string): string[] {
 /** One command through the harness: the Node oracle always runs and its
  * normalized streams + endpoint trace are pinned as snapshots; once the
  * compiled leg's module graph loads (the sibling native-fetch lane's
- * landing), the scriptc binary runs the SAME argv and every byte must
+ * landing), the js-rust binary runs the SAME argv and every byte must
  * agree — stdout, stderr, exit code, and the endpoint trace. */
 async function runCase(args: string[], opts: RunOptions = {}): Promise<void> {
   const label = args.join(" ");
@@ -300,7 +300,7 @@ interface CliCase {
 // The acceptance commands are platform-neutral and independent once the
 // shared driver and mock are ready. Sandbox runs split them locally because
 // the external Vercel CLI oracle is deliberately not uploaded; ordinary
-// `pnpm test` leaves SCRIPTC_TEST_SHARD unset and runs every command.
+// `pnpm test` leaves JS_RUST_TEST_SHARD unset and runs every command.
 const allCliCases: CliCase[] = [
   { name: "whoami", args: ["whoami"] },
   { name: "whoami with an invalid token", args: ["whoami"], opts: { tokenBase: "badfaketoken" } },

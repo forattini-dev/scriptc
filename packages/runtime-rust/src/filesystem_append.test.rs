@@ -2,7 +2,7 @@
 #[test]
 fn append_mode_is_creation_only_and_obeys_umask() {
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-    let root = std::env::temp_dir().join(format!("scriptc-append-mode-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-append-mode-{}", std::process::id()));
     std::fs::create_dir(&root).expect("fresh append fixture");
     let path = root.join("spool");
     let control = root.join("control");

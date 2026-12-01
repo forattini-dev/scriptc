@@ -1,7 +1,7 @@
 // @dynamic
 // Element access, .length, method calls, and element writes on ISLAND
 // values whose declared type is an ARRAY (or a tuple / keyed record) —
-// the SC9001 arrayGet/arrIntrinsic-on-jsval ICE family. The unchecked-
+// the JSR9001 arrayGet/arrIntrinsic-on-jsval ICE family. The unchecked-
 // overload rule mints the shape without npm: the implementation returns
 // an island value ('any') under overloads claiming static composites, so
 // the value stays an engine handle while the checker sees string[],

@@ -62,7 +62,7 @@ pub(super) fn apis() -> Vec<Api> {
         "versions.node",
         Lowering::Special,
         vec![call!("process.versionsNode", [], String, "process_versions_node")],
-        "process.versions.node reads the target Node version; any other use of process.versions throws SC1031",
+        "process.versions.node reads the target Node version; any other use of process.versions throws JSR1031",
         &["tests/corpus/rust-native-process-versions/main.cjs"],
     ));
     entries.push(Api::native(
@@ -106,7 +106,7 @@ pub(super) fn apis() -> Vec<Api> {
             result: Type::Dyn,
             implementation: Implementation::Emitter("process"),
         }],
-        "Explicit refusal: process.binding exposes Node.js internal bindings, which native binaries do not have; the call throws SC1031 (feature probes such as safer-buffer catch it)",
+        "Explicit refusal: process.binding exposes Node.js internal bindings, which native binaries do not have; the call throws JSR1031 (feature probes such as safer-buffer catch it)",
         &["tests/corpus/rust-native-buffer-values/main.cjs"],
     ));
     entries.push(Api::native(

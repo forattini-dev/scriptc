@@ -66,7 +66,7 @@ export function emitNativeDynamicArrayLiteral(
       ? emitNativeDynamicArrayLiteral(literal, context, emit)
       : context.emitDynFromValue(element.type, emit(element), element.loc);
     if (!spreads.has(index)) return `runtime::array_push(&${output}, ${value});`;
-    return `{ let sc_spread = ${value}; let ${dyn}::Array(sc_array) = sc_spread else { unreachable!("scriptc: typed array spread") }; runtime::array_extend(&${output}, &sc_array); }`;
+    return `{ let sc_spread = ${value}; let ${dyn}::Array(sc_array) = sc_spread else { unreachable!("js-rust: typed array spread") }; runtime::array_extend(&${output}, &sc_array); }`;
   });
   return `{ let ${output}: runtime::JsArray<${dyn}> = runtime::array_new(Vec::new()); ${elements.join(" ")} ${dyn}::Array(${output}) }`;
 }

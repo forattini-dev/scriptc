@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { BACKEND_LIB_CALLS, compile } from "../src/index.js";
 
 test.each(["c", "llvm"] as const)("%s refuses Rust-only exitCode reads before emission", async backend => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-process-exit-read-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-process-exit-read-"));
   try {
     const result = await compile(resolve("tests/corpus/3300-process-exit-code-read.ts"), {
       backend, allowEngine: false, outputKind: backend, outDir: directory, outPath: join(directory, "program.source"),
@@ -19,7 +19,7 @@ test.each(["c", "llvm"] as const)("%s refuses Rust-only exitCode reads before em
 });
 
 test.each(["c", "llvm", "rust"] as const)("%s scopes omitted exit arguments to its runtime capability", async backend => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-process-exit-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-process-exit-"));
   try {
     const outPath = join(directory, "program.source");
     const result = await compile(resolve("tests/corpus/2942-process-exit-code-override.ts"), {

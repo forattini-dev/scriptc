@@ -6,7 +6,7 @@ import * as ts from "./adapter.js";
 import { classExtendsElement, heritageTypeName } from "./heritage.js";
 
 test("runtime class bases stay separate from qualified and generic type heritage", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-ts7-heritage-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-ts7-heritage-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, `
     namespace Shapes {

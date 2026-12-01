@@ -42,7 +42,7 @@ export function importMetaProperty(lowerer: Lowerer, expr: ts.PropertyAccessExpr
         return { kind: "boolLit", value: sf === lowerer.entry, type: BOOL, loc: locOf(expr) };
       default:
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `'import.meta.${expr.name.text}' (only url, filename, dirname, and main are supported in static ESM)`,
         );

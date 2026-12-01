@@ -9,10 +9,10 @@ import { compile, isRuntimeTargetId, NODE_COMPAT_MATRIX } from "../src/index.js"
 const programs = ["3444-builtin-error-calls.ts", "3445-builtin-error-call-causes.cjs", "3446-builtin-error-call-shadowing.ts"];
 
 async function differentialProgram(file: string, backend: "rust" | "c" | "llvm", optimization: "dev" | "release") {
-  const target = process.env["SCRIPTC_RUNTIME_TARGET"];
+  const target = process.env["JS_RUST_RUNTIME_TARGET"];
   if (target !== undefined && !isRuntimeTargetId(target)) throw new Error(`invalid test runtime target: ${target}`);
   const entry = resolve("tests/corpus", file);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-error-call-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-error-call-"));
   try {
     const oracle = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(oracle.code, oracle.stderr.toString()).toBe(0);
@@ -21,14 +21,14 @@ async function differentialProgram(file: string, backend: "rust" | "c" | "llvm",
     const result = await compile(entry, {
       backend, allowEngine: false, optimization,
       ...(target === undefined ? {} : { target }),
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
       outDir: directory, outPath: join(directory, "program"),
     });
     expect(result.ok, result.ok ? undefined : result.diagnostics.map(d => `${d.code}: ${d.message}`).join("\n")).toBe(true);
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(oracle.code);
     expect(native.signal).toBe(oracle.signal);
     expect(native.stdout).toEqual(oracle.stdout);
@@ -55,7 +55,7 @@ test.each([
   ["user class", "class TypeError { constructor(message) { this.message = message; } }\nTypeError('bad')"],
   ["non-inline options", "const options = { cause: 1 };\nTypeError('bad', options)"],
 ] as const)("does not extend Error-call admission to %s", async (_name, source) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-error-call-refusal-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-error-call-refusal-"));
   const entry = join(directory, "main.cjs");
   try {
     await writeFile(entry, source + ";\n");

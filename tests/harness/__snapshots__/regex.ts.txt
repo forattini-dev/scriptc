@@ -1,4 +1,4 @@
-regex.ts:9:17 - error SC1120: the regex 'd' flag (match indices) is not supported yet
+regex.ts:9:17 - error JSR1120: the regex 'd' flag (match indices) is not supported yet
 
    8 | const y = /ab/y.test("abab");
    9 | const indices = /cat/d;
@@ -7,7 +7,7 @@ regex.ts:9:17 - error SC1120: the regex 'd' flag (match indices) is not supporte
 
   hint: supported: literal regexes with the g/i/m/s/u/y flags — .test(), .exec()/.match()/.matchAll(), named capture groups (.groups, $<name> templates, \k<name>), .source/.flags, and string replace/replaceAll/split with string replacement templates
 
-regex.ts:10:14 - error SC1120: the regex 'v' flag (unicode sets) is not supported yet
+regex.ts:10:14 - error JSR1120: the regex 'v' flag (unicode sets) is not supported yet
 
    9 | const indices = /cat/d;
   10 | const sets = /[\p{L}]/v;
@@ -16,14 +16,14 @@ regex.ts:10:14 - error SC1120: the regex 'v' flag (unicode sets) is not supporte
 
   hint: supported: literal regexes with the g/i/m/s/u/y flags — .test(), .exec()/.match()/.matchAll(), named capture groups (.groups, $<name> templates, \k<name>), .source/.flags, and string replace/replaceAll/split with string replacement templates
 
-regex.ts:11:17 - error SC1090: regex methods as values (call 'test' directly) are not supported yet
+regex.ts:11:17 - error JSR1090: regex methods as values (call 'test' directly) are not supported yet
 
   10 | const sets = /[\p{L}]/v;
   11 | const asValue = /x/.test;
      |                 ^~~~~~~~
   12 | const maybe: RegExp | undefined = /a/;
 
-regex.ts:15:22 - error SC2020: 'RegExpExecArray.groups' is part of the standard library types but has no scriptc lowering yet
+regex.ts:15:22 - error JSR2020: 'RegExpExecArray.groups' is part of the standard library types but has no js-rust lowering yet
 
   14 |   const m = re.exec("2024-07");
   15 |   if (m) console.log(m.groups);

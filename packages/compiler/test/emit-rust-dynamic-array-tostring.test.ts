@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust dynamic Array.prototype.toString matches Node", async () => {
   const fixture = resolve("tests/corpus/2814-dyn-array-tostring.cjs");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-array-tostring-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-array-tostring-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ test("Rust dynamic Array.prototype.toString matches Node", async () => {
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe("1,x,,2,3,\n");

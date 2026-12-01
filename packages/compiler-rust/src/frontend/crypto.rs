@@ -347,7 +347,7 @@ impl Lowerer<'_> {
         .find(|method| self.standard_subtle_method(member, method))
         {
             // jose drives Web Crypto through every subtle method; the
-            // unported ones evaluate their arguments and reject with SC1031,
+            // unported ones evaluate their arguments and reject with JSR1031,
             // as an async Web Crypto failure does.
             return self.subtle_unported(node, &format!("crypto.subtle.{method}"));
         } else {

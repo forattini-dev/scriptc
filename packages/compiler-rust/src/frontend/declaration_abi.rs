@@ -55,10 +55,10 @@ impl Lowerer<'_> {
         let symbol = self.checker.ty(id).symbol();
         if symbol.0 != 0 {
             let info = self.checker.sym(symbol);
-            if self.declaration_abi && std::env::var_os("SCRIPTC_TRACE_DECLARATION_ABI").is_some() {
+            if self.declaration_abi && std::env::var_os("JS_RUST_TRACE_DECLARATION_ABI").is_some() {
                 let declaration = info.value_declaration;
                 eprintln!(
-                    "scriptc declaration ABI: type={id:?} symbol={} flags={:?} declaration={:?} file={}",
+                    "js-rust declaration ABI: type={id:?} symbol={} flags={:?} declaration={:?} file={}",
                     info.name,
                     info.flags,
                     if declaration.is_nil() {

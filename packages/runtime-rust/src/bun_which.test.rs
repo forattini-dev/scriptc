@@ -1,6 +1,6 @@
 #[test]
 fn bun_which_finds_files_without_executing_or_canonicalizing_them() {
-    let root = std::env::temp_dir().join(format!("scriptc-which-native-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-which-native-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let suffix = if cfg!(windows) { ".cmd" } else { "" };
     let bin = root.join(format!("ação-开始{suffix}"));
@@ -36,7 +36,7 @@ fn bun_which_finds_files_without_executing_or_canonicalizing_them() {
 fn bun_which_skips_permissions_and_preserves_symlink_spelling() {
     use std::os::unix::fs::{PermissionsExt, symlink};
     let root =
-        std::env::temp_dir().join(format!("scriptc-which-permissions-{}", std::process::id()));
+        std::env::temp_dir().join(format!("js-rust-which-permissions-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let bin = root.join("bin");
     let link = root.join("alias");
@@ -56,7 +56,7 @@ fn bun_which_skips_permissions_and_preserves_symlink_spelling() {
 #[test]
 fn bun_which_uses_windows_extension_order_and_handles_long_paths_safely() {
     let root =
-        std::env::temp_dir().join(format!("scriptc-which-extensions-{}", std::process::id()));
+        std::env::temp_dir().join(format!("js-rust-which-extensions-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     for name in ["bin", "bin.bat", "bin.cmd", "bin.exe"] {
         std::fs::write(root.join(name), "not launched").unwrap();

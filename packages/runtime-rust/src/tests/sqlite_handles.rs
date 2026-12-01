@@ -31,7 +31,7 @@ fn sqlite_handles_run_query_and_cache_statements() {
 
 #[test]
 fn sqlite_handles_open_flags_follow_bun_defaults() {
-    let path = std::env::temp_dir().join(format!("scriptc-sqlite-handles-{}.db", std::process::id()));
+    let path = std::env::temp_dir().join(format!("js-rust-sqlite-handles-{}.db", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let file = string(path.to_string_lossy().as_ref());
     let created = sqlite_db_open(&file, false, true, true, false);

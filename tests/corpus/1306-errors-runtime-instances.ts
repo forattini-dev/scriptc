@@ -38,7 +38,7 @@ console.log("aaa".replaceAll(/a/g, "b"));
 
 // fs failures: Error instances carrying Node's message text.
 try {
-  readFileSync("/nonexistent-scriptc-fixture.txt", "utf8");
+  readFileSync("/nonexistent-js-rust-fixture.txt", "utf8");
 } catch (e) {
   if (e instanceof Error) {
     console.log("fs", e.name, "|", e.message);

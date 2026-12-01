@@ -9,7 +9,7 @@ console.log(args.length - 2);
 for (let i = 2; i < args.length; i = i + 1) {
   console.log(args[i]);
 }
-const greeting = process.env.SCRIPTC_FIXTURE_GREETING;
+const greeting = process.env.JS_RUST_FIXTURE_GREETING;
 if (greeting !== undefined) {
   console.log(greeting);
 } else {

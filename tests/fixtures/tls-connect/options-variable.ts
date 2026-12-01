@@ -1,7 +1,7 @@
 // tls.connect with an options variable (spread, timeout, no servername), the
 // shape used by recker's implicit-TLS FTP client.
 import { connect as tlsConnect, type ConnectionOptions } from 'node:tls';
-const port = Number(process.env.SCRIPTC_TLS_PORT);
+const port = Number(process.env.JS_RUST_TLS_PORT);
 const extra: ConnectionOptions = { servername: 'localhost' };
 const options: ConnectionOptions = {
   host: '127.0.0.1',

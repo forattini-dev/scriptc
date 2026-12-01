@@ -2,7 +2,7 @@
 // superCtor.prototype) plus a non-enumerable `ctor.super_`, for ordinary
 // function constructors. A native class (stream.Readable, EventEmitter...)
 // has no materialized prototype object to link, so inheriting from one
-// throws SC1031.
+// throws JSR1031.
 fn native_util_inherits_received(value: &NativeValue) -> String {
     match value {
         NativeValue::Undefined => "undefined".into(),
@@ -30,7 +30,7 @@ fn native_util_deprecate(target: NativeValue, message: NativeValue, code: Native
         runtime::throw_type_error(format!("Object prototype may only be an Object or null: {}", native_value_string(target)));
     }
     if !native_value_is_function(&target) && !matches!(target, NativeValue::Null) {
-        runtime::throw_error_code("scriptc SC1031: util.deprecate of a non-function object is not ported".into(), "SC1031");
+        runtime::throw_error_code("js-rust JSR1031: util.deprecate of a non-function object is not ported".into(), "JSR1031");
     }
     NativeValue::Deprecated(runtime::array_new(vec![target, message, code, NativeValue::Boolean(false)]))
 }
@@ -101,8 +101,8 @@ fn native_util_inherits(ctor: NativeValue, super_ctor: NativeValue) -> NativeVal
             || (native_function_properties(&super_ctor).is_none() && native_value_is_function(&super_ctor)))
     {
         runtime::throw_error_code(
-            "scriptc: util.inherits from a native class is not ported".into(),
-            "SC1031",
+            "js-rust: util.inherits from a native class is not ported".into(),
+            "JSR1031",
         );
     }
     let super_prototype = emitter_prototype
@@ -127,8 +127,8 @@ fn native_util_inherits(ctor: NativeValue, super_ctor: NativeValue) -> NativeVal
     });
     let NativeValue::Object(prototype) = native_function_prototype(ctor) else {
         runtime::throw_error_code(
-            "scriptc: util.inherits on a constructor without an ordinary prototype is not ported".into(),
-            "SC1031",
+            "js-rust: util.inherits on a constructor without an ordinary prototype is not ported".into(),
+            "JSR1031",
         );
     };
     native_set_instance_prototype(&prototype, super_prototype);

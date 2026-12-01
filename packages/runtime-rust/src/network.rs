@@ -681,7 +681,7 @@ fn net_server_listen_host(
         .unwrap_or_else(|error| throw_error(format!("listen {}", fs_error_code(&error))));
     let actual_port = listener
         .local_addr()
-        .expect("scriptc: bound TCP listener without an address")
+        .expect("js-rust: bound TCP listener without an address")
         .port();
     server.with_mut(|server| {
         server.listener = Some(NetListener::Tcp(listener));
@@ -1037,8 +1037,8 @@ pub fn net_socket_connect_existing(socket: &JsNetSocket, port: f64, host: &JsStr
     });
     if !available {
         throw_error_code(
-            "scriptc: reconnecting or connecting an active socket is not supported yet".into(),
-            "SC1031",
+            "js-rust: reconnecting or connecting an active socket is not supported yet".into(),
+            "JSR1031",
         );
     }
     net_register_socket(socket);
@@ -1353,8 +1353,8 @@ pub fn net_socket_validate_timeout(delay: f64) {
     }
     if delay > f64::from(i32::MAX) {
         throw_error_code(
-            "scriptc: socket timeouts above 2147483647 ms are not supported yet".into(),
-            "SC1031",
+            "js-rust: socket timeouts above 2147483647 ms are not supported yet".into(),
+            "JSR1031",
         );
     }
 }

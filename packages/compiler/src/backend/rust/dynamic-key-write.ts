@@ -19,8 +19,8 @@ export function emitRustDynamicKeyWrite(context: RustDynamicContext): void {
     if (shape) line(`${dyn}::${context.dynFunctionVariant(shape)}(_, _, properties) => runtime::map_symbol_set(properties, symbol.clone(), field),`);
   }
   line(`${dyn}::Number(..) | ${dyn}::Boolean(..) | ${dyn}::String(..) => sc_dyn_key_set_error(value, &runtime::symbol_to_string(symbol)),`);
-  line('_ => runtime::throw_error("scriptc: native symbol-keyed assignment on this receiver is not supported yet".to_owned()), },');
+  line('_ => runtime::throw_error("js-rust: native symbol-keyed assignment on this receiver is not supported yet".to_owned()), },');
   line(`${dyn}::Undefined | ${dyn}::Null | ${dyn}::Number(..) | ${dyn}::BigInt(..) | ${dyn}::Boolean(..) | ${dyn}::String(..) => sc_dyn_key_set(value, sc_dyn_to_string(key), field),`);
-  line('_ => runtime::throw_error("scriptc: native object property-key coercion is not supported yet".to_owned()),');
+  line('_ => runtime::throw_error("js-rust: native object property-key coercion is not supported yet".to_owned()),');
   line("} }");
 }

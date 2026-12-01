@@ -1,4 +1,4 @@
-// JS-source #private members: Node runs this file natively (no strip), scriptc compiles it through checkJs inference — private fields, methods, accessors, statics, and a private generator in a plain .js class, class expressions included. Untyped params ride the usual JS checked-dynamic story; the privates themselves lower exactly like their TS twins.
+// JS-source #private members: Node runs this file natively (no strip), js-rust compiles it through checkJs inference — private fields, methods, accessors, statics, and a private generator in a plain .js class, class expressions included. Untyped params ride the usual JS checked-dynamic story; the privates themselves lower exactly like their TS twins.
 class Acc {
   #total = 0;
   #history = "";

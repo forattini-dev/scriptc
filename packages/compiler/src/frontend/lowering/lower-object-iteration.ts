@@ -74,7 +74,7 @@ function lowerRecordIteration(
     // (accessor slots live outside declaredOrder), so the surface fences.
     if (shapeHasAccessorSlots(shape)) {
       L.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `Object.${member} over a shape carrying get/set accessor properties (Node lists the accessor names${member === "keys" ? "" : " and invokes the getters"} — the static key walk cannot; read the properties explicitly)`,
       );
@@ -180,7 +180,7 @@ function lowerRecordIteration(
                   : { kind: "unionNarrow", unionId: f.type.unionId, tag: L.armTag(f.type.unionId, vt), value: raw, type: vt, loc };
               } else {
                 L.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   call,
                   `Object.${member} over '${L.fmt(argIr)}' (field '${f.name}' is a multi-arm union that ` +
                     "cannot re-tag into the result element type — read the fields directly)",
@@ -188,7 +188,7 @@ function lowerRecordIteration(
               }
             } else if (!typeEquals(f.type, valueT ?? f.type) && !(valueT?.kind === "dyn" && scalarObjectValue(L, f.type))) {
               L.unsupported(
-                "SC1090",
+                "JSR1090",
                 call,
                 `Object.${member} over '${L.fmt(argIr)}' (field '${f.name}' is a union that cannot ` +
                   "re-tag into the result element type — read the fields directly)",
@@ -198,7 +198,7 @@ function lowerRecordIteration(
           const coerced = elemOf(value, vt);
           if (!coerced) {
             L.unsupported(
-              "SC1090",
+              "JSR1090",
               call,
               `Object.${member} over '${L.fmt(argIr)}' (field '${f.name}' of type '${L.fmt(f.type)}' ` +
                 `cannot flow into the '${L.fmt(valueT!)}' result element — read the fields directly)`,

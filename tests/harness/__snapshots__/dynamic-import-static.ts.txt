@@ -1,11 +1,11 @@
-dynamic-import-static.ts:5:24 - error SC1090: dynamic import() of computed specifiers (the module graph embeds at build time — the specifier must be a string literal) are not supported yet
+dynamic-import-static.ts:5:24 - error JSR1090: dynamic import() of computed specifiers (the module graph embeds at build time — the specifier must be a string literal) are not supported yet
 
   4 | async function run(specifier: string): Promise<void> {
   5 |   const module = await import(specifier);
     |                        ^~~~~~~~~~~~~~~~~
   6 |   console.log(module);
 
-dynamic-import-static.ts:6:15 - error SC2004: uses of 'module' inherit the blocker on its declaration
+dynamic-import-static.ts:6:15 - error JSR2004: uses of 'module' inherit the blocker on its declaration
 
   5 |   const module = await import(specifier);
   6 |   console.log(module);

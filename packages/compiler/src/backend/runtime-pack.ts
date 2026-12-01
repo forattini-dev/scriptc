@@ -12,7 +12,7 @@ import {
 import { RUNTIME_ABI_MARKER, RUNTIME_ABI_VERSION } from "./runtime-abi.js";
 import type { NativeTargetSpec } from "./targets.js";
 
-export const RUNTIME_PACK_SCHEMA = "scriptc.runtime-pack.v1" as const;
+export const RUNTIME_PACK_SCHEMA = "js-rust.runtime-pack.v1" as const;
 export const RUNTIME_PACK_FORMAT = 1 as const;
 
 export type RuntimePredicate =
@@ -194,10 +194,10 @@ export function effectiveRuntimeFeatures(
   features: NativeLinkFeatures,
   env: NodeJS.ProcessEnv = process.env,
 ): RuntimeFeatureSet {
-  const curlFetch = features.dynamic && features.fetch && env["SCRIPTC_FETCH_CURL"] === "1";
+  const curlFetch = features.dynamic && features.fetch && env["JS_RUST_FETCH_CURL"] === "1";
   if (curlFetch) {
     throw new RuntimePackError(
-      "SCRIPTC_FETCH_CURL=1 is an external developer-toolchain comparison mode and is not available with precompiled runtime packs",
+      "JS_RUST_FETCH_CURL=1 is an external developer-toolchain comparison mode and is not available with precompiled runtime packs",
       "unsupported",
     );
   }
@@ -293,7 +293,7 @@ export async function stageRuntimePackArtifacts(selection: RuntimePackSelection)
   if (!(await nativeArtifactDependenciesStillMatch(selection.sourceDependencies).catch(() => false))) {
     throw new RuntimePackError("runtime pack changed after artifact selection", "invalid");
   }
-  const stageRoot = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-link-"));
+  const stageRoot = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-link-"));
   try {
     const replacements = new Map<string, string>();
     await Promise.all([
@@ -339,7 +339,7 @@ export async function loadRuntimePack(options: {
     packagePath = resolvePackageJson(`${packageName}/package.json`);
   } catch {
     throw new RuntimePackError(
-      `precompiled runtime package ${packageName} is not installed; reinstall scriptc with optional dependencies enabled for ${options.target.name}`,
+      `precompiled runtime package ${packageName} is not installed; reinstall js-rust with optional dependencies enabled for ${options.target.name}`,
       "missing",
     );
   }

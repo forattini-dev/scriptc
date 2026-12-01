@@ -28,7 +28,7 @@ console.log(
   "env:",
   execFileSync(
     "node",
-    ["-e", "console.log((process.env.SCR_A ?? 'no-a') + ' ' + (process.env.SCRIPTC_TEST_ENV ?? 'unset'))"],
+    ["-e", "console.log((process.env.SCR_A ?? 'no-a') + ' ' + (process.env.JS_RUST_TEST_ENV ?? 'unset'))"],
     { encoding: "utf8", env: { SCR_A: "one", PATH: process.env.PATH ?? "" } },
   ),
 );

@@ -1,5 +1,5 @@
 // Width flows involving INDEX-SIGNATURE (hybrid) record shapes, both
-// directions. scriptc reshapes by copy (the width family's stance):
+// directions. js-rust reshapes by copy (the width family's stance):
 // reads happen after the narrow, and key orders are arranged so the
 // documented declared-then-overflow enumeration coincides with Node's
 // insertion order.

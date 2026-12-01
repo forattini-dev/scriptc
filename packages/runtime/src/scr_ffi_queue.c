@@ -68,7 +68,7 @@ static void scr_ffi_lock_enter(void) { (void)pthread_mutex_lock(&scr_ffi_lock); 
 static void scr_ffi_lock_leave(void) { (void)pthread_mutex_unlock(&scr_ffi_lock); }
 #endif
 
-static void scr_ffi_oom(void) { scr_trap("scriptc: out of memory\n"); }
+static void scr_ffi_oom(void) { scr_trap("js-rust: out of memory\n"); }
 
 /* Foreign trampolines cannot enter the script exception machinery. Allocation
  * failure and malformed native pointers are fatal process-boundary failures,
@@ -80,7 +80,7 @@ static void scr_ffi_foreign_fatal(const char *message) {
 
 static void *scr_ffi_foreign_alloc(size_t size) {
   void *ptr = malloc(size == 0 ? 1 : size);
-  if (ptr == NULL) scr_ffi_foreign_fatal("scriptc: out of memory\n");
+  if (ptr == NULL) scr_ffi_foreign_fatal("js-rust: out of memory\n");
   return ptr;
 }
 
@@ -149,7 +149,7 @@ void scr_ffi_require_foreign(ScrFfiTable *table, ScrClosure *callback) {
   scr_ffi_lock_enter();
   bool found = scr_ffi_table_contains(table, callback);
   scr_ffi_lock_leave();
-  if (!found) scr_trap("scriptc: releasing a native callback registration that does not exist\n");
+  if (!found) scr_trap("js-rust: releasing a native callback registration that does not exist\n");
 }
 
 void scr_ffi_release_foreign(ScrFfiTable *table, ScrClosure *callback) {
@@ -167,7 +167,7 @@ void scr_ffi_release_foreign(ScrFfiTable *table, ScrClosure *callback) {
     return;
   }
   scr_ffi_lock_leave();
-  scr_trap("scriptc: releasing a native callback registration that does not exist\n");
+  scr_trap("js-rust: releasing a native callback registration that does not exist\n");
 }
 
 ScrFfiCall *scr_ffi_call_new(ScrFfiTable *table, ScrClosure *callback,
@@ -185,7 +185,7 @@ ScrFfiCall *scr_ffi_call_new(ScrFfiTable *table, ScrClosure *callback,
 }
 
 static ScrFfiArg *scr_ffi_call_arg(ScrFfiCall *call, size_t index) {
-  if (index >= call->nargs) scr_ffi_foreign_fatal("scriptc: invalid staged FFI callback argument\n");
+  if (index >= call->nargs) scr_ffi_foreign_fatal("js-rust: invalid staged FFI callback argument\n");
   return &call->args[index];
 }
 
@@ -219,19 +219,19 @@ static void scr_ffi_call_copy_data(ScrFfiCall *call, size_t i,
 void scr_ffi_call_copy_string(ScrFfiCall *call, size_t i,
                               const uint8_t *v, size_t len) {
   scr_ffi_call_copy_data(call, i, v, len,
-      "scriptc: native callback passed a NULL string span with nonzero length\n");
+      "js-rust: native callback passed a NULL string span with nonzero length\n");
 }
 
 void scr_ffi_call_copy_bytes(ScrFfiCall *call, size_t i,
                              const uint8_t *v, size_t len) {
   scr_ffi_call_copy_data(call, i, v, len,
-      "scriptc: native callback passed a NULL bytes span with nonzero length\n");
+      "js-rust: native callback passed a NULL bytes span with nonzero length\n");
 }
 
 void scr_ffi_call_copy_cstring(ScrFfiCall *call, size_t i, const char *v) {
-  if (v == NULL) scr_ffi_foreign_fatal("scriptc: native callback passed a NULL cstring\n");
+  if (v == NULL) scr_ffi_foreign_fatal("js-rust: native callback passed a NULL cstring\n");
   scr_ffi_call_copy_data(call, i, (const uint8_t *)v, strlen(v),
-                         "scriptc: native callback passed a NULL cstring\n");
+                         "js-rust: native callback passed a NULL cstring\n");
 }
 
 void scr_ffi_post(ScrFfiCall *call) {
@@ -255,7 +255,7 @@ void scr_ffi_post(ScrFfiCall *call) {
 }
 
 static const ScrFfiArg *scr_ffi_get_arg(const ScrFfiCall *call, size_t index) {
-  if (index >= call->nargs) scr_trap("scriptc: invalid staged FFI callback argument\n");
+  if (index >= call->nargs) scr_trap("js-rust: invalid staged FFI callback argument\n");
   return &call->args[index];
 }
 

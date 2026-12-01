@@ -27,7 +27,7 @@ function maybeMap(cond: boolean): Map<string, number> | undefined {
 const rows: Map<string, number>[] = [];
 
 // Maps are not JSON (Node stringifies them as the useless "{}" husk;
-// scriptc rejects instead of shipping that).
+// js-rust rejects instead of shipping that).
 const m = new Map<string, number>();
 console.log(JSON.stringify(m));
 

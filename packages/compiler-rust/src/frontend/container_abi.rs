@@ -33,19 +33,19 @@ impl Lowerer<'_> {
     }
 
     fn plan_value_layouts_fixpoint(&mut self, files: &[Node]) {
-        let trace = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
+        let trace = std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1");
         let started = std::time::Instant::now();
         self.plan_record_field_writes(files);
         if trace {
             eprintln!(
-                "scriptc: value layouts: record field writes ({} ms)",
+                "js-rust: value layouts: record field writes ({} ms)",
                 started.elapsed().as_millis()
             );
         }
         let owners = self.container_owners(files);
         if trace {
             eprintln!(
-                "scriptc: value layouts: {} container owners ({} ms)",
+                "js-rust: value layouts: {} container owners ({} ms)",
                 owners.len(),
                 started.elapsed().as_millis()
             );
@@ -66,7 +66,7 @@ impl Lowerer<'_> {
             self.solve_container_abi(&owners);
             if trace {
                 eprintln!(
-                    "scriptc: value layouts: iteration {iteration}: parameters {parameters} ms, containers {} ms, sets {:?}",
+                    "js-rust: value layouts: iteration {iteration}: parameters {parameters} ms, containers {} ms, sets {:?}",
                     pass.elapsed().as_millis() - parameters,
                     before
                 );

@@ -10,7 +10,7 @@ function scalar(value: unknown): void {
   // Refuse these assertions before comparing altered identities. Terminate
   // instead of throwing so a test's catch block cannot turn this into a pass.
   if ((typeof value === "object" && value !== null) || typeof value === "function") {
-    console.error("SCRIPTC_TEST262_HARNESS: reference equality requires an identity-preserving adapter");
+    console.error("JS_RUST_TEST262_HARNESS: reference equality requires an identity-preserving adapter");
     process.exit(86);
   }
 }

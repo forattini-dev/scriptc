@@ -340,7 +340,7 @@ pub fn web_reader_release<T: HeapValue>(reader: &JsWebReader<T>) {
 }
 
 pub fn web_reader_closed<T: HeapValue>(reader: &JsWebReader<T>) -> JsPromise<()> {
-    reader.with(|r| r.closed_promise.as_ref().expect("scriptc: cleared reader").clone())
+    reader.with(|r| r.closed_promise.as_ref().expect("js-rust: cleared reader").clone())
 }
 
 /// The stream's closed promise without acquiring a reader (`stream.finished`

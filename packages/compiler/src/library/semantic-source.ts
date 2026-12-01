@@ -90,7 +90,7 @@ function tokensEqual(left: readonly SemanticToken[], right: readonly SemanticTok
 
 /** Content identity after discarding TypeScript comments proven to be trivia. */
 export function semanticSourceDigest(path: string, source: string): string {
-  const hash = createHash("sha256").update("scriptc-semantic-source-v1\0");
+  const hash = createHash("sha256").update("js-rust-semantic-source-v1\0");
   const tokens = semanticTokens(path, source);
   if (tokens === null) return hash.update("invalid\0").update(source).digest("hex");
   for (const token of tokens) {

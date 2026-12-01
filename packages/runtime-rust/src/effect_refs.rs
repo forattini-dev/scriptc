@@ -8,7 +8,7 @@ pub struct EffectRefState {
 fn ref_cell_of(handle: &JsEffect) -> Rc<EffectRefState> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Ref(cell)) => cell.clone(),
-        _ => throw_error("scriptc: a Ref handle was expected".to_owned()),
+        _ => throw_error("js-rust: a Ref handle was expected".to_owned()),
     })
 }
 

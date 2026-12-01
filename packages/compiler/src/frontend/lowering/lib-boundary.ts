@@ -23,7 +23,7 @@ import { nativeRecordCheckSupported } from "../../ir/native-record.js";
  *     the builtin-call edges that bypassed it. A dyn holding the right
  *     value passes; a lying one throws the catchable TypeError.
  *   - a dyn argument whose slot dynCheck can NOT validate (functions,
- *     opaque handles like stats/sockets) is FENCED with the SC1100 message
+ *     opaque handles like stats/sockets) is FENCED with the JSR1100 message
  *     requireExactShape would have used — in JS sources the statement
  *     compiles to its runtime fence, in TS it is a compile diagnostic.
  *     Either way: named, never an ICE, never invalid C.
@@ -90,16 +90,16 @@ function coerceSlot(lowerer: Lowerer, arg: IrExpr, want: IrType, what: string): 
     if (lowerer.boundaryExitSafe(want)) {
       return { kind: "jsExit", value: arg, type: want, loc: arg.loc };
     }
-    fence(lowerer, "SC1100", arg.loc, `passing 'any'-typed values where '${lowerer.fmt(want)}' is expected (${what})`);
+    fence(lowerer, "JSR1100", arg.loc, `passing 'any'-typed values where '${lowerer.fmt(want)}' is expected (${what})`);
   }
   if (arg.type.kind === "dyn" && want.kind !== "dyn") {
     if (dynCheckable(lowerer, want)) {
       return { kind: "dynCheck", value: arg, type: want, loc: arg.loc };
     }
-    fence(lowerer, "SC1100", arg.loc, `passing 'unknown' values where '${lowerer.fmt(want)}' is expected (${what})`);
+    fence(lowerer, "JSR1100", arg.loc, `passing 'unknown' values where '${lowerer.fmt(want)}' is expected (${what})`);
   }
   if (isUnitType(arg.type) && want.kind !== "union" && !isUnitType(want)) {
-    fence(lowerer, "SC1090", arg.loc, `'${arg.type.kind === "undefinedT" ? "undefined" : "null"}' values where '${lowerer.fmt(want)}' is expected (${what})`);
+    fence(lowerer, "JSR1090", arg.loc, `'${arg.type.kind === "undefinedT" ? "undefined" : "null"}' values where '${lowerer.fmt(want)}' is expected (${what})`);
   }
   if (arg.type.kind === "union" && want.kind !== "union" && !containsDynOrUnit(want)) {
     lowerer.pushDiag(unionMismatchDiag(lowerer.fmt(want), lowerer.fmt(arg.type), arg.loc));
@@ -115,7 +115,7 @@ function containsDynOrUnit(t: IrType): boolean {
   return t.kind === "dyn" || isUnitType(t);
 }
 
-function fence(lowerer: Lowerer, code: "SC1090" | "SC1100", loc: SrcLoc, feature: string): never {
+function fence(lowerer: Lowerer, code: "JSR1090" | "JSR1100", loc: SrcLoc, feature: string): never {
   lowerer.pushDiag(unsupportedDiag(code, loc, feature));
   throw new PoisonError();
 }
@@ -178,21 +178,21 @@ export function enforceLibBoundary(lowerer: Lowerer, node: unknown): void {
       // own methods instead. Other non-array receivers stay the
       // validator's ICE (frontend breakage, not a checked-dynamic
       // escape).
-      fence(lowerer, "SC1100", e.receiver.loc, `'.${e.method}()' on '${lowerer.fmt(e.receiver.type)}' array receivers`);
+      fence(lowerer, "JSR1100", e.receiver.loc, `'.${e.method}()' on '${lowerer.fmt(e.receiver.type)}' array receivers`);
     }
     return;
   }
   if (kind === "callValue") {
     const e = rec as unknown as Extract<IrExpr, { kind: "callValue" }>;
     if (e.callee.type.kind === "dyn" || e.callee.type.kind === "jsval" || isUnitType(e.callee.type)) {
-      fence(lowerer, "SC1100", e.loc, `calling '${lowerer.fmt(e.callee.type)}' values`);
+      fence(lowerer, "JSR1100", e.loc, `calling '${lowerer.fmt(e.callee.type)}' values`);
     }
     if (e.callee.type.kind !== "func") return; // validator's ICE otherwise
     const params = e.callee.type.params;
     if (e.args.length !== params.length) {
       fence(
         lowerer,
-        "SC1090",
+        "JSR1090",
         e.loc,
         `calling a function value with ${e.args.length} argument${e.args.length === 1 ? "" : "s"} where its lowered signature takes ${params.length}`,
       );
@@ -219,7 +219,7 @@ export function enforceLibBoundary(lowerer: Lowerer, node: unknown): void {
         return;
       }
       if (a.type.kind === "dyn") {
-        fence(lowerer, "SC1100", a.loc, "passing 'unknown' values into dynamically-executed ('any'-typed) code (validate with 'as <type>' first)");
+        fence(lowerer, "JSR1100", a.loc, "passing 'unknown' values into dynamically-executed ('any'-typed) code (validate with 'as <type>' first)");
       }
       if (
         lowerer.boundarySafe(a.type) ||
@@ -228,7 +228,7 @@ export function enforceLibBoundary(lowerer: Lowerer, node: unknown): void {
         e.args[i] = { kind: "jsMarshal", value: a, type: JSVAL, loc: a.loc };
         return;
       }
-      fence(lowerer, "SC1090", a.loc, `'${lowerer.fmt(a.type)}' values crossing into dynamically-executed ('any'-typed) code`);
+      fence(lowerer, "JSR1090", a.loc, `'${lowerer.fmt(a.type)}' values crossing into dynamically-executed ('any'-typed) code`);
     });
     return;
   }
@@ -241,7 +241,7 @@ export function enforceLibBoundary(lowerer: Lowerer, node: unknown): void {
     if (kind === "dynInvoke") {
       const inv = e as Extract<IrExpr, { kind: "dynInvoke" }>;
       if (inv.recv.type.kind !== "dyn") {
-        fence(lowerer, "SC1100", inv.recv.loc, `'.${inv.method}()' calls through '${lowerer.fmt(inv.recv.type)}' receivers in checked-dynamic positions`);
+        fence(lowerer, "JSR1100", inv.recv.loc, `'.${inv.method}()' calls through '${lowerer.fmt(inv.recv.type)}' receivers in checked-dynamic positions`);
       }
     }
     e.args.forEach((a, i) => {
@@ -257,7 +257,7 @@ export function enforceLibBoundary(lowerer: Lowerer, node: unknown): void {
         e.args[i] = { kind: "dynFrom", value: a, type: DYN, loc: a.loc };
         return;
       }
-      fence(lowerer, "SC1100", a.loc, `passing '${lowerer.fmt(a.type)}' values into calls through 'unknown' values`);
+      fence(lowerer, "JSR1100", a.loc, `passing '${lowerer.fmt(a.type)}' values into calls through 'unknown' values`);
     });
     return;
   }

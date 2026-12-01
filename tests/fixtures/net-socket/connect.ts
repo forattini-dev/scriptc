@@ -5,5 +5,5 @@ socket.once("connect", function (this: net.Socket) {
   socket.destroy();
 });
 socket.once("error", () => console.log("error"));
-const port = Number(process.env.SCRIPTC_TEST_PORT);
+const port = Number(process.env.JS_RUST_TEST_PORT);
 console.log("returned", socket.connect(port, "127.0.0.1") === socket);

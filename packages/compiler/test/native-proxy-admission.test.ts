@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze, compile } from "../src/index.js";
 
 function fixture(source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-native-proxy-admission-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-native-proxy-admission-"));
   const entry = join(dir, "main.ts");
   writeFileSync(entry, source + "\nexport {};\n");
   return { dir, entry, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
@@ -59,7 +59,7 @@ test.each(["c", "llvm"] as const)("%s refuses native Proxy construction before p
     const result = await compile(f.entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC3001", message: expect.stringContaining("native Proxy references") }),
+      expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("native Proxy references") }),
     ]);
     expect(existsSync(outDir)).toBe(false);
   } finally { f.cleanup(); }
@@ -79,8 +79,8 @@ test.each([
     const result = await compile(f.entry, { backend: "rust", allowEngine: false, outputKind: "rust", outDir, outPath: join(outDir, "program.rs") });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.diagnostics[0]).toEqual(expect.objectContaining({ code: "SC1101", message: expect.stringContaining("identity-preserving dynamic transport") }));
-      expect(result.diagnostics.slice(1).every(diagnostic => diagnostic.code === "SC2004")).toBe(true);
+      expect(result.diagnostics[0]).toEqual(expect.objectContaining({ code: "JSR1101", message: expect.stringContaining("identity-preserving dynamic transport") }));
+      expect(result.diagnostics.slice(1).every(diagnostic => diagnostic.code === "JSR2004")).toBe(true);
     }
     expect(existsSync(outDir)).toBe(false);
   } finally { f.cleanup(); }

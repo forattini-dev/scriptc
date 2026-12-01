@@ -52,7 +52,7 @@
     constructor(label, options) {
       const normalized = String(label === undefined ? "utf-8" : label).trim().toLowerCase();
       if (normalized !== "utf-8" && normalized !== "utf8" && normalized !== "unicode-1-1-utf-8") {
-        throw new RangeError(`the scriptc island's TextDecoder supports utf-8 only (got '${normalized}')`);
+        throw new RangeError(`the js-rust island's TextDecoder supports utf-8 only (got '${normalized}')`);
       }
       this._fatal = Boolean(options && options.fatal);
       this._ignoreBOM = Boolean(options && options.ignoreBOM);
@@ -860,7 +860,7 @@
     clone() {
       if (this.bodyUsed) throw new TypeError("Response.clone: Body has already been consumed.");
       if (!(this._body instanceof Uint8Array) && this._body !== null) {
-        throw new Error("Response.clone is not supported for a streamed body in the scriptc island");
+        throw new Error("Response.clone is not supported for a streamed body in the js-rust island");
       }
       const clone = new Response(this._body === null ? null : new Uint8Array(this._body), {
         status: this.status,

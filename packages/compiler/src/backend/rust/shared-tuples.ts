@@ -48,7 +48,7 @@ export function emitSharedTupleDefinition(context: RustDefinitionContext, shape:
   context.line(`${name} { object } }`);
   context.line(`fn ${recordNewName(shape.id)}(value: ${struct}) -> ${name} {`);
   const fields = [...shape.fields].sort((a, b) => Number(a.name) - Number(b.name));
-  const values = fields.map(field => context.emitDynFromValue(field.type, `value.${mangleField(field.name)}${context.isEdgeValue(field.type) ? '.expect("scriptc: cleared tuple construction field")' : ''}`));
+  const values = fields.map(field => context.emitDynFromValue(field.type, `value.${mangleField(field.name)}${context.isEdgeValue(field.type) ? '.expect("js-rust: cleared tuple construction field")' : ''}`));
   context.line(`${name} { object: runtime::array_new(vec![${values.join(", ")}]) } }`);
 }
 

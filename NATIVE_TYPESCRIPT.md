@@ -1,6 +1,6 @@
 # Native TypeScript contract
 
-scriptc's primary mission is to compile well-typed TypeScript through typed
+js-rust's primary mission is to compile well-typed TypeScript through typed
 IR to efficient, memory-safe Rust and a native executable. This document
 defines consumer obligations and compiler work. It is adoption guidance and
 product scope, not a new CLI profile or a claim that all planned support is
@@ -15,7 +15,7 @@ workflow and does not satisfy native acceptance.
 ## Consumer requirements
 
 - Use valid TypeScript for application code and keep the project's ordinary
-  typecheck passing. Enable `strictNullChecks` (an existing scriptc floor);
+  typecheck passing. Enable `strictNullChecks` (an existing js-rust floor);
   `strict: true` is recommended. Fix actual type/configuration errors rather
   than suppressing them to obtain a binary.
 - Describe public boundaries with meaningful types where inference cannot
@@ -70,9 +70,9 @@ does not repair a compiler defect.
 | Outside native scope | The operation needs an explicitly excluded capability, such as runtime JS source evaluation, or a target capability unavailable in the selected workflow. | Describe the boundary and consumer adaptation; an engine build remains a separate option. |
 
 Unknown ownership stays unclassified until reproduced. Do not classify by
-diagnostic prefix alone: `SC3003`, for example, can mean either an excluded
+diagnostic prefix alone: `JSR3003`, for example, can mean either an excluded
 engine operation or an unfinished native value boundary. A TypeScript error
-introduced by scriptc's dependency/type admission is also compiler work when
+introduced by js-rust's dependency/type admission is also compiler work when
 the original project passes its normal preflight.
 
 These categories are currently a review/reporting convention. The CLI emits
@@ -87,8 +87,8 @@ statement totals are not counts of independent defects.
 Run from the consuming project, selecting its actual runtime target:
 
 ```sh
-scriptc coverage src/cli.ts --backend rust --target node24 --no-engine --npm-static auto
-scriptc build src/cli.ts --backend rust --target node24 --no-engine --npm-static auto -o ./cli-native
+js-rust coverage src/cli.ts --backend rust --target node24 --no-engine --npm-static auto
+js-rust build src/cli.ts --backend rust --target node24 --no-engine --npm-static auto -o ./cli-native
 ```
 
 Coverage checks admission and backend emission, not successful execution.

@@ -27,7 +27,7 @@ pub fn native_delete_property<V: NativeDeleteValue>(
             throw_type_error("Cannot convert undefined or null to object".into())
         }
         NativeDeleteResult::Unsupported(kind) => throw_type_error(format!(
-            "scriptc: native property deletion on {kind} is not ported"
+            "js-rust: native property deletion on {kind} is not ported"
         )),
     }
 }

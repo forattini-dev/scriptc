@@ -1,6 +1,6 @@
 // Recker's GeoIP loader converts a fetch body with `Readable.fromWeb(body)`.
 // Node's stream state machine is not ported natively: the adapter throws
-// SC1031 when it runs (`node main.ts convert`).
+// JSR1031 when it runs (`node main.ts convert`).
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 

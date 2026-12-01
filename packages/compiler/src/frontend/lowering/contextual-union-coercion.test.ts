@@ -6,7 +6,7 @@ import { compile, deserializeModule, validateModule } from "../../index.js";
 import { CheckerFacade } from "../ts7/checker.js";
 
 async function lower(source: string, outputKind: "ir" | "rust" = "ir") {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-contextual-coercion-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-contextual-coercion-"));
   try {
     const entry = join(dir, "main.ts"), output = join(dir, outputKind === "ir" ? "main.ir.json" : "main.rs");
     await writeFile(entry, source);
@@ -43,7 +43,7 @@ test("literal discriminants resolve ambiguous record widths at variable, argumen
     query.mockReturnValue(false);
     const unproven = await lower(source);
     expect(unproven.ok).toBe(false);
-    expect(!unproven.ok && unproven.diagnostics.some((d) => d.code === "SC2003")).toBe(true);
+    expect(!unproven.ok && unproven.diagnostics.some((d) => d.code === "JSR2003")).toBe(true);
   } finally { query.mockRestore(); }
 });
 
@@ -58,7 +58,7 @@ test("multiple assignable arms keep the ambiguity diagnostic", async () => {
     console.log(value);
   `);
   expect(result.ok).toBe(false);
-  expect(!result.ok && result.diagnostics.some((d) => d.code === "SC2003")).toBe(true);
+  expect(!result.ok && result.diagnostics.some((d) => d.code === "JSR2003")).toBe(true);
 });
 
 test("TypeScript-incompatible literal arms still fail preflight", async () => {
@@ -72,7 +72,7 @@ test("TypeScript-incompatible literal arms still fail preflight", async () => {
     console.log(value);
   `);
   expect(result.ok).toBe(false);
-  expect(!result.ok && result.diagnostics.some((d) => d.code === "SC0001")).toBe(true);
+  expect(!result.ok && result.diagnostics.some((d) => d.code === "JSR0001")).toBe(true);
 });
 
 test("an assignable union arm still respects Rust's shared source layout refusal", async () => {
@@ -88,6 +88,6 @@ test("an assignable union arm still respects Rust's shared source layout refusal
   `, "rust");
   expect(result.ok).toBe(false);
   expect(!result.ok && result.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC3001", message: expect.stringContaining("shared record projection from an unsupported source layout") }),
+    expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("shared record projection from an unsupported source layout") }),
   ]);
 });

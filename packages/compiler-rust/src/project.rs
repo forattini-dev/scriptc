@@ -111,7 +111,7 @@ pub fn discover(input: &Path, explicit: Option<&Path>) -> Result<Option<PathBuf>
         };
         return std::fs::canonicalize(&config)
             .map(Some)
-            .map_err(|e| format!("SCN0001: project {}: {e}", config.display()));
+            .map_err(|e| format!("JSRN0001: project {}: {e}", config.display()));
     }
     for directory in input.parent().into_iter().flat_map(Path::ancestors) {
         let config = directory.join("tsconfig.json");
@@ -223,13 +223,13 @@ pub fn load(input: &Path, work: &Path, project: Option<&Path>) -> Result<Loaded,
     };
     // Type directive discovery (`node_modules/@types`) is rooted at the
     // project's directory.  Using the compiler process cwd made an explicit
-    // project work only when scriptc happened to be launched from that
+    // project work only when js-rust happened to be launched from that
     // workspace; package-local Bun/Node globals then disappeared when the
-    // same command was launched from scriptc itself or an IDE.
+    // same command was launched from js-rust itself or an IDE.
     let cwd = path_for_frontend(
         config_path
             .parent()
-            .ok_or_else(|| "SCN0001: project configuration has no directory".to_string())?,
+            .ok_or_else(|| "JSRN0001: project configuration has no directory".to_string())?,
     );
     let fs = bundled::wrap_fs(osvfs_fs());
     let host = Host {
@@ -262,7 +262,7 @@ pub fn load(input: &Path, work: &Path, project: Option<&Path>) -> Result<Loaded,
             .join("\n"));
     }
     let mut config =
-        config.ok_or_else(|| "SCN0001: project configuration could not be loaded".to_string())?;
+        config.ok_or_else(|| "JSRN0001: project configuration could not be loaded".to_string())?;
     // The native frontend models TypeScript's implicit `node_modules/@types`
     // lookup with a `*` entry.  A missing `types` option means the implicit
     // lookup is enabled; an explicit empty array still disables it.
@@ -283,13 +283,13 @@ pub fn load(input: &Path, work: &Path, project: Option<&Path>) -> Result<Loaded,
     roots.sort();
     roots.dedup();
     let config = config.with_file_names(roots);
-    let library_path = std::env::var("SCRIPTC_TYPESCRIPT_LIB")
+    let library_path = std::env::var("JS_RUST_TYPESCRIPT_LIB")
         .ok()
         .filter(|path| Path::new(path).join("lib.d.ts").is_file())
         .or_else(|| project_native_library(&config_path))
         .unwrap_or_else(bundled::lib_path);
-    if std::env::var_os("SCRIPTC_TRACE_PROJECT").is_some() {
-        eprintln!("scriptc TypeScript library: {library_path}");
+    if std::env::var_os("JS_RUST_TRACE_PROJECT").is_some() {
+        eprintln!("js-rust TypeScript library: {library_path}");
     }
     let _ = PROJECT_LIBRARY.set(library_path.clone());
     let host = new_cached_fs_compiler_host(&cwd, fs, &library_path, None, None, None);
@@ -358,8 +358,8 @@ pub fn execution_view(mut options: ProgramOptions) -> &'static source_frontend::
             }
             if file_name.ends_with(".tsx") {
                 let found = contains_jsx(file);
-                if std::env::var_os("SCRIPTC_TRACE_JSX").is_some() {
-                    eprintln!("scriptc jsx source: {file_name} contains={found}");
+                if std::env::var_os("JS_RUST_TRACE_JSX").is_some() {
+                    eprintln!("js-rust jsx source: {file_name} contains={found}");
                 }
                 if found {
                     jsx.insert(file_name);
@@ -453,8 +453,8 @@ pub fn execution_view(mut options: ProgramOptions) -> &'static source_frontend::
             .filter(|path| path.ends_with(".tsx"))
             .cloned(),
     );
-    if std::env::var_os("SCRIPTC_TRACE_JSX").is_some() {
-        eprintln!("scriptc jsx execution files: {}", jsx_files.len());
+    if std::env::var_os("JS_RUST_TRACE_JSX").is_some() {
+        eprintln!("js-rust jsx execution files: {}", jsx_files.len());
     }
     if runtime_roots.is_empty() && jsx_files.is_empty() {
         return initial;
@@ -498,8 +498,8 @@ pub fn execution_view(mut options: ProgramOptions) -> &'static source_frontend::
             )
             .map(|output| output.output_text)
             .unwrap_or(source);
-            if std::env::var_os("SCRIPTC_TRACE_JSX").is_some() {
-                eprintln!("scriptc jsx overlay transformed: {path}");
+            if std::env::var_os("JS_RUST_TRACE_JSX").is_some() {
+                eprintln!("js-rust jsx overlay transformed: {path}");
             }
             outputs.insert(path.clone(), output);
         }

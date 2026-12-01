@@ -82,7 +82,7 @@ pub fn bun_subprocess_output<T: HeapValue>(
 ) -> Option<JsWebStream<T>> {
     let pipe = if stderr { child_stderr(child) } else { child_stdout(child) }?;
     if let Some(stream) = pipe.with(|s| s.web_cache.as_ref().map(|cache|
-        cache.as_any().downcast_ref::<ChildWebStream<T>>().expect("scriptc: pipe projection changed").0.clone())) {
+        cache.as_any().downcast_ref::<ChildWebStream<T>>().expect("js-rust: pipe projection changed").0.clone())) {
         return Some(stream);
     }
     let stream = web_stream_new_with_prefetch(Rc::new(BunPipeSource { pipe: pipe.clone(), project, empty: empty.clone() }), false);

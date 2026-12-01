@@ -37,7 +37,7 @@ test("C and LLVM refuse Date identity, boxing, extraction and kind tests", () =>
     expect(nativeModuleBackendDiagnostics(mod, "rust")).toEqual([]);
     for (const backend of ["c", "llvm"] as const) {
       expect(nativeModuleBackendDiagnostics(mod, backend)).toEqual([{
-        code: "SC3001", loc,
+        code: "JSR3001", loc,
         message: `the ${backend} backend does not support native Date object identity and dynamic tags yet; use --backend rust`,
       }]);
     }

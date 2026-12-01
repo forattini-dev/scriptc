@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import { access, rm, writeFile } from "node:fs/promises";
 
-const path = `${process.cwd()}/scriptc-access-promise-fixture.tmp`;
+const path = `${process.cwd()}/js-rust-access-promise-fixture.tmp`;
 async function main(): Promise<void> {
   await writeFile(path, "ok");
   try {

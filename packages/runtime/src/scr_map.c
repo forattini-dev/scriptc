@@ -31,7 +31,7 @@ long scr_map_live_count(void) { return scr_live_maps; }
 #define SCR_MAP_EMPTY SIZE_MAX
 
 static void scr_map_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* ── key normalization + hashing (SameValueZero) ───────────────────────
@@ -498,7 +498,7 @@ bool scr_map_iter_live(const ScrMap *m, double i) {
 
 static const ScrMapEntry *scr_map_iter_at(const ScrMap *m, double i) {
   if (!(i >= 0) || i >= (double)m->nentries || !m->entries[(size_t)i].live) {
-    scr_trap("scriptc: internal error: map iteration index out of range\n");
+    scr_trap("js-rust: internal error: map iteration index out of range\n");
   }
   return &m->entries[(size_t)i];
 }

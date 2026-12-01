@@ -37,9 +37,9 @@ where
                         state.remaining -= 1;
                         if state.remaining != 0 { return; }
                         let values = std::mem::take(&mut state.values).into_iter()
-                            .map(|value| value.expect("scriptc: missing Promise.all tuple value"))
+                            .map(|value| value.expect("js-rust: missing Promise.all tuple value"))
                             .collect();
-                        Ok((state.assemble.take().expect("scriptc: missing tuple assembler"), values))
+                        Ok((state.assemble.take().expect("js-rust: missing tuple assembler"), values))
                     }
                     Err(reason) => {
                         state.assemble = None;
@@ -95,9 +95,9 @@ where
                 }
                 let outcomes = std::mem::take(&mut state.outcomes)
                     .into_iter()
-                    .map(|outcome| outcome.expect("scriptc: missing Promise.allSettled outcome"))
+                    .map(|outcome| outcome.expect("js-rust: missing Promise.allSettled outcome"))
                     .collect::<Vec<_>>();
-                (state.assemble.take().expect("scriptc: missing allSettled assembler"), outcomes)
+                (state.assemble.take().expect("js-rust: missing allSettled assembler"), outcomes)
             };
             let (assemble, outcomes) = ready;
             promise_run_segment(&target, || {

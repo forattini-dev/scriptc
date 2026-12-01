@@ -130,7 +130,7 @@ both observed NOT to run during `to_json`.
 
 ## Impact
 
-scriptc embeds boa as the dynamic-evaluation island for compiled binaries and
+js-rust embeds boa as the dynamic-evaluation island for compiled binaries and
 uses `to_json` to move values from the realm into native code
 (`packages/runtime-rust/src/island_eval.rs`, `island_json`). Any `Uint8Array`
 crossing that boundary — the common shape for buffers returned by an npm

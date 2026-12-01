@@ -151,7 +151,7 @@ fn bun_write_complete(path: &JsString, promise: &JsPromise<f64>, result: BunFile
             ),
             operation: "open",
         }),
-        _ => unreachable!("scriptc: Bun write completion type mismatch"),
+        _ => unreachable!("js-rust: Bun write completion type mismatch"),
     };
     bun_write_settle(path, promise, result);
 }

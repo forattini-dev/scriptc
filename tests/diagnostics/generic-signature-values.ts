@@ -1,4 +1,4 @@
-// SC2005: a value whose type keeps a generic call signature — no concrete
+// JSR2005: a value whose type keeps a generic call signature — no concrete
 // instance exists for the slot to hold (the monomorphization rule).
 
 const id = <T>(x: T): T => x;

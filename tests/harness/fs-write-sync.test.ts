@@ -5,11 +5,11 @@
 import { execFileSync, spawn } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 describe.skipIf(process.platform === "win32")(
   `fs.writeSync descriptor errors${sanitize ? " (sanitized)" : ""}`,

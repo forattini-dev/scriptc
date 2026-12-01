@@ -11,21 +11,21 @@ import { isolateNativeToolchainEnvironment } from "./native-toolchain.test-suppo
 const scratch: string[] = [];
 const TEST_CACHE_IDENTITY = "cc-cache-tests-v1";
 const restoreToolchainEnvironment = isolateNativeToolchainEnvironment();
-const originalTrustedCompilerWrapper = process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"];
+const originalTrustedCompilerWrapper = process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"];
 
 /** The cache suite mutates process-wide compiler state and must stay serial
  * within one worker, but CI/Sandbox workers can safely divide its independent
  * tests across processes. Unset runs the complete file for ordinary focused
  * use; i/n uses the same stable hash partition as the corpus harness. */
 function cacheTestSelected(name: string): boolean {
-  const spec = process.env["SCRIPTC_CACHE_TEST_SHARD"];
+  const spec = process.env["JS_RUST_CACHE_TEST_SHARD"];
   if (spec === undefined || spec === "") return true;
   const match = /^(\d+)\/(\d+)$/.exec(spec);
-  if (match === null) throw new Error(`invalid SCRIPTC_CACHE_TEST_SHARD '${spec}' (expected i/n)`);
+  if (match === null) throw new Error(`invalid JS_RUST_CACHE_TEST_SHARD '${spec}' (expected i/n)`);
   const index = Number(match[1]);
   const total = Number(match[2]);
   if (index < 1 || total < 1 || index > total) {
-    throw new Error(`invalid SCRIPTC_CACHE_TEST_SHARD '${spec}' (expected 1 <= i <= n)`);
+    throw new Error(`invalid JS_RUST_CACHE_TEST_SHARD '${spec}' (expected 1 <= i <= n)`);
   }
   return createHash("sha1").update(name).digest().readUInt32BE(0) % total === index - 1;
 }
@@ -57,26 +57,26 @@ afterAll(async () => {
 
 afterEach(() => {
   if (originalTrustedCompilerWrapper === undefined) {
-    delete process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"];
+    delete process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"];
   } else {
-    process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] = originalTrustedCompilerWrapper;
+    process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] = originalTrustedCompilerWrapper;
   }
 });
 
 test("the production cache root follows overrides, platform defaults, and the hard disable", () => {
-  expect(resolveBuildCacheRoot({ SCRIPTC_NO_CACHE: "1" }, "linux", "/home/tester")).toBeNull();
-  expect(resolveBuildCacheRoot({ SCRIPTC_CACHE_DIR: "" }, "linux", "/home/tester")).toBeNull();
-  expect(resolveBuildCacheRoot({ SCRIPTC_CACHE_DIR: "/var/tmp/custom" }, "linux", "/home/tester")).toBe(
+  expect(resolveBuildCacheRoot({ JS_RUST_NO_CACHE: "1" }, "linux", "/home/tester")).toBeNull();
+  expect(resolveBuildCacheRoot({ JS_RUST_CACHE_DIR: "" }, "linux", "/home/tester")).toBeNull();
+  expect(resolveBuildCacheRoot({ JS_RUST_CACHE_DIR: "/var/tmp/custom" }, "linux", "/home/tester")).toBe(
     "/var/tmp/custom",
   );
   expect(resolveBuildCacheRoot({ XDG_CACHE_HOME: "/var/tmp/xdg" }, "linux", "/home/tester")).toBe(
-    "/var/tmp/xdg/scriptc/build",
+    "/var/tmp/xdg/js-rust/build",
   );
   expect(resolveBuildCacheRoot({}, "darwin", "/Users/tester")).toBe(
-    "/Users/tester/Library/Caches/scriptc/build",
+    "/Users/tester/Library/Caches/js-rust/build",
   );
   expect(resolveBuildCacheRoot({ LOCALAPPDATA: "/Users/tester/AppData/Local" }, "win32", "/Users/tester")).toBe(
-    "/Users/tester/AppData/Local/scriptc/cache/build",
+    "/Users/tester/AppData/Local/js-rust/cache/build",
   );
 });
 
@@ -99,7 +99,7 @@ test("executable section elimination flags are target-aware and never enter libr
 test.skipIf(process.platform === "win32")(
   "the early executable identity follows a compiler selected behind a stable driver",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-effective-compiler-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-effective-compiler-"));
     scratch.push(dir);
     const binDir = join(dir, "bin");
     const selector = join(dir, "selected");
@@ -111,7 +111,7 @@ test.skipIf(process.platform === "win32")(
       writeFile(secondCompiler, "#!/bin/sh\nexit 0\n"),
       writeFile(
         join(binDir, "clang"),
-        "#!/bin/sh\nselected=$(cat \"$SCRIPTC_TEST_EFFECTIVE_COMPILER\")\nprintf '\"%s\" \"-cc1\"\\n' \"$selected\" >&2\n",
+        "#!/bin/sh\nselected=$(cat \"$JS_RUST_TEST_EFFECTIVE_COMPILER\")\nprintf '\"%s\" \"-cc1\"\\n' \"$selected\" >&2\n",
       ),
       writeFile(selector, `${firstCompiler}\n`),
     ]);
@@ -123,7 +123,7 @@ test.skipIf(process.platform === "win32")(
     const env = {
       ...process.env,
       PATH: `${binDir}${delimiter}${process.env["PATH"] ?? ""}`,
-      SCRIPTC_TEST_EFFECTIVE_COMPILER: selector,
+      JS_RUST_TEST_EFFECTIVE_COMPILER: selector,
     };
 
     const first = await executableNativeEnvironmentFingerprint(env);
@@ -156,25 +156,25 @@ test.skipIf(
   process.platform === "win32" || zigExecutable === undefined ||
   clangExecutable === undefined || arExecutable === undefined,
 )("targetless Zig vendor caches are separate from host-clang and reusable", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-zig-vendor-cache-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-zig-vendor-cache-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const vendorRoot = join(dir, "vendor-cache");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-  const oldCc = process.env["SCRIPTC_CC"];
-  const oldTarget = process.env["SCRIPTC_TARGET"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+  const oldCc = process.env["JS_RUST_CC"];
+  const oldTarget = process.env["JS_RUST_TARGET"];
 
   try {
     await writeFile(cPath, "int main(void) { return 0; }\n");
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = vendorRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
-    delete process.env["SCRIPTC_TARGET"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = vendorRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
+    delete process.env["JS_RUST_TARGET"];
 
-    process.env["SCRIPTC_CC"] = "clang";
+    process.env["JS_RUST_CC"] = "clang";
     await compileC({
       cPath,
       outPath: join(dir, "host"),
@@ -196,7 +196,7 @@ test.skipIf(
     expect(hostEngine).toBeDefined();
     expect(hostTls).toBeDefined();
 
-    process.env["SCRIPTC_CC"] = "zigcc";
+    process.env["JS_RUST_CC"] = "zigcc";
     const zigOptions = {
       cPath,
       cacheIdentity: TEST_CACHE_IDENTITY,
@@ -230,21 +230,21 @@ test.skipIf(
       "host archive intentionally invalid\n",
     );
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-    if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
-    if (oldCc === undefined) delete process.env["SCRIPTC_CC"];
-    else process.env["SCRIPTC_CC"] = oldCc;
-    if (oldTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-    else process.env["SCRIPTC_TARGET"] = oldTarget;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+    if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+    if (oldCc === undefined) delete process.env["JS_RUST_CC"];
+    else process.env["JS_RUST_CC"] = oldCc;
+    if (oldTarget === undefined) delete process.env["JS_RUST_TARGET"];
+    else process.env["JS_RUST_TARGET"] = oldTarget;
   }
 }, 600_000);
 
 test("Zig COFF dry-run parsing retains every linker input on its single command line", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-link-trace-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-link-trace-"));
   scratch.push(dir);
   const probeDir = join(dir, "probe");
   const first = join(dir, "crt2.obj");
@@ -287,7 +287,7 @@ test("the toolchain environment joins cache identities", () => {
     toolchainEnvironmentFingerprint({
       PATH: "/usr/bin",
       CPATH: "/headers/one",
-      SCRIPTC_CACHE_MAX_MB: "1",
+      JS_RUST_CACHE_MAX_MB: "1",
     }),
   ).toBe(base);
 
@@ -307,7 +307,7 @@ test("the toolchain environment joins cache identities", () => {
     completeArtifacts: false,
     runtimeObjects: false,
   });
-  // scriptc invokes its compiler and archiver directly; conventional build-
+  // js-rust invokes its compiler and archiver directly; conventional build-
   // system variables do not alter those commands.
   expect(toolchainEnvironmentCachePolicy({ CFLAGS: "-I/headers" })).toEqual({
     completeArtifacts: true,

@@ -34,7 +34,7 @@ import { compile } from "../src/index.js";
 
 test.each(["rust", "c"] as const)("bun module url re-exports lower as node:url (%s)", async (backend) => {
   const fixture = resolve("packages/compiler/test/fixtures/bun-module/src/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-bun-module-${backend}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-bun-module-${backend}-`));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -46,7 +46,7 @@ test.each(["rust", "c"] as const)("bun module url re-exports lower as node:url (
     result.ok ? fixture : result.diagnostics.map((diagnostic) => diagnostic.message).join("; "),
   ).toBe(true);
   if (!result.ok) return;
-  const binary = await runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+  const binary = await runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
   expect(binary.exitCode).toBe(0);
   expect(binary.stdout).toBe("true true\ntrue\ntrue\n");
 });
@@ -58,7 +58,7 @@ test.each(["rust", "c"] as const)("bun module url re-exports lower as node:url (
  * any other target keeps the import-level fence. */
 test("--target bun traps other bun module members at their use sites (rust)", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/bun-module/src/trap.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-bun-module-trap-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-bun-module-trap-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -80,7 +80,7 @@ test("--target bun traps other bun module members at their use sites (rust)", as
 
 test("a Node target keeps the bun module fence for non-url members", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/bun-module/src/trap.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-bun-module-node-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-bun-module-node-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -91,7 +91,7 @@ test("a Node target keeps the bun module fence for non-url members", async () =>
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(
-    result.diagnostics.some((diagnostic) => diagnostic.code === "SC1010" && diagnostic.message.includes("--target bun")),
+    result.diagnostics.some((diagnostic) => diagnostic.code === "JSR1010" && diagnostic.message.includes("--target bun")),
     result.diagnostics.map((diagnostic) => `${diagnostic.code} ${diagnostic.message}`).join("; "),
   ).toBe(true);
 });

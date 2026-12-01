@@ -137,7 +137,7 @@ fn child_writer_new(mut stdin: std::process::ChildStdin) -> JsChildWriter {
     let (command_sender, command_receiver) = std::sync::mpsc::channel();
     let (event_sender, event_receiver) = std::sync::mpsc::channel();
     let _ = std::thread::Builder::new()
-        .name("scriptc-child-stdin".to_owned())
+        .name("js-rust-child-stdin".to_owned())
         .spawn(move || {
             while let Ok(command) = command_receiver.recv() {
                 match command {
@@ -187,7 +187,7 @@ pub fn file_writer_new(path: &JsString) -> JsChildWriter {
     let (command_sender, command_receiver) = std::sync::mpsc::channel();
     let (event_sender, event_receiver) = std::sync::mpsc::channel();
     let _ = std::thread::Builder::new()
-        .name("scriptc-file-writer".to_owned())
+        .name("js-rust-file-writer".to_owned())
         .spawn(move || {
             let mut file = match std::fs::File::create(&path) {
                 Ok(file) => file,

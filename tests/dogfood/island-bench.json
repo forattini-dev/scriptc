@@ -8,7 +8,7 @@
         "ok": true,
         "note": ""
       },
-      "scriptc": {
+      "js-rust": {
         "ms": 1052,
         "code": 0,
         "stdout": "effect-gen 2000 fibers sum=95971 ms=256",
@@ -33,7 +33,7 @@
         "ok": true,
         "note": ""
       },
-      "scriptc": {
+      "js-rust": {
         "ms": 3201,
         "code": 0,
         "stdout": "solid-signals 50000 updates observed=344450 ms=3096",
@@ -58,7 +58,7 @@
         "ok": true,
         "note": ""
       },
-      "scriptc": {
+      "js-rust": {
         "ms": 9,
         "code": 0,
         "stdout": "json-exit 20000 rows total=1029907 echoed=59700 ms=5",

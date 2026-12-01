@@ -2,7 +2,7 @@
 // functions convert JavaScript arguments and results as V8 does (i32/f32/f64
 // are Numbers, i64 is BigInt); imported functions call back into JavaScript.
 // `memory.buffer` aliases the instance's linear memory. Standalone Memory,
-// Table and Global constructors and instantiateStreaming throw SC1031.
+// Table and Global constructors and instantiateStreaming throw JSR1031.
 #[derive(Clone)]
 enum NativeWasm {
     Static(u8),
@@ -102,7 +102,7 @@ fn native_wasm_link_error(message: String) -> ! {
 }
 
 fn native_wasm_unported(what: &str) -> ! {
-    runtime::throw_error_code(format!("scriptc: WebAssembly.{what} is not ported"), "SC1031")
+    runtime::throw_error_code(format!("js-rust: WebAssembly.{what} is not ported"), "JSR1031")
 }
 
 fn native_wasm_to_value(value: runtime::WasmValue) -> NativeValue {

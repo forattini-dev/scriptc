@@ -10,7 +10,7 @@ import { compile } from "../src/index.js";
 const execFileAsync = promisify(execFile);
 
 test("Rust TLS option validation ladders match Node byte-for-byte", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-tls-validation-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-tls-validation-"));
   const entryPath = resolve("tests/corpus/2598-tls-arg-ladders.cjs");
   const result = await compile(entryPath, {
     outDir: dir,
@@ -27,7 +27,7 @@ test("Rust TLS option validation ladders match Node byte-for-byte", async () => 
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -35,7 +35,7 @@ test("Rust TLS option validation ladders match Node byte-for-byte", async () => 
 }, 180_000);
 
 test("Rust creates a real TLS SecureContext from a PEM pair", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-secure-context-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-secure-context-"));
   const certPath = resolve("tests/fixtures/server/certs/localhost.pem");
   const keyPath = resolve("tests/fixtures/server/certs/localhost-key.pem");
   const sources = [
@@ -73,7 +73,7 @@ console.log("created");
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fileName).toBe(node.stdout);

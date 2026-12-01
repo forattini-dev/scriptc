@@ -77,12 +77,12 @@ test("reports keep exclusions, refusals, failures and passes separate", () => {
 });
 
 test("internal compiler failures cannot be classified as intentional refusals", () => {
-  for (const code of ["SC0004", "SC9001", "SC9002"]) {
+  for (const code of ["JSR0004", "JSR9001", "JSR9002"]) {
     expect(compileFailureStatus([{ code, loc: { file: "/tmp/harness.ts" } }])).toBe("compiler-error");
   }
-  for (const code of ["SC3003", "SC3004"]) expect(compileFailureStatus([{ code }])).toBe("build-error");
-  for (const code of ["SC2020", "SC3001", "SC3002"]) expect(compileFailureStatus([{ code }])).toBe("compile-refusal");
-  expect(compileFailureStatus([{ code: "SC2020", loc: { file: "/tmp/harness.ts" } }])).toBe("harness-refusal");
+  for (const code of ["JSR3003", "JSR3004"]) expect(compileFailureStatus([{ code }])).toBe("build-error");
+  for (const code of ["JSR2020", "JSR3001", "JSR3002"]) expect(compileFailureStatus([{ code }])).toBe("compile-refusal");
+  expect(compileFailureStatus([{ code: "JSR2020", loc: { file: "/tmp/harness.ts" } }])).toBe("harness-refusal");
 });
 
 test("a stuck process is killed and reported as a timeout", async () => {

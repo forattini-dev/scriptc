@@ -25,9 +25,9 @@ try {
 }
 
 // Inherit composes with cwd and env like every other option.
-execSync("echo cwd=$PWD flag=$SCRIPTC_INHERIT_FLAG", {
+execSync("echo cwd=$PWD flag=$JS_RUST_INHERIT_FLAG", {
   stdio: "inherit",
   cwd: "/",
-  env: { SCRIPTC_INHERIT_FLAG: "on" },
+  env: { JS_RUST_INHERIT_FLAG: "on" },
 });
 console.log("done");

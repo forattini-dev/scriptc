@@ -21,7 +21,7 @@
  *    about the compiler.
  *
  * So a differential check asks for `primaryOracleExecutable`, which is the
- * primary target's interpreter unless SCRIPTC_NODE_ORACLE names another —
+ * primary target's interpreter unless JS_RUST_NODE_ORACLE names another —
  * the override is how you deliberately go looking for divergences instead
  * of tripping over them.
  */
@@ -29,7 +29,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { BUN_VERSION, compatTargetList, type CompatRuntimeTarget, type CompatTargets, type RuntimeTargetId } from "@scriptc/compiler";
+import { BUN_VERSION, compatTargetList, type CompatRuntimeTarget, type CompatTargets, type RuntimeTargetId } from "@js-rust/compiler";
 
 /** Ask a candidate interpreter its version, without the leading "v".
  * Returns null when it cannot be executed, so a stale path falls through
@@ -61,7 +61,7 @@ function miseWhich(version: string): string | null {
  * the escape hatch for a host that manages Node some way this module does
  * not know about. */
 export function matrixExecutableVariable(target: CompatRuntimeTarget): string {
-  return `SCRIPTC_NODE_${target.id.toUpperCase()}`;
+  return `JS_RUST_NODE_${target.id.toUpperCase()}`;
 }
 
 /**
@@ -113,7 +113,7 @@ export function resolveMatrixExecutable(
 
 /**
  * The interpreter a DIFFERENTIAL check should compare native output
- * against: SCRIPTC_NODE_ORACLE when set, otherwise the matrix primary —
+ * against: JS_RUST_NODE_ORACLE when set, otherwise the matrix primary —
  * never "whatever is running". See this module's header for why.
  */
 export function primaryOracleExecutable(
@@ -121,19 +121,19 @@ export function primaryOracleExecutable(
   env: NodeJS.ProcessEnv = process.env,
   hostExecutable: string = process.execPath,
 ): string {
-  const override = env["SCRIPTC_NODE_ORACLE"];
+  const override = env["JS_RUST_NODE_ORACLE"];
   if (override !== undefined && override !== "") return override;
   return resolveMatrixExecutable(targets.primary, env, hostExecutable);
 }
 
 /**
  * The pinned bun interpreter (BUN_VERSION — the runtime the `bun` target
- * is censused and oracled against): SCRIPTC_BUN, then `bun` on PATH, then
+ * is censused and oracled against): JS_RUST_BUN, then `bun` on PATH, then
  * the mise install tree; each candidate is asked its --version and
  * rejected on disagreement, exactly like the Node lanes.
  */
 export function bunOracleExecutable(env: NodeJS.ProcessEnv = process.env): string {
-  const override = env["SCRIPTC_BUN"];
+  const override = env["JS_RUST_BUN"];
   const miseData = env["MISE_DATA_DIR"] ?? join(homedir(), ".local/share/mise");
   let onPath: string | null = null;
   try {
@@ -157,18 +157,18 @@ export function bunOracleExecutable(env: NodeJS.ProcessEnv = process.env): strin
     const version = interpreterVersion(candidate);
     if (version === BUN_VERSION) return candidate;
     if (candidate === override) {
-      throw new Error(`SCRIPTC_BUN points at ${candidate}, which reports bun ${version ?? "nothing"} — the bun target is bun ${BUN_VERSION}`);
+      throw new Error(`JS_RUST_BUN points at ${candidate}, which reports bun ${version ?? "nothing"} — the bun target is bun ${BUN_VERSION}`);
     }
     if (version !== null) rejected.push(`${candidate} (bun ${version})`);
   }
   throw new Error(
-    `no bun ${BUN_VERSION} interpreter found for target 'bun'. Install it (mise install bun@${BUN_VERSION}) or point SCRIPTC_BUN at one.` +
+    `no bun ${BUN_VERSION} interpreter found for target 'bun'. Install it (mise install bun@${BUN_VERSION}) or point JS_RUST_BUN at one.` +
       (rejected.length > 0 ? ` Rejected: ${rejected.join(", ")}.` : ""),
   );
 }
 
 /** The byte-for-byte oracle for a `// @target <id>` corpus program:
- * node24 is the primary (SCRIPTC_NODE_ORACLE honored), node26 the matrix
+ * node24 is the primary (JS_RUST_NODE_ORACLE honored), node26 the matrix
  * candidate, bun the pinned bun binary. */
 export function oracleExecutableForTarget(
   id: RuntimeTargetId,

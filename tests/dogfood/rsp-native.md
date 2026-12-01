@@ -11,13 +11,13 @@ The consumer checkout inspected on 2026-09-07 is at
 The [native TypeScript contract](../../NATIVE_TYPESCRIPT.md) governs new
 admission work. The original-source target above describes this workload's
 evidence; it does not forbid legitimate, documented consumer migrations or
-commit scriptc to every transitive Node/Bun capability.
+commit js-rust to every transitive Node/Bun capability.
 
 | Witness | Classification | Required next action |
 | --- | --- | --- |
 | `RspTelemetryEvent` in `apps/rsp/src/telemetry/schema.ts`, passed to `appendTelemetryEvent` | Compiler gap: the source already declares the collection, optional fields and unknown-valued index signature. The scalar-record boundary is implemented in the checkpoint below. | Retain identity/mutation/async regressions; complete the other telemetry exports and API gaps. Do not replace the signature with `unknown` to hide a compiler gap. |
 | `appendFileSync` with `{ encoding: "utf8", mode: 0o600 }` in `telemetry/spool.ts` | Implemented in the native append-options slice below; the original call no longer reports its overload fence. | Retain creation-mode, Unicode, exclusive-create and evaluation-order regressions. Full compiler gates and telemetry workload acceptance remain pending. |
-| SDK callback context lost when scriptc substitutes inferred JS types for ordinary declarations | Compiler gap, repaired in the recorded callback-context slice below. | Retain ordinary-preflight and implementation-divergence regressions; avoid requiring redundant callback annotations as a workaround. |
+| SDK callback context lost when js-rust substitutes inferred JS types for ordinary declarations | Compiler gap, repaired in the recorded callback-context slice below. | Retain ordinary-preflight and implementation-divergence regressions; avoid requiring redundant callback annotations as a workaround. |
 
 These examples do not classify all 212 diagnostics in the latest recorded
 survey. Cascades and newly reached dependencies still require minimized
@@ -29,8 +29,8 @@ admission failure alone is not that evidence.
 ## Historical validation notes
 
 **Sanitizer evidence correction:** the resource limiter did not forward
-`SCRIPTC_SAN` to its transient systemd service before `7593476a`. Prefixing
-`SCRIPTC_SAN=1 pnpm limit -- ...` therefore ran the ordinary lane on this
+`JS_RUST_SAN` to its transient systemd service before `7593476a`. Prefixing
+`JS_RUST_SAN=1 pnpm limit -- ...` therefore ran the ordinary lane on this
 workstation. Earlier counts labelled sanitized below must not be counted as
 sanitizer evidence unless independently verified. The SDK checkpoint records
 replacement runs after the forwarding fix. The full repository gate remains
@@ -85,9 +85,9 @@ the same three cases pass the sanitized C/LLVM lanes. Both constant-table
 tests, the workspace build, generated-libcall and source-size checks pass.
 Focused ESLint reports zero errors and 312 warnings in the selected files.
 
-Local evidence is retained in `/tmp/scriptc-rsp-before-numeric-open.json`,
-`/tmp/scriptc-rsp-npm-auto-native-survey.json`, and the
-`/tmp/scriptc-rsp-open-*.log` validation logs.
+Local evidence is retained in `/tmp/js-rust-rsp-before-numeric-open.json`,
+`/tmp/js-rust-rsp-npm-auto-native-survey.json`, and the
+`/tmp/js-rust-rsp-open-*.log` validation logs.
 
 ## TOON type-only exports checkpoint
 
@@ -130,11 +130,11 @@ C and LLVM with `allowEngine: false`. Workspace build and source-size
 checks pass; focused ESLint reports zero errors and 124 warnings in the selected files.
 The full repository gate has not been rerun for this checkpoint.
 
-Evidence: `/tmp/scriptc-rsp-before-toon-types.json`,
-`/tmp/scriptc-rsp-after-toon-types.json`,
-`/tmp/scriptc-rsp-preflight-before-toon-types.json`, and
-`/tmp/scriptc-toon-types-*.log`. The failing regression before implementation
-is retained in `/tmp/scriptc-toon-types-before.log`.
+Evidence: `/tmp/js-rust-rsp-before-toon-types.json`,
+`/tmp/js-rust-rsp-after-toon-types.json`,
+`/tmp/js-rust-rsp-preflight-before-toon-types.json`, and
+`/tmp/js-rust-toon-types-*.log`. The failing regression before implementation
+is retained in `/tmp/js-rust-toon-types-before.log`.
 
 ## CLI parser admission checkpoint
 
@@ -166,7 +166,7 @@ together. A fresh full preflight still validates the retained set. The
 regression demonstrates an unrelated type-guard failure no longer discarding
 a parent whose inferred types depend on its selected child.
 
-The original RSP survey now keeps `cli-args-parser` static. Its SC2013 engine
+The original RSP survey now keeps `cli-args-parser` static. Its JSR2013 engine
 diagnostics fall from 25 to one, for SDK. Reached statements increase from
 1,374 to 1,665, with 259 failed statements and 199 diagnostics overall.
 These totals include newly exposed failures and cascades, not independent
@@ -189,15 +189,15 @@ an engine, including stdout, stderr and exit status. Workspace build,
 source-size and diff checks pass; focused ESLint reports zero errors and
 35 warnings. The full repository gate was not rerun and remains pending.
 
-Validation evidence is retained in `/tmp/scriptc-parser-types-before.log`,
-`/tmp/scriptc-parser-auto-before.log`, `/tmp/scriptc-parser-fallback-before.log`,
-`/tmp/scriptc-parser-final-plain.log`, `/tmp/scriptc-parser-boundaries.log`,
-`/tmp/scriptc-parser-final-sanitized.log`, `/tmp/scriptc-parser-build.log`
-and `/tmp/scriptc-parser-lint.log`. Consumer evidence is in
-`/tmp/scriptc-parser-original-before.json`,
-`/tmp/scriptc-parser-original-result.json`,
-`/tmp/scriptc-rsp-parser-preflight-after.json` and
-`/tmp/scriptc-rsp-after-parser-admission.json`.
+Validation evidence is retained in `/tmp/js-rust-parser-types-before.log`,
+`/tmp/js-rust-parser-auto-before.log`, `/tmp/js-rust-parser-fallback-before.log`,
+`/tmp/js-rust-parser-final-plain.log`, `/tmp/js-rust-parser-boundaries.log`,
+`/tmp/js-rust-parser-final-sanitized.log`, `/tmp/js-rust-parser-build.log`
+and `/tmp/js-rust-parser-lint.log`. Consumer evidence is in
+`/tmp/js-rust-parser-original-before.json`,
+`/tmp/js-rust-parser-original-result.json`,
+`/tmp/js-rust-rsp-parser-preflight-after.json` and
+`/tmp/js-rust-rsp-after-parser-admission.json`.
 
 ## Error message coercion checkpoint
 
@@ -236,16 +236,16 @@ them because `2963-island-async-callback/main.ts` has no recorded baseline;
 unrelated baseline debt was not rewritten. The full repository gate was
 not rerun and remains pending/red.
 
-Evidence: `/tmp/scriptc-error-message-before.log`,
-`/tmp/scriptc-error-order-before.log`,
-`/tmp/scriptc-error-message-parity.log`,
-`/tmp/scriptc-error-existing-parity.log`,
-`/tmp/scriptc-error-message-sanitized.log`,
-`/tmp/scriptc-error-order-canary.log`,
-`/tmp/scriptc-error-message-build.log`,
-`/tmp/scriptc-error-message-lint.log`,
-`/tmp/scriptc-parser-after-error-coercion.json`, and
-`/tmp/scriptc-rsp-after-error-coercion.json`.
+Evidence: `/tmp/js-rust-error-message-before.log`,
+`/tmp/js-rust-error-order-before.log`,
+`/tmp/js-rust-error-message-parity.log`,
+`/tmp/js-rust-error-existing-parity.log`,
+`/tmp/js-rust-error-message-sanitized.log`,
+`/tmp/js-rust-error-order-canary.log`,
+`/tmp/js-rust-error-message-build.log`,
+`/tmp/js-rust-error-message-lint.log`,
+`/tmp/js-rust-parser-after-error-coercion.json`, and
+`/tmp/js-rust-rsp-after-error-coercion.json`.
 
 ## Bundled parser class inheritance checkpoint
 
@@ -277,8 +277,8 @@ command acceptance. No performance claim follows from this run.
 Reproduce after `pnpm build`, supplying the original consumer checkout:
 
 ```bash
-SCRIPTC_CACHE_DIR=/home/cyber/.cache/scriptc-rust-native-gate \
-CARGO_TARGET_DIR=/home/cyber/.cache/scriptc/cargo-target \
+JS_RUST_CACHE_DIR=/home/cyber/.cache/js-rust-rust-native-gate \
+CARGO_TARGET_DIR=/home/cyber/.cache/js-rust/cargo-target \
 pnpm limit -- env -u LD_LIBRARY_PATH node tests/dogfood/rsp-parser-native.mjs \
   /home/cyber/Work/reddb.io/red-skills
 ```
@@ -301,15 +301,15 @@ ESLint reports zero errors and 94 warnings. The new corpus entry's preflight
 and evaluation order were checked directly and its baseline alone was added.
 The full repository gate was not rerun and remains pending/red.
 
-Evidence: `/tmp/scriptc-var-class-before.log`,
-`/tmp/scriptc-var-class-boundaries-before.log`,
-`/tmp/scriptc-var-class-final-plain.log`,
-`/tmp/scriptc-var-class-final-sanitized.log`,
-`/tmp/scriptc-var-class-final-build.log`,
-`/tmp/scriptc-var-class-final-lint.log`,
-`/tmp/scriptc-parser-native-final.log`, and
-`/tmp/scriptc-rsp-after-class-bindings.json`. The final package evidence is
-`/home/cyber/.cache/scriptc-test-tmp/scriptc-rsp-parser-native-FNg7gZ/evidence.json`.
+Evidence: `/tmp/js-rust-var-class-before.log`,
+`/tmp/js-rust-var-class-boundaries-before.log`,
+`/tmp/js-rust-var-class-final-plain.log`,
+`/tmp/js-rust-var-class-final-sanitized.log`,
+`/tmp/js-rust-var-class-final-build.log`,
+`/tmp/js-rust-var-class-final-lint.log`,
+`/tmp/js-rust-parser-native-final.log`, and
+`/tmp/js-rust-rsp-after-class-bindings.json`. The final package evidence is
+`/home/cyber/.cache/js-rust-test-tmp/js-rust-rsp-parser-native-FNg7gZ/evidence.json`.
 These paths are retained workstation artifacts; the runner is the portable
 reproduction entrypoint.
 
@@ -336,17 +336,17 @@ Invalid original callback bodies, originally untyped callbacks, unrelated
 TypeScript errors, non-callback implicit parameters, and inferred value
 signature disagreements retain their errors/fallback. Changing a declaration
 after a successful build revokes admission. Destructured callbacks can now
-reach lowering, where records containing any still receive SC2009.
+reach lowering, where records containing any still receive JSR2009.
 
 All five packages in the original RSP survey now report static admission,
-including `@reddb-io/sdk@1.23.1`. SC2013 falls from one to zero; there are
+including `@reddb-io/sdk@1.23.1`. JSR2013 falls from one to zero; there are
 zero island statements. Reached statements increase from 1,689 to 1,701,
 failed statements from 250 to 252 as more code becomes visible, and total
 diagnostics fall from 194 to 193. This is admission/analysis evidence, not
 a successful RSP executable.
 
 An isolated adapter importing the original SDK's `parseUri` passes preflight
-but still fails native compilation with 23 SC3003 refusals. These expose
+but still fails native compilation with 23 JSR3003 refusals. These expose
 `globalThis.Bun`/`Deno` capability probes and URL/URLSearchParams values
 crossing unknown/record boundaries. No SDK executable or database acceptance
 is claimed, and no consumer/package files were rewritten.
@@ -358,29 +358,29 @@ and 35 warnings. The compiler entrypoint's frozen source-size ceiling falls
 from 2,561 to 2,547 lines by moving package-attribution helpers out.
 
 After correcting sanitizer forwarding in `7593476a`, the callback suite
-passes 12 checks with `SCRIPTC_SAN=1` actually present in the child process.
+passes 12 checks with `JS_RUST_SAN=1` actually present in the child process.
 Its Rust case is excluded in this lane; C and LLVM compile with sanitizers.
-The earlier file `/tmp/scriptc-sdk-context-sanitized.log` contains an ordinary
+The earlier file `/tmp/js-rust-sdk-context-sanitized.log` contains an ordinary
 13-test run and is superseded by
-`/tmp/scriptc-sdk-context-verified-sanitized.log`. One resource-limiter
+`/tmp/js-rust-sdk-context-verified-sanitized.log`. One resource-limiter
 regression and a live child-environment probe verify the forwarding fix.
 
 The 23 corpus programs covering the Error-message and bundled-class steps
 also pass both corrected C/LLVM lanes: 46 genuinely sanitized checks in
-`/tmp/scriptc-recent-verified-sanitized.log`. Both suites explicitly identify
+`/tmp/js-rust-recent-verified-sanitized.log`. Both suites explicitly identify
 their sanitized mode. The C artifact for corpus 3031,
-`node_modules/.cache/scriptc-tests/067decdec2aaf4bb/program`, contains
+`node_modules/.cache/js-rust-tests/067decdec2aaf4bb/program`, contains
 `__asan_init` and `__asan_report_load8`, verified with `nm`. These replacement
 runs establish sanitizer coverage for those two checkpoints; older focused
 checkpoints remain unaudited. They do not replace the full repository gate.
 
-Evidence: `/tmp/scriptc-sdk-rsp-preflight-before.json`,
-`/tmp/scriptc-sdk-context-before.log`,
-`/tmp/scriptc-sdk-context-final.log`,
-`/tmp/scriptc-sdk-npm-regressions.log`,
-`/tmp/scriptc-sdk-boundaries.log`,
-`/tmp/scriptc-rsp-after-sdk-admission.json`, and
-`/tmp/scriptc-sdk-original-result.json`.
+Evidence: `/tmp/js-rust-sdk-rsp-preflight-before.json`,
+`/tmp/js-rust-sdk-context-before.log`,
+`/tmp/js-rust-sdk-context-final.log`,
+`/tmp/js-rust-sdk-npm-regressions.log`,
+`/tmp/js-rust-sdk-boundaries.log`,
+`/tmp/js-rust-rsp-after-sdk-admission.json`, and
+`/tmp/js-rust-sdk-original-result.json`.
 
 ## SDK runtime-capability guards
 
@@ -421,17 +421,17 @@ Validation: the eleven API checks and 26 selected differential checks pass.
 The corpus selection covers 3032/3033, 2281/2282, 2712, 2795–2797 and both
 2848 fixtures. Node-target programs run through C, LLVM and Rust; Bun-target
 programs use the Rust harness. The same eight Node-target programs pass
-16 C/LLVM checks with sanitizers, using the corrected SCRIPTC_SAN forwarding.
+16 C/LLVM checks with sanitizers, using the corrected JS_RUST_SAN forwarding.
 These focused passes do not replace the pending/red full repository gate.
 The workspace build and source-size/diff checks pass; focused ESLint reports zero errors and 96 warnings.
 
-Evidence: `/tmp/scriptc-capabilities-before.log`,
-`/tmp/scriptc-capabilities-fixed.log`,
-`/tmp/scriptc-capabilities-regressions.log`,
-`/tmp/scriptc-capabilities-sanitized.log`,
-`/tmp/scriptc-sdk-before-capability-result.json`,
-`/tmp/scriptc-sdk-after-capability-result.json`, and
-`/tmp/scriptc-rsp-after-capability-survey.json`.
+Evidence: `/tmp/js-rust-capabilities-before.log`,
+`/tmp/js-rust-capabilities-fixed.log`,
+`/tmp/js-rust-capabilities-regressions.log`,
+`/tmp/js-rust-capabilities-sanitized.log`,
+`/tmp/js-rust-sdk-before-capability-result.json`,
+`/tmp/js-rust-sdk-after-capability-result.json`, and
+`/tmp/js-rust-rsp-after-capability-survey.json`.
 
 ## Next acceptance work
 
@@ -466,7 +466,7 @@ capability-guard snapshot above, it reaches 1,932 statements (previously
 (99). All five npm packages remain static. The compiler is the recorded
 working snapshot based on `c6e8cb8c`, not an immutable released build.
 
-The 43 generic SC2012 refusals for local `import()` become narrower native
+The 43 generic JSR2012 refusals for local `import()` become narrower native
 boundary refusals: 21 function-signature boundaries, 10 composite-value
 boundaries (records, arrays and a tuple), nine exports without a supported
 identity-preserving representation, and three runtime `export *` namespaces.
@@ -487,12 +487,12 @@ discrepancy remains separate: the count now drops because the imports refuse,
 not because the classifier was repaired. The survey still has no final
 lowered module or execution profile and establishes no RSP binary acceptance.
 
-Evidence: `/tmp/scriptc-rsp-after-native-import.json` and its `.mts`/`.log`
-companions; `/tmp/scriptc-rsp-native-import-island-trace.json` records the
+Evidence: `/tmp/js-rust-rsp-after-native-import.json` and its `.mts`/`.log`
+companions; `/tmp/js-rust-rsp-native-import-island-trace.json` records the
 earlier source locations and IR constructs. Pre-guard evidence remains in
-`/tmp/scriptc-rsp-before-export-star-guard.json`; the star-export reproduction
-is `/tmp/scriptc-native-import-star-probe.json`. The initial working survey
-is preserved as `/tmp/scriptc-rsp-after-native-import-initial.json`.
+`/tmp/js-rust-rsp-before-export-star-guard.json`; the star-export reproduction
+is `/tmp/js-rust-native-import-star-probe.json`. The initial working survey
+is preserved as `/tmp/js-rust-rsp-after-native-import-initial.json`.
 
 ## Runtime star re-export resolution
 
@@ -516,9 +516,9 @@ native callback boundary remains necessary. The already-reported three-argument
 This is removal of the star-export resolution barrier, not acceptance of the
 original telemetry imports or an RSP binary. The survey still has no final
 lowered module or execution profile. Evidence is retained separately in
-`/tmp/scriptc-rsp-after-export-star.json` and its `.mts`/`.log` companions;
-`/tmp/scriptc-rsp-9b03640f-survey.json` preserves the prior checkpoint's survey,
-and `/tmp/scriptc-rsp-after-export-star-intermediate.json` retains the survey
+`/tmp/js-rust-rsp-after-export-star.json` and its `.mts`/`.log` companions;
+`/tmp/js-rust-rsp-9b03640f-survey.json` preserves the prior checkpoint's survey,
+and `/tmp/js-rust-rsp-after-export-star-intermediate.json` retains the survey
 before the final indirect-re-export validation changes.
 
 ## Native Promise-returning exports
@@ -544,7 +544,7 @@ IR counting issue remains; this survey has no final module or execution
 profile, so that count proves neither an engine dependency nor a successful
 no-engine build. No consumer code was rewritten.
 
-Evidence: `/tmp/scriptc-rsp-after-async-import.json` and its `.mts`/`.log`
+Evidence: `/tmp/js-rust-rsp-after-async-import.json` and its `.mts`/`.log`
 companions, retained separately from the preceding export-star survey.
 
 ## Canonical record maps and native value exports
@@ -565,7 +565,7 @@ callback ABI that preserves compatible argument objects. Open-map export
 support does not admit `appendTelemetryEvent` or justify rewriting its
 signature. Its three-argument `appendFileSync` call remains a separate gap.
 
-Evidence: `/tmp/scriptc-rsp-after-index-record.json` and its `.mts`/`.log`
+Evidence: `/tmp/js-rust-rsp-after-index-record.json` and its `.mts`/`.log`
 companions. No consumer implementation was changed. The
 [shared-record witness](./rust-native-imports.md#shared-unknown-index-record-values)
 establishes native behavior for the admitted map layout, not full telemetry
@@ -595,7 +595,7 @@ surface, so these are not seven accepted imports. No final module, execution
 profile, telemetry command execution or complete RSP binary is established.
 The `appendFileSync` options gap remains independent.
 
-Evidence: `/tmp/scriptc-rsp-after-declared-record.json` and its `.mts`/`.log`
+Evidence: `/tmp/js-rust-rsp-after-declared-record.json` and its `.mts`/`.log`
 companions. The consumer checkout remains unchanged. This is compiler
 admission progress, not a measured performance improvement or release gate.
 
@@ -646,9 +646,9 @@ semantics when implementing these operations; the diagnostic hints are not
 evidence that the source should be rewritten to hide the missing lowering.
 The earlier barrel-level callback/tuple refusals also remain.
 
-Evidence files are `/tmp/scriptc-append-{differential,sanitized,rust-final,
+Evidence files are `/tmp/js-rust-append-{differential,sanitized,rust-final,
 admission-final,cargo,clippy,build-final,lint}.log` and
-`/tmp/scriptc-rsp-after-append-options.{json,mts,log}`. Full unfiltered plain
+`/tmp/js-rust-rsp-after-append-options.{json,mts,log}`. Full unfiltered plain
 and sanitized validation is still pending. The running isolated gate covers
 `143bd19c` plus its opt-in passed-binary cleanup, so it cannot certify this
 new compiler/runtime change. Do not commit or ship this slice until the full
@@ -667,7 +667,7 @@ This does not yet clear ToonlLineEmitter: declareLane takes string[], while
 push/pushTagged take indexed records. Those need shared parameter views;
 allowing the existing composite-copy adapters would violate the consumer's
 identity contract. The RspTelemetryEvent spread/delete blockers are unchanged.
-Consumer types are already sufficient; these remain Scriptc implementation
+Consumer types are already sufficient; these remain js-rust implementation
 tasks. The consumer checkout is still clean at
 c5255e006318fa3ec9aea51ccac11778da3888a1; no unchanged RSP binary is certified.
 
@@ -683,7 +683,7 @@ round trips, nested views and cycles.
 This still does not admit the complete ToonlLineEmitter shape: push and
 pushTagged accept Record<string, boolean | number | null | string>, whose
 parameter representation still copies. The next shared storage work belongs
-to Scriptc's indexed records. No RSP source edit or full consumer success is
+to js-rust's indexed records. No RSP source edit or full consumer success is
 claimed from these focused witnesses.
 
 The async extension is also compiler work: corpus 3068 now constructs dynamic
@@ -695,7 +695,7 @@ they do not replace the outstanding indexed-record parameters or certify
 execution of the original RSP entrypoint.
 
 Fresh original-entry admission after this array slice remains incomplete:
-`/tmp/scriptc-rsp-after-array-await.{log,json}` records 2157 statements,
+`/tmp/js-rust-rsp-after-array-await.{log,json}` records 2157 statements,
 260 failed statements, 212 diagnostics and 101 runtime fences, with no
 preflight failure. These counts match the earlier survey; the full factory
 shape still depends on indexed record parameters, so isolated array admission
@@ -713,9 +713,9 @@ factory arguments/results, retained state, replacement, callbacks, deletion,
 key order, JSON and identity without an engine. Its noUncheckedIndexedAccess
 configuration pins optional read behavior without changing the parameter type.
 
-Fresh original-entry analysis in `/tmp/scriptc-rsp-after-record-views.{log,json}`
-confirms the SC1100 on encodeLines() and derived SC2004 on spoolEmitter are
-gone. It reaches a new SC2020 at Object.entries in telemetry/spool.ts
+Fresh original-entry analysis in `/tmp/js-rust-rsp-after-record-views.{log,json}`
+confirms the JSR1100 on encodeLines() and derived JSR2004 on spoolEmitter are
+gone. It reaches a new JSR2020 at Object.entries in telemetry/spool.ts
 (offsets 13316-13330). The existing hybrid record spread/delete refusals remain.
 The survey records 2160 statements, 259 failed statements, 211 diagnostics,
 101 runtime fences and no preflight failure. Five npm packages remain static.
@@ -735,15 +735,15 @@ telemetry/spool.ts offsets 13316–13330. The compiler resolves the union from
 consumer's code or types. The same intrinsic type correction clears two
 previous result-type fences in generic `parseFlags` instantiations.
 
-Final source analysis (`/tmp/scriptc-rsp-after-object-iteration.json`, final
-log `/tmp/scriptc-rsp-after-object-iteration-final.log`): 2166 statements,
+Final source analysis (`/tmp/js-rust-rsp-after-object-iteration.json`, final
+log `/tmp/js-rust-rsp-after-object-iteration-final.log`): 2166 statements,
 258 failed statements, 216 diagnostics, 101 runtime fences, no preflight
 failure, five static npm packages. This is not an executable. The diagnostic
 count rises because the two newly admitted generic loops expose downstream
 failures: dynamic keyed reads of `{}` at shared/args.ts offset 8127, reading
 `type` from `ValueFlagSpec<unknown>` at 8262, and dependent uses of `raw`.
 The exact delta removes three diagnostics and adds eight; it is saved in
-`/tmp/scriptc-object-iteration-rsp-delta.json`. The interim generic regression
+`/tmp/js-rust-object-iteration-rsp-delta.json`. The interim generic regression
 is repaired; generic router corpus 2847 passes Rust and sanitized C/LLVM.
 
 Hybrid spread/delete in spool.ts still fence. These generic reads and hybrid
@@ -759,18 +759,18 @@ Those constraints omit the optional field in some concrete record variants;
 the compiler now reads the active variant and preserves absence and identity.
 No cast, clone, type weakening or consumer edit was introduced.
 
-Analysis receipt: `/tmp/scriptc-rsp-after-generic-optional.json` and its log.
+Analysis receipt: `/tmp/js-rust-rsp-after-generic-optional.json` and its log.
 There are 2237 statements, 259 failed statements, 218 diagnostics and 100 runtime
 fences; preflight passes and the same five npm packages remain static. This is
 admission evidence, not an executable. The exact diagnostic delta removes the
 two `type` reads and adds four subsequently reached `spec.coerce` call failures
-at 8352 and 8406 (`/tmp/scriptc-generic-optional-rsp-delta.json`).
+at 8352 and 8406 (`/tmp/js-rust-generic-optional-rsp-delta.json`).
 
 Next compiler work remains the narrowed generic callbacks and
 `parsed.options[name]`, followed by the hybrid spread/delete sites. Standalone
 probes of the original cli-args-parser's parse/createParser exports currently
 hit the npm inferred-surface typecheck fallback before reproducing the RSP
-keyed-read failure; `/tmp/scriptc-parser-result-{probe,explicit}.log` retain
+keyed-read failure; `/tmp/js-rust-parser-result-{probe,explicit}.log` retain
 that distinction. A package declaration already describes options as a
 dictionary, so requiring a consumer workaround would not fix the compiler's
 lost representation.
@@ -783,11 +783,11 @@ shared/args.ts 8352 and 8406 in the byte-budget/ephemeral and full/since
 closure before evaluating arguments and dispatches its original signature.
 There is no record projection, callback replacement or consumer edit.
 
-`/tmp/scriptc-rsp-after-generic-callback.json` records 2237 statements,
+`/tmp/js-rust-rsp-after-generic-callback.json` records 2237 statements,
 259 failed statements, 216 diagnostics and 100 runtime fences. Preflight
 passes; the same five packages remain static. The exact delta in
-`/tmp/scriptc-generic-callback-rsp-delta.json` removes the four SC1090 call
-refusals and adds two SC2004 uses of `raw` at 8425. Those now-reached arguments
+`/tmp/js-rust-generic-callback-rsp-delta.json` removes the four JSR1090 call
+refusals and adds two JSR2004 uses of `raw` at 8425. Those now-reached arguments
 inherit the existing `parsed.options[name]` failure at 8127. This does not
 mean the entire parseFlags function or the RSP executable compiles.
 
@@ -807,14 +807,14 @@ runtime keys written through aliases survive later reads. The Rust boundary
 also admits fixed unknown-valued fields without copying their containing
 record, with explicit C/LLVM refusals for the newly shared operations.
 
-The final unchanged-RSP receipt is `/tmp/scriptc-rsp-after-js-open-record.json`
-and `/tmp/scriptc-rsp-after-js-open-record-final.log`: 2259 statements,
+The final unchanged-RSP receipt is `/tmp/js-rust-rsp-after-js-open-record.json`
+and `/tmp/js-rust-rsp-after-js-open-record-final.log`: 2259 statements,
 236 failed statements, 210 diagnostics and 70 runtime fences. The previous
 checkpoint had 2237/259/216/100 respectively. Preflight passes, and the same
 five packages remain static. These numbers remain admission evidence;
 there is no certified original RSP executable.
 
-`/tmp/scriptc-js-open-record-rsp-delta.json` removes 13 diagnostics and adds
+`/tmp/js-rust-js-open-record-rsp-delta.json` removes 13 diagnostics and adds
 seven. All three former closed-object keyed-read refusals at shared/args.ts
 8127 clear. The byte-budget/ephemeral and full/since instances also clear the
 inherited raw-value failures. The json-only instance now encounters a
@@ -826,7 +826,7 @@ residue, while the package declaration specifies string errors/rest; this
 representation loss and the original parser's remaining operations are
 compiler work, not a request for consumer casts or clones.
 
-The original-package probes in `/tmp/scriptc-parser-result-generic*.log`
+The original-package probes in `/tmp/js-rust-parser-result-generic*.log`
 also establish that a generic/annotated importer can retain npm-static
 admission; the earlier plain importer stopped at inferred-surface preflight
 fallback. The intermediate post-mapping probe removes the previous internal
@@ -846,11 +846,11 @@ Explicit unknown-to-record casts also use the native shared admission rules.
 These are compiler changes; the original consumer and installed parser remain
 unchanged.
 
-The final receipt `/tmp/scriptc-rsp-after-js-array-fields.json` uses the same
+The final receipt `/tmp/js-rust-rsp-after-js-array-fields.json` uses the same
 Rust/Bun/no-engine/npm-static-auto options: 2265 statements, 215 failed,
 198 diagnostics and 59 runtime fences. The prior completed dictionary
 checkpoint had 2259/236/210/70 respectively. Preflight passes and the same five
-packages remain static. `/tmp/scriptc-js-array-fields-rsp-delta.json` records
+packages remain static. `/tmp/js-rust-js-array-fields-rsp-delta.json` records
 16 removed and four newly exposed diagnostics.
 
 The json-only parser call at shared/args.ts byte 7038 clears its former
@@ -859,7 +859,7 @@ casts at mcp-server.ts bytes 1018 and 9900 also clear. Newly reached failures
 include `missingValue.replace` in all three parseFlags instances and the
 json-only return width conversion at byte 8452: the latter still sees a
 numeric positional array and an unknown-valued options dictionary. These
-remaining representation/lowering failures belong in scriptc, not in consumer
+remaining representation/lowering failures belong in js-rust, not in consumer
 casts, clones or weakened types. Original parser internals still have Set,
 unknown-switch/key and spread limitations. No original RSP executable has
 been certified; reduced admission failures are not execution proof.
@@ -871,15 +871,15 @@ support limits are documented in
 
 ## Forwarded arrays and find-result checkpoint
 
-The final unchanged-consumer receipt is `/tmp/scriptc-rsp-after-js-array-flow.json`
-and `/tmp/scriptc-rsp-after-js-array-flow-final2.log`, with the same
+The final unchanged-consumer receipt is `/tmp/js-rust-rsp-after-js-array-flow.json`
+and `/tmp/js-rust-rsp-after-js-array-flow-final2.log`, with the same
 Rust/Bun/no-engine/npm-static-auto options: 2265 statements, 213 failed,
 192 diagnostics and 59 runtime fences. Preflight passes and the same five
 packages remain static. The previous completed checkpoint had
 2265/215/198/59 respectively. Earlier intermediate receipts are retained;
 only this final receipt includes the TS nested-array and length fixes.
 
-`/tmp/scriptc-js-array-flow-rsp-delta.json` removes six diagnostics and adds
+`/tmp/js-rust-js-array-flow-rsp-delta.json` removes six diagnostics and adds
 none: the three `missingValue.replace` refusals at shared/args.ts byte 7323,
 and three numeric positional-array return mismatches at byte 8452. The
 compiler now preserves JS array origins through TS forwarding fields,
@@ -906,8 +906,8 @@ The optional-array/scalar-union record slice admits the previously refused
 `c5255e006318fa3ec9aea51ccac11778da3888a1` now reaches 3086 statements,
 with 284 failed statements, 246 diagnostics and 81 runtime fences. Preflight
 passes and the same five npm packages remain static. The receipt is
-`/tmp/scriptc-rsp-after-optional-flag-final.json`; the diagnostic delta is
-`/tmp/scriptc-optional-flag-rsp-delta.json`.
+`/tmp/js-rust-rsp-after-optional-flag-final.json`; the diagnostic delta is
+`/tmp/js-rust-optional-flag-rsp-delta.json`.
 
 Compared with the preceding 2265/213/192/59 receipt, two diagnostics disappear:
 the native import signature refusal and its dependent `runResidentServer`
@@ -934,12 +934,12 @@ Original RSP execution and both complete repository lanes remain unaccepted.
 The nested-record slice clears the native import signature refusal for
 `readGhConditionalJson`. On the same clean consumer commit
 `c5255e006318fa3ec9aea51ccac11778da3888a1`, the receipt
-`/tmp/scriptc-rsp-after-nested-record.json` reports 3327 statements, 295 failed,
+`/tmp/js-rust-rsp-after-nested-record.json` reports 3327 statements, 295 failed,
 257 diagnostics and 81 runtime fences. Preflight passes and the same five
 npm packages remain static. Relative to the preceding 3086/284/246/81 result,
 one diagnostic disappears and twelve appear in newly reached code:
 gh-conditional (8), overhead-budget (2), cli/main (1) and gh-etag-cache (1).
-The delta is `/tmp/scriptc-nested-record-rsp-delta.json`; the larger reachable
+The delta is `/tmp/js-rust-nested-record-rsp-delta.json`; the larger reachable
 graph must not be mistaken for a comparable diagnostic-rate regression.
 
 This is a representation prerequisite for schema conversion, not its completion.
@@ -952,12 +952,12 @@ execution and the complete repository gates remain unaccepted.
 ### Discriminated flag schema views
 
 On the unchanged consumer commit `c5255e006318fa3ec9aea51ccac11778da3888a1`,
-`/tmp/scriptc-rsp-after-discriminated-schema.json` reports 3327 statements,
+`/tmp/js-rust-rsp-after-discriminated-schema.json` reports 3327 statements,
 295 failed, 250 diagnostics and 81 runtime fences. Preflight passes; the same
 five packages remain static. Relative to the nested-record checkpoint, the
 graph is unchanged and seven diagnostics disappear with none added:
 five fixed-schema conversion refusals and two parser.parse call refusals.
-The exact delta is `/tmp/scriptc-discriminated-schema-rsp-delta.json`.
+The exact delta is `/tmp/js-rust-discriminated-schema-rsp-delta.json`.
 
 Compiler support now retains literal discriminator domains, shared flag-record
 views and acyclic record-valued dictionaries. Native witnesses preserve schema
@@ -983,7 +983,7 @@ composite tuples retain their existing fences.
 Focused evidence: 14 Rust regression cases, four new differential cases
 3090–3093 plus one native checked-view API test, 30 unit/API tests, and eight
 sanitized C/LLVM comparisons passed. New TS7 baselines were verified. Receipts
-are `/tmp/scriptc-tuple-schema-{rust-regression,native-final,unit,sanitized-final,baselines-verified}.log`.
+are `/tmp/js-rust-tuple-schema-{rust-regression,native-final,unit,sanitized-final,baselines-verified}.log`.
 The complete final-source plain/sanitized gates remain outstanding.
 
 Original RSP analysis now reports 3327 statements, 293 failed, 247 diagnostics
@@ -997,9 +997,9 @@ produces an empty field and leaves name in rest. The regex runtime currently
 maps absent captures to empty strings instead of undefined. This is a compiler/
 runtime correctness defect, not a consumer compliance request. The original
 probe and both outputs are retained in
-`/tmp/scriptc-original-extract-native-20260908`. Neither this function nor the
+`/tmp/js-rust-original-extract-native-20260908`. Neither this function nor the
 complete RSP executable is certified. Checkpoint:
-`/tmp/scriptc-native-tuple-schema-evidence-20260908`.
+`/tmp/js-rust-native-tuple-schema-evidence-20260908`.
 
 ### Optional regex captures and typed capture boundaries
 
@@ -1019,23 +1019,23 @@ shared numeric slots, named groups, duplicate alternatives, exact errors and
 receiver evaluation count. Validation passed: 20 Rust differential cases, two
 IR unit tests, 199 runtime Rust tests, Clippy, workspace build and lint (zero
 errors, 3120 warnings). Sanitized evidence covers four C comparisons in
-`/tmp/scriptc-regex-captures-sanitized-second.log`, four LLVM comparisons in
-`/tmp/scriptc-regex-captures-llvm-final.log`, and six further C/LLVM comparisons
-in `/tmp/scriptc-regex-boundaries-sanitized.log`. The first log's LLVM failure
+`/tmp/js-rust-regex-captures-sanitized-second.log`, four LLVM comparisons in
+`/tmp/js-rust-regex-captures-llvm-final.log`, and six further C/LLVM comparisons
+in `/tmp/js-rust-regex-boundaries-sanitized.log`. The first log's LLVM failure
 was fixed and rerun in the second log. Successful focused logs report no retry.
 TS7 baselines for 2996 and 3094–3096 were added and verified.
 
 The original extractFlags import now passes the initial native-vs-Node witness
-without an engine: `/tmp/scriptc-original-extract-regex-fixed-20260908`.
+without an engine: `/tmp/js-rust-original-extract-regex-fixed-20260908`.
 The stronger twelve-case matrix reaches seven correct cases, then aborts on
 an out-of-bounds argv read when a flag lacks its value. The callee declares
 `string | undefined`, but the argument read still traps before the call.
 Both outputs and the failure status are retained in
-`/tmp/scriptc-original-extract-matrix-20260908`; the contextual type witness is
-`/tmp/scriptc-optional-argument-context.log`. This remains a compiler defect.
+`/tmp/js-rust-original-extract-matrix-20260908`; the contextual type witness is
+`/tmp/js-rust-optional-argument-context.log`. This remains a compiler defect.
 The whole function, original RSP and complete plain/sanitized repository gates
 remain unaccepted. Consumer files remain unchanged. Checkpoint:
-`/tmp/scriptc-native-regex-evidence-20260908`.
+`/tmp/js-rust-native-regex-evidence-20260908`.
 
 ### Contextual optional indexes and npm specialization
 
@@ -1051,14 +1051,14 @@ the original specialization bug in `tests/harness/npm-optional-index.test.ts`.
 Seven focused plain comparisons passed, including that fixture on Rust/C/LLVM;
 four sanitized C/LLVM comparisons passed. Build and lint completed without errors
 (3120 existing lint warnings); the new TS7 baseline was added and verified.
-Receipts: `/tmp/scriptc-optional-index-{plain,sanitized,build,lint,baseline-verified}.log`.
+Receipts: `/tmp/js-rust-optional-index-{plain,sanitized,build,lint,baseline-verified}.log`.
 
 The unchanged original extractFlags import now byte-matches Node on all twelve
 matrix cases, including missing values, empty values, aliases, negative numbers,
 repetition and separators. Compilation reports 89 statements, no failed statements
 or diagnostics, engine none; stdout, stderr and status match. The witness is
-`/tmp/scriptc-original-extract-matrix-fixed-20260908`, with final receipt
-`/tmp/scriptc-original-extract-matrix-optional-fixed.log`. This establishes the
+`/tmp/js-rust-original-extract-matrix-fixed-20260908`, with final receipt
+`/tmp/js-rust-original-extract-matrix-optional-fixed.log`. This establishes the
 exercised matrix, not whole-function or application certification.
 
 Fresh full RSP analysis on the same clean consumer commit c5255e006318fa3ec9aea51ccac11778da3888a1
@@ -1069,7 +1069,7 @@ records. The former follow the truthful optional capture/index representation;
 the latter need investigation against the integrated upstream named-any record
 change. These are compiler work, not requests for consumer casts or bracket rewrites.
 Full repository plain/sanitized gates and original RSP binary remain unaccepted.
-Checkpoint: `/tmp/scriptc-native-optional-index-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-optional-index-evidence-20260908`.
 
 ### Primitive Number unions and narrowed index-record dots
 
@@ -1085,18 +1085,18 @@ native property path; static record fields still use fieldTarget.
 Corpus 3098–3099 reproduced both failures before their fixes. Seven focused Rust
 comparisons and four sanitized C/LLVM comparisons pass; build and lint pass
 (0 errors, 3120 warnings); both new TS7 baselines were added and verified.
-Receipts: `/tmp/scriptc-number-record-{green,sanitized,build,lint,baselines-verified}.log`.
+Receipts: `/tmp/js-rust-number-record-{green,sanitized,build,lint,baselines-verified}.log`.
 The original twelve-case extractFlags matrix again matches stdout/stderr/status
-with engine none: `/tmp/scriptc-original-extract-matrix-number-record-20260908`.
+with engine none: `/tmp/js-rust-original-extract-matrix-number-record-20260908`.
 
 Fresh original RSP analysis reports 3327 statements, 294 failed, 247 diagnostics
-and 82 runtime fences (`/tmp/scriptc-rsp-after-number-record.json`). All twelve
+and 82 runtime fences (`/tmp/js-rust-rsp-after-number-record.json`). All twelve
 new diagnostics from the previous checkpoint disappear. Compared with the tuple
 checkpoint the diagnostic set is identical, but one runtime fence remains new:
 Number.parseInt in @reddb-io/toon's parseHeader, instantiated with an unknown
 parameter. The optional-argument work must cover this boundary too. Full gates
 and the complete RSP binary remain unaccepted; consumer files are unchanged.
-Checkpoint: `/tmp/scriptc-native-number-record-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-number-record-evidence-20260908`.
 
 ### Shared native numeric parsers
 
@@ -1113,16 +1113,16 @@ Both new failures were reproduced first. Six Rust comparisons and six sanitized
 C/LLVM comparisons pass, including the existing parser witnesses; the Rust pattern
 also includes the unrelated same-prefix 1522-spawnsync-options case. Build and lint
 pass (0 errors, 3122 warnings), and both new TS7 baselines are verified. Receipts:
-`/tmp/scriptc-numeric-parser-{red,green,sanitized,build,lint,baselines-verified}.log`.
+`/tmp/js-rust-numeric-parser-{red,green,sanitized,build,lint,baselines-verified}.log`.
 
 Fresh original RSP analysis reports 3327 statements, 293 failed, 247 diagnostics
-and 81 runtime fences (`/tmp/scriptc-rsp-after-numeric-parser.json`). Both diagnostic
+and 81 runtime fences (`/tmp/js-rust-rsp-after-numeric-parser.json`). Both diagnostic
 and runtime-fence sets exactly equal the earlier tuple checkpoint. The additional
 TOON Number.parseInt fence has cleared without reverting truthful optional values.
 This closes the newly introduced analysis regressions, not all repository
 regressions or application execution. Full final-source gates and the complete
 RSP binary remain unaccepted. Consumer files are unchanged.
-Checkpoint: `/tmp/scriptc-native-numeric-parser-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-numeric-parser-evidence-20260908`.
 
 ### Native value properties after implicit JS specialization
 
@@ -1140,7 +1140,7 @@ string-result lengths in indentation calculations and native array results.
 Nine focused plain tests and four sanitized C/LLVM comparisons pass, including
 regex groups after the record-fallback extraction. Build and lint pass (0 errors,
 3122 warnings). Receipts:
-`/tmp/scriptc-native-value-property-{plain,sanitized,build,lint}.log`.
+`/tmp/js-rust-native-value-property-{plain,sanitized,build,lint}.log`.
 
 The original @reddb-io/toon 0.3.0 decode import was tested without copying or
 editing the consumer package. Its no-engine refusal shrank from 14 deferred
@@ -1148,18 +1148,18 @@ functionalities to 12: splitLines and collectLines length failures cleared.
 It still does not produce a binary. Remaining groups include unknown switches,
 comparisons, dynamic array spread, Set operations, Object.defineProperty and
 Number over unknown. Original probes:
-`/tmp/scriptc-original-toon-decode-20260908` and
-`/tmp/scriptc-original-toon-decode-length-20260908`.
+`/tmp/js-rust-original-toon-decode-20260908` and
+`/tmp/js-rust-original-toon-decode-length-20260908`.
 
 Fresh original RSP analysis reports 3328 statements, 291 failed, 247 diagnostics
-and 79 runtime fences (`/tmp/scriptc-rsp-after-native-property.json`). The
+and 79 runtime fences (`/tmp/js-rust-rsp-after-native-property.json`). The
 247-diagnostic set is unchanged and exactly two runtime fences disappear, with
 none added. Final-source extractFlags still matches Node on all twelve cases,
 stdout/stderr/status included, engine none:
-`/tmp/scriptc-original-extract-matrix-native-property-20260908`.
+`/tmp/js-rust-original-extract-matrix-native-property-20260908`.
 This is focused evidence, not a green complete repository gate or certification
 of the entire RSP application. Consumer files remain unchanged.
-Checkpoint: `/tmp/scriptc-native-value-property-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-value-property-evidence-20260908`.
 
 ### Native dynamic switches, absent tests and suspending selection
 
@@ -1185,11 +1185,11 @@ Final focused validation: eleven Rust differential cases plus the reviewed
 json-dyn diagnostics snapshot pass; all six C/LLVM sanitized comparisons for
 3102-3104 pass. Build, lint (0 errors, 3122 existing warnings), and TS7 preflight/
 module-order baselines pass. The frozen lower-stmts.ts ceiling decreased.
-Receipts: `/tmp/scriptc-dynamic-switch-rust-final-verified.log`,
-`/tmp/scriptc-dynamic-switch-sanitized-final.log`,
-`/tmp/scriptc-dynamic-switch-build-verified.log`,
-`/tmp/scriptc-dynamic-switch-lint-verified.log`, and
-`/tmp/scriptc-dynamic-switch-baselines-final-verified.log`.
+Receipts: `/tmp/js-rust-dynamic-switch-rust-final-verified.log`,
+`/tmp/js-rust-dynamic-switch-sanitized-final.log`,
+`/tmp/js-rust-dynamic-switch-build-verified.log`,
+`/tmp/js-rust-dynamic-switch-lint-verified.log`, and
+`/tmp/js-rust-dynamic-switch-baselines-final-verified.log`.
 
 Fresh full RSP analysis reports 3379 statements, 290 failed statements,
 247 diagnostics and 78 runtime fences. The diagnostic set is unchanged. Five
@@ -1198,17 +1198,17 @@ instantiations, one comparison, and one Number conversion). The previous
 checkpoint had 3328 statements, 291 failed and 79 runtime fences. Island
 statements remain 4. These totals measure analysis coverage, not application
 readiness or independent feature counts. Receipt:
-`/tmp/scriptc-rsp-after-dynamic-switch.json`.
+`/tmp/js-rust-rsp-after-dynamic-switch.json`.
 
 The untouched original TOON decode import now has 11 runtime fences instead
 of 12: three switch refusals clear and two later parseInt refusals surface.
 The no-engine build still refuses compilation honestly. Remaining groups are
 numeric conversion/comparison over dynamic values, dynamic array spread,
 Set<any>, and Object.defineProperty. Probe:
-`/tmp/scriptc-original-toon-decode-switch-final-20260908`.
+`/tmp/js-rust-original-toon-decode-switch-final-20260908`.
 The consumer checkout is unchanged. Full plain/sanitized repository acceptance
 and the complete RSP native binary remain unaccepted; no release was made.
-Checkpoint: `/tmp/scriptc-native-dynamic-switch-evidence-20260908`.
+Checkpoint: `/tmp/js-rust-native-dynamic-switch-evidence-20260908`.
 
 ### Native dynamic numeric conversion and async evaluation boundaries
 
@@ -1225,10 +1225,10 @@ negative zero, missing array indices, user hooks, receiver mutation, fallback,
 throws and await against Node. A reproduced array defect ignored the elements'
 toString hooks; the native string-hint path now invokes them, captures join's
 initial length, protects an element across mutation and handles array recursion.
-Shorthand object methods using this retain the existing frontend SC1090 fence;
+Shorthand object methods using this retain the existing frontend JSR1090 fence;
 this step tests receiver binding through the already-supported plain-function
 form, without changing consumers. The original refusal probe is preserved as
-`/tmp/scriptc-numeric-object-method-this-refusal.js`.
+`/tmp/js-rust-numeric-object-method-this-refusal.js`.
 
 The await witness exposed deferred expression emission: conversion effects ran
 after later arguments and throws escaped the intended catch. Rust continuation
@@ -1247,19 +1247,19 @@ array/tuple awaits and primitive-union parsers. Twelve distinct sanitized
 C/LLVM comparisons pass across six fixtures; the final expanded 3107 witness
 was rechecked on both backends. Build, lint (0 errors, 3122 warnings), and all
 four TS7 baselines pass. Receipts:
-`/tmp/scriptc-dynamic-numeric-complete-verified.log`,
-`/tmp/scriptc-dynamic-numeric-sanitized{,-await,-boundary}.log`,
-`/tmp/scriptc-dynamic-numeric-{build,lint}-complete.log`, and
-`/tmp/scriptc-dynamic-numeric-baselines-complete.log`.
+`/tmp/js-rust-dynamic-numeric-complete-verified.log`,
+`/tmp/js-rust-dynamic-numeric-sanitized{,-await,-boundary}.log`,
+`/tmp/js-rust-dynamic-numeric-{build,lint}-complete.log`, and
+`/tmp/js-rust-dynamic-numeric-baselines-complete.log`.
 
 The original cli-args-parser 1.0.6 coerceToType import compiles with engine none:
 67 statements, no failed statements or diagnostics, all 32 scenarios matching
 Node stdout/stderr/status. The final-source binary and receipts are retained in
-`/tmp/scriptc-original-cli-coercion-final-20260908`. This is a real dependency
+`/tmp/js-rust-original-cli-coercion-final-20260908`. This is a real dependency
 component, not certification of the entire parser package or RSP application.
 
 Final original RSP analysis reports 3379 statements, 285 failed, 247 diagnostics
-and 71 runtime fences (`/tmp/scriptc-rsp-after-dynamic-numeric-final.json`). The
+and 71 runtime fences (`/tmp/js-rust-rsp-after-dynamic-numeric-final.json`). The
 diagnostic set is unchanged; seven numeric fences disappear and none are added.
 The previous checkpoint had 290 failed statements and 78 runtime fences. Island
 statements remain 4. Original TOON decode drops from 11 to 8 runtime fences and
@@ -1267,7 +1267,7 @@ still refuses its no-engine build; remaining groups are dynamic comparisons,
 array spread, Set<any> and Object.defineProperty. Consumer files are unchanged.
 Full plain/sanitized repository acceptance and the complete RSP binary remain
 unaccepted. Checkpoint:
-`/tmp/scriptc-native-dynamic-numeric-evidence-20260908`.
+`/tmp/js-rust-native-dynamic-numeric-evidence-20260908`.
 
 ### Native relational comparisons and Unicode trust probe (2026-09-08)
 
@@ -1287,10 +1287,10 @@ conversion/evaluation order, both throwing operands, receiver binding, awaits,
 catch boundaries, typed Unicode strings and absent numeric/string indices.
 17 Rust differential cases pass; 16 sanitized C/LLVM comparisons pass across
 3105-3112. Build, lint (0 errors, 3121 warnings), and four TS7 baselines pass.
-Receipts: `/tmp/scriptc-dynamic-relational-complete.log`,
-`/tmp/scriptc-dynamic-relational-sanitized.log`,
-`/tmp/scriptc-static-relational-sanitized.log`, and
-`/tmp/scriptc-dynamic-relational-{build,lint,baselines}-final.log`.
+Receipts: `/tmp/js-rust-dynamic-relational-complete.log`,
+`/tmp/js-rust-dynamic-relational-sanitized.log`,
+`/tmp/js-rust-static-relational-sanitized.log`, and
+`/tmp/js-rust-dynamic-relational-{build,lint,baselines}-final.log`.
 
 Original RSP analysis now counts 3382 statements, 284 failed, 247 unchanged
 diagnostics and 69 runtime fences. Three comparison fences disappeared; one
@@ -1305,7 +1305,7 @@ symlink without modifying its source, compiles with engine none: 53 statements,
 no diagnostics. **It is not a trusted component binary:** 22 of 23 scenarios
 match Node, but an astral character becomes two replacement characters.
 The retained native binary and byte comparison are under
-`/tmp/scriptc-original-toon-quoted-relational-20260908`.
+`/tmp/js-rust-original-toon-quoted-relational-20260908`.
 `tests/dogfood/native-string-surrogate-roundtrip.ts` minimizes the same defect:
 indexed append reconstructs `😀` as `��`. This is a known failing trust probe,
 not an accepted corpus case. The existing Rust JsString = Rc<str> and lossy
@@ -1317,4 +1317,4 @@ consumer rewrites are not an acceptance strategy.
 Consumer HEAD remains c5255e006318fa3ec9aea51ccac11778da3888a1, with a clean
 working tree. Full repository plain/sanitized gates and the complete RSP
 binary remain unaccepted. Checkpoint:
-`/tmp/scriptc-native-dynamic-relational-evidence-20260908`.
+`/tmp/js-rust-native-dynamic-relational-evidence-20260908`.

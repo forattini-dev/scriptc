@@ -14,7 +14,7 @@ fn native_value_iter_n(value: NativeValue, count: usize) -> NativeValue {
         }
     } else {
         if native_value_test(&value, "map") || native_value_test(&value, "set") {
-            runtime::throw_type_error("scriptc: array binding Map/Set iterators are not ported".into());
+            runtime::throw_type_error("js-rust: array binding Map/Set iterators are not ported".into());
         }
         let description = match &value {
             NativeValue::Undefined => "undefined".into(),

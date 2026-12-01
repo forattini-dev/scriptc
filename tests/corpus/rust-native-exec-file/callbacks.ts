@@ -1,7 +1,7 @@
 // @rust-only
 // @no-engine
 import { execFile } from "node:child_process";
-const helper = process.env.SCRIPTC_EXEC_FILE_HELPER;
+const helper = process.env.JS_RUST_EXEC_FILE_HELPER;
 if (helper === undefined) throw new Error("missing native helper");
 let phase = "before";
 const child = execFile(helper, ["ok"], (error: any, stdout: string, stderr: string): void => {

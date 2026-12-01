@@ -3,7 +3,7 @@
 ## The pipeline
 
 ```
-TypeScript ──tsc: parse + typecheck──▶ lowering ──▶ typed IR ──▶ LLVM IR ──scriptc LLVM helper──▶ assembly/object
+TypeScript ──tsc: parse + typecheck──▶ lowering ──▶ typed IR ──▶ LLVM IR ──js-rust LLVM helper──▶ assembly/object
                                              │          │             └──precompiled runtime + linker──▶ executable
                                              │          └─────▶ C ────────────────C compiler/linker─────┘
                                              └── serialized IR
@@ -24,26 +24,26 @@ experimental and exact-runtime-version compatible, not semver-stable.
 Inspect any stage yourself:
 
 ```console
-$ scriptc build fib.ts --emit=ir
-$ ls .scriptc/
+$ js-rust build fib.ts --emit=ir
+$ ls .js-rust/
 fib.ir.json
-$ scriptc build fib.ts --emit=c
-$ ls .scriptc/
+$ js-rust build fib.ts --emit=c
+$ ls .js-rust/
 fib.c
 fib.ir.json
-$ scriptc build fib.ts --emit=llvm
-$ ls .scriptc/
+$ js-rust build fib.ts --emit=llvm
+$ ls .js-rust/
 fib.c
 fib.ir.json
 fib.ll
-$ scriptc build fib.ts --emit=asm
-$ ls .scriptc/
+$ js-rust build fib.ts --emit=asm
+$ ls .js-rust/
 fib.c
 fib.ir.json
 fib.ll
 fib.s
-$ scriptc build fib.ts --emit=obj
-$ ls .scriptc/
+$ js-rust build fib.ts --emit=obj
+$ ls .js-rust/
 fib.c
 fib.ir.json
 fib.ll
@@ -61,10 +61,10 @@ fib.s
 
 ## The correctness story: differential testing
 
-scriptc's correctness claim is not "we implemented the spec" — it is "we ran your semantics against Node's and they matched." Two lanes enforce it on every change:
+js-rust's correctness claim is not "we implemented the spec" — it is "we ran your semantics against Node's and they matched." Two lanes enforce it on every change:
 
 - **The differential corpus** — every corpus program runs under Node *and* as a compiled binary; stdout, stderr, and exit codes must match **byte-for-byte**. Servers are exercised by live client drivers against both implementations. Number formatting was additionally fuzz-verified against Node's `String(x)` on a million random doubles.
-- **The memory-safety lane** — the entire corpus re-runs under AddressSanitizer with a reference-count audit at exit; a leak or use-after-free anywhere is a build failure. The same lane is available for your programs as `scriptc build --sanitize`.
+- **The memory-safety lane** — the entire corpus re-runs under AddressSanitizer with a reference-count audit at exit; a leak or use-after-free anywhere is a build failure. The same lane is available for your programs as `js-rust build --sanitize`.
 
 Where matching Node byte-for-byte is impossible or deliberately not the goal (timing internals, error-object internals, aliasing at the dynamic boundary), the divergence is **documented and numbered** — see [Limitations](/limitations). Empty divergence space is load-bearing: the verified-identical list records what has been verified, not merely assumed.
 
@@ -100,7 +100,7 @@ Where matching Node byte-for-byte is impossible or deliberately not the goal (ti
     </tr>
     <tr>
       <td><code>packages/cli</code></td>
-      <td><code>scriptc build | run | coverage</code>.</td>
+      <td><code>js-rust build | run | coverage</code>.</td>
     </tr>
   </tbody>
 </table>

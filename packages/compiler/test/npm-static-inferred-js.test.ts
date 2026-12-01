@@ -56,7 +56,7 @@ test("AUTO does not trust a consumer's annotation over inferred JS returns", () 
   const { coverage } = analyze(join(root, "main.ts"), { backend: "rust", allowEngine: false, npmStatic: "auto" });
   expect(coverage.npmStatic).toEqual([{ package: "type-example", status: "fallback", detail: expect.stringContaining("inferred surface") }]);
   expect(coverage.preflightFailed).toBe(true);
-  expect(coverage.diagnostics.some(d => d.code === "SC0001")).toBe(true);
+  expect(coverage.diagnostics.some(d => d.code === "JSR0001")).toBe(true);
   const explicit = analyze(join(root, "main.ts"), { backend: "rust", allowEngine: false, npmStatic: ["type-example"] }).coverage;
   expect(explicit.preflightFailed).toBe(true);
 });
@@ -67,13 +67,13 @@ test("AUTO admission cannot make unsupported JS into a no-engine build", async (
   const result = await compile(join(root, "main.ts"), { backend: "rust", allowEngine: false,
     npmStatic: "auto", outputKind: "rust", outDir: join(root, "out") });
   expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.diagnostics.some(d => d.code === "SC3003"), JSON.stringify(result.diagnostics)).toBe(true);
+  if (!result.ok) expect(result.diagnostics.some(d => d.code === "JSR3003"), JSON.stringify(result.diagnostics)).toBe(true);
 });
 
 test.each(cases)("AUTO native Rust preserves JS inference at runtime: $name", async ({ ...program }) => {
   const root = installed(program);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-inferred-js-native-"));
-  const target = process.env["SCRIPTC_RUNTIME_TARGET"];
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-inferred-js-native-"));
+  const target = process.env["JS_RUST_RUNTIME_TARGET"];
   if (target !== undefined && !isRuntimeTargetId(target)) throw new Error(`invalid runtime target: ${target}`);
   const entry = join(root, "main.ts");
   try {
@@ -89,7 +89,7 @@ test.each(cases)("AUTO native Rust preserves JS inference at runtime: $name", as
       const oracle = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry, ...args]);
       expect(oracle.code, oracle.stderr.toString()).toBe(0);
       expect(oracle.stdout.length).toBeGreaterThan(0);
-      const native = await runFileStdio(result.binaryPath, args, { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+      const native = await runFileStdio(result.binaryPath, args, { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
       expect(native.code, native.stderr.toString()).toBe(oracle.code);
       expect(native.signal).toBe(oracle.signal);
       expect(native.stdout).toEqual(oracle.stdout);

@@ -24,9 +24,9 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             .iter()
             .position(|c| c.name == "%Error")
             .unwrap();
-        writeln!(output, "_ => instance_allocate_{root}(NativeClass({root})), }}; object.with_mut(|object| {{ let error = object.error.as_mut().expect(\"validated Error receiver\"); error.name = NativeValue::String(name); error.message = NativeValue::String(message); if let Some(code) = code {{ error.own.push((runtime::JsString::from(\"code\"), NativeValue::String(code))); }} }}); return NativeValue::Instance(object); }} runtime::throw_type_error(\"scriptc: unknown native exception payload\".into()) }}").unwrap();
+        writeln!(output, "_ => instance_allocate_{root}(NativeClass({root})), }}; object.with_mut(|object| {{ let error = object.error.as_mut().expect(\"validated Error receiver\"); error.name = NativeValue::String(name); error.message = NativeValue::String(message); if let Some(code) = code {{ error.own.push((runtime::JsString::from(\"code\"), NativeValue::String(code))); }} }}); return NativeValue::Instance(object); }} runtime::throw_type_error(\"js-rust: unknown native exception payload\".into()) }}").unwrap();
     } else {
-        output.push_str("fn native_caught(caught: runtime::Caught) -> NativeValue { if runtime::caught_is::<NativeValue>(&caught) { return runtime::caught_narrow::<NativeValue>(&caught); } runtime::throw_type_error(\"scriptc: native exception conversion requires Error classes\".into()) }\n");
+        output.push_str("fn native_caught(caught: runtime::Caught) -> NativeValue { if runtime::caught_is::<NativeValue>(&caught) { return runtime::caught_narrow::<NativeValue>(&caught); } runtime::throw_type_error(\"js-rust: native exception conversion requires Error classes\".into()) }\n");
     }
 }
 pub(super) fn region(

@@ -15,7 +15,7 @@
  * connection-refused rejection (TypeError "fetch failed", Node's
  * message).
  *
- * SCRIPTC_SAN=1 rebuilds with ASan + the RC audit: transfer/socket handle
+ * JS_RUST_SAN=1 rebuilds with ASan + the RC audit: transfer/socket handle
  * hygiene and the island's zero-live-allocations teardown audit run over
  * every case.
  */
@@ -27,7 +27,7 @@ import { createServer as createHttpsServer } from "node:https";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
 // The servers live in the fixture tree (a plain .mjs): the Linux lane runs
 // the IDENTICAL routes standalone inside its container.
 // eslint-disable-next-line import/no-relative-packages
@@ -37,8 +37,8 @@ import { primaryOracleExecutable } from "./node-matrix.js";
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const fixturesRoot = join(repoRoot, "tests/fixtures/fetch");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 // SEMANTIC oracle (differential.test.ts's rationale, node-matrix.ts's
 // header): stdout must match ONE Node's fixed behavior, so this pins to
 // the compat matrix primary rather than whichever `node` the PATH happens
@@ -161,7 +161,7 @@ test.skipIf(sanitize)("Rust dynamic fetch remains callable when injected as a va
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.stdout.equals(nodeRes.stdout)).toBe(true);
@@ -175,7 +175,7 @@ test.skipIf(sanitize)("Rust dynamic Headers.getSetCookie returns the response co
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -190,7 +190,7 @@ test.skipIf(sanitize)("Rust dynamic Headers.forEach normalizes response fields",
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -205,7 +205,7 @@ test.skipIf(sanitize)("Rust dynamic Headers iterator normalizes response fields"
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -220,7 +220,7 @@ test.skipIf(sanitize)("Rust dynamic fetch accepts a constructed Request", async 
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -235,7 +235,7 @@ test.skipIf(sanitize)("Rust dynamic fetch applies a constructed RequestInit", as
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -250,7 +250,7 @@ test.skipIf(sanitize)("Rust dynamic fetch rejects a pre-aborted signal", async (
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -265,7 +265,7 @@ test.skipIf(sanitize)("Rust dynamic AbortController rejects fetch after abort", 
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -280,7 +280,7 @@ test.skipIf(sanitize)("Rust dynamic AbortSignal.timeout aborts asynchronously", 
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -295,7 +295,7 @@ test.skipIf(sanitize)("Rust dynamic AbortSignal.any adopts the first abort", asy
     runBinary(oracleExecutable, [entry]),
     runBinary(binary, [], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -310,7 +310,7 @@ test.skipIf(sanitize)("Rust dynamic AbortSignal.any respects pre-aborted iterabl
     runBinary(oracleExecutable, [entry]),
     runBinary(binary, [], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -325,7 +325,7 @@ test.skipIf(sanitize)("Rust dynamic AbortController notifies abort listeners", a
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -340,7 +340,7 @@ test.skipIf(sanitize)("Rust dynamic fetch rejects when timeout fires in flight",
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -354,7 +354,7 @@ test.skipIf(sanitize)("Rust dynamic abort closes the in-flight host transport", 
   const nodeRes = await runBinary(oracleExecutable, [entry, baseUrl]);
   const nativeRes = await runBinary(binary, [baseUrl], {
     ...fixtureEnv(),
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
   expect(nativeRes.stdout.toString("utf8"), nativeRes.stderr.toString("utf8"))
@@ -368,7 +368,7 @@ test.skipIf(sanitize)("Rust dynamic fetch inherits a Request dependent signal", 
     runBinary(oracleExecutable, [entry, baseUrl]),
     runBinary(binary, [baseUrl], {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -384,7 +384,7 @@ test.skipIf(sanitize)("Rust dynamic fetch matches the package fetch suite", asyn
     runBinary(oracleExecutable, [entry, ...argv]),
     runBinary(binary, argv, {
       ...fixtureEnv(),
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(nativeRes.exitCode, nativeRes.stderr.toString("utf8")).toBe(nodeRes.exitCode);
@@ -742,16 +742,16 @@ describe(`static fetch differential${sanitize ? " (sanitized)" : ""}`, () => {
   );
 
   test("the dynamic curl comparison switch leaves static fetch native", async () => {
-    const previous = process.env["SCRIPTC_FETCH_CURL"];
-    process.env["SCRIPTC_FETCH_CURL"] = "1";
+    const previous = process.env["JS_RUST_FETCH_CURL"];
+    process.env["JS_RUST_FETCH_CURL"] = "1";
     try {
       const entry = join(fixturesRoot, "static/main.mts");
       await buildStatic(entry, "c", "curl-env");
     } finally {
       if (previous === undefined) {
-        delete process.env["SCRIPTC_FETCH_CURL"];
+        delete process.env["JS_RUST_FETCH_CURL"];
       } else {
-        process.env["SCRIPTC_FETCH_CURL"] = previous;
+        process.env["JS_RUST_FETCH_CURL"] = previous;
       }
     }
   }, 120_000);

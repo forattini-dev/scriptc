@@ -2,7 +2,7 @@
 // @no-engine
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-const helper = process.env.SCRIPTC_EXEC_FILE_HELPER;
+const helper = process.env.JS_RUST_EXEC_FILE_HELPER;
 if (helper === undefined) throw new Error("missing native helper");
 const run = promisify(execFile);
 const slow = run(helper, ["slow"], { timeout: 50, windowsHide: true });

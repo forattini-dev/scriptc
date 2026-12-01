@@ -16,9 +16,9 @@
  */
 
 /** The diagnostic a refused row is fenced with. Each profile picks the
- * fence its own surface raises — the stdlib fence (SC2020), the dynamic
- * island fence (SC2012), and so on — instead of one hardcoded code. */
-export type CompatFenceCode = `SC${string}`;
+ * fence its own surface raises — the stdlib fence (JSR2020), the dynamic
+ * island fence (JSR2012), and so on — instead of one hardcoded code. */
+export type CompatFenceCode = `JSR${string}`;
 
 export interface CompatEvidence {
   /** Stable scenario id interpreted by a generated differential harness. */

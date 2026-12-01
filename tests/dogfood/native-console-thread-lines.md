@@ -36,7 +36,7 @@ allocator accounting problems. Its 67 tests now pass; see
 [native-wasi-portability.md](./native-wasi-portability.md) for the separate
 diagnosis and validation. Full repository gates remain pending.
 
-Evidence: `/tmp/scriptc-callback-stdio-20260910/`. `red-runtime.log` records
+Evidence: `/tmp/js-rust-callback-stdio-20260910/`. `red-runtime.log` records
 the formatter regression; `green.log`, `sanitized.log` and
 `fixed-repetition.json` record the passing checks. The first `red.log`
 attempt stopped on an existing header warning promoted by an extra Werror
@@ -45,5 +45,5 @@ same Wall/Wextra convention as neighboring runtime tests.
 
 Full gate B was intentionally stopped after these confirmed failures;
 its before/after source fingerprint matched. Its logs remain under
-`/tmp/scriptc-consolidation-gate-20260910b/`. Current Redwall performance
+`/tmp/js-rust-consolidation-gate-20260910b/`. Current Redwall performance
 evidence remains separate and does not imply full repository acceptance.

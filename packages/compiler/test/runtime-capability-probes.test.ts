@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function inspect(source: string, target: "node24" | "node26" | "bun" = "node24") {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-capabilities-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-capabilities-"));
   const entry = join(dir, "main.mjs");
   writeFileSync(entry, source);
   try { return analyze(entry, { target, backend: "rust", allowEngine: false }).coverage; }

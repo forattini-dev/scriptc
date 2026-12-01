@@ -39,7 +39,7 @@ export function emitJsMarshal(host: LlvmEmitterContext, e: IrExpr & { kind: "jsM
         return simple("scr_jsval_from_url", "ptr", true);
       case "promise": {
         // A STATIC promise crossing IN: a real engine thenable settled
-        // when the scriptc promise settles (the async-callback return
+        // when the js-rust promise settles (the async-callback return
         // bridge). from_promise takes ownership of a +1 — retain past
         // the borrowed frame temp. The C emitter's rule, mirrored.
         const tag = islandPromisePayloadTag(e.value.type.inner);

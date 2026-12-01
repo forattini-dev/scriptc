@@ -2,7 +2,7 @@ var proc = require('node:process');
 var value;
 var early = value;
 console.log('initial', early === undefined);
-if (proc.env.SCRIPTC_NATIVE_REQUIRE_SIDE === 'right') {
+if (proc.env.JS_RUST_NATIVE_REQUIRE_SIDE === 'right') {
   value = require('./right.cjs');
 } else {
   value = require('./left.cjs');

@@ -1,4 +1,4 @@
-dataview.ts:9:7 - error SC2020: 'ArrayBuffer' is part of the standard library types but has no scriptc lowering yet
+dataview.ts:9:7 - error JSR2020: 'ArrayBuffer' is part of the standard library types but has no js-rust lowering yet
 
    8 | // '.buffer' only compiles inside new DataView(x.buffer, ...).
    9 | const escaped = buf.buffer;
@@ -7,14 +7,14 @@ dataview.ts:9:7 - error SC2020: 'ArrayBuffer' is part of the standard library ty
 
   hint: no free-standing ArrayBuffer value exists — typed arrays own their storage (new Uint8Array(n) allocates; new Uint8Array(new ArrayBuffer(n)) erases the buffer into the view)
 
-dataview.ts:9:17 - error SC1090: '.buffer' outside new DataView(x.buffer, ...) / Buffer.from(x.buffer, ...) (no free-standing ArrayBuffer value exists; subarray() answers an aliasing view directly) is not supported yet
+dataview.ts:9:17 - error JSR1090: '.buffer' outside new DataView(x.buffer, ...) / Buffer.from(x.buffer, ...) (no free-standing ArrayBuffer value exists; subarray() answers an aliasing view directly) is not supported yet
 
    8 | // '.buffer' only compiles inside new DataView(x.buffer, ...).
    9 | const escaped = buf.buffer;
      |                 ^~~~~~~~~~
   10 | 
 
-dataview.ts:12:13 - error SC2020: '.getBigUint64 outside Number(...)' is part of the standard library types but has no scriptc lowering yet
+dataview.ts:12:13 - error JSR2020: '.getBigUint64 outside Number(...)' is part of the standard library types but has no js-rust lowering yet
 
   11 | // DataView getters still only lower inside Number(view.getBigUint64(...)).
   12 | const big = view.getBigUint64(0);
@@ -23,7 +23,7 @@ dataview.ts:12:13 - error SC2020: '.getBigUint64 outside Number(...)' is part of
 
   hint: bigint values have no representation — Number(view.getBigUint64(offset, littleEndian?)) is the lowered form
 
-dataview.ts:15:7 - error SC2020: 'ArrayBuffer' is part of the standard library types but has no scriptc lowering yet
+dataview.ts:15:7 - error JSR2020: 'ArrayBuffer' is part of the standard library types but has no js-rust lowering yet
 
   14 | // The constructor wants a typed array's own '.buffer'.
   15 | const ab = new ArrayBuffer(8);
@@ -32,7 +32,7 @@ dataview.ts:15:7 - error SC2020: 'ArrayBuffer' is part of the standard library t
 
   hint: no free-standing ArrayBuffer value exists — typed arrays own their storage (new Uint8Array(n) allocates; new Uint8Array(new ArrayBuffer(n)) erases the buffer into the view)
 
-dataview.ts:15:12 - error SC2020: 'new ArrayBuffer' is part of the standard library types but has no scriptc lowering yet
+dataview.ts:15:12 - error JSR2020: 'new ArrayBuffer' is part of the standard library types but has no js-rust lowering yet
 
   14 | // The constructor wants a typed array's own '.buffer'.
   15 | const ab = new ArrayBuffer(8);
@@ -41,7 +41,7 @@ dataview.ts:15:12 - error SC2020: 'new ArrayBuffer' is part of the standard libr
 
   hint: no free-standing ArrayBuffer value exists — typed arrays own their storage: allocate the view directly (new Uint8Array(n)), or erase a fresh buffer into one (new Uint8Array(new ArrayBuffer(n)), new DataView(new ArrayBuffer(n), ...))
 
-dataview.ts:16:29 - error SC2020: 'new DataView over this buffer expression' is part of the standard library types but has no scriptc lowering yet
+dataview.ts:16:29 - error JSR2020: 'new DataView over this buffer expression' is part of the standard library types but has no js-rust lowering yet
 
   15 | const ab = new ArrayBuffer(8);
   16 | const direct = new DataView(ab);

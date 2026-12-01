@@ -76,7 +76,7 @@ static void ub_init(UrlBuf *b) {
   b->len = 0;
   b->data = malloc(b->cap);
   if (!b->data) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
 }
 
@@ -85,7 +85,7 @@ static void ub_append(UrlBuf *b, const char *bytes, size_t n) {
     while (b->len + n > b->cap) b->cap *= 2;
     char *grown = realloc(b->data, b->cap);
     if (!grown) {
-      scr_trap("scriptc: out of memory\n");
+      scr_trap("js-rust: out of memory\n");
     }
     b->data = grown;
   }
@@ -107,7 +107,7 @@ static ScrStr *ub_take(UrlBuf *b) {
  * dotted-decimal spelling inet_ntop uses for IPv4-mapped addresses. */
 static bool ub_append_ipv6(UrlBuf *out, const char *raw, size_t len) {
   char *text = malloc(len + 1);
-  if (!text) scr_trap("scriptc: out of memory\n");
+  if (!text) scr_trap("js-rust: out of memory\n");
   memcpy(text, raw, len);
   text[len] = '\0';
   struct in6_addr address;
@@ -246,7 +246,7 @@ static ScrStr *parse_rooted_path(const char *raw, size_t len, bool special) {
   size_t seg_starts_cap = 8, seg_count = 0;
   size_t *seg_starts = malloc(seg_starts_cap * sizeof(size_t));
   if (!seg_starts) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   size_t i = 0;
   /* One leading separator opens the first segment (rooted). */
@@ -269,7 +269,7 @@ static ScrStr *parse_rooted_path(const char *raw, size_t len, bool special) {
         if (seg_count == seg_starts_cap) {
           seg_starts_cap *= 2;
           seg_starts = realloc(seg_starts, seg_starts_cap * sizeof(size_t));
-          if (!seg_starts) scr_trap("scriptc: out of memory\n");
+          if (!seg_starts) scr_trap("js-rust: out of memory\n");
         }
         seg_starts[seg_count++] = out.len;
       }
@@ -278,7 +278,7 @@ static ScrStr *parse_rooted_path(const char *raw, size_t len, bool special) {
         if (seg_count == seg_starts_cap) {
           seg_starts_cap *= 2;
           seg_starts = realloc(seg_starts, seg_starts_cap * sizeof(size_t));
-          if (!seg_starts) scr_trap("scriptc: out of memory\n");
+          if (!seg_starts) scr_trap("js-rust: out of memory\n");
         }
         seg_starts[seg_count++] = out.len;
       }
@@ -287,7 +287,7 @@ static ScrStr *parse_rooted_path(const char *raw, size_t len, bool special) {
         seg_starts_cap *= 2;
         seg_starts = realloc(seg_starts, seg_starts_cap * sizeof(size_t));
         if (!seg_starts) {
-          scr_trap("scriptc: out of memory\n");
+          scr_trap("js-rust: out of memory\n");
         }
       }
       seg_starts[seg_count++] = out.len;
@@ -450,7 +450,7 @@ static ScrUrl *scr_url_parse_impl(ScrStr *input, bool throwing) {
   while (e > b && (unsigned char)raw[e - 1] <= 0x20) e--;
   char *buf = malloc(e - b + 1);
   if (!buf) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   size_t len = 0;
   for (size_t i = b; i < e; i++) {
@@ -620,7 +620,7 @@ static ScrUrl *scr_url_parse_impl(ScrStr *input, bool throwing) {
 
   ScrUrl *u = malloc(sizeof(ScrUrl));
   if (!u) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   u->rc = 1;
   u->scheme = scheme_str;
@@ -904,7 +904,7 @@ ScrStr *scr_url_str_to_path(ScrStr *input) {
 static ScrUrl *scr_url_new_file(ScrStr *host, ScrStr *encoded_path) {
   ScrUrl *u = malloc(sizeof(ScrUrl));
   if (!u) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   u->rc = 1;
   u->scheme = scr_str_new("file", 4);

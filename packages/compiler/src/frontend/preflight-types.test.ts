@@ -13,7 +13,7 @@ test.each([
   { source: "const value: number = 42; console.log(value);", message: null },
   { source: "const value = JSON.parse('{}'); console.log(value.answer);", message: null },
 ])("type probes preserve the project verdict for $source", ({ source, message }) => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-preflight-types-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-preflight-types-"));
   writeFileSync(join(dir, "package.json"), '{"type":"module"}');
   const entry = join(dir, "main.ts");
   writeFileSync(entry, source);
@@ -24,8 +24,8 @@ test.each([
     expect(prefetch).not.toHaveBeenCalled();
     expect(load.moduleOrder).toEqual([]);
     if (message === null) expect(types).toEqual([]);
-    else expect(types).toContainEqual(expect.objectContaining({ code: "SC0001", message }));
-    expect(checkPreflight(load).filter((d) => d.code === "SC0001")).toEqual(types);
+    else expect(types).toContainEqual(expect.objectContaining({ code: "JSR0001", message }));
+    expect(checkPreflight(load).filter((d) => d.code === "JSR0001")).toEqual(types);
   } finally {
     prefetch.mockRestore();
     load.dispose();
@@ -34,7 +34,7 @@ test.each([
 });
 
 test("successful type probes do not admit external declarations as executable modules", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-preflight-host-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-preflight-host-"));
   writeFileSync(join(dir, "package.json"), '{"type":"module"}');
   const entry = join(dir, "main.ts");
   const declaration = join(dir, "host.d.ts");
@@ -43,7 +43,7 @@ test("successful type probes do not admit external declarations as executable mo
   const load = loadProgram(entry, { externalTypes: { "external-host": declaration } });
   try {
     expect(checkPreflightTypes(load)).toEqual([]);
-    expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "SC1010" }));
+    expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "JSR1010" }));
   } finally {
     load.dispose();
     rmSync(dir, { recursive: true, force: true });

@@ -58,7 +58,7 @@ test.each([
   ["c", "dispatch.ts"],
 ])("%s backend renders stackless user Error subclasses like Node: %s", async (backend, fixtureName) => {
   const fixture = resolve("packages/compiler/test/fixtures/inspect-user-error", fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-${backend}-inspect-user-error-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-${backend}-inspect-user-error-`));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -70,7 +70,7 @@ test.each([
     result.ok ? fixture : result.diagnostics.map((diagnostic) => diagnostic.message).join("; "),
   ).toBe(true);
   if (!result.ok) return;
-  const binary = await runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+  const binary = await runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
   expect(binary.exitCode).toBe(0);
   expect(binary.stdout).toBe(GOLDENS[fixtureName]);
 });

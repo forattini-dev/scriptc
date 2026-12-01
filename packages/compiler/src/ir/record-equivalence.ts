@@ -4,7 +4,7 @@ import { typeEquals, typeKey, type IrRecordShape, type IrType, type IrUnionDef }
  * Distinct container layouts need owning adapters and stay outside this relation. */
 export function equivalentRecordType(left: IrType, right: IrType, records: Pick<ReadonlyMap<string, IrRecordShape>, "get">, unions: Pick<ReadonlyMap<string, IrUnionDef>, "get">): boolean {
   const active = new Map<string, number>();
-  const closed = (shape: IrRecordShape) => !shape.tuple && !shape.indexValue && !shape.fields.some(f => f.name === "\0scriptc.call");
+  const closed = (shape: IrRecordShape) => !shape.tuple && !shape.indexValue && !shape.fields.some(f => f.name === "\0js-rust.call");
   const visit = (left: IrType, right: IrType, depth: number): boolean => {
     if (typeEquals(left, right)) return true;
     const key = JSON.stringify([typeKey(left), typeKey(right)]);

@@ -4,7 +4,7 @@
 /// <reference path="../rust-bun-spawn/node_modules/bun-types/index.d.ts" />
 /// <reference types="node" />
 async function run(): Promise<number> {
-  const child = Bun.spawn([process.env.SCRIPTC_EXEC_FILE_HELPER ?? "", "fail"], {
+  const child = Bun.spawn([process.env.JS_RUST_EXEC_FILE_HELPER ?? "", "fail"], {
     stdin: "ignore", stdout: "ignore", stderr: "ignore",
   });
   const alias = child;

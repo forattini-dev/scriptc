@@ -8,15 +8,15 @@
  *                 thread), string/bool and scalar channels, host RETURNS
  *                 riding i32/u32 back into compiled code, re-registration
  *                 routing to the new context, and finally a NULL-fn clear
- *                 followed by a call: the SC4025 structured trap through
+ *                 followed by a call: the JSR4025 structured trap through
  *                 the sink, exactly once, naming the entry the host called
  *   orphan      — a channel the host never registered: the first call
- *                 traps SC4025 (symbol cb_poke_orphan), the sink longjmps
+ *                 traps JSR4025 (symbol cb_poke_orphan), the sink longjmps
  *                 out (the conforming survival pattern), and the poisoned
  *                 library aborts the next entry deterministically
  *   preregister — an unregistered-channel call BEFORE sink registration
  *                 aborts (the funnel's last resort)
- *   reenter-*   — a handler attempts the named ABI entry. SC4026 reaches
+ *   reenter-*   — a handler attempts the named ABI entry. JSR4026 reaches
  *                 the original sink exactly once, names the INNER symbol,
  *                 leaves post-poison pure registration available, then the
  *                 next runtime-touching entry aborts.
@@ -280,7 +280,7 @@ int main(int argc, char **argv) {
   /* Buffer results and callback channels coexist: collect between calls. */
   cb_collect();
 
-  /* NULL clears the channel; the next call through it is the SC4025
+  /* NULL clears the channel; the next call through it is the JSR4025
    * structured trap — exactly once, naming the entry the host called. */
   printf("reg emitChunk clear: %d\n", (int)cb_set_callback("emitChunk", NULL, NULL));
   if (setjmp(trap_jmp) == 0) {

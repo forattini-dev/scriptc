@@ -13,7 +13,7 @@ console.log(view.number.kind); export {};
 `;
 
 function fixture(source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-discriminated-record-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-discriminated-record-"));
   const entry = join(dir, "main.ts");
   writeFileSync(entry, source);
   return { dir, entry, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
@@ -39,7 +39,7 @@ test.each(["c", "llvm"] as const)("%s rejects shared callable schema conversion 
     const result = await compile(f.entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC3001", message: expect.stringContaining("shared callable record exits") }),
+      expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("shared callable record exits") }),
     ]);
     expect(existsSync(outDir)).toBe(false);
   } finally { f.cleanup(); }

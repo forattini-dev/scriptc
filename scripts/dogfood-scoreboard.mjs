@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // The dogfood scoreboard: one objective number per session for a real
 // target program (the redcode monorepo is the first). It runs the
-// compiler's analysis (`scriptc coverage`, in process) over an entry,
+// compiler's analysis (`js-rust coverage`, in process) over an entry,
 // folds every diagnostic into a construct FAMILY (not just a code — the
-// same SC1090 means "computed extends" in one place and "JSX" in
+// same JSR1090 means "computed extends" in one place and "JSX" in
 // another), attributes each to the workspace package it lives in, and
 // records the lowering phase timings. The result is compared with the
 // committed scoreboard and, with --write, replaces it.
@@ -57,16 +57,16 @@ if (backend !== undefined && !["rust", "c", "llvm"].includes(backend)) {
 
 const { analyze, writeProjectTiers } = await import(path.join(repoRoot, "packages/compiler/dist/index.js"));
 
-// Lowering phase timings arrive on stderr as `scriptc lowering {...}`
-// JSON lines when SCRIPTC_TIMING=1; capture them without losing the rest.
-process.env["SCRIPTC_TIMING"] = "1";
+// Lowering phase timings arrive on stderr as `js-rust lowering {...}`
+// JSON lines when JS_RUST_TIMING=1; capture them without losing the rest.
+process.env["JS_RUST_TIMING"] = "1";
 const timing = {};
 const realWrite = process.stderr.write.bind(process.stderr);
 process.stderr.write = (chunk, ...rest) => {
   const text = String(chunk);
   let captured = false;
   for (const line of text.split("\n")) {
-    const m = /^scriptc (lowering|timing) (\{.*\})$/.exec(line);
+    const m = /^js-rust (lowering|timing) (\{.*\})$/.exec(line);
     if (!m) continue;
     captured = true;
     try {
@@ -95,7 +95,7 @@ if (writeTiers && !coverage.preflightFailed) console.log(`tiers: wrote ${writePr
 function familyOf(d) {
   const m = d.message;
   switch (d.code) {
-    case "SC1090":
+    case "JSR1090":
       if (/extending computed expressions/.test(m)) return "computed-extends";
       if (/crossing into dynamically-executed code/.test(m)) return "island-boundary-function";
       if (/JSX/.test(m)) return "jsx";
@@ -104,24 +104,24 @@ function familyOf(d) {
       if (/optional\/defaulted parameters|assignment to non-variables|object spread after|type predicates/.test(m)) return "solid-idioms";
       if (/property-access metaprogramming/.test(m)) return "metaprogramming";
       return "syntax-other";
-    case "SC2009":
+    case "JSR2009":
       if (/Generator/.test(m)) return "effect-generator-body";
       if (/Brand</.test(m)) return "branded-intersection";
       if (/Effect</.test(m)) return "effect-typed-member";
       return "component-other";
-    case "SC2004": return "cascade";
-    case "SC1013": return "namespace-object-value";
-    case "SC2020": return "stdlib-tail";
-    case "SC2001": return "type-residual";
-    case "SC2008": return "intersection-shape";
-    case "SC2006": return "index-signature";
-    case "SC2030": return "island-cannot-embed";
-    case "SC3001": return "rust-backend-refusal";
+    case "JSR2004": return "cascade";
+    case "JSR1013": return "namespace-object-value";
+    case "JSR2020": return "stdlib-tail";
+    case "JSR2001": return "type-residual";
+    case "JSR2008": return "intersection-shape";
+    case "JSR2006": return "index-signature";
+    case "JSR2030": return "island-cannot-embed";
+    case "JSR3001": return "rust-backend-refusal";
     default: return d.code;
   }
 }
 
-/** The stdlib member a SC2020 names, so the tail is a ranked list. */
+/** The stdlib member a JSR2020 names, so the tail is a ranked list. */
 function memberOf(d) {
   const m = /^'([^']+)'/.exec(d.message);
   return m ? m[1] : null;
@@ -161,7 +161,7 @@ function fold(diagnostics) {
     row.codes[d.code] = (row.codes[d.code] ?? 0) + 1;
     row.packages[pkg] = (row.packages[pkg] ?? 0) + 1;
     if (row.sample === null) row.sample = { file: path.relative(entryRoot, d.loc.file), message: d.message.slice(0, 200) };
-    if (d.code === "SC2020") { const mem = memberOf(d); if (mem) stdlibTail[mem] = (stdlibTail[mem] ?? 0) + 1; }
+    if (d.code === "JSR2020") { const mem = memberOf(d); if (mem) stdlibTail[mem] = (stdlibTail[mem] ?? 0) + 1; }
   }
   const sorted = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   return {

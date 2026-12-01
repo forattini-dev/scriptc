@@ -31,7 +31,7 @@ export function lowerCjsSingleValueExport(lowerer: Lowerer, expr: ts.BinaryExpre
       if (g) {
         if (g.mutable) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             rhs,
             `exporting the mutable 'let' binding '${rhs.text}' by reference (Node copies its VALUE at this statement — declare it const, or export a function that reads it)`,
           );

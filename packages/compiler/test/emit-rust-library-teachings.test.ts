@@ -14,7 +14,7 @@ interface TrapProbeOptions {
 }
 
 async function runTrapProbe(options: TrapProbeOptions): Promise<ReturnType<typeof spawnSync>> {
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-teaching-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-teaching-"));
   try {
     const entry = join(work, "lib.ts");
     writeFileSync(entry, options.source);
@@ -86,7 +86,7 @@ test("Rust library traps apply the profile teaching and remediation", async () =
       "console.log('teaching ready');",
       "",
     ].join("\n"),
-    teachingCode: "SC4013",
+    teachingCode: "JSR4013",
     teaching: "host-friendly exception\n",
     remediation: "inspect the command input before retrying",
   });
@@ -95,20 +95,20 @@ test("Rust library traps apply the profile teaching and remediation", async () =
   expect(run.stdout).toBe([
     "teaching ready",
     "sink:host-friendly exception",
-    "|SC4013|rt_boom|inspect the command input before retrying",
+    "|JSR4013|rt_boom|inspect the command input before retrying",
     "survived",
     "",
   ].join("\n"));
 }, 120_000);
 
-test("Rust library range traps select the SC4014 teaching", async () => {
+test("Rust library range traps select the JSR4014 teaching", async () => {
   const run = await runTrapProbe({
     source: [
       "export function boom(): number { return 'x'.repeat(-1).length; }",
       "console.log('range ready');",
       "",
     ].join("\n"),
-    teachingCode: "SC4014",
+    teachingCode: "JSR4014",
     teaching: "host-friendly range trap\n",
     remediation: "check the requested range before retrying",
   });
@@ -117,13 +117,13 @@ test("Rust library range traps select the SC4014 teaching", async () => {
   expect(run.stdout).toBe([
     "range ready",
     "sink:host-friendly range trap",
-    "|SC4014|rt_boom|check the requested range before retrying",
+    "|JSR4014|rt_boom|check the requested range before retrying",
     "survived",
     "",
   ].join("\n"));
 }, 120_000);
 
-test("Rust library typed record misses select the SC4015 teaching", async () => {
+test("Rust library typed record misses select the JSR4015 teaching", async () => {
   const run = await runTrapProbe({
     source: [
       "const values: Record<string, number> = { present: 1 };",
@@ -131,7 +131,7 @@ test("Rust library typed record misses select the SC4015 teaching", async () => 
       "console.log('type ready');",
       "",
     ].join("\n"),
-    teachingCode: "SC4015",
+    teachingCode: "JSR4015",
     teaching: "host-friendly type trap\n",
     remediation: "check the requested key before retrying",
   });
@@ -140,13 +140,13 @@ test("Rust library typed record misses select the SC4015 teaching", async () => 
   expect(run.stdout).toBe([
     "type ready",
     "sink:host-friendly type trap",
-    "|SC4015|rt_boom|check the requested key before retrying",
+    "|JSR4015|rt_boom|check the requested key before retrying",
     "survived",
     "",
   ].join("\n"));
 }, 120_000);
 
-test("Rust library regular expression traps select the SC4016 teaching", async () => {
+test("Rust library regular expression traps select the JSR4016 teaching", async () => {
   const run = await runTrapProbe({
     source: [
       "function pattern(): string { return '['; }",
@@ -154,7 +154,7 @@ test("Rust library regular expression traps select the SC4016 teaching", async (
       "console.log('syntax ready');",
       "",
     ].join("\n"),
-    teachingCode: "SC4016",
+    teachingCode: "JSR4016",
     teaching: "host-friendly syntax trap\n",
     remediation: "validate the regular expression before retrying",
   });
@@ -163,13 +163,13 @@ test("Rust library regular expression traps select the SC4016 teaching", async (
   expect(run.stdout).toBe([
     "syntax ready",
     "sink:host-friendly syntax trap",
-    "|SC4016|rt_boom|validate the regular expression before retrying",
+    "|JSR4016|rt_boom|validate the regular expression before retrying",
     "survived",
     "",
   ].join("\n"));
 }, 120_000);
 
-test("Rust library invalid regular expression flags select the SC4016 teaching", async () => {
+test("Rust library invalid regular expression flags select the JSR4016 teaching", async () => {
   const run = await runTrapProbe({
     source: [
       "function flags(): string { return 'x'; }",
@@ -177,7 +177,7 @@ test("Rust library invalid regular expression flags select the SC4016 teaching",
       "console.log('flags ready');",
       "",
     ].join("\n"),
-    teachingCode: "SC4016",
+    teachingCode: "JSR4016",
     teaching: "host-friendly flags trap\n",
     remediation: "validate the regular expression flags before retrying",
   });
@@ -186,24 +186,24 @@ test("Rust library invalid regular expression flags select the SC4016 teaching",
   expect(run.stdout).toBe([
     "flags ready",
     "sink:host-friendly flags trap",
-    "|SC4016|rt_boom|validate the regular expression flags before retrying",
+    "|JSR4016|rt_boom|validate the regular expression flags before retrying",
     "survived",
     "",
   ].join("\n"));
 }, 120_000);
 
-test("Rust library environment traps select the residual SC4019 teaching", async () => {
+test("Rust library environment traps select the residual JSR4019 teaching", async () => {
   const run = await runTrapProbe({
     source: [
       "export function boom(): number { return process.cwd().length; }",
       "console.log('cwd ready');",
       "",
     ].join("\n"),
-    teachingCode: "SC4019",
+    teachingCode: "JSR4019",
     teaching: "host-friendly environment trap\n",
     remediation: "restore a valid working directory before retrying",
     probeSetup: [
-      "  char cwd_template[] = \"/tmp/scriptc-rust-cwd-XXXXXX\";",
+      "  char cwd_template[] = \"/tmp/js-rust-rust-cwd-XXXXXX\";",
       "  char *cwd = mkdtemp(cwd_template);",
       "  if (cwd == NULL || chdir(cwd) != 0 || rmdir(cwd) != 0) return 2;",
     ],
@@ -214,7 +214,7 @@ test("Rust library environment traps select the residual SC4019 teaching", async
   expect(run.stdout).toBe([
     "cwd ready",
     "sink:host-friendly environment trap",
-    "|SC4019|rt_boom|restore a valid working directory before retrying",
+    "|JSR4019|rt_boom|restore a valid working directory before retrying",
     "survived",
     "",
   ].join("\n"));

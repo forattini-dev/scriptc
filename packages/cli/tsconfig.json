@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
-    "tsBuildInfoFile": "../../node_modules/.cache/scriptc-tsc/cli.tsbuildinfo"
+    "tsBuildInfoFile": "../../node_modules/.cache/js-rust-tsc/cli.tsbuildinfo"
   },
   "include": [
     "src"

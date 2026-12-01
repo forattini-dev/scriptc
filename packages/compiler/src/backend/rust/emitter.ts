@@ -39,7 +39,7 @@ import { emitRustFfiDeclarations } from "./ffi.js";
 import type { IrAwaitExpr, IrFuncType, RustClassMeta, RustClosureShape, RustVtSlot } from "./model.js";
 /** A valid IR construct that the incremental Rust backend has not ported yet. */
 export class RustUnsupportedError extends Error {
-  /** Further refusals collected past this one — SCRIPTC_RUST_REFUSALS=all
+  /** Further refusals collected past this one — JS_RUST_RUST_REFUSALS=all
    * keeps emitting function by function so one build names every gap. */
   readonly also: RustUnsupportedError[] = [];
   constructor(
@@ -558,7 +558,7 @@ class RustEmitter {
     // macro recursion limit of 128 used by hand-written crates.
     this.line("#![recursion_limit = \"1024\"]");
     this.line("");
-    this.line("use scriptc_runtime as runtime;");
+    this.line("use js_rust_runtime as runtime;");
     if (this.globals.size > 0 || this.internedClosureTargets.size > 0) {
       this.line("use std::cell::{Cell, RefCell};");
     }
@@ -573,10 +573,10 @@ class RustEmitter {
     this.emitClassDefinitions();
     this.emitErrorValueDefinition(); if (moduleUsesSqlite(this.mod)) emitRustSqliteDefinitions((value) => this.line(value), this.dynTypeName());
     this.emitGlobals();
-    // SCRIPTC_RUST_REFUSALS=all: a refusal drops the function's partial
+    // JS_RUST_RUST_REFUSALS=all: a refusal drops the function's partial
     // output and emission continues, so one build of a large program
     // names every backend gap (the output is diagnostics-only then).
-    const collectAll = process.env["SCRIPTC_RUST_REFUSALS"] === "all";
+    const collectAll = process.env["JS_RUST_RUST_REFUSALS"] === "all";
     const refusals: RustUnsupportedError[] = [];
     for (const fn of this.mod.functions) {
       if (fn.captures !== undefined && !this.closureTargets.has(fn.name) && !this.familyTargets.has(fn.name)) continue;

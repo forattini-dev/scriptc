@@ -20,7 +20,7 @@ The unchanged original error-call diagnostic fixture also builds as a native Rus
 
 ## Original consumers
 
-The final unchanged Baldim entry was rebuilt for Node 26, stable Rust and no engine. It still refuses with four SC2013 diagnostics involving Pino/Recker and one SC2011 diagnostic. Fresh evidence is `.red/tmp/zlib-postfix-20261004-2lOGxK/baldim-final-node26/probe.json`; it took 88,442 ms and peaked at 652,540 KiB RSS. No package was replaced, no import was silently removed, and no S3 request was made.
+The final unchanged Baldim entry was rebuilt for Node 26, stable Rust and no engine. It still refuses with four JSR2013 diagnostics involving Pino/Recker and one JSR2011 diagnostic. Fresh evidence is `.red/tmp/zlib-postfix-20261004-2lOGxK/baldim-final-node26/probe.json`; it took 88,442 ms and peaked at 652,540 KiB RSS. No package was replaced, no import was silently removed, and no S3 request was made.
 
 The final compiler/runtime also rebuilt the original redwall PNG codec again. Reports `redwall-png-final-node26/probe.json`, `png-final-differential-26.10.0.json` and `png-final-differential-24.15.0.json` in the same scratch directory confirm no-engine Rust execution and byte-identical complete output files for all six original wallpapers against both local Nodes. This remains codec validation, not a full redwall build. The full red-dev and redskilled consumer dependency-installation barriers are unchanged.
 

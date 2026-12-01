@@ -3,8 +3,8 @@ import { createConnection, createServer } from 'node:net';
 import { unlinkSync } from 'node:fs';
 
 const path = process.platform === 'win32'
-  ? `\\\\.\\pipe\\scriptc-server-callback-${process.pid}`
-  : `/tmp/scriptc-server-callback-${process.pid}.sock`;
+  ? `\\\\.\\pipe\\js-rust-server-callback-${process.pid}`
+  : `/tmp/js-rust-server-callback-${process.pid}.sock`;
 
 const server = createServer((socket) => {
   console.log('connected');

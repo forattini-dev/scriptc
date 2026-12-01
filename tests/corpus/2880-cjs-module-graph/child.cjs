@@ -1,8 +1,8 @@
 'use strict';
 
-/** @type {ScriptcModule | null | undefined} */
+/** @type {JsRustModule | null | undefined} */
 const parent = module.parent;
-/** @type {ScriptcModule | undefined} */
+/** @type {JsRustModule | undefined} */
 const selfCached = require.cache[__filename];
 console.log(
   'child-init',

@@ -1,7 +1,7 @@
 // @dynamic
 // Island web encoders and small globals, differentially vs Node: each
 // __island_eval snippet runs under the island's pure-JS implementations
-// (scriptc) AND under a global eval with Node's REAL implementations
+// (js-rust) AND under a global eval with Node's REAL implementations
 // (island-shim.mjs) — results must match byte-for-byte.
 
 // TextEncoder: ascii, 2/3/4-byte utf-8, and lone-surrogate replacement

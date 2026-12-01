@@ -18,12 +18,12 @@ differentialCases.push(
 );
 
 test.each(differentialCases)("$backend: $file preserves class identity, names and construction", async ({ backend, file, stdout }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-class-shorthand-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-class-shorthand-"));
   try {
     const entry = resolve("tests/corpus", file);
     const result = await compile(entry, {
       backend, allowEngine: false, optimization: "dev", outDir: dir, outPath: join(dir, "program"),
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
@@ -31,7 +31,7 @@ test.each(differentialCases)("$backend: $file preserves class identity, names an
     expect(result.runtimeFences).toEqual([]);
     const [node, native] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code, node.stderr.toString("utf8")).toBe(0);
     expect(node.signal).toBe(null);
@@ -44,8 +44,8 @@ test.each(differentialCases)("$backend: $file preserves class identity, names an
 });
 
 test.each([
-  ["runtime-owned.js", "SC3003", "classes extending builtin bases as values"],
-  ["generic.ts", "SC2009", "its member 'Box' has type 'typeof Box', which does not compile"],
+  ["runtime-owned.js", "JSR3003", "classes extending builtin bases as values"],
+  ["generic.ts", "JSR2009", "its member 'Box' has type 'typeof Box', which does not compile"],
 ] as const)("%s retains its named class-value refusal", (file, code, refusal) => {
   const result = analyze(resolve("tests/fixtures/class-shorthand-values", file), { backend: "rust", allowEngine: false });
   expect(result.coverage.diagnostics).toEqual(expect.arrayContaining([

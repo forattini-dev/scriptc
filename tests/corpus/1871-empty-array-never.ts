@@ -19,7 +19,7 @@ const s: string[] | undefined = [];
 console.log(JSON.stringify(s));
 
 // Sparse literals: holes materialize the undefined arm — length and index
-// reads answer exactly Node. (Node's iteration methods SKIP holes; scriptc
+// reads answer exactly Node. (Node's iteration methods SKIP holes; js-rust
 // visits the positions — the documented sparse divergence — so this
 // fixture pins only length/index/JSON-free surfaces.)
 var v1 = [,];

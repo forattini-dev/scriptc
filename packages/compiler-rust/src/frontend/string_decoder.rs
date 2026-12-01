@@ -2,8 +2,8 @@
 use super::*;
 use source_frontend::prelude::{SymbolId, get_source_file_of_node};
 
-const ENCODING: &str = "\0scriptc.stringDecoder.encoding";
-const PENDING: &str = "\0scriptc.stringDecoder.pending";
+const ENCODING: &str = "\0js-rust.stringDecoder.encoding";
+const PENDING: &str = "\0js-rust.stringDecoder.pending";
 
 impl Lowerer<'_> {
     fn standard_string_decoder_symbol(&self, symbol: u32) -> bool {

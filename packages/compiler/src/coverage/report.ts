@@ -18,7 +18,7 @@ export interface CoverageInput {
   execution?: ExecutionProfile;
   file: string;
   /** Analyzed as a --dynamic build: island sites LOWER (their statements
-   * land in stats.statementsIsland) instead of SC2013-fencing, and the
+   * land in stats.statementsIsland) instead of JSR2013-fencing, and the
    * report renders them as "compile dynamically". */
   dynamic?: boolean;
   stats: LowerStats;
@@ -33,7 +33,7 @@ export interface CoverageInput {
   unreached?: { stats: LowerStats; diagnostics: ScrDiagnostic[] };
   /** --dynamic only: every Node builtin the embedded npm graph imports —
    * what the island must provide for this program (unshimmed ones also
-   * appear as SC2030 blockers, EXCEPT lazily-reached ones, which embed
+   * appear as JSR2030 blockers, EXCEPT lazily-reached ones, which embed
    * the island's call-time throw instead of failing the build). */
   npmBuiltins?: NpmBuiltinUse[];
   /** --dynamic only: unresolvable specifiers reached ONLY by require()/
@@ -81,7 +81,7 @@ const MILESTONE_ORDER: Milestone[] = ["M1", "M2", "M3", "M4", "M5", "later"];
 
 /** Codes whose construct RUNS under --dynamic (the embedded engine) — the
  * report separates "one flag away" from "cannot compile at all". */
-const DYNAMIC_CAPABLE = new Set(["SC2010", "SC2011", "SC2012", "SC2013"]);
+const DYNAMIC_CAPABLE = new Set(["JSR2010", "JSR2011", "JSR2012", "JSR2013"]);
 
 interface Blocker {
   code: string;
@@ -95,7 +95,7 @@ interface Blocker {
 export function renderCoverage(input: CoverageInput, opts: { color?: boolean; sourceTexts?: Map<string, string> } = {}): string {
   const c = (code: string, s: string) => (opts.color ? code + s + RESET : s);
   const out: string[] = [];
-  out.push(`${c(BOLD, "scriptc coverage")} ${DIMPath(input.file, opts.color ?? false)}`);
+  out.push(`${c(BOLD, "js-rust coverage")} ${DIMPath(input.file, opts.color ?? false)}`);
   out.push("");
 
   if (input.execution !== undefined) {
@@ -105,21 +105,21 @@ export function renderCoverage(input: CoverageInput, opts: { color?: boolean; so
 
   if (input.preflightFailed) {
     // Three preflight failure shapes, in order of "whose problem is it":
-    // an incompatible project config (SC0002 — ours to explain), real
+    // an incompatible project config (JSR0002 — ours to explain), real
     // TypeScript errors (theirs to fix), and OUR import-form fences
     // (SC1xxx from checkPreflight — lowering-style blockers that shape
     // the module graph, reported as blockers instead of masquerading as
     // "TypeScript errors").
-    const config = input.diagnostics.filter((d) => d.code === "SC0002");
+    const config = input.diagnostics.filter((d) => d.code === "JSR0002");
     if (config.length > 0) {
       out.push(`  ${c(RED, "not analyzable")}: ${config[0]!.message}`);
       return out.join("\n");
     }
-    const tsc = input.diagnostics.filter((d) => d.code === "SC0001");
+    const tsc = input.diagnostics.filter((d) => d.code === "JSR0001");
     if (tsc.length > 0) {
       out.push(
         `  ${c(RED, "not analyzable")}: ${tsc.length} TypeScript error${tsc.length === 1 ? "" : "s"} — ` +
-          `fix type errors first (scriptc only analyzes programs that typecheck)`,
+          `fix type errors first (js-rust only analyzes programs that typecheck)`,
       );
       // The same rendered diagnostics a build prints: coverage is the
       // command people reach for first, so the verdict line alone would
@@ -219,7 +219,7 @@ export function renderCoverage(input: CoverageInput, opts: { color?: boolean; so
   // What the embedded npm code asks of the island: every Node builtin the
   // graph imports, with its shim status, plus every unresolvable specifier
   // only require()/import() edges reach. Eagerly-blocked builtins also
-  // surface as SC2030 blockers below; "lazy trap" rows DON'T fail the
+  // surface as JSR2030 blockers below; "lazy trap" rows DON'T fail the
   // build — the binary embeds Node's call-time error and the call throws
   // at runtime, exactly where Node would have failed.
   const builtins = (input.dynamic && input.npmBuiltins) || [];

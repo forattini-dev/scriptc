@@ -28,7 +28,7 @@ function run(file: string, args: readonly string[], env?: NodeJS.ProcessEnv, inp
 
 async function expectDifferential(relativePath: string, dynamic = true, input?: string): Promise<void> {
   const fixture = resolve(relativePath);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dynamic-import-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dynamic-import-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -44,7 +44,7 @@ async function expectDifferential(relativePath: string, dynamic = true, input?: 
 
   const [node, rust] = await Promise.all([
     run(nodeOracleExecutable(), ["--no-warnings", fixture], undefined, input),
-    run(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }, input),
+    run(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }, input),
   ]);
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);

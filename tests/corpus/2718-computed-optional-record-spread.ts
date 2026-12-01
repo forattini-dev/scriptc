@@ -31,5 +31,5 @@ function printOptions(present: boolean, project: string | undefined): void {
   );
 }
 
-printOptions(true, "scriptc");
+printOptions(true, "js-rust");
 printOptions(false, undefined);

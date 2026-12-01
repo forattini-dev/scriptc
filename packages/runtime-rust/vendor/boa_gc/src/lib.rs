@@ -64,7 +64,7 @@ struct GcConfig {
 impl Default for GcConfig {
     fn default() -> Self {
         Self {
-            // scriptc (PATCHES.md): a CLI's module graph lives in this heap
+            // js-rust (PATCHES.md): a CLI's module graph lives in this heap
             // for the whole run, so the first collection waits until 64 MB
             // and each later threshold is twice the surviving heap —
             // roughly a third of the collections of the 1 MB / 70% policy

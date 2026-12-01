@@ -29,7 +29,7 @@ pub fn effect_unbox<T: Clone + 'static>(value: &EffectValue) -> T {
 
 /// A union site found neither the union nor any of its arms in the box (the emitter's arm-wise unbox).
 pub fn effect_unbox_mismatch(expected: &str) -> ! {
-    panic!("scriptc: effect value is not a {expected}")
+    panic!("js-rust: effect value is not a {expected}")
 }
 
 /// The unit arms of a union, boxed distinguishably (`undefined` vs `null`).
@@ -336,7 +336,7 @@ pub fn effect_try_promise(thunk: PromiseFn, recover: RecoverFn, trace: TraceFn) 
 fn key_of(handle: &JsEffect) -> JsString {
     handle.with(|data| match &data.node {
         EffectNode::ServiceKey(key) => key.clone(),
-        _ => throw_error("scriptc: a service key was expected".to_owned()),
+        _ => throw_error("js-rust: a service key was expected".to_owned()),
     })
 }
 
@@ -487,7 +487,7 @@ pub fn option_none() -> JsEffect {
 pub fn option_get(handle: &JsEffect) -> Option<EffectValue> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Option(value)) => value.clone(),
-        _ => throw_error("scriptc: an Option was expected".to_owned()),
+        _ => throw_error("js-rust: an Option was expected".to_owned()),
     })
 }
 
@@ -498,7 +498,7 @@ pub fn option_is_some(handle: &JsEffect) -> bool {
 fn exit_of(handle: &JsEffect) -> Outcome {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Exit(outcome)) => outcome.clone(),
-        _ => throw_error("scriptc: an Exit was expected".to_owned()),
+        _ => throw_error("js-rust: an Exit was expected".to_owned()),
     })
 }
 
@@ -514,7 +514,7 @@ pub fn effect_duration_millis(millis: f64) -> JsEffect {
 pub fn effect_duration_to_millis(handle: &JsEffect) -> f64 {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Duration(millis)) => *millis,
-        _ => throw_error("scriptc: a Duration handle was expected".to_owned()),
+        _ => throw_error("js-rust: a Duration handle was expected".to_owned()),
     })
 }
 
@@ -527,7 +527,7 @@ pub fn effect_data_tag(handle: &JsEffect) -> JsString {
         EffectNode::Data(KernelData::Unknown(_)) => string("UnknownError"),
         EffectNode::Data(KernelData::HttpClientError(_)) => string("HttpClientError"),
         EffectNode::Data(KernelData::HttpClientErrorReason(tag)) => tag.clone(),
-        _ => throw_error("scriptc: a kernel data handle was expected".to_owned()),
+        _ => throw_error("js-rust: a kernel data handle was expected".to_owned()),
     })
 }
 
@@ -571,7 +571,7 @@ fn no_trace() -> TraceFn {
 }
 
 fn bundle_of(value: &EffectValue) -> Bundle {
-    value.downcast_ref::<Bundle>().expect("scriptc: a service bundle was expected").clone()
+    value.downcast_ref::<Bundle>().expect("js-rust: a service bundle was expected").clone()
 }
 
 fn bundle_join(left: &Bundle, right: &Bundle) -> EffectValue {
@@ -588,7 +588,7 @@ fn bundle_join(left: &Bundle, right: &Bundle) -> EffectValue {
 fn layer_build(layer: &JsEffect) -> JsEffect {
     let node = layer.with(|data| match &data.node {
         EffectNode::Layer(node) => node.clone(),
-        _ => throw_error("scriptc: a layer was expected".to_owned()),
+        _ => throw_error("js-rust: a layer was expected".to_owned()),
     });
     match node {
         LayerNode::Empty => effect_succeed(Rc::new(Rc::new(Vec::new()) as Bundle)),
@@ -723,7 +723,7 @@ enum Step {
 }
 
 /// A defect (`Effect.die`, `orDie` over a failure, a rejected
-/// `Effect.promise`) leaves the kernel as an ordinary scriptc throw.
+/// `Effect.promise`) leaves the kernel as an ordinary js-rust throw.
 fn effect_defect(defect: EffectValue) -> ! {
     let message = defect
         .downcast_ref::<JsString>()
@@ -790,7 +790,7 @@ fn effect_step(effect: &JsEffect) -> Step {
             let provided = effect_flat_map(&layer_build(layer), Rc::new(move |bundle| effect_new(EffectNode::ProvideBundle(inner.clone(), bundle_of(&bundle)))), no_trace());
             Step::OpenScope(provided)
         }
-        EffectNode::Layer(_) => throw_error("scriptc: a layer is not an effect (Effect.provide it)".to_owned()),
+        EffectNode::Layer(_) => throw_error("js-rust: a layer is not an effect (Effect.provide it)".to_owned()),
         EffectNode::ForEach(items, f, collect, _) => Step::Collect(CollectSource::Items(items(), f.clone()), collect.clone()),
         EffectNode::Log(level, parts) => Step::Log(level.clone(), parts.clone()),
         EffectNode::Tap(inner, f, _) => Step::Push(Frame::Tap(f.clone()), inner.clone()),
@@ -806,13 +806,13 @@ fn effect_step(effect: &JsEffect) -> Step {
         EffectNode::AcquireUseRelease(acquire, use_fn, release, _) => Step::Push(Frame::AcquiredUse(use_fn.clone(), release.clone()), acquire.clone()),
         EffectNode::Exit(inner) => Step::Push(Frame::CaptureExit, inner.clone()),
         EffectNode::Data(KernelData::Exit(outcome)) => Step::Done(outcome.clone()),
-        EffectNode::Data(_) => throw_error("scriptc: this kernel data handle is not an effect".to_owned()),
+        EffectNode::Data(_) => throw_error("js-rust: this kernel data handle is not an effect".to_owned()),
         EffectNode::Try(attempt, recover, _) => {
             let attempted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| attempt()));
             Step::Done(match attempted {
                 Ok(value) => Ok(value),
                 Err(payload) => {
-                    if !is_scriptc_unwind(payload.as_ref()) {
+                    if !is_js_rust_unwind(payload.as_ref()) {
                         std::panic::resume_unwind(payload);
                     }
                     Err(EffectFailure::Fail(recover(caught_from_panic(payload))))
@@ -964,7 +964,7 @@ fn fiber_drive_inner(fiber: &FiberRef) {
         });
         loop {
             let frame = fiber.borrow_mut().frames.pop();
-            let taken = outcome.take().expect("scriptc: effect fiber without an outcome");
+            let taken = outcome.take().expect("js-rust: effect fiber without an outcome");
             let Some(frame) = frame else {
                 let on_exit = fiber.borrow_mut().on_exit.take();
                 if let Some(on_exit) = on_exit {

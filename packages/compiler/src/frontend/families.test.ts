@@ -6,7 +6,7 @@ import * as ts from "./ts7/adapter.js";
 import { isFamilySlotMember } from "./families.js";
 
 test("promise services store generic slots while synchronous class interfaces retain static dispatch", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-family-slots-")), entry = join(dir, "main.ts");
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-family-slots-")), entry = join(dir, "main.ts");
   writeFileSync(entry, `
     interface Async { get<T>(value: T): Promise<T>; list<T>(value: T): Promise<T[]> }
     interface Sync { get<T>(value: T): T }

@@ -93,7 +93,7 @@ function variantsFor(source) {
 }
 
 export const RUNTIME_PACK_MATRIX = {
-  schema: "scriptc.runtime-pack-matrix.v1",
+  schema: "js-rust.runtime-pack-matrix.v1",
   target: {
     name: "macos-arm64",
     llvm_triple: "arm64-apple-macosx14.0.0",

@@ -48,7 +48,7 @@ fn with_diagnostics_registry<D: 'static, R>(
             .entry(TypeId::of::<D>())
             .or_insert_with(|| Box::new(DiagnosticsRegistry::<D>::default()))
             .downcast_mut::<DiagnosticsRegistry<D>>()
-            .expect("scriptc: diagnostics_channel registry type mismatch");
+            .expect("js-rust: diagnostics_channel registry type mismatch");
         operation(registry)
     })
 }
@@ -69,22 +69,22 @@ fn diagnostics_intern<D: 'static>(registry: &mut DiagnosticsRegistry<D>, name: &
 
 fn diagnostics_index<D>(registry: &DiagnosticsRegistry<D>, handle: f64) -> usize {
     if !handle.is_finite() || handle.fract() != 0.0 || handle < 1.0 {
-        panic!("scriptc: invalid diagnostics_channel handle");
+        panic!("js-rust: invalid diagnostics_channel handle");
     }
     let index = handle as usize - 1;
     if index >= registry.channels.len() {
-        panic!("scriptc: invalid diagnostics_channel handle");
+        panic!("js-rust: invalid diagnostics_channel handle");
     }
     index
 }
 
 fn diagnostics_tracing_index<D>(registry: &DiagnosticsRegistry<D>, handle: f64) -> usize {
     if !handle.is_finite() || handle.fract() != 0.0 || handle < 1.0 {
-        panic!("scriptc: invalid diagnostics_channel tracing handle");
+        panic!("js-rust: invalid diagnostics_channel tracing handle");
     }
     let index = handle as usize - 1;
     if index >= registry.tracings.len() {
-        panic!("scriptc: invalid diagnostics_channel tracing handle");
+        panic!("js-rust: invalid diagnostics_channel tracing handle");
     }
     index
 }
@@ -123,7 +123,7 @@ pub fn diagnostics_tracing_event_channel<D: 'static>(handle: f64, event: f64) ->
     with_diagnostics_registry(|registry: &mut DiagnosticsRegistry<D>| {
         let tracing = diagnostics_tracing_index(registry, handle);
         if !event.is_finite() || event.fract() != 0.0 || !(0.0..5.0).contains(&event) {
-            panic!("scriptc: invalid diagnostics_channel tracing event");
+            panic!("js-rust: invalid diagnostics_channel tracing event");
         }
         (registry.tracings[tracing][event as usize] + 1) as f64
     })

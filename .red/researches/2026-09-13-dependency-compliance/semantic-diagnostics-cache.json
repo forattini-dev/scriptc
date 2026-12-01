@@ -43,8 +43,8 @@
     ],
     "target": "bun",
     "optimization": "release",
-    "outDir": "/tmp/scriptc-redcode-memory-20260913e/out",
-    "outPath": "/tmp/scriptc-redcode-memory-20260913e/out/redcode"
+    "outDir": "/tmp/js-rust-redcode-memory-20260913e/out",
+    "outPath": "/tmp/js-rust-redcode-memory-20260913e/out/redcode"
   },
   "limits": {
     "cpuQuota": "100%",
@@ -55,7 +55,7 @@
   "attempts": [
     {
       "id": "a",
-      "directory": "/tmp/scriptc-redcode-memory-20260913a",
+      "directory": "/tmp/js-rust-redcode-memory-20260913a",
       "terminalStatus": "manual-stop-after-repeated-semantic-query-pressure",
       "driverStatus": "compiling",
       "peakCgroupBytes": 7848923136,
@@ -80,7 +80,7 @@
     },
     {
       "id": "b",
-      "directory": "/tmp/scriptc-redcode-memory-20260913b",
+      "directory": "/tmp/js-rust-redcode-memory-20260913b",
       "terminalStatus": "manual-stop-after-cache-counterprobe",
       "driverStatus": "compiling",
       "peakCgroupBytes": 7616352256,
@@ -105,7 +105,7 @@
     },
     {
       "id": "c",
-      "directory": "/tmp/scriptc-redcode-memory-20260913c",
+      "directory": "/tmp/js-rust-redcode-memory-20260913c",
       "terminalStatus": "timeout-124-inconclusive-after-debugger-attempt",
       "driverStatus": "compiling",
       "peakCgroupBytes": 7410139136,
@@ -167,7 +167,7 @@
     },
     {
       "id": "d",
-      "directory": "/tmp/scriptc-redcode-memory-20260913d",
+      "directory": "/tmp/js-rust-redcode-memory-20260913d",
       "terminalStatus": "manual-stop-after-later-memory-pressure",
       "driverStatus": "compiling",
       "peakCgroupBytes": 7757516800,
@@ -229,7 +229,7 @@
     },
     {
       "id": "e",
-      "directory": "/tmp/scriptc-redcode-memory-20260913e",
+      "directory": "/tmp/js-rust-redcode-memory-20260913e",
       "terminalStatus": "timeout-124-after-600-seconds",
       "driverStatus": "compiling",
       "peakCgroupBytes": 7877447680,
@@ -377,11 +377,11 @@
   "validation": {
     "finalFocused": {
       "passed": 5,
-      "log": "/tmp/scriptc-redcode-memory-final-focused.log"
+      "log": "/tmp/js-rust-redcode-memory-final-focused.log"
     },
     "finalIntegration": {
       "passed": 26,
-      "log": "/tmp/scriptc-redcode-memory-final-integration.log"
+      "log": "/tmp/js-rust-redcode-memory-final-integration.log"
     },
     "build": "passed",
     "lint": {
@@ -392,19 +392,19 @@
       "passed": 6,
       "failed": 1,
       "failure": "native-toolchain.test.ts missing ccache.log",
-      "log": "/tmp/scriptc-redcode-memory-final-plain.log"
+      "log": "/tmp/js-rust-redcode-memory-final-plain.log"
     },
     "sanitized": {
       "passed": 6,
       "failed": 1,
       "failure": "native-toolchain.test.ts missing ccache.log",
-      "log": "/tmp/scriptc-redcode-memory-final-san.log"
+      "log": "/tmp/js-rust-redcode-memory-final-san.log"
     },
     "broaderSelectionBeforeScopedWorld": {
       "passed": 32,
       "failed": 2,
       "failuresReproducedAtBase": true,
-      "baselineLog": "/tmp/scriptc-redcode-memory-baseline-tests.log"
+      "baselineLog": "/tmp/js-rust-redcode-memory-baseline-tests.log"
     }
   },
   "approvedForPublication": false,

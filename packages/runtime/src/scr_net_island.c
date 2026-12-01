@@ -36,7 +36,7 @@
 #include "quickjs.h"
 
 static void ni_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -115,7 +115,7 @@ static void ni_call(NiReq *t, const char *name, int argc, JSValueConst *argv) {
   if (JS_IsException(r)) {
     JSValue e = JS_GetException(ctx);
     const char *msg = JS_ToCString(ctx, e);
-    fprintf(stderr, "scriptc: island http callback '%s' threw: %s\n", name, msg ? msg : "?");
+    fprintf(stderr, "js-rust: island http callback '%s' threw: %s\n", name, msg ? msg : "?");
     if (msg) JS_FreeCString(ctx, msg);
     JS_FreeValue(ctx, e);
     return;
@@ -609,7 +609,7 @@ static JSValue ni_call_r(JSContext *ctx, JSValue cbs, const char *name, int argc
     const char *msg = JS_ToCString(ctx, e);
     JSValue st = JS_GetPropertyStr(ctx, e, "stack");
     const char *stack = JS_IsUndefined(st) ? NULL : JS_ToCString(ctx, st);
-    fprintf(stderr, "scriptc: island http server callback '%s' threw: %s\n%s", name,
+    fprintf(stderr, "js-rust: island http server callback '%s' threw: %s\n%s", name,
             msg ? msg : "?", stack ? stack : "");
     if (stack) JS_FreeCString(ctx, stack);
     JS_FreeValue(ctx, st);

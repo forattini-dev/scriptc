@@ -1,4 +1,4 @@
-// SC2006: index-signature object types outside the supported shape.
+// JSR2006: index-signature object types outside the supported shape.
 // String- and number-keyed signatures over the supported value types
 // compile — functions (the command-registry pattern), Maps, Sets, and
 // nested index-signature records included (differential corpus); these

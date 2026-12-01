@@ -86,7 +86,7 @@ pub fn effect_fiber_current() -> JsEffect {
 fn effect_context_data(handle: &JsEffect) -> Rc<EffectContextData> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Context(context)) => context.clone(),
-        _ => throw_error("scriptc: a fiber context was expected".to_owned()),
+        _ => throw_error("js-rust: a fiber context was expected".to_owned()),
     })
 }
 
@@ -134,7 +134,7 @@ pub fn effect_scope_key() -> JsEffect {
 fn effect_scope_of(handle: &JsEffect) -> EffectScope {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Scope(scope)) => scope.clone(),
-        _ => throw_error("scriptc: a Scope handle was expected".to_owned()),
+        _ => throw_error("js-rust: a Scope handle was expected".to_owned()),
     })
 }
 
@@ -169,7 +169,7 @@ pub fn effect_scope_close(scope: &JsEffect, exit: &JsEffect) -> JsEffect {
 pub fn effect_scope_add_finalizer(scope: &JsEffect, finalizer: &JsEffect) -> JsEffect {
     let target = scope.with(|data| match &data.node {
         EffectNode::Data(KernelData::Scope(scope)) => scope.clone(),
-        _ => throw_error("scriptc: a Scope handle was expected".to_owned()),
+        _ => throw_error("js-rust: a Scope handle was expected".to_owned()),
     });
     let finalizer = finalizer.clone();
     let keep = finalizer.clone();

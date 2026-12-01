@@ -19,8 +19,8 @@ import { InternalCompilerError } from "../errors.js";
  *
  * Order must be DERIVABLE FROM ONE DECLARATION SITE or the build refuses
  * (ask 3's define-or-refuse rule): declaration merging into a tabled type
- * refuses with every site named (SC4010), conditional/mapped types
- * producing a tabled type refuse (SC4011), and a union COMPOSED of other
+ * refuses with every site named (JSR4010), conditional/mapped types
+ * producing a tabled type refuse (JSR4011), and a union COMPOSED of other
  * kind-tagged unions (`type Msg = A | B` — the reducer-composition
  * pattern) is allowed with a pinned order: depth-first source order of
  * the constituent declarations (A's arms in A's own declaration order,
@@ -374,8 +374,8 @@ class SidecarError extends Error {
   }
 }
 
-/** A refusal that carries its own minted diagnostic (SC4010/SC4011 —
- * the SC4009 default rides SidecarError). */
+/** A refusal that carries its own minted diagnostic (JSR4010/JSR4011 —
+ * the JSR4009 default rides SidecarError). */
 class SidecarRefusal extends Error {
   constructor(readonly diag: ScrDiagnostic) {
     super(diag.message);
@@ -617,7 +617,7 @@ class Projector {
     }
     // Define-or-refuse: a name whose members gather from several
     // declaration sites has no single-source order — refuse the moment
-    // the contract touches it, naming every site (SC4010).
+    // the contract touches it, naming every site (JSR4010).
     const sites = this.multiSite.get(name);
     if (sites !== undefined) {
       throw new SidecarRefusal(libSidecarMergedDiag(name, sites, c.decl.loc));
@@ -1610,7 +1610,7 @@ export function buildSidecar(input: SidecarBuildInput): SidecarBuildResult {
       // is a symbol list carrying no TypeRefs).
       integer_slots: config.integerSlots.map((e) => ({ slot: e.slot, class: e.cls })),
       deterministic: input.deterministic,
-      // Structural in library mode: the SC4005 gate refused any graph
+      // Structural in library mode: the JSR4005 gate refused any graph
       // reaching async/timer/event-loop surface before emission, so a
       // sidecar exists only for async_free graphs.
       async_free: true,

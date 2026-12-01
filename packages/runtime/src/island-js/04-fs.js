@@ -319,10 +319,10 @@ function makeFs(env) {
       return w;
     },
     watch: () => {
-      throw new Error("fs.watch is not available in the scriptc island");
+      throw new Error("fs.watch is not available in the js-rust island");
     },
     watchFile: () => {
-      throw new Error("fs.watchFile is not available in the scriptc island");
+      throw new Error("fs.watchFile is not available in the js-rust island");
     },
     open: (p, flags, mode, cb) => {
       if (typeof flags === "function") { cb = flags; flags = undefined; mode = undefined; }

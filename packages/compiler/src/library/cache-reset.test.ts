@@ -45,7 +45,7 @@ test("compileLibrary refreshes release identity and fence taxonomy before profil
   });
   expect(result.ok).toBe(false);
   if (result.ok) return;
-  expect(result.diagnostics[0]?.code).toBe("SC4001");
+  expect(result.diagnostics[0]?.code).toBe("JSR4001");
   expect(result.diagnostics[0]?.message).toContain("names no entry");
   expect(compilerReleaseVersion()).toBe(changedVersion);
 });

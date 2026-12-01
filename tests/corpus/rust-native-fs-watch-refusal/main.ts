@@ -1,5 +1,5 @@
 // raffel's mock-server `--watch`: `fs.watch(file, listener)` is not ported;
-// the call throws SC1031 when it runs. A program that never watches runs.
+// the call throws JSR1031 when it runs. A program that never watches runs.
 import fs from 'node:fs'
 
 let reloading = false

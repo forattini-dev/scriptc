@@ -21,7 +21,7 @@ export function emitRustUnionDisc(
   const value = context.nextName("sc_rt");
   const arms = union.arms.map((arm, tag) => {
     const variant = `${context.unionName(union.id)}::${context.unionVariant(tag)}`;
-    if (context.isUnit(arm)) return `${variant} => unreachable!("scriptc: nullish arm of a narrowed union read")`;
+    if (context.isUnit(arm)) return `${variant} => unreachable!("js-rust: nullish arm of a narrowed union read")`;
     if (arm.kind === "object") {
       if (RUNTIME_ERROR_CLASSES.has(arm.className)) context.unsupported(`union discriminant on builtin error '${arm.className}'`, expr.loc);
       const cls = context.classDef(arm.className, expr.loc);
@@ -29,7 +29,7 @@ export function emitRustUnionDisc(
       if (field === undefined) context.unsupported(`unknown class field '${arm.className}.${expr.field}'`, expr.loc);
       const access = `object.${context.classFieldName(arm.className, field.name, expr.loc)}`;
       const result = context.isEdgeValue(field.type)
-        ? `${access}.as_ref().expect("scriptc: cleared live class field").clone()`
+        ? `${access}.as_ref().expect("js-rust: cleared live class field").clone()`
         : context.needsClone(field.type) ? `${access}.clone()` : access;
       return `${variant}(payload) => payload.with(|object| ${result})`;
     }
@@ -42,7 +42,7 @@ export function emitRustUnionDisc(
     if (isSharedRecord(shape)) return `${variant}(payload) => payload.get_${mangleField(field.name)}()`;
     const access = `record.${mangleField(field.name)}`;
     const result = context.isEdgeValue(field.type)
-      ? `${access}.as_ref().expect("scriptc: cleared live union field").clone()`
+      ? `${access}.as_ref().expect("js-rust: cleared live union field").clone()`
       : context.needsClone(field.type) ? `${access}.clone()` : access;
     return `${variant}(payload) => payload.with(|record| ${result})`;
   }).join(", ");

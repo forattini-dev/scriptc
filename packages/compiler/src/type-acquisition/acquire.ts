@@ -26,10 +26,10 @@ export async function prepareTypeAcquisition(entry: string, options: TypeAcquisi
   const mode = options.mode ?? "local";
   if (mode === "local") return overlay;
   const root = lockDirectory(entry);
-  const lockPath = resolve(options.lockPath ?? join(root, "scriptc.types.lock.json"));
+  const lockPath = resolve(options.lockPath ?? join(root, "js-rust.types.lock.json"));
   const lock = await readTypesLock(lockPath);
   const original = JSON.stringify(lock);
-  const store = new DeclarationStore(options.cacheDir ?? join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "scriptc", "types-v1"), lock, mode === "offline");
+  const store = new DeclarationStore(options.cacheDir ?? join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "js-rust", "types-v1"), lock, mode === "offline");
   const conditions = [...activeRuntimeConditions()];
   const requests = discoverMissingTypes(entry, root, conditions, externalTypes);
   for (const request of requests) {
@@ -93,7 +93,7 @@ function declarationEntry(overlay: DeclarationOverlay, from: string, specifier: 
   // TS7 resolves exports/types/typesVersions and exact subpaths itself, from
   // the original importer. The probe never joins the executable graph.
   return withDeclarationOverlay(overlay, () => {
-    const probe = join(dirname(from), `.scriptc-declaration-probe-${randomUUID()}.ts`);
+    const probe = join(dirname(from), `.js-rust-declaration-probe-${randomUUID()}.ts`);
     const host = new ts.Ts7Host({ cwd: dirname(from) });
     try {
       host.addVirtualFile(probe, `import type * as T from ${JSON.stringify(specifier)};\n`);

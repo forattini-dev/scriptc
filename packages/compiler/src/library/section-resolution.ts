@@ -22,8 +22,8 @@ export function libClassFits(cls: string, t: IrType): boolean {
   }
 }
 
-/** Resolve the profile's export map against the entry module — SC4002/
- * SC4004/SC4007 from the declaration facts, SC4003 from the lowered IR
+/** Resolve the profile's export map against the entry module — JSR4002/
+ * JSR4004/JSR4007 from the declaration facts, JSR4003 from the lowered IR
  * signatures — and land the library section on the module. */
 export function resolveLibrarySection(
   profile: LibraryProfile,
@@ -105,13 +105,13 @@ export function resolveLibrarySection(
         // The wrapper's one host-contract trap (an inbound bytes length
         // past the marshalling class's range) is assembled HERE, once, as
         // the structured trap-teaching message: the profile's teaching for
-        // SC4012 (or the mode's default text), the code, the trapping
+        // JSR4012 (or the mode's default text), the code, the trapping
         // export's C symbol exactly as the host linked it, and the
         // profile's remediation when supplied — so both backends emit the
         // same bytes and the sink sees one canonical message.
         resolvedExport.inboundBytesTrap = assembleTrapTeaching(
           profileTeaching(profile, LIB_INBOUND_BYTES_TRAP_CODE) ??
-            "scriptc: library inbound bytes length out of range\n",
+            "js-rust: library inbound bytes length out of range\n",
           LIB_INBOUND_BYTES_TRAP_CODE,
           e.symbol,
           profileRemediation(profile, LIB_INBOUND_BYTES_TRAP_CODE),
@@ -121,11 +121,11 @@ export function resolveLibrarySection(
         // The sibling host-contract trap for inbound declared-integer
         // parameters (ask 4): a value past ±(2^53−1) cannot ride f64
         // exactly, and silent rounding is a coercion the author never
-        // wrote. Same code (SC4012 — one host-contract story), same
+        // wrote. Same code (JSR4012 — one host-contract story), same
         // assembly-once discipline.
         resolvedExport.inboundIntTrap = assembleTrapTeaching(
           profileTeaching(profile, LIB_INBOUND_BYTES_TRAP_CODE) ??
-            "scriptc: library inbound integer parameter out of range\n",
+            "js-rust: library inbound integer parameter out of range\n",
           LIB_INBOUND_BYTES_TRAP_CODE,
           e.symbol,
           profileRemediation(profile, LIB_INBOUND_BYTES_TRAP_CODE),
@@ -139,7 +139,7 @@ export function resolveLibrarySection(
   // declares teaching or remediation text for, in the registry family's
   // order. Both backends emit exactly these rows as the program TU's
   // overlay table, so the funnel-assembled sink message is
-  // emission-invariant by construction. (SC4012 stays compile-time
+  // emission-invariant by construction. (JSR4012 stays compile-time
   // assembled into the wrapper's message above and never reaches the
   // funnel's assembly path.)
   const trapOverlays: IrLibSection["trapOverlays"] = [];
@@ -166,9 +166,9 @@ export function resolveLibrarySection(
       // Host-callback channels: declaration order is the runtime slot
       // assignment, and the unregistered-call trap text is assembled HERE,
       // once, so both backends emit identical constant bytes (a DETECTED
-      // trap: the funnel classifies the "scriptc: library callback "
-      // prefix as SC4025 and names the entry the host called — the entry
-      // is runtime knowledge, so no compile-time SC4012-style assembly
+      // trap: the funnel classifies the "js-rust: library callback "
+      // prefix as JSR4025 and names the entry the host called — the entry
+      // is runtime knowledge, so no compile-time JSR4012-style assembly
       // can carry it). Both fields stay absent on callback-free profiles
       // (the byte-identity guarantee).
       ...(profile.callbacks.length > 0
@@ -179,7 +179,7 @@ export function resolveLibrarySection(
               slot: i,
               params: [...cb.params],
               returns: cb.returns,
-              unregisteredTrap: `scriptc: library callback '${cb.name}' invoked before registration\n`,
+              unregisteredTrap: `js-rust: library callback '${cb.name}' invoked before registration\n`,
             })),
           }
         : {}),

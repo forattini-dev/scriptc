@@ -14,7 +14,7 @@ O [teste original](../../../packages/compiler/test/emit-rust.test.ts) deixou de 
 
 ## Evidência diferencial e limites
 
-O [corpus 3339](../../../tests/corpus/3339-record-order-async-spread.ts) exercita ordem por instância distinta da ordem declarada no tipo, cópia de campos escalares antes de await, mutação do objeto de origem durante a suspensão, aliasing de um filho, sobrescrita sem reposicionar chaves, efeito posterior e finally. A execução nativa compara stdout, stderr e status contra Node, com auditoria de heap. Retirar temporariamente apenas a nova classificação reproduziu SC3001 nesse corpus no [ciclo vermelho](../../tmp/ts-rust-stable-audit-20260930/async-objects-red.log); a classificação foi restaurada antes de iniciar os gates atuais.
+O [corpus 3339](../../../tests/corpus/3339-record-order-async-spread.ts) exercita ordem por instância distinta da ordem declarada no tipo, cópia de campos escalares antes de await, mutação do objeto de origem durante a suspensão, aliasing de um filho, sobrescrita sem reposicionar chaves, efeito posterior e finally. A execução nativa compara stdout, stderr e status contra Node, com auditoria de heap. Retirar temporariamente apenas a nova classificação reproduziu JSR3001 nesse corpus no [ciclo vermelho](../../tmp/ts-rust-stable-audit-20260930/async-objects-red.log); a classificação foi restaurada antes de iniciar os gates atuais.
 
 O [corpus 3340](../../../tests/corpus/3340-async-object-key-completions.ts) cobre chave computada assíncrona, rejeição, exceção síncrona depois da retomada e catch/finally. Ele já passava sem a nova classificação e é um controle adicional dos caminhos existentes, não prova isolada da causa corrigida. Os dois corpora também integram a admissão pública com allowEngine false, engine none e ausência de runtime fences em [emit-rust-record-order.test.ts](../../../packages/compiler/test/emit-rust-record-order.test.ts).
 
@@ -24,7 +24,7 @@ O [check de compatibilidade](../../tmp/ts-rust-stable-audit-20260930/async-objec
 
 ## Consumidor real reavaliado
 
-A [análise fresca do renderer original](../../tmp/ts-rust-stable-audit-20260930/results/async-redwall-current/probe.json) continua com SC0001 em tuiuiu.js/red-dev, sem a recusa SC1010 anterior. Os checkouts irmãos têm WIP extenso, que não foi alterado. O commit declarado pelo consumidor não exporta esse subpath; o contrato da dependência precisa ser resolvido com evidência real, sem criar declarações artificiais para silenciar o checker. Esta rodada não compilou o renderer inteiro nem executou o instalador ou o daemon.
+A [análise fresca do renderer original](../../tmp/ts-rust-stable-audit-20260930/results/async-redwall-current/probe.json) continua com JSR0001 em tuiuiu.js/red-dev, sem a recusa JSR1010 anterior. Os checkouts irmãos têm WIP extenso, que não foi alterado. O commit declarado pelo consumidor não exporta esse subpath; o contrato da dependência precisa ser resolvido com evidência real, sem criar declarações artificiais para silenciar o checker. Esta rodada não compilou o renderer inteiro nem executou o instalador ou o daemon.
 
 ## Próximos passos e critérios de conclusão
 

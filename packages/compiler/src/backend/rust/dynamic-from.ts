@@ -171,7 +171,7 @@ export class RustDynamicFromEmitter {
         .map((field) => {
           const stored = `${record}.${mangleField(field.name)}`;
           const fieldValue = this.context.isEdgeValue(field.type)
-            ? `${stored}.as_ref().expect("scriptc: cleared live dynamic tuple field").clone()`
+            ? `${stored}.as_ref().expect("js-rust: cleared live dynamic tuple field").clone()`
             : this.context.needsClone(field.type) ? `${stored}.clone()` : stored;
           return `runtime::array_push(&${output}, ${this.emit(field.type, fieldValue, loc, "", liveRef)});`;
         }).join(" ");
@@ -207,7 +207,7 @@ export class RustDynamicFromEmitter {
       if (field === undefined) this.context.unsupported(`missing declared record field '${type.shapeId}.${fieldName}'`, loc);
       const stored = `${record}.${mangleField(field.name)}`;
       const fieldValue = this.context.isEdgeValue(field.type)
-        ? `${stored}.as_ref().expect("scriptc: cleared live dynamic record field").clone()`
+        ? `${stored}.as_ref().expect("js-rust: cleared live dynamic record field").clone()`
         : this.context.needsClone(field.type) ? `${stored}.clone()` : stored;
       const dynamic = this.emit(field.type, fieldValue, loc, "", liveRef);
       return `runtime::map_set_by(&${object}, ${rustJsString(field.name, text => this.context.rustString(text))}, ${dynamic}, |left, right| left.as_ref() == right.as_ref());`;
@@ -218,7 +218,7 @@ export class RustDynamicFromEmitter {
       const dynamic = shape.indexValue.kind === "dyn"
         ? `runtime::map_iter_value(&${source}, ${index})`
         : this.emit(shape.indexValue, `runtime::map_iter_value(&${source}, ${index})`, loc, "", liveRef);
-      return `let ${source} = ${record}.${RUST_RECORD_OVERFLOW}.as_ref().expect("scriptc: cleared live record overflow").clone(); let mut ${index} = 0.0; while ${index} < runtime::map_iter_count(&${source}) { if runtime::map_iter_live(&${source}, ${index}) { let sc_key = runtime::map_iter_key(&${source}, ${index}); runtime::map_set_by(&${object}, sc_key, ${dynamic}, |left, right| left.as_ref() == right.as_ref()); } ${index} += 1.0; }`;
+      return `let ${source} = ${record}.${RUST_RECORD_OVERFLOW}.as_ref().expect("js-rust: cleared live record overflow").clone(); let mut ${index} = 0.0; while ${index} < runtime::map_iter_count(&${source}) { if runtime::map_iter_live(&${source}, ${index}) { let sc_key = runtime::map_iter_key(&${source}, ${index}); runtime::map_set_by(&${object}, sc_key, ${dynamic}, |left, right| left.as_ref() == right.as_ref()); } ${index} += 1.0; }`;
     })();
     const guard = this.isRecursiveComposite(type)
       ? `let _sc_dyn_guard = runtime::dyn_from_enter(${record}.identity()); `

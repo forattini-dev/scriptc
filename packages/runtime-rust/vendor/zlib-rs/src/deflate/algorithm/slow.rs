@@ -15,7 +15,7 @@ pub fn deflate_slow(stream: &mut DeflateStream, flush: DeflateFlush) -> BlockSta
     let mut dist;
     let mut match_len;
 
-    let node_compatible_slow = cfg!(feature = "scriptc-node-level6")
+    let node_compatible_slow = cfg!(feature = "js-rust-node-level6")
         && matches!(stream.state.level, 6 | 9);
     let use_longest_match_slow = stream.state.max_chain_length > 1024
         && !(node_compatible_slow && stream.state.level == 9);

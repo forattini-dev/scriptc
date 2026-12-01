@@ -29,7 +29,7 @@ test("replacement capture ABI validates and uses compiled dynamic calls without 
   expect(rust).toContain("sc_dyn_this_push(");
   for (const backend of ["c", "llvm"] as const) {
     expect(nativeModuleBackendDiagnostics(module, backend)).toContainEqual(expect.objectContaining({
-      code: "SC3001", message: expect.stringContaining("native regex replacement callback"),
+      code: "JSR3001", message: expect.stringContaining("native regex replacement callback"),
     }));
   }
 });

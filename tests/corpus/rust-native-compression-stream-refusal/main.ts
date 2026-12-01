@@ -1,6 +1,6 @@
 // Recker's compression plugin feature-tests `typeof CompressionStream` before
 // using the WHATWG compression streams. They are functions natively, and
-// constructing one throws SC1031 (`node main.ts construct`).
+// constructing one throws JSR1031 (`node main.ts construct`).
 console.log(typeof CompressionStream, typeof DecompressionStream, typeof CompressionStream !== 'undefined');
 if (process.argv[2] === 'construct') {
   try {

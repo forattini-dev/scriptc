@@ -5,15 +5,15 @@
     "Entries are projected mechanically from the compiler's own decision tables: the diagnostics registry, the unsupported-syntax dispatch tables, the stdlib and node-builtin lowering tables, and the supported-builtin-module list. Nothing is hand-maintained; the manifest regenerates byte-identically from the source tree at this version.",
     "Absence from this manifest means 'not projected', never 'unsupported'. Surfaces lowered through dedicated code paths rather than tables are not yet projected: console, JSON, Promise/async and the timer surface, the net/http/tls/https/dgram/dns/assert/test/stream/readline module member surfaces, template literals, the regex slice, global functions (parseInt, parseFloat, isNaN, isFinite), and the process surface outside its ambient slice.",
     "The ambient-nondeterminism and ambient-authority surfaces the library sidecar's determinism attestation scans ARE projected even where they lower through dedicated code paths — the Date compositions (stdlib.date.*), perf_hooks' performance.now, and the process global's ambient reads and authority calls (node-builtin.process.*) — so a determinism fence can name every surface the attestation demotes on.",
-    "stdlib and node-builtin member entries name surface whose LOWERED call forms are constrained (arity, argument shapes); declared call forms outside the lowered set are refused per site, with code SC2020 for standard-library and node-builtin surface.",
+    "stdlib and node-builtin member entries name surface whose LOWERED call forms are constrained (arity, argument shapes); declared call forms outside the lowered set are refused per site, with code JSR2020 for standard-library and node-builtin surface.",
     "Entries with status 'unsupported' or 'dynamic-only' describe where the named code is raised: forms of the construct outside the supported subset are refused with that code — not that every form of the named feature is refused. Supported forms appear as their own static entries where a table projects them.",
     "Entries with status 'dynamic-only' compile when the build embeds the dynamic engine (--dynamic); without the flag each use site is refused with the entry's code.",
     "The builtin-class compat profiles are censused against a MATRIX of Node runtimes, not one pin: Node 24.15.0 and Node 26.8.1, each reflected in its own right. A row's note names the runtimes whose reflected census contains it, so a row stamped with only one of them exists on that major alone. Adding a runtime to the matrix means running the reflection under it, never reading a changelog.",
     "The engine-free fetch projection targets Node 24.15.0 / Undici 7.24.4 and Node 26.8.1 / Undici 8.10.0. Each projected row names the differential evidence that guards it; changing a pinned Node or Undici version is an explicit profile update.",
     "The fetch profile also contains a runtime-reflected census of the selected fetch, abort, Headers, and readable-stream interfaces plus RequestInit/ResponseInit dictionary reads. Static, dynamic-only, and unsupported census rows are projected here; its explicitly out-of-scope metadata rows and adjacent-interface exclusions remain in the profile so absence is deliberate rather than ambiguous.",
     "The WHATWG URL projection targets Node 24.15.0 and Node 26.8.1, whose reflections of these interfaces are identical. Its reflected census covers URL, URLSearchParams, and the search-params iterator: component READS, query operations, and the one writable component (the pathname setter) are projected as static rows with their differential corpus evidence, while the other nine component WRITES (setters), the members served only by the dynamic engine's own emulated URL class (origin, port, hash, username, password, toJSON), the URL statics, and the iterator-helper protocol are projected as their fenced rows.",
-    "Process-level diagnostic codes are not surface entries: SC0001-SC0004 are preflight gates, SC1110 is a comptime evaluation failure, SC3001/SC3002 are backend/target tier refusals, SC9001/SC9002 are internal errors.",
-    "Entry statuses are projected for the desktop targets. The mobile targets (aarch64-apple-ios, aarch64-apple-ios-simulator, aarch64-linux-android) compile library-mode archives only: the library-admissible surface (what SC4005's async_free requirement and the library link set admit) is supported there, the executable lane refuses those triples with SC3002, and no entry outside the library-admissible surface carries a mobile support claim. iOS archives build for iOS 15.0 on darwin hosts; Android archives build against NDK API level 26.",
+    "Process-level diagnostic codes are not surface entries: JSR0001-JSR0004 are preflight gates, JSR1110 is a comptime evaluation failure, JSR3001/JSR3002 are backend/target tier refusals, JSR9001/JSR9002 are internal errors.",
+    "Entry statuses are projected for the desktop targets. The mobile targets (aarch64-apple-ios, aarch64-apple-ios-simulator, aarch64-linux-android) compile library-mode archives only: the library-admissible surface (what JSR4005's async_free requirement and the library link set admit) is supported there, the executable lane refuses those triples with JSR3002, and no entry outside the library-admissible surface carries a mobile support claim. iOS archives build for iOS 15.0 on darwin hosts; Android archives build against NDK API level 26.",
     "The 'backends' column names WHICH code-generating backends (c, llvm, rust) lower an entry — the artifact for reading how far the Rust backend has come against the C backend it is meant to replace. It is derived, never written: an entry projected from a lowering table that carries libCall spellings (the node-builtin module members with their alternate spellings, the static Math and number surfaces, and the ambient Date/perf_hooks/process rows) takes the backends whose emitter sources name EVERY one of its spellings; an entry with no libCall linkage is 'unknown'.",
     "'unknown' in the 'backends' column means 'not derivable', never 'unsupported' and never 'supported everywhere'. It covers the entry classes that reach code generation through something other than a libCall: syntax entries, the string/array/map/set method surfaces (string methods lower to string INTRINSICS, a separate dispatch; array/map/set methods to container operations), the builtin-class compat profile rows (fetch, URL, events — censuses of runtime behavior, not lowering tables), the builtin-module constant reads (folded values, no call), the named module fence hints, and the diagnostic-fence entries (refusals, which every backend shares by construction because the frontend raises them before a backend is chosen).",
     "A derived 'backends' column rounds DOWN: a surface whose lowering picks between several libCall spellings (fs.readFileSync's string, Buffer, fd, and checked-dynamic forms) lists a backend only when that backend names all of them, so a partially-lowered surface reads as absent rather than as covered. The column is also a claim about SPELLINGS only — the per-site arity and argument-shape fences each emitter raises are outside it.",
@@ -21,337 +21,337 @@
   ],
   "entries": [
     {
-      "id": "diagnostic.sc1010",
+      "id": "diagnostic.jsr1010",
       "kind": "diagnostic-fence",
       "name": "package imports",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1010",
+      "code": "JSR1010",
       "note": "relative imports (./file, ../dir/file), package.json-mediated project imports (#alias via the imports field, self-name references via exports), installed npm packages (their code runs under --dynamic), and the built-in fs, fs/promises, path, os, url, crypto, zlib, child_process, net, http, tls, https, http2, dgram, dns, util, util/types, string_decoder, querystring, readline, events, stream, stream/promises, stream/consumers, buffer, assert, assert/strict, worker_threads, cluster, tty, async_hooks, timers, timers/promises, diagnostics_channel, perf_hooks, and module modules (bare or node:-prefixed) and node:test (node:-prefixed only, like in Node) are supported"
     },
     {
-      "id": "diagnostic.sc1012",
+      "id": "diagnostic.jsr1012",
       "kind": "diagnostic-fence",
       "name": "default exports/imports",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1012",
+      "code": "JSR1012",
       "note": "use named exports: export function f() {} / import { f } from \"./m\""
     },
     {
-      "id": "diagnostic.sc1013",
+      "id": "diagnostic.jsr1013",
       "kind": "diagnostic-fence",
       "name": "namespace imports (* as ns)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1013"
+      "code": "JSR1013"
     },
     {
-      "id": "diagnostic.sc1014",
+      "id": "diagnostic.jsr1014",
       "kind": "diagnostic-fence",
       "name": "re-exports and export lists",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1014",
+      "code": "JSR1014",
       "note": "export declarations directly: export function f() {}"
     },
     {
-      "id": "diagnostic.sc1015",
+      "id": "diagnostic.jsr1015",
       "kind": "diagnostic-fence",
       "name": "dynamic import()",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1015"
+      "code": "JSR1015"
     },
     {
-      "id": "diagnostic.sc1016",
+      "id": "diagnostic.jsr1016",
       "kind": "diagnostic-fence",
       "name": "circular imports",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1016",
+      "code": "JSR1016",
       "note": "cycles of ES modules with declaration-only top levels whose cycle-crossing bindings are only used inside function bodies compile as-is; move the named top-level read or call into a function body (or break the named edge) so nothing runs during the cycle's init window"
     },
     {
-      "id": "diagnostic.sc1020",
+      "id": "diagnostic.jsr1020",
       "kind": "diagnostic-fence",
       "name": "class expressions",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1020"
+      "code": "JSR1020"
     },
     {
-      "id": "diagnostic.sc1030",
+      "id": "diagnostic.jsr1030",
       "kind": "diagnostic-fence",
       "name": "var declarations",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1030"
+      "code": "JSR1030"
     },
     {
-      "id": "diagnostic.sc1031",
+      "id": "diagnostic.jsr1031",
       "kind": "diagnostic-fence",
       "name": "destructuring",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1031"
+      "code": "JSR1031"
     },
     {
-      "id": "diagnostic.sc1040",
+      "id": "diagnostic.jsr1040",
       "kind": "diagnostic-fence",
       "name": "loose equality (== and !=)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1040",
+      "code": "JSR1040",
       "note": "primitive and primitive-union coercions plus the x == null / x != null idiom compile statically; object-to-primitive comparisons can execute valueOf/toString — convert the object explicitly first"
     },
     {
-      "id": "diagnostic.sc1042",
+      "id": "diagnostic.jsr1042",
       "kind": "diagnostic-fence",
       "name": "logical operators on mixed operand types",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1042",
+      "code": "JSR1042",
       "note": "give both operands the same type (number, string, or boolean)"
     },
     {
-      "id": "diagnostic.sc1043",
+      "id": "diagnostic.jsr1043",
       "kind": "diagnostic-fence",
       "name": "comparing non-number, non-string values",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1043"
+      "code": "JSR1043"
     },
     {
-      "id": "diagnostic.sc1045",
+      "id": "diagnostic.jsr1045",
       "kind": "diagnostic-fence",
       "name": "increment/decrement in expression position",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1045",
+      "code": "JSR1045",
       "note": "use ++/-- as a standalone statement, or write x = x + 1"
     },
     {
-      "id": "diagnostic.sc1050",
+      "id": "diagnostic.jsr1050",
       "kind": "diagnostic-fence",
       "name": "labeled break/continue",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1050"
+      "code": "JSR1050"
     },
     {
-      "id": "diagnostic.sc1052",
+      "id": "diagnostic.jsr1052",
       "kind": "diagnostic-fence",
       "name": "for-in loops",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1052"
+      "code": "JSR1052"
     },
     {
-      "id": "diagnostic.sc1062",
+      "id": "diagnostic.jsr1062",
       "kind": "diagnostic-fence",
       "name": "destructuring catch clause bindings",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1062",
+      "code": "JSR1062",
       "note": "bind an identifier (catch (e)) and narrow it — 'e instanceof Error' exposes .name/.message, typeof tests expose primitives"
     },
     {
-      "id": "diagnostic.sc1063",
+      "id": "diagnostic.jsr1063",
       "kind": "diagnostic-fence",
       "name": "this use of a catch binding",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1063",
+      "code": "JSR1063",
       "note": "a catch binding is typed by what was thrown — narrow before reading: 'if (e instanceof Error)' (then .name/.message), 'typeof e === \"string\"/\"number\"/\"boolean\"', or rethrow with 'throw e'; String(e) and `${e}` also compile ('Error: msg' for Error payloads — Node's String(), which has no stack), so 'e instanceof Error ? e.message : String(e)' works as-is"
     },
     {
-      "id": "diagnostic.sc1070",
+      "id": "diagnostic.jsr1070",
       "kind": "diagnostic-fence",
       "name": "async/await",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1070"
+      "code": "JSR1070"
     },
     {
-      "id": "diagnostic.sc1071",
+      "id": "diagnostic.jsr1071",
       "kind": "diagnostic-fence",
       "name": "generators",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1071"
+      "code": "JSR1071"
     },
     {
-      "id": "diagnostic.sc1080",
+      "id": "diagnostic.jsr1080",
       "kind": "diagnostic-fence",
       "name": "'this' outside a class method",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1080"
+      "code": "JSR1080"
     },
     {
-      "id": "diagnostic.sc1090",
+      "id": "diagnostic.jsr1090",
       "kind": "diagnostic-fence",
       "name": "this syntax",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
-      "id": "diagnostic.sc1100",
+      "id": "diagnostic.jsr1100",
       "kind": "diagnostic-fence",
       "name": "operations on 'unknown' values",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1100",
+      "code": "JSR1100",
       "note": "validate with 'as <type>' first — the cast checks the dynamic value at runtime and throws on mismatch"
     },
     {
-      "id": "diagnostic.sc1101",
+      "id": "diagnostic.jsr1101",
       "kind": "diagnostic-fence",
       "name": "converting typed values to 'unknown'",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1101",
+      "code": "JSR1101",
       "note": "numbers, strings, booleans, JSON-safe records/arrays/unions (a deep copy), functions, program class instances, and supported native handles convert into 'unknown' slots; functions, exact-class round trips, and handles preserve identity, while this value's type has no dynamic representation yet"
     },
     {
-      "id": "diagnostic.sc1120",
+      "id": "diagnostic.jsr1120",
       "kind": "diagnostic-fence",
       "name": "this regex feature",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1120",
+      "code": "JSR1120",
       "note": "supported: literal regexes with the g/i/m/s/u/y flags — .test(), .exec()/.match()/.matchAll(), named capture groups (.groups, $<name> templates, \\k<name>), .source/.flags, and string replace/replaceAll/split with string replacement templates"
     },
     {
-      "id": "diagnostic.sc1121",
+      "id": "diagnostic.jsr1121",
       "kind": "diagnostic-fence",
       "name": "'.test()' on a regex with the 'g' or 'y' flag",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1121",
+      "code": "JSR1121",
       "note": "this lowering configuration does not model mutable lastIndex state; use --backend rust for stateful test/exec, or use a non-stateful pattern"
     },
     {
-      "id": "diagnostic.sc2001",
+      "id": "diagnostic.jsr2001",
       "kind": "diagnostic-fence",
       "name": "values of types outside the compilable set (constructor objects and library-derived or unresolved generic shapes)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2001"
+      "code": "JSR2001"
     },
     {
-      "id": "diagnostic.sc2002",
+      "id": "diagnostic.jsr2002",
       "kind": "diagnostic-fence",
       "name": "record shape flows outside the width-copy rules (shapes must match exactly or width-coerce)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2002"
+      "code": "JSR2002"
     },
     {
-      "id": "diagnostic.sc2003",
+      "id": "diagnostic.jsr2003",
       "kind": "diagnostic-fence",
       "name": "union-to-union conversions outside the re-tagging rule",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2003"
+      "code": "JSR2003"
     },
     {
-      "id": "diagnostic.sc2004",
+      "id": "diagnostic.jsr2004",
       "kind": "diagnostic-fence",
       "name": "uses of a binding whose declaration did not compile (cascade marker)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2004"
+      "code": "JSR2004"
     },
     {
-      "id": "diagnostic.sc2005",
+      "id": "diagnostic.jsr2005",
       "kind": "diagnostic-fence",
       "name": "values whose type keeps a generic call signature (a compiled function is one concrete signature)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2005"
+      "code": "JSR2005"
     },
     {
-      "id": "diagnostic.sc2006",
+      "id": "diagnostic.jsr2006",
       "kind": "diagnostic-fence",
       "name": "index-signature object types outside the supported shape",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2006"
+      "code": "JSR2006"
     },
     {
-      "id": "diagnostic.sc2007",
+      "id": "diagnostic.jsr2007",
       "kind": "diagnostic-fence",
       "name": "values of overloaded function type (a compiled function value is one signature)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2007"
+      "code": "JSR2007"
     },
     {
-      "id": "diagnostic.sc2008",
+      "id": "diagnostic.jsr2008",
       "kind": "diagnostic-fence",
       "name": "intersection types with no resolved lowering",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2008"
+      "code": "JSR2008"
     },
     {
-      "id": "diagnostic.sc2009",
+      "id": "diagnostic.jsr2009",
       "kind": "diagnostic-fence",
       "name": "supported container and function shapes over a component type outside its slot",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2009"
+      "code": "JSR2009"
     },
     {
-      "id": "diagnostic.sc2010",
+      "id": "diagnostic.jsr2010",
       "kind": "diagnostic-fence",
       "name": "constructs that exist only in the embedded dynamic engine",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2010"
+      "code": "JSR2010"
     },
     {
-      "id": "diagnostic.sc2011",
+      "id": "diagnostic.jsr2011",
       "kind": "diagnostic-fence",
       "name": "'any'-typed values and the operations on them",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2011"
+      "code": "JSR2011"
     },
     {
-      "id": "diagnostic.sc2012",
+      "id": "diagnostic.jsr2012",
       "kind": "diagnostic-fence",
       "name": "standard-library surface that runs in the embedded dynamic engine",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2012"
+      "code": "JSR2012"
     },
     {
-      "id": "diagnostic.sc2013",
+      "id": "diagnostic.jsr2013",
       "kind": "diagnostic-fence",
       "name": "npm package imports and values (the package's implementation runs in the embedded engine)",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2013"
+      "code": "JSR2013"
     },
     {
-      "id": "diagnostic.sc2020",
+      "id": "diagnostic.jsr2020",
       "kind": "diagnostic-fence",
       "name": "standard-library or @types/node surface with no lowering",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020"
+      "code": "JSR2020"
     },
     {
-      "id": "diagnostic.sc2030",
+      "id": "diagnostic.jsr2030",
       "kind": "diagnostic-fence",
       "name": "npm package code that cannot be embedded for the dynamic engine",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2030"
+      "code": "JSR2030"
     },
     {
       "id": "node-builtin.assert",
@@ -367,7 +367,7 @@
       "name": "assert.AssertionError",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "the class itself has no lowering — catch and test err.name === \"AssertionError\" or err.code === \"ERR_ASSERTION\""
     },
     {
@@ -376,7 +376,7 @@
       "name": "assert.deepEqual",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "loose == equality has no lowering — the strict forms compare with Object.is/structural equality like Node's assert/strict module, where equal IS strictEqual"
     },
     {
@@ -385,7 +385,7 @@
       "name": "assert.doesNotReject",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "await the promise directly — an unexpected rejection already fails the test"
     },
     {
@@ -394,7 +394,7 @@
       "name": "assert.doesNotThrow",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "call the function directly — an unexpected throw already fails the test"
     },
     {
@@ -403,7 +403,7 @@
       "name": "assert.equal",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "loose == equality has no lowering — the strict forms compare with Object.is/structural equality like Node's assert/strict module, where equal IS strictEqual"
     },
     {
@@ -412,7 +412,7 @@
       "name": "assert.ifError",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "test explicitly instead: assert.strictEqual(err, null) / assert.strictEqual(err, undefined)"
     },
     {
@@ -421,7 +421,7 @@
       "name": "assert.notDeepEqual",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "loose == equality has no lowering — the strict forms compare with Object.is/structural equality like Node's assert/strict module, where equal IS strictEqual"
     },
     {
@@ -430,7 +430,7 @@
       "name": "assert.notEqual",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "loose == equality has no lowering — the strict forms compare with Object.is/structural equality like Node's assert/strict module, where equal IS strictEqual"
     },
     {
@@ -439,7 +439,7 @@
       "name": "assert.rejects",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "await the promise inside assert.throws's callback story instead: try { await p; assert.fail(\"expected rejection\") } catch { ... }"
     },
     {
@@ -456,7 +456,7 @@
       "name": "assert/strict.AssertionError",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "the class itself has no lowering — catch and test err.name === \"AssertionError\" or err.code === \"ERR_ASSERTION\""
     },
     {
@@ -465,7 +465,7 @@
       "name": "assert/strict.doesNotReject",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "await the promise directly — an unexpected rejection already fails the test"
     },
     {
@@ -474,7 +474,7 @@
       "name": "assert/strict.doesNotThrow",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "call the function directly — an unexpected throw already fails the test"
     },
     {
@@ -483,7 +483,7 @@
       "name": "assert/strict.ifError",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "test explicitly instead: assert.strictEqual(err, null) / assert.strictEqual(err, undefined)"
     },
     {
@@ -492,7 +492,7 @@
       "name": "assert/strict.rejects",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "await the promise inside assert.throws's callback story instead: try { await p; assert.fail(\"expected rejection\") } catch { ... }"
     },
     {
@@ -638,7 +638,7 @@
       "name": "crypto.createCipheriv",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "symmetric ciphers need a cipher stack the static runtime does not vendor — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -647,7 +647,7 @@
       "name": "crypto.createDecipheriv",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "symmetric ciphers need a cipher stack the static runtime does not vendor — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -656,7 +656,7 @@
       "name": "crypto.createDiffieHellman",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -665,7 +665,7 @@
       "name": "crypto.createDiffieHellmanGroup",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -674,7 +674,7 @@
       "name": "crypto.createECDH",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -701,7 +701,7 @@
       "name": "crypto.createPrivateKey",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -710,7 +710,7 @@
       "name": "crypto.createPublicKey",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -719,7 +719,7 @@
       "name": "crypto.createSecretKey",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -728,7 +728,7 @@
       "name": "crypto.createSign",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -737,7 +737,7 @@
       "name": "crypto.createVerify",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -746,7 +746,7 @@
       "name": "crypto.diffieHellman",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -755,7 +755,7 @@
       "name": "crypto.generateKey",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -764,7 +764,7 @@
       "name": "crypto.generateKeyPair",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -773,7 +773,7 @@
       "name": "crypto.generateKeyPairSync",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -782,7 +782,7 @@
       "name": "crypto.generateKeySync",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -791,7 +791,7 @@
       "name": "crypto.getCipherInfo",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "symmetric ciphers need a cipher stack the static runtime does not vendor — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -800,7 +800,7 @@
       "name": "crypto.getDiffieHellman",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -820,7 +820,7 @@
       "name": "crypto.hkdf",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "key-derivation functions have no lowering yet — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -829,7 +829,7 @@
       "name": "crypto.hkdfSync",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "key-derivation functions have no lowering yet — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -838,7 +838,7 @@
       "name": "crypto.pbkdf2",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "key-derivation functions have no lowering yet — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -856,7 +856,7 @@
       "name": "crypto.privateDecrypt",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -865,7 +865,7 @@
       "name": "crypto.privateEncrypt",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -874,7 +874,7 @@
       "name": "crypto.publicDecrypt",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -883,7 +883,7 @@
       "name": "crypto.publicEncrypt",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -930,7 +930,7 @@
       "name": "crypto.scrypt",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "key-derivation functions have no lowering yet — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -939,7 +939,7 @@
       "name": "crypto.scryptSync",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "key-derivation functions have no lowering yet — the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -948,7 +948,7 @@
       "name": "crypto.setFips",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "a compiled binary has no FIPS provider to enable, and Node itself throws on setFips(true) in a non-FIPS build — getFips() answers 0 here"
     },
     {
@@ -957,7 +957,7 @@
       "name": "crypto.sign",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -977,7 +977,7 @@
       "name": "crypto.verify",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics"
     },
     {
@@ -986,7 +986,7 @@
       "name": "crypto.webcrypto",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "the WebCrypto object has no lowering — the lowered crypto surface is randomUUID, randomBytes, and the createHash chain"
     },
     {
@@ -1575,7 +1575,7 @@
       "name": "http2.connect",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "HTTP/2 client sessions have no lowering — the lowered http2 surface is the SERVER side: createSecureServer({ allowHTTP1: true, cert, key }), which serves HTTP/1.1 only (ALPN never offers h2 — h2-capable clients negotiate down); an HTTP/1.1 client is https.request"
     },
     {
@@ -1584,7 +1584,7 @@
       "name": "http2.createServer",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "cleartext (h2c) servers have no lowering — the lowered http2 surface is createSecureServer({ allowHTTP1: true, cert, key }), which serves HTTP/1.1 over TLS (plain HTTP/1.1 is http.createServer)"
     },
     {
@@ -1609,7 +1609,7 @@
       "name": "module.createRequire",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "the lowered shape is a const binding over createRequire(import.meta.url) (or __filename) whose require calls take STATIC string literals — builtins, relative .json documents, and installed npm packages (under --dynamic) resolve at build time; dynamic specifiers cannot exist in a compiled binary's fixed module graph"
     },
     {
@@ -1618,7 +1618,7 @@
       "name": "module.isBuiltin",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "builtinModules.includes(name) answers the same question over the baked list (strip a node: prefix first; the prefix-only builtins appear with it, as node:test)"
     },
     {
@@ -1627,7 +1627,7 @@
       "name": "module.syncBuiltinESMExports",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "a compiled program has no live builtin ESM namespace bindings to synchronize — nothing a compiled surface can mutate makes the call observable; remove it"
     },
     {
@@ -2526,7 +2526,7 @@
       "name": "stream/consumers.arrayBuffer",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "no free-standing ArrayBuffer value exists here (typed arrays own their storage) — buffer(stream) collects the same bytes as a Buffer"
     },
     {
@@ -2535,7 +2535,7 @@
       "name": "stream/consumers.blob",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Blob values have no representation in a compiled binary — buffer(stream) collects the same bytes as a Buffer, text(stream) the decoded text"
     },
     {
@@ -2614,7 +2614,7 @@
       "name": "tls.connect",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "the lowered TLS client is https.request({ hostname, port, path, method, ca?, rejectUnauthorized? }); raw tls.connect sockets have no lowering yet"
     },
     {
@@ -2623,7 +2623,7 @@
       "name": "tls.createSecureContext",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "the lowered form is createSecureContext({ cert, key }) — an opaque SecureContext handle for SNI callbacks (http2.createSecureServer accepts SNICallback); other options fence by name"
     },
     {
@@ -2725,7 +2725,7 @@
       "name": "util.promisify",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "supported direct const bindings: promisify(execFile), promisify(readFile) with utf8, and (Rust) promisify(deflateRaw)/promisify(inflateRaw)/promisify(lookup); other targets and escaping values remain fenced"
     },
     {
@@ -2774,7 +2774,7 @@
       "name": "zlib.brotliCompressSync",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "deflateSync/inflateSync, gzipSync/gunzipSync, unzipSync and the raw pair are the lowered zlib surface"
     },
     {
@@ -2783,7 +2783,7 @@
       "name": "zlib.brotliDecompressSync",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "deflateSync/inflateSync, gzipSync/gunzipSync, unzipSync and the raw pair are the lowered zlib surface"
     },
     {
@@ -3037,7 +3037,7 @@
       "name": "AbortSignal constructor",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; Node exposes the interface object but constructing it throws; neither compiler tier currently preserves that constructor behavior"
     },
     {
@@ -3595,7 +3595,7 @@
       "name": "EventEmitter constructor",
       "status": "static",
       "backends": "unknown",
-      "note": "Node 24.15.0; facets: argument-tuple; supported scope: the zero-argument form, under every spelling that names the class — `new EventEmitter()` from a named import, `new events.EventEmitter()` through the module namespace, and `class X extends EventEmitter`; the options-object form is refused per site (SC1090, 'EventEmitter constructor options'); differential evidence: corpus:1644-ee-basics, corpus:1645-ee-extends, corpus:1654-ee-namespace"
+      "note": "Node 24.15.0; facets: argument-tuple; supported scope: the zero-argument form, under every spelling that names the class — `new EventEmitter()` from a named import, `new events.EventEmitter()` through the module namespace, and `class X extends EventEmitter`; the options-object form is refused per site (JSR1090, 'EventEmitter constructor options'); differential evidence: corpus:1644-ee-basics, corpus:1645-ee-extends, corpus:1654-ee-namespace"
     },
     {
       "id": "stdlib.events.emitter.emit",
@@ -3627,7 +3627,7 @@
       "name": "EventEmitter._events (instance)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; Node's pre-private-field internals are public properties of the prototype and of every instance, but nothing in the static tier claims their shapes: the registry behind a compiled emitter is a native structure, not a JS object graph; EventEmitter.init stamps it onto every instance as an enumerable own property, so it is part of the observable instance shape too"
     },
     {
@@ -3636,7 +3636,7 @@
       "name": "EventEmitter._eventsCount (instance)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; Node's pre-private-field internals are public properties of the prototype and of every instance, but nothing in the static tier claims their shapes: the registry behind a compiled emitter is a native structure, not a JS object graph; EventEmitter.init stamps it onto every instance as an enumerable own property, so it is part of the observable instance shape too"
     },
     {
@@ -3645,7 +3645,7 @@
       "name": "EventEmitter._maxListeners (instance)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; Node's pre-private-field internals are public properties of the prototype and of every instance, but nothing in the static tier claims their shapes: the registry behind a compiled emitter is a native structure, not a JS object graph; EventEmitter.init stamps it onto every instance as an enumerable own property, so it is part of the observable instance shape too"
     },
     {
@@ -3654,7 +3654,7 @@
       "name": "EventEmitter._events",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; Node's pre-private-field internals are public properties of the prototype and of every instance, but nothing in the static tier claims their shapes: the registry behind a compiled emitter is a native structure, not a JS object graph"
     },
     {
@@ -3663,7 +3663,7 @@
       "name": "EventEmitter._eventsCount",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; Node's pre-private-field internals are public properties of the prototype and of every instance, but nothing in the static tier claims their shapes: the registry behind a compiled emitter is a native structure, not a JS object graph"
     },
     {
@@ -3672,7 +3672,7 @@
       "name": "EventEmitter._maxListeners",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; Node's pre-private-field internals are public properties of the prototype and of every instance, but nothing in the static tier claims their shapes: the registry behind a compiled emitter is a native structure, not a JS object graph"
     },
     {
@@ -3777,7 +3777,7 @@
       "name": "EventEmitter.EventEmitterAsyncResource",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; the async_hooks-backed emitter subclass; async_hooks has no static lowering, reading the class off the class value has none either, and its own surface is excluded from this profile rather than censused"
     },
     {
@@ -3786,7 +3786,7 @@
       "name": "EventEmitter.addAbortListener",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; AbortSignal listener registration is EventTarget surface reached through the events module, not EventEmitter surface; nothing lowers it and no instance member of the same name catches the call"
     },
     {
@@ -3795,7 +3795,7 @@
       "name": "EventEmitter.captureRejectionSymbol",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; the captureRejections protocol is not implemented in the static tier — the constructor option is refused with the same fence — so its symbol key has nothing behind it and reading it off the class has no lowering"
     },
     {
@@ -3804,7 +3804,7 @@
       "name": "EventEmitter.captureRejections",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; the process-wide captureRejections switch; the protocol it turns on is not implemented in the static tier, so reading or writing the flag would promise dispatch behavior nothing delivers"
     },
     {
@@ -3821,7 +3821,7 @@
       "name": "EventEmitter.errorMonitor",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; a SYMBOL event name, and event names must be compile-time string literals for the per-event tuple monomorphization; reading the value off the class has no lowering, and passing it as a name is refused at the registration site with the non-literal-name fence"
     },
     {
@@ -3830,7 +3830,7 @@
       "name": "EventEmitter.getEventListeners",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; no lowering in either tier, and no instance member of the same name to fall back on; the emitter's own listeners()/rawListeners() are the lowered introspection form"
     },
     {
@@ -3839,7 +3839,7 @@
       "name": "EventEmitter.getMaxListeners (static)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the class-value statics have no lowering yet; instance emitters lower the same-named member, and the module-member spelling raises the same fence; emitter.getMaxListeners() is the lowered read"
     },
     {
@@ -3848,7 +3848,7 @@
       "name": "EventEmitter.init",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; the internal initializer Node calls to stamp _events/_eventsCount/_maxListeners onto a foreign object; a compiled emitter's registry is a native structure, so there is nothing to stamp and nothing claims the property read"
     },
     {
@@ -3857,7 +3857,7 @@
       "name": "EventEmitter.listenerCount (static)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the class-value statics have no lowering yet; instance emitters lower the same-named member, and the module-member spelling raises the same fence; the deprecated static delegates to emitter.listenerCount(name), which does lower"
     },
     {
@@ -3866,7 +3866,7 @@
       "name": "EventEmitter.on (static)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the promise/async-iterator module functions have no static lowering: neither has an engine-free representation, and the island shim's own EventEmitter is not what a compiled emitter is"
     },
     {
@@ -3875,7 +3875,7 @@
       "name": "EventEmitter.once (static)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the promise/async-iterator module functions have no static lowering: neither has an engine-free representation, and the island shim's own EventEmitter is not what a compiled emitter is; the instance member of the same name is a different function and does lower"
     },
     {
@@ -3892,7 +3892,7 @@
       "name": "EventEmitter.usingDomains",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090",
+      "code": "JSR1090",
       "note": "Node 24.15.0; the node:domain integration flag; domains are island-only legacy surface, and reading the flag off the class value has no lowering"
     },
     {
@@ -3917,7 +3917,7 @@
       "name": "RequestInit.cache",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -3926,7 +3926,7 @@
       "name": "RequestInit.credentials",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -3935,7 +3935,7 @@
       "name": "RequestInit.dispatcher",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the dynamic tier recognizes Vercel CLI's EnvProxyDispatcher and applies equivalent native environment-proxy routing"
     },
     {
@@ -3960,7 +3960,7 @@
       "name": "RequestInit.integrity",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -3969,7 +3969,7 @@
       "name": "RequestInit.keepalive",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -3986,7 +3986,7 @@
       "name": "RequestInit.mode",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -3995,7 +3995,7 @@
       "name": "RequestInit.priority",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -4012,7 +4012,7 @@
       "name": "RequestInit.referrer",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -4021,7 +4021,7 @@
       "name": "RequestInit.referrerPolicy",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -4038,7 +4038,7 @@
       "name": "RequestInit.window",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; neither compiler tier preserves this RequestInit member's conversion or transport behavior"
     },
     {
@@ -4055,7 +4055,7 @@
       "name": "Headers constructor",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the interface constructor has no compiler bridge in either tier"
     },
     {
@@ -4072,7 +4072,7 @@
       "name": "Headers.entries",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; native Headers iteration does not yet expose a static iterator handle"
     },
     {
@@ -4113,7 +4113,7 @@
       "name": "Headers.keys",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; native Headers iteration does not yet expose a static iterator handle"
     },
     {
@@ -4130,7 +4130,7 @@
       "name": "Headers.[Symbol.iterator]",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; native Headers iteration does not expose an engine-free iterator handle"
     },
     {
@@ -4139,7 +4139,7 @@
       "name": "Headers.values",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; native Headers iteration does not yet expose a static iterator handle"
     },
     {
@@ -4210,7 +4210,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.acos",
@@ -4222,7 +4222,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.asin",
@@ -4234,7 +4234,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.atan",
@@ -4246,7 +4246,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.atan2",
@@ -4258,7 +4258,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 2; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 2; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.cbrt",
@@ -4270,7 +4270,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.ceil",
@@ -4282,7 +4282,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.cos",
@@ -4294,7 +4294,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.exp",
@@ -4306,7 +4306,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.floor",
@@ -4340,7 +4340,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.log10",
@@ -4352,7 +4352,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.log2",
@@ -4364,7 +4364,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.max",
@@ -4400,7 +4400,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 2; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 2; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.random",
@@ -4424,7 +4424,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.sign",
@@ -4436,7 +4436,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.sin",
@@ -4448,7 +4448,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.sqrt",
@@ -4460,7 +4460,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.tan",
@@ -4472,7 +4472,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.math.trunc",
@@ -4484,7 +4484,7 @@
         "llvm",
         "rust"
       ],
-      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (SC2012 without --dynamic)"
+      "note": "compiles statically at arity 1; other declared call shapes run only in the embedded dynamic engine (JSR2012 without --dynamic)"
     },
     {
       "id": "stdlib.number.toFixed",
@@ -4536,7 +4536,7 @@
       "name": "ReadableStreamDefaultController constructor",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the constructor object is unavailable in the dynamic engine; static controller handles come from underlying-source callbacks"
     },
     {
@@ -4585,7 +4585,7 @@
       "name": "ReadableStreamDefaultReader constructor",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the constructor object is unavailable in the dynamic engine; static reader handles come from ReadableStream.getReader()"
     },
     {
@@ -4650,7 +4650,7 @@
       "name": "ReadableStream.pipeThrough",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the wider Web Streams graph is outside the native readable-stream slice"
     },
     {
@@ -4659,7 +4659,7 @@
       "name": "ReadableStream.pipeTo",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the dynamic Web Streams bridge exposes only an explicit unsupported stub for this operation"
     },
     {
@@ -4668,7 +4668,7 @@
       "name": "ReadableStream.[Symbol.asyncIterator]",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; direct for-await consumption compiles statically; explicit symbol access and stored iterator handles have no compiler lowering in either tier"
     },
     {
@@ -4677,7 +4677,7 @@
       "name": "ReadableStream.tee",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the dynamic Web Streams bridge exposes only an explicit unsupported stub for this operation"
     },
     {
@@ -4686,7 +4686,7 @@
       "name": "ReadableStream.values",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; direct for-await consumption compiles statically; storing or driving the first-class iterator handle requires --dynamic"
     },
     {
@@ -4695,7 +4695,7 @@
       "name": "Request.arrayBuffer",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4704,7 +4704,7 @@
       "name": "Request.attribute",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4713,7 +4713,7 @@
       "name": "Request.blob",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4722,7 +4722,7 @@
       "name": "Request.body",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4731,7 +4731,7 @@
       "name": "Request.bodyUsed",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4740,7 +4740,7 @@
       "name": "Request.bytes",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4749,7 +4749,7 @@
       "name": "Request.cache",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4758,7 +4758,7 @@
       "name": "Request.clone",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4767,7 +4767,7 @@
       "name": "Request constructor",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4776,7 +4776,7 @@
       "name": "Request.credentials",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4785,7 +4785,7 @@
       "name": "Request.destination",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4794,7 +4794,7 @@
       "name": "Request.duplex",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4803,7 +4803,7 @@
       "name": "Request.formData",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4812,7 +4812,7 @@
       "name": "Request.headers",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4821,7 +4821,7 @@
       "name": "Request.integrity",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4830,7 +4830,7 @@
       "name": "Request.isHistoryNavigation",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4839,7 +4839,7 @@
       "name": "Request.isReloadNavigation",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4848,7 +4848,7 @@
       "name": "Request.json",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4857,7 +4857,7 @@
       "name": "Request.keepalive",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4866,7 +4866,7 @@
       "name": "Request.method",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4875,7 +4875,7 @@
       "name": "Request.mode",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4884,7 +4884,7 @@
       "name": "Request.redirect",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4893,7 +4893,7 @@
       "name": "Request.referrer",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4902,7 +4902,7 @@
       "name": "Request.referrerPolicy",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4911,7 +4911,7 @@
       "name": "Request.signal",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4920,7 +4920,7 @@
       "name": "Request.text",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4929,7 +4929,7 @@
       "name": "Request.textStream",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 26.8.1 / Undici 8.10.0; typed source has no compiler bridge for this interface in either tier"
     },
     {
@@ -4938,7 +4938,7 @@
       "name": "Request.url",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is available only on Request values hosted by the dynamic JavaScript island"
     },
     {
@@ -4971,7 +4971,7 @@
       "name": "Response.arrayBuffer",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; free-standing ArrayBuffer values have no static representation; use Response.bytes()"
     },
     {
@@ -4980,7 +4980,7 @@
       "name": "Response.blob",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the dynamic fetch bridge does not implement this Response operation"
     },
     {
@@ -5013,7 +5013,7 @@
       "name": "Response.clone",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the dynamic islands clone unconsumed materialized bodies; streamed bodies remain fenced at runtime"
     },
     {
@@ -5030,7 +5030,7 @@
       "name": "Response.formData",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the dynamic fetch bridge does not implement this Response operation"
     },
     {
@@ -5071,7 +5071,7 @@
       "name": "Response.error",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; Response static constructor-object operations have no compiler lowering in either tier"
     },
     {
@@ -5080,7 +5080,7 @@
       "name": "Response.json",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; Response static constructor-object operations have no compiler lowering in either tier"
     },
     {
@@ -5089,7 +5089,7 @@
       "name": "Response.redirect",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; Response static constructor-object operations have no compiler lowering in either tier"
     },
     {
@@ -5122,7 +5122,7 @@
       "name": "Response.textStream",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 26.8.1 / Undici 8.10.0; the dynamic fetch bridge does not implement this Response operation"
     },
     {
@@ -5131,7 +5131,7 @@
       "name": "Response.type",
       "status": "dynamic-only",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0 / Undici 7.24.4; the member is outside the native static handle projection"
     },
     {
@@ -5439,7 +5439,7 @@
       "name": "URLSearchParams Iterator.drop",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5448,7 +5448,7 @@
       "name": "URLSearchParams Iterator.every",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5457,7 +5457,7 @@
       "name": "URLSearchParams Iterator.filter",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5466,7 +5466,7 @@
       "name": "URLSearchParams Iterator.find",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5475,7 +5475,7 @@
       "name": "URLSearchParams Iterator.flatMap",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5484,7 +5484,7 @@
       "name": "URLSearchParams Iterator.forEach",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5493,7 +5493,7 @@
       "name": "URLSearchParams Iterator.map",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5502,7 +5502,7 @@
       "name": "URLSearchParams Iterator.next",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; materialized iterator objects are not first-class handles; for-of over the params, or directly over keys()/values()/entries(), is the lowered iteration form"
     },
     {
@@ -5511,7 +5511,7 @@
       "name": "URLSearchParams Iterator.reduce",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5520,7 +5520,7 @@
       "name": "URLSearchParams Iterator.some",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5529,7 +5529,7 @@
       "name": "URLSearchParams Iterator.[Symbol.dispose]",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; explicit resource management has no static lowering"
     },
     {
@@ -5538,7 +5538,7 @@
       "name": "URLSearchParams Iterator.[Symbol.iterator]",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; materialized iterator objects are not first-class handles; for-of over the params, or directly over keys()/values()/entries(), is the lowered iteration form"
     },
     {
@@ -5547,7 +5547,7 @@
       "name": "URLSearchParams Iterator.take",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5556,7 +5556,7 @@
       "name": "URLSearchParams Iterator.toArray",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the ECMAScript iterator-helper protocol has no static lowering, and the search-params iterator object it would operate on is not a first-class handle either"
     },
     {
@@ -5781,7 +5781,7 @@
       "name": "URL.hash (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5790,7 +5790,7 @@
       "name": "URL.host (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5799,7 +5799,7 @@
       "name": "URL.hostname (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5808,7 +5808,7 @@
       "name": "URL.href (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5817,7 +5817,7 @@
       "name": "URL.password (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5834,7 +5834,7 @@
       "name": "URL.port (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5843,7 +5843,7 @@
       "name": "URL.protocol (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5852,7 +5852,7 @@
       "name": "URL.search (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5861,7 +5861,7 @@
       "name": "URL.username (setter)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC0001",
+      "code": "JSR0001",
       "note": "Node 24.15.0; URL components are read-only in the static tier: the ambient .d.ts declares the member readonly, so the assignment is a TypeScript type error before the lowerer ever sees it — there is no component-assignment lowering and no native mutation path behind it"
     },
     {
@@ -5878,7 +5878,7 @@
       "name": "URL.createObjectURL",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the Blob URL store has no engine-free representation; Blob itself is outside this slice"
     },
     {
@@ -5887,7 +5887,7 @@
       "name": "URL.parse",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; parse has no compiler lowering in either tier — neither the one-argument form nor the (input, base) form; parse an absolute string with new URL and catch the TypeError instead"
     },
     {
@@ -5896,7 +5896,7 @@
       "name": "URL.revokeObjectURL",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the Blob URL store has no engine-free representation; only Node's zero-argument ERR_MISSING_ARGS throw is reproduced, which is a refusal parity detail rather than support"
     },
     {
@@ -5905,7 +5905,7 @@
       "name": "URL.toJSON",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC2020",
+      "code": "JSR2020",
       "note": "Node 24.15.0; the emulated URL class inside the dynamic engine serves island and npm JS only; a compiled URL value exposes no lowering for this member in either tier"
     },
     {
@@ -5946,7 +5946,7 @@
       "name": "class declarations inside functions",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.class-expressions",
@@ -5954,7 +5954,7 @@
       "name": "class expressions",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1020"
+      "code": "JSR1020"
     },
     {
       "id": "syntax.compound-assignment.bitwise-and",
@@ -6058,7 +6058,7 @@
       "name": "debugger statements",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.delete-expressions",
@@ -6066,7 +6066,7 @@
       "name": "delete expressions",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.finally-abrupt-completions",
@@ -6098,7 +6098,7 @@
       "name": "JSX elements (the .tsx surface resolves and types; the element tree has no lowering)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.jsx-fragments",
@@ -6106,7 +6106,7 @@
       "name": "JSX fragments (the .tsx surface resolves and types; the element tree has no lowering)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.namespaces",
@@ -6114,7 +6114,7 @@
       "name": "namespaces",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.self-closing-jsx-elements",
@@ -6122,7 +6122,7 @@
       "name": "self-closing JSX elements (the .tsx surface resolves and types; the element tree has no lowering)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.spread-arguments",
@@ -6130,7 +6130,7 @@
       "name": "spread arguments",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.typeof-expressions",
@@ -6138,7 +6138,7 @@
       "name": "typeof expressions",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     },
     {
       "id": "syntax.using-declarations",
@@ -6154,7 +6154,7 @@
       "name": "'with' statements (runtime scope injection has no static resolution — bind the object to a variable and read members through it)",
       "status": "unsupported",
       "backends": "unknown",
-      "code": "SC1090"
+      "code": "JSR1090"
     }
   ]
 }

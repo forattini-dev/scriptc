@@ -3,22 +3,22 @@
  * object after preflight (design §5.3) — the export map may only name
  * exports of the profile's one entry module, and today's compilable export
  * surface for functions is exactly `export function f(...)` declarations
- * (export lists and re-exports are SC1014-fenced, so nothing else can
+ * (export lists and re-exports are JSR1014-fenced, so nothing else can
  * reach a compiled program). The per-declaration facts collected here are
- * what the SC4002/SC4004/SC4007 refusals key on; the marshalling check
- * (SC4003) runs later against the lowered IrFunction's types. */
+ * what the JSR4002/JSR4004/JSR4007 refusals key on; the marshalling check
+ * (JSR4003) runs later against the lowered IrFunction's types. */
 import * as ts from "./ts7/adapter.js";
 import type { SrcLoc } from "../ir/ir.js";
 
 export interface EntryExportInfo {
   name: string;
   loc: SrcLoc;
-  /** Declared type parameters — SC4007 (a profile entry needs one concrete
+  /** Declared type parameters — JSR4007 (a profile entry needs one concrete
    * compiled signature). */
   generic: boolean;
-  /** `async function` — SC4004. */
+  /** `async function` — JSR4004. */
   async: boolean;
-  /** `function*` — SC4004. */
+  /** `function*` — JSR4004. */
   generator: boolean;
 }
 

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../src/index.js";
 
 test("Bun.which keeps target, declaration provenance, and data-options boundaries", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-bun-which-contract-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-bun-which-contract-"));
   try {
     const types = join(root, "node_modules/bun-types");
     await mkdir(types, { recursive: true });
@@ -36,7 +36,7 @@ test("Bun.which keeps target, declaration provenance, and data-options boundarie
       await writeFile(entry, item.source);
       const result = await compile(entry, { backend: "rust", outputKind: "rust", allowEngine: false, target: item.target, outPath: output, outDir: root });
       expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.diagnostics.some(diagnostic => diagnostic.code === "SC2020" || diagnostic.code === "SC1090")).toBe(true);
+      if (!result.ok) expect(result.diagnostics.some(diagnostic => diagnostic.code === "JSR2020" || diagnostic.code === "JSR1090")).toBe(true);
     }
   } finally { await rm(root, { recursive: true, force: true }); }
 });

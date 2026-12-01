@@ -636,7 +636,7 @@ function emitGeneratorSequence(
   } else if (fn.returnType.kind === "void") {
     context.line("runtime::GeneratorStep::Returned(None)");
   } else {
-    context.line(`unreachable!("scriptc invariant: generator '${fn.name}' fell through")`);
+    context.line(`unreachable!("js-rust invariant: generator '${fn.name}' fell through")`);
   }
 }
 
@@ -729,7 +729,7 @@ export function emitRustGeneratorResume(
     return `${recordNewName(shape.id)}(${mangleRecordStruct(shape.id)} { ${fields} })`;
   };
   const yielded = generatorType.yieldT.kind === "void"
-    ? `${stepEnum}::Yielded(_) => unreachable!("scriptc invariant: void generator yielded")`
+    ? `${stepEnum}::Yielded(_) => unreachable!("js-rust invariant: void generator yielded")`
     : `${stepEnum}::Yielded(value) => ${record(false, wrap(generatorType.yieldT, "value"))}`;
   const returned = generatorType.retT.kind === "void"
     ? `${stepEnum}::Returned(Some(_)) => ${record(true, undefinedValue)}`

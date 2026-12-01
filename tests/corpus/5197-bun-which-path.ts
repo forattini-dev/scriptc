@@ -6,12 +6,12 @@
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = `.scriptc-which-${process.pid}`;
+const root = `.js-rust-which-${process.pid}`;
 const first = join(root, "first");
 const second = join(root, "second");
 mkdirSync(first, { recursive: true });
 mkdirSync(second, { recursive: true });
-const command = process.platform === "win32" ? "scriptc-which.cmd" : "scriptc-which";
+const command = process.platform === "win32" ? "js-rust-which.cmd" : "js-rust-which";
 const executable = join(second, command);
 const separator = process.platform === "win32" ? ";" : ":";
 writeFileSync(executable, process.platform === "win32" ? "@exit /b 0\n" : "#!/bin/sh\nexit 0\n");

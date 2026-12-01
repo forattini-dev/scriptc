@@ -157,10 +157,10 @@ export class RustTransformEmitter {
       byteArms.push("ScEmitterListener::RuntimeData(callback, _) => callback(Some(sc_chunk.clone()), None),");
       stringArms.push("ScEmitterListener::RuntimeData(callback, _) => callback(None, Some(sc_chunk.clone())),");
     }
-    byteArms.push("_ => unreachable!(\"scriptc invariant: Transform data listener signature\"),");
-    stringArms.push("_ => unreachable!(\"scriptc invariant: Transform string data listener signature\"),");
-    voidArms.push("_ => unreachable!(\"scriptc invariant: Transform lifecycle listener signature\"),");
-    errorArms.push("_ => unreachable!(\"scriptc invariant: Transform error listener signature\"),");
+    byteArms.push("_ => unreachable!(\"js-rust invariant: Transform data listener signature\"),");
+    stringArms.push("_ => unreachable!(\"js-rust invariant: Transform string data listener signature\"),");
+    voidArms.push("_ => unreachable!(\"js-rust invariant: Transform lifecycle listener signature\"),");
+    errorArms.push("_ => unreachable!(\"js-rust invariant: Transform error listener signature\"),");
     this.context.line("fn sc_transform_emit_data(sc_transform: &ScTransform, sc_chunk: runtime::JsBytes<u8>) {");
     this.context.pushIndent();
     this.emitEventLoop("data", byteArms);
@@ -240,7 +240,7 @@ export class RustTransformEmitter {
       arms.push("ScTransformCallback::RuntimeTransform(callback, _) => callback(sc_transform.clone(), sc_chunk, sc_length, sc_done),");
     }
     arms.push("ScTransformCallback::Never => { if runtime::transform_is_passthrough(sc_transform) { sc_transform_emit_output(sc_transform, sc_chunk); let sc_writable = runtime::transform_writable(sc_transform); runtime::writable_complete_write(&sc_writable, sc_length); sc_transform_after_write(sc_transform, sc_done); } else { runtime::throw_error_code(\"The _transform() method is not implemented\".to_owned(), \"ERR_METHOD_NOT_IMPLEMENTED\"); } },");
-    arms.push("_ => unreachable!(\"scriptc invariant: Transform callback signature\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: Transform callback signature\"),");
     this.context.line("fn sc_transform_call_write(sc_transform: &ScTransform, sc_chunk: runtime::JsBytes<u8>, sc_length: usize, sc_done: ScTransformDone) {");
     this.context.pushIndent();
     this.context.line("let sc_callback = runtime::transform_callback(sc_transform).unwrap_or(ScTransformCallback::Never);");
@@ -277,7 +277,7 @@ export class RustTransformEmitter {
       arms.push("ScTransformFlush::RuntimeFlush(callback, _) => callback(sc_transform.clone(), sc_finish, sc_finish_trace),");
     }
     arms.push("ScTransformFlush::Never => sc_finish(),");
-    arms.push("_ => unreachable!(\"scriptc invariant: Transform flush callback signature\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: Transform flush callback signature\"),");
     this.context.line("fn sc_transform_call_flush(sc_transform: &ScTransform, sc_finish: std::rc::Rc<dyn Fn()>, sc_finish_trace: std::rc::Rc<dyn Fn(&mut runtime::Tracer<'_>)>) {");
     this.context.pushIndent();
     this.context.line("let sc_callback = runtime::transform_flush_callback(sc_transform).unwrap_or(ScTransformFlush::Never);");
@@ -704,7 +704,7 @@ export class RustTransformEmitter {
     if (type.kind !== "object") this.context.unsupported("Transform receiver type", loc);
     if (type.className === "%Transform" || type.className === "%PassThrough") return `${value}.clone()`;
     if (this.context.runtimeStreamBase(type.className) === "%Transform") {
-      return `${value}.with(|object| object.sc_transform.as_ref().expect("scriptc: uninitialized Transform subclass").clone())`;
+      return `${value}.with(|object| object.sc_transform.as_ref().expect("js-rust: uninitialized Transform subclass").clone())`;
     }
     this.context.unsupported(`non-Transform receiver '${type.className}'`, loc);
   }

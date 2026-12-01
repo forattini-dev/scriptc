@@ -8,7 +8,7 @@ function errorCode(error: unknown): string {
 }
 
 try {
-  readFileSync("/scriptc-agentic-definitely-missing-2741", "utf8");
+  readFileSync("/js-rust-agentic-definitely-missing-2741", "utf8");
 } catch (error) {
   console.log(errorCode(error));
 }

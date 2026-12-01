@@ -8,7 +8,7 @@
         throw new TypeError('underlying source must be an object');
       }
       if (source.type !== undefined) {
-        throw new RangeError("byte streams (type: 'bytes') are not supported in the scriptc island");
+        throw new RangeError("byte streams (type: 'bytes') are not supported in the js-rust island");
       }
       this._src = source;
       this._queue = [];
@@ -111,7 +111,7 @@
     }
     getReader(options) {
       if (options !== undefined && options !== null && options.mode !== undefined) {
-        throw new TypeError('BYOB readers are not supported in the scriptc island');
+        throw new TypeError('BYOB readers are not supported in the js-rust island');
       }
       if (this._locked) throw new TypeError('ReadableStream is locked');
       this._locked = true;
@@ -256,16 +256,16 @@
         throw new TypeError('pipeThrough requires a { writable, readable } pair');
       }
       if (options !== undefined && options !== null && options.signal !== undefined) {
-        throw new Error('scriptc: AbortSignal is not supported by island streams yet');
+        throw new Error('js-rust: AbortSignal is not supported by island streams yet');
       }
       pump(this, transform.writable);
       return transform.readable;
     }
     pipeTo() {
-      throw new Error('ReadableStream.pipeTo is not supported in the scriptc island (use pipeThrough or a reader)');
+      throw new Error('ReadableStream.pipeTo is not supported in the js-rust island (use pipeThrough or a reader)');
     }
     tee() {
-      throw new Error('ReadableStream.tee is not supported in the scriptc island');
+      throw new Error('ReadableStream.tee is not supported in the js-rust island');
     }
   }
 
@@ -352,7 +352,7 @@
     constructor(transformer, _ws, _rs) {
       if (transformer === undefined || transformer === null) transformer = {};
       if (transformer.readableType !== undefined || transformer.writableType !== undefined) {
-        throw new RangeError('readableType/writableType are not supported in the scriptc island');
+        throw new RangeError('readableType/writableType are not supported in the js-rust island');
       }
       const t = transformer;
       const self = this;

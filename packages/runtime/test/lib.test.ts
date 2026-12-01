@@ -38,7 +38,7 @@ beforeAll(async () => {
     join(testDir, "../src/scr_bytes.c"),
     ...(process.platform === "linux" ? ["-lm"] : []),
   ]);
-  scratch = await mkdtemp(join(tmpdir(), "scriptc-lib-"));
+  scratch = await mkdtemp(join(tmpdir(), "js-rust-lib-"));
 });
 
 afterAll(async () => {

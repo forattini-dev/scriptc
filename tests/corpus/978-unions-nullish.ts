@@ -58,7 +58,7 @@ console.log(first(undefined, undefined) ?? "!");
 console.log(first(undefined, undefined) ?? first(undefined, "mid") ?? "last");
 
 // the bread-and-butter patterns: env reads and map gets
-const fromEnv = process.env.SCRIPTC_TEST_SURELY_UNSET ?? "env-default";
+const fromEnv = process.env.JS_RUST_TEST_SURELY_UNSET ?? "env-default";
 console.log(fromEnv);
 const m = new Map<string, number>();
 m.set("a", 1);

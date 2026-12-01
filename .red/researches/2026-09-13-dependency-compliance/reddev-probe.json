@@ -2,7 +2,7 @@
   "typescript": "5.9.3",
   "config": "/home/cyber/Work/reddb.io/red-dev/tsconfig.json",
   "configuredShimsIncluded": true,
-  "virtualEntry": "/home/cyber/Work/reddb.io/red-dev/src/__scriptc_compliance_virtual_probe.ts",
+  "virtualEntry": "/home/cyber/Work/reddb.io/red-dev/src/__js_rust_compliance_virtual_probe.ts",
   "virtualSource": "import { createCLI } from 'cli-args-parser';\nimport { Box, Text, renderToString, prompt } from 'tuiuiu.js';\nimport { createWizard } from 'tuiuiu.js/hooks';\nimport font from '../assets/fonts/redwall-firacode-subset.ttf' with { type: 'file' };\nimport shell from '../config/bash/rc.sh' with { type: 'text' };\nimport configToml from '../config/bash/starship.toml' with { type: 'text' };\nexport { createCLI, Box, Text, renderToString, prompt, createWizard, font, shell, configToml };\n",
   "virtualEntryWritten": false,
   "withShims": {
@@ -15,7 +15,7 @@
       }
     ],
     "roots": [
-      "/home/cyber/Work/reddb.io/red-dev/src/__scriptc_compliance_virtual_probe.ts",
+      "/home/cyber/Work/reddb.io/red-dev/src/__js_rust_compliance_virtual_probe.ts",
       "/home/cyber/Work/reddb.io/red-dev/src/shims.d.ts"
     ],
     "shimsInProgram": true,
@@ -169,7 +169,7 @@
       }
     ],
     "roots": [
-      "/home/cyber/Work/reddb.io/red-dev/src/__scriptc_compliance_virtual_probe.ts"
+      "/home/cyber/Work/reddb.io/red-dev/src/__js_rust_compliance_virtual_probe.ts"
     ],
     "shimsInProgram": false,
     "imports": [
@@ -317,7 +317,7 @@
     "explicitBun": true,
     "optionDiagnostics": [],
     "roots": [
-      "/home/cyber/Work/reddb.io/red-dev/src/__scriptc_compliance_virtual_probe.ts",
+      "/home/cyber/Work/reddb.io/red-dev/src/__js_rust_compliance_virtual_probe.ts",
       "/home/cyber/Work/reddb.io/red-dev/src/shims.d.ts"
     ],
     "shimsInProgram": true,

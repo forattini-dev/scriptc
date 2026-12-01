@@ -6,7 +6,7 @@ import * as ts from "./ts7/adapter.js";
 import { ProjectDeclarations } from "./project-declarations.js";
 
 test("workspace declaration discovery preserves one Node world and custom ambient types", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-node-type-world-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-node-type-world-"));
   const host = new ts.Ts7Host({ cwd: directory });
   try {
     const node = join(directory, "node_modules/@types/node");

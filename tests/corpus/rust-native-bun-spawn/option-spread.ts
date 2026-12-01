@@ -6,12 +6,12 @@
 
 async function main(): Promise<void> {
   const extra: { env?: NodeJS.ProcessEnv; cwd?: string } = {
-    env: { ...process.env, SCRIPTC_SPAWN_SPREAD: "yes" },
+    env: { ...process.env, JS_RUST_SPAWN_SPREAD: "yes" },
   };
   const child = Bun.spawn([
     "node",
     "-e",
-    "process.exit(process.env.SCRIPTC_SPAWN_SPREAD === 'yes' ? 4 : 9)",
+    "process.exit(process.env.JS_RUST_SPAWN_SPREAD === 'yes' ? 4 : 9)",
   ], {
     stdin: "ignore",
     stdout: "ignore",

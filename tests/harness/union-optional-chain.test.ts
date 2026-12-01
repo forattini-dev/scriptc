@@ -3,11 +3,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { compile, renderDiagnostics } from "@scriptc/compiler";
+import { compile, renderDiagnostics } from "@js-rust/compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 test.for(["3257-union-optional-chains.ts", "3258-union-literal-key-reads.ts"])("sub-union optional chain %s retains Node behavior in engine-free Rust", async file => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-union-chain-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-union-chain-"));
   try {
     const entry = join(import.meta.dirname, "../corpus", file);
     const result = await compile(entry, { backend: "rust", allowEngine: false,
@@ -18,7 +18,7 @@ test.for(["3257-union-optional-chains.ts", "3258-union-literal-key-reads.ts"])("
     expect(result.runtimeFences).toEqual([]);
     const oracle = spawnSync(nodeOracleExecutable(), [entry], { timeout: 30_000 });
     const native = spawnSync(result.binaryPath, [], { timeout: 30_000,
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } });
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } });
     expect(oracle.error).toBeUndefined();
     expect(native.error).toBeUndefined();
     expect(oracle.status).toBe(0);

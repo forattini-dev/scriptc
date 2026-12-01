@@ -8,7 +8,7 @@ export function emitRustDynamicObjectPrototype(context: Pick<RustDynamicContext,
   const dyn = context.dynTypeName();
   context.line(`fn sc_dyn_object_prototype_fallback(object: &runtime::JsMap<runtime::JsString, ${dyn}>, key: &runtime::JsString) -> ${dyn} {`);
   context.line('if !runtime::map_has_null_prototype(object) && matches!(key.to_utf8_lossy(), "constructor" | "__defineGetter__" | "__defineSetter__" | "hasOwnProperty" | "__lookupGetter__" | "__lookupSetter__" | "isPrototypeOf" | "propertyIsEnumerable" | "toString" | "valueOf" | "__proto__" | "toLocaleString") {');
-  context.line('runtime::throw_error(format!("scriptc: reading inherited Object.prototype.{} on native objects is not supported yet", key));');
+  context.line('runtime::throw_error(format!("js-rust: reading inherited Object.prototype.{} on native objects is not supported yet", key));');
   context.line("}");
   context.line(`${dyn}::Undefined }`);
 }

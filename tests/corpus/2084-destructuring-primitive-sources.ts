@@ -5,7 +5,7 @@
 // marshals into the engine and the real pattern runs, so the extracted
 // members are the engine's own (an unbound prototype method behaves
 // exactly like Node's, .call receiver rules included); a static build
-// reports the SC2010 dynamic-family choice.
+// reports the JSR2010 dynamic-family choice.
 //
 // The receiver rejection below pins the error TYPE, not its message: the
 // throw comes from inside the island engine, and quickjs-ng's wording for

@@ -5,20 +5,20 @@
  *
  * These probes keep the child alive after writing and observe its stdout
  * pipe directly. The abrupt-death case additionally proves byte parity when
- * no exit hook can rescue retained output. SCRIPTC_SAN=1 builds the native
+ * no exit hook can rescue retained output. JS_RUST_SAN=1 builds the native
  * probes with the same ASan + refcount-audit instrumentation as the corpus. */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureDir = join(repoRoot, "tests/fixtures/console-io");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 // SEMANTIC oracle (differential.test.ts's rationale, node-matrix.ts's
 // header): the probes must match ONE Node's fixed byte behavior, so this
 // pins to the compat matrix primary rather than whichever `node` the

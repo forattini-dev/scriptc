@@ -2,7 +2,7 @@
 // attached member is a dyn-holding object-literal const (the JS identity
 // story): the export global holds the SAME dyn object instead of a
 // record-typed slot the dyn value cannot enter (that mismatch was an
-// SC9001 ICE: assign expected record, got dyn). Same-file reads through
+// JSR9001 ICE: assign expected record, got dyn). Same-file reads through
 // module.exports observe the shared node — a write through the const is
 // visible through the export, exactly Node.
 'use strict';

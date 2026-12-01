@@ -1,5 +1,5 @@
-const FORK_TARGET_ENV: &str = "SCRIPTC_FORK_TARGET";
-const FORK_IPC_ENV: &str = "SCRIPTC_FORK_IPC";
+const FORK_TARGET_ENV: &str = "JS_RUST_FORK_TARGET";
+const FORK_IPC_ENV: &str = "JS_RUST_FORK_IPC";
 
 type ChildIpcTrace = Rc<dyn for<'a> Fn(&mut Tracer<'a>)>;
 type ChildIpcCallback = Rc<dyn Fn(Option<JsError>)>;
@@ -214,7 +214,7 @@ fn child_ipc_new(endpoint: ChildIpcEndpoint) -> JsChildIpc {
     let (command_sender, command_receiver) = std::sync::mpsc::channel();
     let (event_sender, event_receiver) = std::sync::mpsc::channel();
     let _ = std::thread::Builder::new()
-        .name("scriptc-child-ipc".to_owned())
+        .name("js-rust-child-ipc".to_owned())
         .spawn(move || child_ipc_worker(endpoint, command_receiver, event_sender));
     let channel = Gc::new(ChildIpcData {
         sender: Some(command_sender),
@@ -256,7 +256,7 @@ fn child_ipc_send_inner(
         channel.next_send_id = channel
             .next_send_id
             .checked_add(1)
-            .expect("scriptc: exhausted IPC send ids");
+            .expect("js-rust: exhausted IPC send ids");
         if let Some((invoke, trace)) = callback {
             channel
                 .send_callbacks
@@ -478,7 +478,7 @@ pub fn process_fork_target(max_targets: f64) -> f64 {
     }
     let address = std::env::var(FORK_IPC_ENV).unwrap_or_default();
     let stream = std::net::TcpStream::connect(address)
-        .unwrap_or_else(|error| panic!("scriptc: connect fork IPC: {error}"));
+        .unwrap_or_else(|error| panic!("js-rust: connect fork IPC: {error}"));
     let channel = child_ipc_new(ChildIpcEndpoint::Stream(stream));
     PROCESS_IPC_CHANNEL.with(|slot| *slot.borrow_mut() = Some(channel));
     target as f64
@@ -498,14 +498,14 @@ pub fn child_fork(
     use std::process::Stdio;
 
     let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
-        .unwrap_or_else(|error| panic!("scriptc: bind fork IPC: {error}"));
-    let address = listener.local_addr().expect("scriptc: fork IPC address");
+        .unwrap_or_else(|error| panic!("js-rust: bind fork IPC: {error}"));
+    let address = listener.local_addr().expect("js-rust: fork IPC address");
     listener
         .set_nonblocking(true)
-        .expect("scriptc: nonblocking fork IPC listener");
+        .expect("js-rust: nonblocking fork IPC listener");
     let channel = child_ipc_new(ChildIpcEndpoint::Listener(listener));
     let executable = std::env::current_exe()
-        .unwrap_or_else(|error| panic!("scriptc: current executable: {error}"));
+        .unwrap_or_else(|error| panic!("js-rust: current executable: {error}"));
     let mut command = std::process::Command::new(&executable);
     command.arg(SELF_REEXEC_MARKER).arg(&executable);
     arguments.with(|arguments| {

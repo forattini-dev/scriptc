@@ -108,7 +108,7 @@ test("string methods match Node on committed oracle cases", async () => {
   expect(mismatches.length).toBeLessThanOrEqual(LINUX_PARSEINT_ULP.size);
 });
 
-// repeat(count) with count < 0 or Infinity is a RangeError in JS; scriptc
+// repeat(count) with count < 0 or Infinity is a RangeError in JS; js-rust
 // has no exceptions, so the runtime must print the error and abort().
 test.each(["--crash-repeat", "--crash-repeat-inf"])(
   "repeat RangeError aborts (%s)",
@@ -120,6 +120,6 @@ test.each(["--crash-repeat", "--crash-repeat-inf"])(
       (e: Error & { signal?: string; stderr?: string }) => e,
     );
     expect(err.signal).toBe("SIGABRT");
-    expect(err.stderr).toContain("scriptc: RangeError: Invalid count value");
+    expect(err.stderr).toContain("js-rust: RangeError: Invalid count value");
   },
 );

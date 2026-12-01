@@ -41,7 +41,7 @@ test.each([
   expect(validateModule(module)).toEqual([]);
   for (const backend of ["c", "llvm"] as const) {
     const diagnostics = nativeCallableRecordBackendDiagnostics(module, backend);
-    if (refused) expect(diagnostics).toEqual([expect.objectContaining({ code: "SC3001", loc })]);
+    if (refused) expect(diagnostics).toEqual([expect.objectContaining({ code: "JSR3001", loc })]);
     else expect(diagnostics).toEqual([]);
   }
 });
@@ -82,7 +82,7 @@ test.each([
   expect(validateModule(module)).toEqual([]);
   for (const backend of ["c", "llvm"] as const) {
     expect(nativeModuleBackendDiagnostics(module, backend)).toEqual(refused ? [{
-      code: "SC3001", loc,
+      code: "JSR3001", loc,
       message: `the ${backend} backend does not support shared heterogeneous record keyed reads yet; use --backend rust`,
     }] : []);
   }
@@ -107,7 +107,7 @@ test.each([
   expect(validateModule(module)).toEqual([]);
   for (const backend of ["c", "llvm"] as const) {
     expect(nativeModuleBackendDiagnostics(module, backend)).toEqual(refused ? [{
-      code: "SC3001", loc,
+      code: "JSR3001", loc,
       message: `the ${backend} backend does not support shared record exits with byte fields yet; use --backend rust`,
     }] : []);
   }

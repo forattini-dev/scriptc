@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { linkSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const source = `.scriptc-link-${process.pid}.source`;
-const linked = `.scriptc-link-${process.pid}.linked`;
+const source = `.js-rust-link-${process.pid}.source`;
+const linked = `.js-rust-link-${process.pid}.linked`;
 writeFileSync(source, "native:rust", "utf8");
 linkSync(source, linked);
 writeFileSync(source, "shared", "utf8");

@@ -8,7 +8,7 @@ import { afterEach, vi } from "vitest";
 const directories: string[] = [];
 afterEach(() => { vi.unstubAllGlobals(); for (const dir of directories.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 export function fixture(extra: Record<string, string> = {}): string {
-  const root = mkdtempSync(join(tmpdir(), "scriptc-acquire-"));
+  const root = mkdtempSync(join(tmpdir(), "js-rust-acquire-"));
   directories.push(root);
   const files = {
     "package.json": JSON.stringify({ name: "acquire-test", type: "module" }),

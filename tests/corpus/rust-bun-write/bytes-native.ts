@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 async function main(): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "scriptc-bun-write-bytes-"));
+  const root = mkdtempSync(join(tmpdir(), "js-rust-bun-write-bytes-"));
   const path = join(root, "payload.bin");
   const bytes = new Uint8Array([0, 255, 97]);
   const write = Bun.write(path, bytes);

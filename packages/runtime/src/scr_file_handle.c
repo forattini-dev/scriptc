@@ -78,7 +78,7 @@ typedef struct {
 
 static void scr_file_handle_buf_grow(ScrFileHandleBuf *b, size_t need) {
   if (need <= b->cap - b->len) return;
-  if (need > SIZE_MAX - b->len) scr_trap("scriptc: out of memory\n");
+  if (need > SIZE_MAX - b->len) scr_trap("js-rust: out of memory\n");
   size_t want = b->len + need;
   size_t cap = b->cap ? b->cap : 64;
   while (cap < want) {
@@ -89,7 +89,7 @@ static void scr_file_handle_buf_grow(ScrFileHandleBuf *b, size_t need) {
     cap *= 2;
   }
   char *data = realloc(b->data, cap);
-  if (!data) scr_trap("scriptc: out of memory\n");
+  if (!data) scr_trap("js-rust: out of memory\n");
   b->data = data;
   b->cap = cap;
 }
@@ -265,7 +265,7 @@ ScrFileHandle *scr_file_handle_open(ScrStr *path, ScrStr *flags, double mode) {
     return NULL;
   }
   ScrFileHandle *h = malloc(sizeof(ScrFileHandle));
-  if (!h) scr_trap("scriptc: out of memory\n");
+  if (!h) scr_trap("js-rust: out of memory\n");
   h->rc = 1;
   h->fd = fd;
   return h;
@@ -402,7 +402,7 @@ ScrStats *scr_file_handle_stat(ScrFileHandle *h) {
     return NULL;
   }
   ScrStats *out = malloc(sizeof(ScrStats));
-  if (!out) scr_trap("scriptc: out of memory\n");
+  if (!out) scr_trap("js-rust: out of memory\n");
   out->rc = 1;
   out->is_file = S_ISREG(st.st_mode);
   out->is_dir = S_ISDIR(st.st_mode);
@@ -494,7 +494,7 @@ ScrPromise *scr_fsp_open_numeric(ScrStr *path, double flags, double mode) {
   int fd = open(path->data, native_flags, (mode_t)mode);
   if (fd < 0) { scr_fs_throw(errno, "open", path); goto settled; }
   h = malloc(sizeof(ScrFileHandle));
-  if (!h) scr_trap("scriptc: out of memory\n");
+  if (!h) scr_trap("js-rust: out of memory\n");
   h->rc = 1;
   h->fd = fd;
 settled:

@@ -9,7 +9,7 @@ if ((mode !== "cc" && mode !== "ld") || !infoArg || !outputArg) {
   process.exitCode = 2;
 } else {
   const info = JSON.parse(readFileSync(infoArg, "utf8"));
-  if (info.schema !== "scriptc.native-link-info.v1") {
+  if (info.schema !== "js-rust.native-link-info.v1") {
     throw new Error(`unsupported native link info schema: ${info.schema}`);
   }
   const runtimePackage = JSON.parse(

@@ -6,7 +6,7 @@ import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const path = join(tmpdir(), `scriptc-3026-${process.pid}.lock`);
+const path = join(tmpdir(), `js-rust-3026-${process.pid}.lock`);
 const flags = constants.O_CREAT | constants.O_EXCL | constants.O_RDWR;
 const first = await open(path, flags, 0o600);
 await first.writeFile("owner", "utf8");

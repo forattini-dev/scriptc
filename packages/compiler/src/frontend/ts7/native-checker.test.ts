@@ -7,7 +7,7 @@ import { patchedCheckerPath } from "./native-checker.js";
 import { Ts7Host } from "./program-adapter.js";
 
 test("packaged checker works without the development cache and retains standard libraries", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-packaged-checker-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-packaged-checker-"));
   try {
     const binary = patchedCheckerPath();
     expect(binary).toBeDefined();

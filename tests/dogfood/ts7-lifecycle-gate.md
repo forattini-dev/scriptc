@@ -34,7 +34,7 @@ in general compilation cost or native application RAM is claimed.
 
 Reviewing removed diagnostics exposed a real failure rather than merely a
 stale snapshot. Calling the same generic factory with number and string
-captures produced SC9001: familyClosure capture "x.0" is not boxed. The family
+captures produced JSR9001: familyClosure capture "x.0" is not boxed. The family
 registry keyed implementations only by AST node; a second specialization
 reused the first specialization's capture sources and skipped boxing its own
 locals.
@@ -64,7 +64,7 @@ The audit added 367 records and a separate scoped check added corpus 3120:
 368 additions in this step, no removals, exactly two existing records changed.
 The nonempty new records were reviewed explicitly: the Bun SQLite fixture is
 refused under the canary's default Node target; the JSON require diagnostic
-fixture retains its two SC1012 refusals. All other new records have empty
+fixture retains its two JSR1012 refusals. All other new records have empty
 preflight diagnostics. These preflight records do not prove native execution
 of every fixture.
 
@@ -74,17 +74,17 @@ The two existing deltas are narrow:
   remaining structured diagnostics and module order are unchanged.
 - import-fences uses inspector, which still has an import fence, instead of
   v8, whose uses now trap at runtime. Its coverage contract remains four
-  statements, three static, one grouped SC1010 blocker with two sites.
+  statements, three static, one grouped JSR1010 blocker with two sites.
 
 The old cycle-window-call fixture was a newly supported safe recursive call.
 Corpus 3119 preserves that program as a Node/native differential. The negative
 fixture now actually reads a lexical offset before initialization: Node throws
-ReferenceError, and the compiler retains the original SC1016 snapshot. Rust
+ReferenceError, and the compiler retains the original JSR1016 snapshot. Rust
 passes the positive case; C and LLVM also pass it with sanitizers.
 
 The broad diagnostic run reported 110/117 passing and seven failures. Five
 snapshots were reviewed individually: the child-process overload text includes
-spawn; record component failures retain the intentional slot-specific SC2009
+spawn; record component failures retain the intentional slot-specific JSR2009
 introduced by 827f89142; duplicate generic diagnostics are removed while their
 primary refusals remain; the newly admitted closure/IIFE and computed tuple
 length operations have native differential evidence. The closure capture bug
@@ -100,7 +100,7 @@ remaining consumer blockers are still outstanding.
 
 ## Evidence
 
-Working receipts: /tmp/scriptc-preflight-audit-20260909/.
+Working receipts: /tmp/js-rust-preflight-audit-20260909/.
 Persistent checkpoint: .red/tmp/native-ts7-lifecycle-checkpoint-20260909/.
 They include the before/after lifecycle test, audit data, scoped baseline
 review, the failing and passing generic closure reproductions, diagnostics,
@@ -151,12 +151,12 @@ refusal snapshots are removed after those execution checks pass. The complete
 diagnostic suite is now 115/115 passing, without snapshot-update mode.
 
 Before the complete local gate, the task cache was copied to
-/tmp/scriptc-native-full-gate-cache-20260909 and verified by SHA-256 for all
+/tmp/js-rust-native-full-gate-cache-20260909 and verified by SHA-256 for all
 6,231 files (4,602,115,798 bytes), preserving the original cache. New scratch
-outputs live in /tmp/scriptc-native-full-gate-tmp-20260909; passed corpus binaries
+outputs live in /tmp/js-rust-native-full-gate-tmp-20260909; passed corpus binaries
 may be discarded only after their assertions pass, retaining digest receipts.
 This avoids consuming the roughly 4 GiB remaining on the /home partition.
-SCRIPTC_SANDBOX_IMAGE is still unavailable, so the local fallback applies.
+JS_RUST_SANDBOX_IMAGE is still unavailable, so the local fallback applies.
 
 The full plain/sanitized gates are not yet accepted. The next gate uses one
 worker, the resource limiter, and --bail 1: any failure stops the run for a

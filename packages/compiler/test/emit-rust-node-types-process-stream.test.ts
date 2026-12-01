@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust lowers @types/node process stream values and matches Node", async () => {
   const fixture = resolve("tests/fixtures/node-types/stream-capture.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-node-process-stream-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-node-process-stream-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "process-stream"),
@@ -28,7 +28,7 @@ test("Rust lowers @types/node process stream values and matches Node", async () 
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture], { env }),
     execFileAsync(result.binaryPath, [], {
-      env: { ...env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

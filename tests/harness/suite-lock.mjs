@@ -7,14 +7,14 @@
  * Deliberately simple and advisory: a pidfile in the OS temp dir, no daemon.
  * Stale locks (dead pid, unreadable record) are stolen; a waiter gives up
  * after 45 minutes and proceeds anyway. Filtered/watch runs never wait.
- * Opt out entirely with SCRIPTC_NO_LOCK=1. */
+ * Opt out entirely with JS_RUST_NO_LOCK=1. */
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // Plain and sanitized runs share one host-wide slot. Separate caches prevent
 // corruption, but do not prevent their clang processes from exhausting RAM.
-const LOCK_PATH = join(tmpdir(), "scriptc-full-suite.lock");
+const LOCK_PATH = join(tmpdir(), "js-rust-full-suite.lock");
 const MAX_WAIT_MS = 45 * 60 * 1000;
 const POLL_MS = 2000;
 
@@ -64,7 +64,7 @@ function pidAlive(pid) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default async function setup() {
-  if (process.env.SCRIPTC_NO_LOCK === "1" || !isFullSuiteRun()) return () => {};
+  if (process.env.JS_RUST_NO_LOCK === "1" || !isFullSuiteRun()) return () => {};
 
   const started = Date.now();
   let waitingSince = 0;
@@ -81,13 +81,13 @@ export default async function setup() {
         continue;
       }
       if (Date.now() - waitingSince > 30_000) {
-        console.log(`[scriptc] full-suite lock held by pid ${pid} (${LOCK_PATH}) — waiting; SCRIPTC_NO_LOCK=1 skips`);
+        console.log(`[js-rust] full-suite lock held by pid ${pid} (${LOCK_PATH}) — waiting; JS_RUST_NO_LOCK=1 skips`);
         waitingSince = Date.now();
       }
       await sleep(POLL_MS);
     }
   }
-  if (!acquired) console.warn("[scriptc] full-suite lock wait exceeded 45 minutes — proceeding without it");
+  if (!acquired) console.warn("[js-rust] full-suite lock wait exceeded 45 minutes — proceeding without it");
 
   return () => {
     if (!acquired) return;

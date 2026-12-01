@@ -3,8 +3,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire, builtinModules } from 'node:module';
 import { execFileSync } from 'node:child_process';
-const root = process.env.SCRIPTC_AUDIT_COMPILER || '/tmp/scriptc-redcode-identity-20260913';
-const output = process.env.SCRIPTC_AUDIT_OUTPUT || '/tmp/scriptc-dependency-compliance-20260913';
+const root = process.env.JS_RUST_AUDIT_COMPILER || '/tmp/js-rust-redcode-identity-20260913';
+const output = process.env.JS_RUST_AUDIT_OUTPUT || '/tmp/js-rust-dependency-compliance-20260913';
 const req = createRequire(root + '/packages/compiler/package.json');
 const ts = req('typescript5');
 const { resolveBareModule, resolveRelativeModule, setProjectRealm, clearResolveCaches } = await import(root + '/packages/compiler/src/frontend/resolve.ts');
@@ -87,7 +87,7 @@ for (const repo of repos) {
 save('ambient-declarations.json', ambient);
 const admission = json(root + '/.red/checkpoints/2026-09-13-native-consumer-builds/admission.json');
 const entries = admission.rows.filter((r: any) => r.lane === 'default').map((r: any) => ({ id: r.id, entry: r.entry, target: r.target, evidenceDirectory: r.directory }));
-entries.push({ id: 'redcode/redcode', entry: base + '/redcode/packages/redcode/src/index.ts', target: 'bun', evidenceDirectory: '/tmp/scriptc-redcode-native-proxy-20260913a' });
+entries.push({ id: 'redcode/redcode', entry: base + '/redcode/packages/redcode/src/index.ts', target: 'bun', evidenceDirectory: '/tmp/js-rust-redcode-native-proxy-20260913a' });
 const edges: any[] = [], graphSummaries: any[] = [], nonliteral: any[] = [], packageRoots = new Map<string, any>();
 for (const entry of entries) {
   setActiveRuntimeTarget(RUNTIME_TARGETS[entry.target]); setNpmStaticPackages([]); clearResolveCaches(); setProjectRealm(entry.entry);

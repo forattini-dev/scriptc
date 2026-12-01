@@ -32,6 +32,8 @@ dist/
 !tests/fixtures/npm/cases/workspace-copied/members/*/dist/
 !tests/fixtures/npm/cases/workspace-copied/node_modules/*/dist/
 !tests/fixtures/provenance/node_modules/*/dist/
+.js-rust/
+# Build caches from before the rename to js-rust.
 .scriptc/
 *.log
 .DS_Store

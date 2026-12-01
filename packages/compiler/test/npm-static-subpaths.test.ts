@@ -7,7 +7,7 @@ import { compile } from "../src/index.js";
 import { nodeOracleExecutable } from "../../../tests/harness/oracle-environment.js";
 
 test.each(["installed-js", "workspace-ts"])("npm auto compiles star reexports from a subpath-only %s package in Rust", async (kind) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-npm-subpath-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-npm-subpath-"));
   const installed = join(directory, "node_modules", "@fixture", "subpath");
   const source = kind === "workspace-ts" ? join(directory, "workspace") : installed;
   mkdirSync(source, { recursive: true });

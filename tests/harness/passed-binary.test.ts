@@ -7,7 +7,7 @@ import { discardPassedBinary } from "./passed-binary.js";
 
 const directories: string[] = [];
 function scratch(): string {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-passed-binary-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-passed-binary-"));
   directories.push(dir);
   return dir;
 }
@@ -22,11 +22,11 @@ test("normal runs retain artifacts; opted-in passes retain source and a digest r
   const bytes = Buffer.from([0x7f, 0x45, 0x4c, 0x46]);
   writeFileSync(binary, bytes);
   writeFileSync(join(dir, "program.rs"), "// generated source");
-  vi.stubEnv("SCRIPTC_TEST_DISCARD_PASSED_BINARIES", "0");
+  vi.stubEnv("JS_RUST_TEST_DISCARD_PASSED_BINARIES", "0");
   discardPassedBinary(dir, binary, "fixture.ts");
   expect(existsSync(binary)).toBe(true);
   expect(existsSync(`${binary}.passed.json`)).toBe(false);
-  vi.stubEnv("SCRIPTC_TEST_DISCARD_PASSED_BINARIES", "1");
+  vi.stubEnv("JS_RUST_TEST_DISCARD_PASSED_BINARIES", "1");
   discardPassedBinary(dir, binary, "fixture.ts");
   expect(existsSync(binary)).toBe(false);
   expect(readFileSync(join(dir, "program.rs"), "utf8")).toBe("// generated source");
@@ -37,7 +37,7 @@ test("normal runs retain artifacts; opted-in passes retain source and a digest r
 });
 
 test("cleanup cannot delete an outside artifact, directory or a path through a directory link", () => {
-  vi.stubEnv("SCRIPTC_TEST_DISCARD_PASSED_BINARIES", "1");
+  vi.stubEnv("JS_RUST_TEST_DISCARD_PASSED_BINARIES", "1");
   const dir = scratch();
   const outside = join(scratch(), "program");
   writeFileSync(outside, "retained");
@@ -50,7 +50,7 @@ test("cleanup cannot delete an outside artifact, directory or a path through a d
 });
 
 test("cleanup refuses a file symbolic link when the OS permits creating one", ({ skip }) => {
-  vi.stubEnv("SCRIPTC_TEST_DISCARD_PASSED_BINARIES", "1");
+  vi.stubEnv("JS_RUST_TEST_DISCARD_PASSED_BINARIES", "1");
   const dir = scratch(), outside = join(scratch(), "program"), link = join(dir, "program");
   writeFileSync(outside, "retained");
   try { symlinkSync(outside, link); }
@@ -64,7 +64,7 @@ test("cleanup refuses a file symbolic link when the OS permits creating one", ({
 });
 
 test("passed Windows scratch executables discard their debug companion with a digest receipt", () => {
-  vi.stubEnv("SCRIPTC_TEST_DISCARD_PASSED_BINARIES", "1");
+  vi.stubEnv("JS_RUST_TEST_DISCARD_PASSED_BINARIES", "1");
   const dir = scratch(), binary = join(dir, "program-rust.exe"), debug = join(dir, "program-rust.pdb");
   writeFileSync(binary, "executable");
   writeFileSync(debug, "debug symbols");
@@ -80,7 +80,7 @@ test("passed Windows scratch executables discard their debug companion with a di
 });
 
 test("an outside debug companion is refused before its executable is discarded", () => {
-  vi.stubEnv("SCRIPTC_TEST_DISCARD_PASSED_BINARIES", "1");
+  vi.stubEnv("JS_RUST_TEST_DISCARD_PASSED_BINARIES", "1");
   const dir = scratch(), binary = join(dir, "program.exe"), debug = join(dir, "program.pdb");
   const outside = join(scratch(), "outside.pdb");
   writeFileSync(binary, "retained");

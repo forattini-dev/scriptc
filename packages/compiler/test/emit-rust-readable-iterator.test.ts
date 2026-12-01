@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust Readable async iteration coalesces buffered byte chunks", async () => {
   const fixture = resolve("tests/corpus/2813-readable-async-iterator-chunks.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-readable-iterator-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-readable-iterator-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -27,7 +27,7 @@ test("Rust Readable async iteration coalesces buffered byte chunks", async () =>
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe("one two 7\n");

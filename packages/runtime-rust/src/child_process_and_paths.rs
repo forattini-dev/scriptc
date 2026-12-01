@@ -56,7 +56,7 @@ fn run_sync_child(
         && let Err(error) = child
             .stdin
             .take()
-            .expect("scriptc: piped child stdin missing")
+            .expect("js-rust: piped child stdin missing")
             .write_all(input)
     {
         let _ = child.kill();
@@ -700,7 +700,7 @@ pub fn fs_stat(path: &JsString, follow: bool) -> JsStats {
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 filesystem paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 filesystem paths are not ported".into());
     }
     #[cfg(not(windows))]
     let result = if follow {
@@ -787,7 +787,7 @@ pub fn fs_statfs_sync(path: &JsString) -> JsArray<f64> {
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 filesystem paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 filesystem paths are not ported".into());
     }
     let path_value = path.to_utf8_lossy();
     let stats = fs2::statvfs(std::path::Path::new(path_value))
@@ -910,14 +910,14 @@ pub fn stats_dev(stats: &JsStats) -> f64 {
     stats
         .with(|stats| stats.identity.map(|identity| identity.0))
         .unwrap_or_else(|| {
-            throw_type_error("scriptc: filesystem identity unavailable on this platform".into())
+            throw_type_error("js-rust: filesystem identity unavailable on this platform".into())
         })
 }
 pub fn stats_ino(stats: &JsStats) -> f64 {
     stats
         .with(|stats| stats.identity.map(|identity| identity.1))
         .unwrap_or_else(|| {
-            throw_type_error("scriptc: filesystem identity unavailable on this platform".into())
+            throw_type_error("js-rust: filesystem identity unavailable on this platform".into())
         })
 }
 pub fn stats_blocks(stats: &JsStats) -> f64 {

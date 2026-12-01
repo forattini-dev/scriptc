@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile, deserializeModule, validateModule } from "../../index.js";
 
 test("literal undefined and null array stores keep unit values out of locals", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-array-unit-store-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-array-unit-store-"));
   try {
     const entry = join(directory, "main.ts");
     const output = join(directory, "main.ir.json");

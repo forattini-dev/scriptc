@@ -11,8 +11,8 @@ fn compiler() -> &'static str {
     static COMPILER: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     COMPILER
         .get_or_init(|| {
-            std::env::var("SCRIPTC_NATIVE_COMPILER_BIN")
-                .unwrap_or_else(|_| env!("CARGO_BIN_EXE_scriptc").into())
+            std::env::var("JS_RUST_NATIVE_COMPILER_BIN")
+                .unwrap_or_else(|_| env!("CARGO_BIN_EXE_js-rust").into())
         })
         .as_str()
 }
@@ -49,7 +49,7 @@ fn tls_connect_matches_node_on_loopback() {
     let mut repeated = Server(
         Command::new(oracle())
             .arg(fixture.join("server.cjs"))
-            .env("SCRIPTC_TLS_REPEATED", "1")
+            .env("JS_RUST_TLS_REPEATED", "1")
             .stdout(Stdio::piped())
             .spawn()
             .unwrap(),
@@ -99,13 +99,13 @@ fn tls_connect_matches_node_on_loopback() {
         };
         let expected = Command::new(oracle())
             .arg(&input)
-            .env("SCRIPTC_TLS_PORT", selected_port.to_string())
-            .env("SCRIPTC_TLS_CA", &ca)
+            .env("JS_RUST_TLS_PORT", selected_port.to_string())
+            .env("JS_RUST_TLS_CA", &ca)
             .output()
             .unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_TLS_PORT", selected_port.to_string())
-            .env("SCRIPTC_TLS_CA", &ca)
+            .env("JS_RUST_TLS_PORT", selected_port.to_string())
+            .env("JS_RUST_TLS_CA", &ca)
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{name}");
@@ -125,7 +125,7 @@ fn tls_connect_matches_node_on_loopback() {
     let mut tls12 = Server(
         Command::new(oracle())
             .arg(fixture.join("server.cjs"))
-            .env("SCRIPTC_TLS_ONLY_12", "1")
+            .env("JS_RUST_TLS_ONLY_12", "1")
             .stdout(Stdio::piped())
             .spawn()
             .unwrap(),
@@ -145,11 +145,11 @@ fn tls_connect_matches_node_on_loopback() {
     ] {
         let expected = Command::new(oracle())
             .arg(fixture.join(name))
-            .env("SCRIPTC_TLS_PORT", &tls12_port)
+            .env("JS_RUST_TLS_PORT", &tls12_port)
             .output()
             .unwrap();
         let actual = Command::new(target)
-            .env("SCRIPTC_TLS_PORT", &tls12_port)
+            .env("JS_RUST_TLS_PORT", &tls12_port)
             .output()
             .unwrap();
         assert_eq!(
@@ -162,11 +162,11 @@ fn tls_connect_matches_node_on_loopback() {
     }
     let expected = Command::new(oracle())
         .arg(fixture.join("recker-shape.ts"))
-        .env("SCRIPTC_TLS_PORT", repeated_port.to_string())
+        .env("JS_RUST_TLS_PORT", repeated_port.to_string())
         .output()
         .unwrap();
     let actual = Command::new(recker_target)
-        .env("SCRIPTC_TLS_PORT", repeated_port.to_string())
+        .env("JS_RUST_TLS_PORT", repeated_port.to_string())
         .output()
         .unwrap();
     assert_eq!(
@@ -246,7 +246,7 @@ fn tls_connect_matches_node_on_loopback() {
             .output()
             .unwrap();
         assert!(!result.status.success(), "{options}");
-        assert!(String::from_utf8_lossy(&result.stderr).contains("SCN1001"));
+        assert!(String::from_utf8_lossy(&result.stderr).contains("JSRN1001"));
         assert!(!output.exists());
     }
 }
@@ -277,7 +277,7 @@ fn erased_namespace_with_function_written_export_stays_refused() {
 #[test]
 fn unported_builtin_namespace_member_refuses_where_evaluated() {
     // The corpus run (no argument) skips the branch; reaching it evaluates an
-    // unported `stream.Readable` read, which throws SC1031 at that point.
+    // unported `stream.Readable` read, which throws JSR1031 at that point.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "unported-namespace-member");
     let build = Command::new(compiler())
@@ -293,7 +293,7 @@ fn unported_builtin_namespace_member_refuses_where_evaluated() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "basename socket.log
-rejected SC1031 scriptc: stream.Readable is not ported
+rejected JSR1031 js-rust: stream.Readable is not ported
 "
     );
 }
@@ -301,7 +301,7 @@ rejected SC1031 scriptc: stream.Readable is not ported
 #[test]
 fn unassigned_error_stack_refuses_until_capture_is_ported() {
     // Native source stack capture is not ported to this compiler: an assigned
-    // stack reads back (corpus run), an unassigned one throws SC1031.
+    // stack reads back (corpus run), an unassigned one throws JSR1031.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "error-stack-read");
     let build = Command::new(compiler())
@@ -316,7 +316,7 @@ fn unassigned_error_stack_refuses_until_capture_is_ported() {
     assert_eq!(run.status.code(), Some(0));
     assert!(
         String::from_utf8_lossy(&run.stdout).ends_with(
-            "SC1031 scriptc: Error stack capture is not ported
+            "JSR1031 js-rust: Error stack capture is not ported
 "
         ),
         "{}",
@@ -327,7 +327,7 @@ fn unassigned_error_stack_refuses_until_capture_is_ported() {
 #[test]
 fn builtin_import_member_without_native_value_rejects() {
     // A destructured builtin import member with no native value form rejects
-    // the awaited import with SC1031 instead of failing a type check.
+    // the awaited import with JSR1031 instead of failing a type check.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "promise-all-builtin-imports");
     let build = Command::new(compiler())
@@ -342,7 +342,7 @@ fn builtin_import_member_without_native_value_rejects() {
     assert_eq!(run.status.code(), Some(0));
     assert!(
         String::from_utf8_lossy(&run.stdout).ends_with(
-            "rejected SC1031 scriptc: fs.createWriteStream as an imported value is not ported
+            "rejected JSR1031 js-rust: fs.createWriteStream as an imported value is not ported
 "
         ),
         "{}",
@@ -353,7 +353,7 @@ fn builtin_import_member_without_native_value_rejects() {
 #[test]
 fn computed_class_prototype_write_refuses_when_it_runs() {
     // Native class prototypes have fixed method tables: a computed prototype
-    // write (grpc-js's makeClientConstructor) throws SC1031 when executed.
+    // write (grpc-js's makeClientConstructor) throws JSR1031 when executed.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "computed-prototype-write");
     let build = Command::new(compiler())
@@ -369,7 +369,7 @@ fn computed_class_prototype_write_refuses_when_it_runs() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "closed
-SC1031 scriptc: computed class prototype write is not ported
+JSR1031 js-rust: computed class prototype write is not ported
 "
     );
 }
@@ -445,7 +445,7 @@ fn util_deprecate_matches_node_modulo_process_id() {
 #[test]
 fn destructured_builtin_import_without_native_value_rejects() {
     // `const { Readable } = await import('stream')`: a builtin member with no
-    // native value form rejects the awaited import with SC1031.
+    // native value form rejects the awaited import with JSR1031.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "builtin-import-destructure-unported");
     let build = Command::new(compiler())
@@ -460,7 +460,7 @@ fn destructured_builtin_import_without_native_value_rejects() {
     assert_eq!(run.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
-        "rejected SC1031 scriptc: stream.Readable as an imported value is not ported
+        "rejected JSR1031 js-rust: stream.Readable as an imported value is not ported
 "
     );
 }
@@ -468,7 +468,7 @@ fn destructured_builtin_import_without_native_value_rejects() {
 #[test]
 fn read_stream_options_refuse_when_they_run() {
     // `fs.createReadStream(path, options)` needs Node's Readable state
-    // machine; the native port throws SC1031 when the call runs.
+    // machine; the native port throws JSR1031 when the call runs.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "read-stream-options-refusal");
     let build = Command::new(compiler())
@@ -485,7 +485,7 @@ fn read_stream_options_refuse_when_they_run() {
         String::from_utf8_lossy(&run.stdout),
         "sync alpha beta gamma true
 read 16 beta
-SC1031 scriptc: fs.createReadStream with options is not ported
+JSR1031 js-rust: fs.createReadStream with options is not ported
 "
     );
 }
@@ -493,7 +493,7 @@ SC1031 scriptc: fs.createReadStream with options is not ported
 #[test]
 fn server_side_tls_refuses_when_it_runs() {
     // Unported TLS members (raffel's mock-proxy-server) compile; their calls
-    // and constructions throw SC1031 when executed.
+    // and constructions throw JSR1031 when executed.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "tls-server-socket-refusal");
     let build = Command::new(compiler())
@@ -507,15 +507,15 @@ fn server_side_tls_refuses_when_it_runs() {
     for (branch, expected) in [
         (
             "intercept",
-            "context SC1031 scriptc: tls.createSecureContext is not ported",
+            "context JSR1031 js-rust: tls.createSecureContext is not ported",
         ),
         (
             "socket",
-            "socket SC1031 scriptc: tls.TLSSocket used as a function value is not ported",
+            "socket JSR1031 js-rust: tls.TLSSocket used as a function value is not ported",
         ),
         (
             "upgrade",
-            "upgrade SC1031 scriptc: tls.connect option 'socket' is not ported",
+            "upgrade JSR1031 js-rust: tls.connect option 'socket' is not ported",
         ),
     ] {
         let run = Command::new(&target).arg(branch).output().unwrap();
@@ -535,7 +535,7 @@ fn server_side_tls_refuses_when_it_runs() {
 #[test]
 fn dns_promises_lookup_all_refuses_when_it_runs() {
     // `dns/promises.lookup(host, { all: true })` returns an address array in
-    // Node; the native port throws SC1031 for that form.
+    // Node; the native port throws JSR1031 for that form.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "dns-promises-lookup");
     let build = Command::new(compiler())
@@ -550,7 +550,7 @@ fn dns_promises_lookup_all_refuses_when_it_runs() {
     assert_eq!(run.status.code(), Some(0));
     assert!(
         String::from_utf8_lossy(&run.stdout).ends_with(
-            "all SC1031 scriptc: dns/promises.lookup with all: true is not ported
+            "all JSR1031 js-rust: dns/promises.lookup with all: true is not ported
 "
         ),
         "{}",
@@ -561,7 +561,7 @@ fn dns_promises_lookup_all_refuses_when_it_runs() {
 #[test]
 fn typed_console_aggregates_refuse_when_they_run() {
     // Node's util.inspect object formatting is not ported: a typed aggregate
-    // console argument throws SC1031 when the call runs.
+    // console argument throws JSR1031 when the call runs.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "console-typed-aggregates");
     let build = Command::new(compiler())
@@ -577,14 +577,14 @@ fn typed_console_aggregates_refuse_when_they_run() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "[TIMING] total for example.com: 3.5 true
-debug SC1031 scriptc: console formatting of object values is not ported
+debug JSR1031 js-rust: console formatting of object values is not ported
 "
     );
 }
 
 #[test]
 fn unported_net_connect_options_refuse_when_they_run() {
-    // Options other than host, port and timeout throw SC1031 natively instead
+    // Options other than host, port and timeout throw JSR1031 natively instead
     // of being ignored.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "net-create-connection-options");
@@ -601,7 +601,7 @@ fn unported_net_connect_options_refuse_when_they_run() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "connect > timeout > close
-nodelay SC1031 scriptc: net.connect option 'noDelay' is not ported
+nodelay JSR1031 js-rust: net.connect option 'noDelay' is not ported
 "
     );
 }
@@ -622,7 +622,7 @@ fn positional_tls_connect_unported_option_refuses_when_it_runs() {
     assert_eq!(run.status.code(), Some(0));
     assert!(
         String::from_utf8_lossy(&run.stdout).ends_with(
-            "alpn SC1031 scriptc: tls.connect option 'ALPNProtocols' is not ported
+            "alpn JSR1031 js-rust: tls.connect option 'ALPNProtocols' is not ported
 "
         ),
         "{}",
@@ -647,7 +647,7 @@ fn dns_resolver_class_refuses_when_constructed() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "default function function
-resolver SC1031 scriptc: dns.Resolver used as a function value is not ported
+resolver JSR1031 js-rust: dns.Resolver used as a function value is not ported
 "
     );
 }
@@ -669,8 +669,8 @@ fn process_memory_usage_refuses_when_it_runs() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "pid number object
-heap SC1031 scriptc: process.memoryUsage is not ported
-usage SC1031 scriptc: process.memoryUsage is not ported
+heap JSR1031 js-rust: process.memoryUsage is not ported
+usage JSR1031 js-rust: process.memoryUsage is not ported
 "
     );
 }
@@ -692,7 +692,7 @@ fn compression_streams_refuse_when_constructed() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "function function true
-construct SC1031 scriptc: CompressionStream is not ported
+construct JSR1031 js-rust: CompressionStream is not ported
 "
     );
 }
@@ -715,7 +715,7 @@ fn any_cast_type_lie_fails_explicitly_at_the_typed_boundary() {
     assert_eq!(run.status.code(), Some(0));
     assert!(
         String::from_utf8_lossy(&run.stdout).ends_with(
-            "numbers TypeError scriptc: native value does not match the required type
+            "numbers TypeError js-rust: native value does not match the required type
 "
         ),
         "{}",
@@ -740,8 +740,8 @@ fn readable_from_web_refuses_when_it_runs() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "loaded
-convert SC1031 scriptc: stream.Readable.fromWeb is not ported
-pipeline SC1031 scriptc: stream/promises.pipeline is not ported
+convert JSR1031 js-rust: stream.Readable.fromWeb is not ported
+pipeline JSR1031 js-rust: stream/promises.pipeline is not ported
 "
     );
 }
@@ -762,7 +762,7 @@ fn unported_lazy_dynamic_import_rejects_when_it_runs() {
     assert_eq!(run.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
-        "start\ninspect SC1031 scriptc: dynamic import of 'heavy-loader' needs lazy module evaluation, which is not ported\n"
+        "start\ninspect JSR1031 js-rust: dynamic import of 'heavy-loader' needs lazy module evaluation, which is not ported\n"
     );
 }
 
@@ -781,35 +781,35 @@ fn ordinary_emitter_and_tracing_refusals_throw_when_they_run() {
     for (mode, expected) in [
         (
             "remove-all",
-            "remove-all SC1031 scriptc: EventEmitter.prototype.removeAllListeners on an ordinary object is not ported",
+            "remove-all JSR1031 js-rust: EventEmitter.prototype.removeAllListeners on an ordinary object is not ported",
         ),
         (
             "symbol-write",
-            "symbol-write SC1031 scriptc: writes through symbol-keyed accessors are not ported",
+            "symbol-write JSR1031 js-rust: writes through symbol-keyed accessors are not ported",
         ),
         (
             "trace-promise",
-            "trace-promise SC1031 scriptc: TracingChannel#tracePromise is not ported",
+            "trace-promise JSR1031 js-rust: TracingChannel#tracePromise is not ported",
         ),
         (
             "spawn-option",
-            "spawn-option SC1031 scriptc: child_process.spawn option \"argv0\" is not ported",
+            "spawn-option JSR1031 js-rust: child_process.spawn option \"argv0\" is not ported",
         ),
         (
             "subtle-digest",
-            "subtle-digest SC1031 scriptc: crypto.subtle.digest is not ported",
+            "subtle-digest JSR1031 js-rust: crypto.subtle.digest is not ported",
         ),
         (
             "atomics-wait",
-            "atomics-wait SC1031 scriptc: Atomics.wait on memory shared with another thread is not ported",
+            "atomics-wait JSR1031 js-rust: Atomics.wait on memory shared with another thread is not ported",
         ),
         (
             "require-main",
-            "require-main SC1031 scriptc: reading require.main properties is not ported",
+            "require-main JSR1031 js-rust: reading require.main properties is not ported",
         ),
         (
             "proxy-own-keys",
-            "proxy-own-keys SC1031 scriptc: Proxy ownKeys traps are not ported for own-key reflection",
+            "proxy-own-keys JSR1031 js-rust: Proxy ownKeys traps are not ported for own-key reflection",
         ),
     ] {
         let run = Command::new(&target).arg(mode).output().unwrap();
@@ -917,13 +917,13 @@ fn created_require_of_oversized_commonjs_refuses_when_it_runs() {
         .arg(&input)
         .args(["--no-engine", "--out"])
         .arg(&target)
-        .env("SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT", "64")
+        .env("JS_RUST_LAZY_COMMONJS_SOURCE_LIMIT", "64")
         .output()
         .unwrap();
     success(&built);
     let run = Command::new(&target).arg("transpile-only").output().unwrap();
     success(&run);
-    assert_eq!(String::from_utf8_lossy(&run.stdout), "require failed SC1031
+    assert_eq!(String::from_utf8_lossy(&run.stdout), "require failed JSR1031
 ");
 }
 
@@ -943,7 +943,7 @@ fn fs_watch_refuses_when_it_runs() {
     let run = Command::new(&target).arg("watch").output().unwrap();
     success(&run);
     assert_eq!(String::from_utf8_lossy(&run.stdout), "start
-watch SC1031
+watch JSR1031
 ");
 }
 
@@ -964,8 +964,8 @@ fn date_constructor_values_refuse_construct_and_call() {
     success(&run);
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
-        "construct SC1031
-call SC1031
+        "construct JSR1031
+call JSR1031
 "
     );
 }
@@ -980,7 +980,7 @@ fn oversized_lazy_commonjs_dependencies_reject_when_imported() {
         .arg(&input)
         .args(["--no-engine", "--out"])
         .arg(&target)
-        .env("SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT", "64")
+        .env("JS_RUST_LAZY_COMMONJS_SOURCE_LIMIT", "64")
         .output()
         .unwrap();
     success(&built);
@@ -990,27 +990,27 @@ fn oversized_lazy_commonjs_dependencies_reject_when_imported() {
 ");
     let refused = Command::new(&target).arg("load").output().unwrap();
     assert_eq!(String::from_utf8_lossy(&refused.stdout), "start
-rejected SC1031
+rejected JSR1031
 ");
     let required = Command::new(&target).arg("require").output().unwrap();
     success(&required);
     assert_eq!(
         String::from_utf8_lossy(&required.stdout),
         "start
-require failed SC1031
+require failed JSR1031
 "
     );
     let chained = Command::new(&target).arg("then").output().unwrap();
     success(&chained);
     assert_eq!(String::from_utf8_lossy(&chained.stdout), "start
-rejected SC1031
+rejected JSR1031
 ");
 }
 
 #[test]
 fn http2_calls_refuse_when_they_run() {
     // Maintainer decision: node:http2 is not ported; its calls compile and
-    // throw SC1031 when executed.
+    // throw JSR1031 when executed.
     let temp = tempfile::tempdir().unwrap();
     let target = binary(temp.path(), "http2-refusal");
     let build = Command::new(compiler())
@@ -1026,7 +1026,7 @@ fn http2_calls_refuse_when_they_run() {
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
         "loaded object true
-SC1031 scriptc: http2.connect is not ported
+JSR1031 js-rust: http2.connect is not ported
 "
     );
 }
@@ -1077,7 +1077,7 @@ fn better_sqlite3_native_port_matches_recorded_addon() {
     // addon's own TypeError.
     assert_eq!(
         build("refusal"),
-        "SC1031 scriptc: better-sqlite3 Database.prototype.function is not ported
+        "JSR1031 js-rust: better-sqlite3 Database.prototype.function is not ported
          TypeError The database connection is not open
 "
     );
@@ -1138,7 +1138,7 @@ fn dynamic_builtin_import_from_prior_local_const_matches_node() {
             .unwrap();
         assert!(!result.status.success(), "{body}");
         assert!(
-            String::from_utf8_lossy(&result.stderr).contains("SCN1001"),
+            String::from_utf8_lossy(&result.stderr).contains("JSRN1001"),
             "{body}: {}",
             String::from_utf8_lossy(&result.stderr)
         );
@@ -1173,7 +1173,7 @@ fn javascript_public_extra_arguments_preserve_runtime_calls() {
         success(&built);
         let node = Command::new(oracle()).arg(&input).output().unwrap();
         let native = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(native.status.code(), node.status.code(), "{source}");
@@ -1210,7 +1210,7 @@ fn extracted_prototype_methods_keep_dynamic_receivers_and_values() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1286,7 +1286,7 @@ fn map_values_for_of_tracks_live_mutations() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1338,7 +1338,7 @@ fn map_queries_compare_dynamic_keys_without_coercion() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1373,7 +1373,7 @@ fn dynamic_relational_objects_apply_number_hint_in_order() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1436,7 +1436,7 @@ fn json_results_keep_actual_values_in_local_bindings() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1479,7 +1479,7 @@ fn dynamic_record_guards_observe_live_property_values() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1542,7 +1542,7 @@ fn object_freeze_ordinary_records_match_node() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(
@@ -1578,7 +1578,7 @@ fn object_freeze_primitives_preserve_values_and_identity() {
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(
@@ -1645,7 +1645,7 @@ fn hoisted_functions_capture_local_class_with_tdz() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(
@@ -1685,7 +1685,7 @@ fn derived_const_nonnull_guards_match_node_and_reject_stale_proofs() {
         .output()
         .unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -1701,7 +1701,7 @@ fn derived_const_nonnull_guards_match_node_and_reject_stale_proofs() {
         .output()
         .unwrap();
     assert!(!rejected.status.success());
-    assert!(String::from_utf8_lossy(&rejected.stderr).contains("SCN1001"));
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("JSRN1001"));
     assert_eq!(fs::read_to_string(artifact).unwrap(), "preserve");
 }
 
@@ -1728,7 +1728,7 @@ fn erased_generator_methods_match_node_or_preserve_refused_artifacts() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1758,7 +1758,7 @@ fn erased_generator_methods_match_node_or_preserve_refused_artifacts() {
             .unwrap();
         assert!(!built.status.success(), "{source}");
         assert!(
-            String::from_utf8_lossy(&built.stderr).contains("SCN1001"),
+            String::from_utf8_lossy(&built.stderr).contains("JSRN1001"),
             "{source}"
         );
         assert_eq!(fs::read_to_string(&artifact).unwrap(), "preserve");
@@ -1788,7 +1788,7 @@ fn local_class_method_identity_and_inheritance_match_node() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1824,7 +1824,7 @@ fn asserted_array_removals_and_sparse_shift_match_node() {
             .output()
             .unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{name}");
@@ -1864,7 +1864,7 @@ fn object_literal_accessors_with_spreads_match_node() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1899,7 +1899,7 @@ fn asserted_inferred_array_elements_keep_actual_values() {
         .output()
         .unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -1935,7 +1935,7 @@ fn initializer_callbacks_capture_const_with_tdz() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -1963,7 +1963,7 @@ fn child_stdin_direct_end_throws_when_pipe_is_absent() {
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -1996,7 +1996,7 @@ fn child_stdin_optional_and_direct_end_handle_pipe_states() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -2024,7 +2024,7 @@ fn iterable_option_accepts_mixed_native_sources() {
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(
@@ -2066,7 +2066,7 @@ fn extracted_and_direct_static_methods_keep_distinct_call_signatures() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -2095,7 +2095,7 @@ fn dynamic_instance_constructor_views_match_node() {
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -2125,7 +2125,7 @@ fn javascript_inherited_constructor_preserves_class_identity() {
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -2173,7 +2173,7 @@ fn set_iterable_constructor_keeps_actual_values_and_identity() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -2214,7 +2214,7 @@ fn set_for_of_observes_live_mutations_and_preserves_values() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -2265,7 +2265,7 @@ fn erased_native_generators_keep_identity_and_execution_state() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -2320,7 +2320,7 @@ fn virtual_void_calls_preserve_derived_results_when_observed() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -2386,7 +2386,7 @@ fn fixed_callbacks_accept_contextual_rest_arguments() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -2486,7 +2486,7 @@ fn indexed_class_data_slots_preserve_values_and_property_order() {
             .output()
             .unwrap();
         assert!(!result.status.success(), "{source}");
-        assert!(String::from_utf8_lossy(&result.stderr).contains("SCN1001"));
+        assert!(String::from_utf8_lossy(&result.stderr).contains("JSRN1001"));
         assert!(!output.exists());
     }
 }
@@ -2521,7 +2521,7 @@ fn indexed_class_method_calls_keep_receiver_and_dispatch() {
         .output()
         .unwrap();
     assert!(!result.status.success());
-    assert!(String::from_utf8_lossy(&result.stderr).contains("SCN1001"));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("JSRN1001"));
     assert!(!output.exists());
 }
 
@@ -2559,7 +2559,7 @@ fn socket_constructor_and_events_match_node_on_loopback() {
             }
         });
         let output = command
-            .env("SCRIPTC_TEST_PORT", port.to_string())
+            .env("JS_RUST_TEST_PORT", port.to_string())
             .output()
             .unwrap();
         peer.join().unwrap();
@@ -2614,8 +2614,8 @@ fn socket_constructor_and_events_match_node_on_loopback() {
                 let port = listener.local_addr().unwrap().port().to_string();
                 drop(listener);
                 (
-                    node.env("SCRIPTC_TEST_PORT", &port).output().unwrap(),
-                    native.env("SCRIPTC_TEST_PORT", &port).output().unwrap(),
+                    node.env("JS_RUST_TEST_PORT", &port).output().unwrap(),
+                    native.env("JS_RUST_TEST_PORT", &port).output().unwrap(),
                 )
             }
             _ => (node.output().unwrap(), native.output().unwrap()),
@@ -2657,12 +2657,12 @@ fn binary(dir: &Path, name: &str) -> PathBuf {
     })
 }
 fn oracle() -> String {
-    std::env::var("SCRIPTC_NODE_ORACLE").unwrap_or_else(|_| "node".into())
+    std::env::var("JS_RUST_NODE_ORACLE").unwrap_or_else(|_| "node".into())
 }
 fn process_environment(case: &str, building: bool) -> Vec<(&'static str, &'static str)> {
     if case.starts_with("rust-native-conditional-require/") {
         return vec![(
-            "SCRIPTC_NATIVE_REQUIRE_SIDE",
+            "JS_RUST_NATIVE_REQUIRE_SIDE",
             if building { "right" } else { "left" },
         )];
     }
@@ -2671,7 +2671,7 @@ fn process_environment(case: &str, building: bool) -> Vec<(&'static str, &'stati
     }
     vec![
         (
-            "SCRIPTC_NATIVE_PROCESS_VALUE",
+            "JS_RUST_NATIVE_PROCESS_VALUE",
             if building {
                 "compile-value"
             } else {
@@ -2679,7 +2679,7 @@ fn process_environment(case: &str, building: bool) -> Vec<(&'static str, &'stati
             },
         ),
         (
-            "SCRIPTC_NATIVE_PROCESS_EMPTY",
+            "JS_RUST_NATIVE_PROCESS_EMPTY",
             if building { "compile-value" } else { "" },
         ),
     ]
@@ -2713,7 +2713,7 @@ fn array_map_preserves_sparse_slots_and_observes_mutations() {
     assert_eq!(metadata["externalFfi"], false);
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -2741,7 +2741,7 @@ fn erased_array_view_preserves_owner_values_and_mutations() {
     assert_eq!(metadata["externalFfi"], false);
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -2772,7 +2772,7 @@ fn filtered_fresh_records_prove_selected_fields_without_losing_node_behavior() {
     assert_eq!(metadata["externalFfi"], false);
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -2823,8 +2823,8 @@ fn filtered_record_proof_rejects_unsafe_sources_and_escapes() {
             let stderr = String::from_utf8_lossy(&built.stderr);
             assert!(
                 !built.status.success()
-                    && stderr.contains("SCN1001")
-                    && !stderr.contains("SCN9001"),
+                    && stderr.contains("JSRN1001")
+                    && !stderr.contains("JSRN9001"),
                 "case {source_index}/{consumer_index}: {stderr}"
             );
             assert_eq!(fs::read_to_string(&target).unwrap(), "preserve");
@@ -2852,7 +2852,7 @@ fn erased_inherited_methods_keep_declaring_prototype_identity() {
     assert_eq!(metadata["externalFfi"], false);
     assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(actual.status.code(), expected.status.code());
@@ -2870,7 +2870,7 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
     assert_eq!(
         String::from_utf8_lossy(&version.stdout).trim(),
         "v24.15.0",
-        "use the pinned SCRIPTC_NODE_ORACLE"
+        "use the pinned JS_RUST_NODE_ORACLE"
     );
     let temp = tempfile::tempdir().unwrap();
     // Real executable traps catch accidental Node/Go/tsc process launches on
@@ -2878,7 +2878,7 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
     let traps = temp.path().join("traps");
     fs::create_dir(&traps).unwrap();
     let trap_source = temp.path().join("trap.rs");
-    fs::write(&trap_source, "fn main() { std::fs::write(std::env::var(\"SCRIPTC_FORBIDDEN_MARKER\").unwrap(), b\"called\").unwrap(); std::process::exit(99); }").unwrap();
+    fs::write(&trap_source, "fn main() { std::fs::write(std::env::var(\"JS_RUST_FORBIDDEN_MARKER\").unwrap(), b\"called\").unwrap(); std::process::exit(99); }").unwrap();
     let trap = binary(temp.path(), "trap");
     success(
         &Command::new("rustc")
@@ -4233,26 +4233,26 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
             .lines()
             .any(|line| line.trim() == "// @transform-types");
         let expected = Command::new(oracle())
-            .env("SCRIPTC_EXEC_FILE_HELPER", &helper)
+            .env("JS_RUST_EXEC_FILE_HELPER", &helper)
             .args(transform_types.then_some("--experimental-transform-types"))
             .args(transform_types.then_some("--disable-warning=ExperimentalWarning"))
             .arg(&input)
             .envs(process_environment(name, false))
-            .env_remove("SCRIPTC_NATIVE_PROCESS_MISSING")
+            .env_remove("JS_RUST_NATIVE_PROCESS_MISSING")
             .current_dir(if isolated { &oracle_cwd } else { &normal_cwd })
             .output()
             .unwrap();
         success(&expected);
         let build = Command::new(compiler())
-            .env("SCRIPTC_EXEC_FILE_HELPER", &helper)
+            .env("JS_RUST_EXEC_FILE_HELPER", &helper)
             .args(["build"])
             .arg(&input)
             .arg("--out")
             .arg(&target)
             .env("PATH", &path)
-            .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+            .env("JS_RUST_FORBIDDEN_MARKER", &marker)
             .envs(process_environment(name, true))
-            .env("SCRIPTC_NATIVE_PROCESS_MISSING", "compile-value")
+            .env("JS_RUST_NATIVE_PROCESS_MISSING", "compile-value")
             .output()
             .unwrap();
         success(&build);
@@ -4266,12 +4266,12 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
             "780dc512d64f40afebffa6a7028207649fb7ed1c"
         );
         let actual = Command::new(&target)
-            .env("SCRIPTC_EXEC_FILE_HELPER", &helper)
+            .env("JS_RUST_EXEC_FILE_HELPER", &helper)
             .env("PATH", &path)
-            .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_FORBIDDEN_MARKER", &marker)
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .envs(process_environment(name, false))
-            .env_remove("SCRIPTC_NATIVE_PROCESS_MISSING")
+            .env_remove("JS_RUST_NATIVE_PROCESS_MISSING")
             .current_dir(if isolated { &native_cwd } else { &normal_cwd })
             .output()
             .unwrap();
@@ -4281,15 +4281,15 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
         if name.starts_with("rust-native-conditional-require/") {
             let expected = Command::new(oracle())
                 .arg(&input)
-                .env("SCRIPTC_NATIVE_REQUIRE_SIDE", "right")
+                .env("JS_RUST_NATIVE_REQUIRE_SIDE", "right")
                 .output()
                 .unwrap();
             success(&expected);
             let actual = Command::new(&target)
                 .env("PATH", &path)
-                .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
-                .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
-                .env("SCRIPTC_NATIVE_REQUIRE_SIDE", "right")
+                .env("JS_RUST_FORBIDDEN_MARKER", &marker)
+                .env("JS_RUST_RUST_HEAP_AUDIT", "1")
+                .env("JS_RUST_NATIVE_REQUIRE_SIDE", "right")
                 .output()
                 .unwrap();
             assert_eq!(
@@ -4457,7 +4457,7 @@ fn callable_and_compiled_enum_boundaries_preserve_previous_artifacts() {
         ),
         (
             "forged-callable",
-            "type F = ((n: number) => number) & { value: number }; const fake = { '\\0scriptc.call': (n: number) => n, value: 1 } as unknown as F; console.log(fake(1));",
+            "type F = ((n: number) => number) & { value: number }; const fake = { '\\0js-rust.call': (n: number) => n, value: 1 } as unknown as F; console.log(fake(1));",
         ),
         (
             "enum-extra-effect",
@@ -4497,7 +4497,7 @@ fn callable_and_compiled_enum_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{name}: {stderr}"
         );
         for artifact in [
@@ -4542,7 +4542,7 @@ fn data_table_and_process_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -4555,10 +4555,10 @@ fn data_table_and_process_boundaries_preserve_previous_artifacts() {
     }
     let input = temp.path().join("main.ts");
     for source in [
-        "const value = 'x'; process.env.SCRIPTC_NATIVE_UNSUPPORTED_WRITE = value;",
+        "const value = 'x'; process.env.JS_RUST_NATIVE_UNSUPPORTED_WRITE = value;",
         "// @ts-nocheck\nprocess.arch = 'arm64';",
         "const saved = process; console.log(saved.arch);",
-        "const saved = process.env; console.log(saved.SCRIPTC_NATIVE_PROCESS_VALUE);",
+        "const saved = process.env; console.log(saved.JS_RUST_NATIVE_PROCESS_VALUE);",
         "const output = process.stdout; console.log(output.isTTY === true);",
     ] {
         fs::write(&input, source).unwrap();
@@ -4574,7 +4574,7 @@ fn data_table_and_process_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -4630,7 +4630,7 @@ fn commonjs_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -4659,7 +4659,7 @@ fn commonjs_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -4709,7 +4709,7 @@ fn json_require_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{bytes}: {stderr}"
         );
         for path in [
@@ -4748,7 +4748,7 @@ fn json_require_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && stderr.contains(reason),
+            !result.status.success() && stderr.contains("JSRN1001") && stderr.contains(reason),
             "{stderr}"
         );
         for path in [
@@ -4793,7 +4793,7 @@ fn set_and_tuple_rest_boundaries_preserve_previous_native_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -4827,7 +4827,7 @@ fn set_and_tuple_rest_boundaries_preserve_previous_native_artifacts() {
         .output()
         .unwrap();
     assert!(
-        !result.status.success() && String::from_utf8_lossy(&result.stderr).contains("SCN1001"),
+        !result.status.success() && String::from_utf8_lossy(&result.stderr).contains("JSRN1001"),
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
@@ -4865,7 +4865,7 @@ fn template_boundaries_preserve_previous_native_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -4920,7 +4920,7 @@ fn json_function_boundaries_preserve_previous_native_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -4961,7 +4961,7 @@ fn computed_record_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -5003,7 +5003,7 @@ fn for_loop_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains("per-iteration native cells")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -5049,7 +5049,7 @@ fn string_index_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -5092,7 +5092,7 @@ fn buffer_byte_length_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -5294,7 +5294,7 @@ fn map_values_iterable_parameters_track_live_mutations() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -5331,7 +5331,7 @@ fn erased_iterable_arrays_keep_live_values_and_mutations() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -5370,7 +5370,7 @@ fn erased_iterable_generators_keep_protocol_and_completion_order() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -5413,7 +5413,7 @@ fn class_iterables_use_symbol_iterator_and_close_on_abrupt_completion() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -5450,7 +5450,7 @@ fn dynamic_for_of_keeps_live_iterators_patterns_and_captures() {
         assert_eq!(metadata["semanticDiagnosticsAccepted"], false);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "{source}");
@@ -5715,7 +5715,7 @@ fn net_create_server_listens_and_closes_a_native_local_endpoint() {
     metadata_project(temp.path());
     let input = temp.path().join("main.mts");
     let socket_path = if cfg!(windows) {
-        format!(r"\\.\pipe\scriptc-native-server-{}", std::process::id())
+        format!(r"\\.\pipe\js-rust-native-server-{}", std::process::id())
     } else {
         temp.path().join("native-server.sock").display().to_string()
     };
@@ -5756,7 +5756,7 @@ fn spawn_sync_ignore_does_not_require_an_output_encoding() {
     let input = temp.path().join("main.mts");
     fs::write(
         &input,
-        "import { spawnSync } from 'node:child_process'; const result = spawnSync('scriptc-command-that-does-not-exist', [], { stdio: 'ignore' }); console.log(result.error != null, result.status);",
+        "import { spawnSync } from 'node:child_process'; const result = spawnSync('js-rust-command-that-does-not-exist', [], { stdio: 'ignore' }); console.log(result.error != null, result.status);",
     )
     .unwrap();
     let target = binary(temp.path(), "spawn-sync-ignore");
@@ -6525,7 +6525,7 @@ fn deletion_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -6570,7 +6570,7 @@ fn object_binding_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -6675,7 +6675,7 @@ fn receiver_boundaries_preserve_previous_native_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(reason)
                 && !stderr.contains("panicked"),
             "{name}: {stderr}"
@@ -6717,7 +6717,7 @@ fn logical_boundaries_preserve_previous_native_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -7377,7 +7377,7 @@ fn promise_boundaries_preserve_previous_native_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for path in [
@@ -7432,11 +7432,11 @@ fn regex_and_var_boundaries_refuse_without_replacing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001"),
+            !result.status.success() && stderr.contains("JSRN1001"),
             "{name}: {stderr}"
         );
         assert!(
-            !stderr.contains("panicked") && !stderr.contains("SCN9001"),
+            !stderr.contains("panicked") && !stderr.contains("JSRN9001"),
             "{name}: {stderr}"
         );
         assert_eq!(fs::read(&target).unwrap(), b"preserve", "{name}");
@@ -7540,7 +7540,7 @@ fn error_definitions_defer_instance_code_and_refuse_unported_effects() {
             .unwrap();
         assert!(!failed.status.success(), "{name}");
         let stderr = String::from_utf8_lossy(&failed.stderr);
-        assert!(stderr.contains("SCN1001"), "{name}: {stderr}");
+        assert!(stderr.contains("JSRN1001"), "{name}: {stderr}");
         assert!(!stderr.contains("panicked"), "{name}: {stderr}");
         for artifact in [
             &target,
@@ -7634,14 +7634,14 @@ fn physical_rust_modules_preserve_cross_chunk_calls() {
     let built = Command::new(compiler())
         .arg("build")
         .arg(&input)
-        .env("SCRIPTC_NATIVE_RUST_MODULES", "1")
+        .env("JS_RUST_NATIVE_RUST_MODULES", "1")
         .args(["--no-engine", "--chunk-bytes", "1", "--out"])
         .arg(&target)
         .output()
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -7662,22 +7662,22 @@ fn diagnostics_refuse_invalid_and_unported_sources_without_publishing_artifacts(
         (
             "capture",
             "function outer(): number { const value = 1; function f(): number { return value; } return f(); } console.log(outer());",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "map-this-arg",
             "const values = [1].map(value => value, {});",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "map-rest-tuple",
             "function f(pair: [string, ...number[]]): void {} f;",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "map-optional-tuple",
             "function f(pair: [string, number?]): void {} f;",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "map-sparse-input",
@@ -7693,34 +7693,34 @@ fn diagnostics_refuse_invalid_and_unported_sources_without_publishing_artifacts(
         (
             "map-other-iterable",
             "const map = new Map(new Map<string, number>());",
-            "SCN1001",
+            "JSRN1001",
         ),
-        ("surrogate", "console.log('\\uD800');", "SCN1001"),
-        ("void-argument", "console.log(console.log(1));", "SCN1001"),
+        ("surrogate", "console.log('\\uD800');", "JSRN1001"),
+        ("void-argument", "console.log(console.log(1));", "JSRN1001"),
         (
             "block-function",
             "{ function f() { return 1; } console.log(f()); }",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "function-forward-capture",
             "function outer(): number { const g = () => f(); const f = () => 1; return g(); } console.log(outer());",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "default-unit-param",
             "function f(n: undefined = undefined) { return 1; } console.log(f());",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "optional-call",
             "function f(n?: () => number) { return n?.(); } console.log(f());",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "variadic-tuple-param",
             "function f(...n: [number, ...number[]]) { return 1; } console.log(f(1));",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "required-after-default",
@@ -7735,7 +7735,7 @@ fn diagnostics_refuse_invalid_and_unported_sources_without_publishing_artifacts(
         (
             "async",
             "async function f() { return Math.max(await Promise.resolve(1), 1); } f();",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "readonly-map-write",
@@ -7745,49 +7745,49 @@ fn diagnostics_refuse_invalid_and_unported_sources_without_publishing_artifacts(
         (
             "map-key-type",
             "const map = new Map<boolean, number>();",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "dictionary-function-cycle",
             "const values: Record<string, () => number> = {}; values.x = () => 1;",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "dictionary-prototype-write",
             "const values: Record<string, boolean> = {}; values['__proto__'] = false;",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "mixed-index-record",
             "function f(record: { fixed: string; [key: string]: string }): void {} f;",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "record-accessor",
             "const record = { get value(): number { return 1; } }; console.log(record.value);",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "record-generator-method",
             "const record = { *value(): Generator<number> { yield 1; } }; console.log(record.value());",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "record-prototype",
             "const record = { __proto__: { value: 1 } };",
-            "SCN1001",
+            "JSRN1001",
         ),
-        ("unit-storage", "const empty: null = null;", "SCN1001"),
-        ("unit-expression", "null;", "SCN1001"),
+        ("unit-storage", "const empty: null = null;", "JSRN1001"),
+        ("unit-expression", "null;", "JSRN1001"),
         (
             "unit-return",
             "function f(): null { return null; } f();",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "record-width-variance",
             "function f(record: { n: number | undefined }): number { return 1; } const record = { n: 1, extra: 2 }; console.log(f(record));",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "readonly-record",
@@ -7802,12 +7802,12 @@ fn diagnostics_refuse_invalid_and_unported_sources_without_publishing_artifacts(
         (
             "generic-rest",
             "function f<T>(...n: T[]) { return n[0]; } console.log(f(1));",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "nested-function",
             "function f() { function inner() { return 1; } return inner(); } console.log(f());",
-            "SCN1001",
+            "JSRN1001",
         ),
     ] {
         let input = temp.path().join(format!("{name}.ts"));
@@ -7843,7 +7843,7 @@ fn dependency_diagnostics_publish_no_artifacts() {
         (
             "import * as ns from './dependency.ts'; console.log((console.log('receiver effect'), ns).f(1));",
             "export function f(n: number): number { return n; }",
-            "SCN1001",
+            "JSRN1001",
         ),
     ] {
         fs::write(&input, source).unwrap();
@@ -7973,7 +7973,7 @@ fn module_slots_check_tdz_on_reads_writes_defaults_and_cycles() {
         success(&build);
         let expected = Command::new(oracle()).arg(&input).output().unwrap();
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         assert_eq!(actual.status.code(), expected.status.code(), "case {index}");
@@ -8031,7 +8031,7 @@ fn emit_modes_and_paths_with_spaces_preserve_sources_and_failed_outputs() {
         .output()
         .unwrap();
     assert!(!result.status.success());
-    assert!(String::from_utf8_lossy(&result.stderr).contains("SCN1001"));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("JSRN1001"));
     assert_eq!(fs::read_to_string(target).unwrap(), "previous artifact");
 }
 
@@ -8108,7 +8108,7 @@ fn explicit_project_discovers_package_local_ambient_types_outside_process_cwd() 
     let input = temp.path().join("main.ts");
     fs::write(
         &input,
-        "console.log(process.env.SCRIPTC_PROJECT_TYPES ?? 'missing');",
+        "console.log(process.env.JS_RUST_PROJECT_TYPES ?? 'missing');",
     )
     .unwrap();
     let target = temp.path().join("project-types.rs");
@@ -8165,7 +8165,7 @@ fn package_declarations_are_checked_before_runtime_implementation_lowering() {
     let temp = tempfile::tempdir().unwrap();
     for (entry, code, detail) in [
         ("type-error.ts", "TS2345", "not assignable"),
-        ("unported-api.ts", "SCN1001", "fs/promises.readFile"),
+        ("unported-api.ts", "JSRN1001", "fs/promises.readFile"),
     ] {
         let input = root()
             .join("tests/corpus/rust-native-package/negative")
@@ -8211,7 +8211,7 @@ fn concurrent_native_builds_share_dependencies_without_binary_collisions() {
     for (name, target, child) in children {
         success(&child.wait_with_output().unwrap());
         let actual = Command::new(target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         success(&actual);
@@ -8256,21 +8256,21 @@ fn declaration_contracts_validate_js_bodies_and_refuse_ambiguous_abis() {
             "export declare function value(n: number): number;",
             "export function value(n) { return 'wrong'; }",
             "value(2)",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "callback-argument",
             "export declare function value(cb: (n: number) => number): number;",
             "export function value(cb) { return cb('wrong'); }",
             "value(n => n + 1)",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "public-any-unsupported-body",
             "export declare function value(n: any): number;",
             "export function value(n) { outer: while (n) { break outer; } return 1; }",
             "value(2)",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "consumer-type",
@@ -8284,63 +8284,63 @@ fn declaration_contracts_validate_js_bodies_and_refuse_ambiguous_abis() {
             "export declare function value(n: number): number; export declare function value(n: number, extra: number): number;",
             "export function value(n) { return n; }",
             "value(2, 3)",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "conflicting",
             "export declare function value(n: number): number; export declare function other(n: string): string;",
             "function shared(n) { return n; } export { shared as value, shared as other };",
             "value(2)",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "arity",
             "export declare function value(n: number, extra: number): number;",
             "export function value(n) { return n; }",
             "value(2, 3)",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "monomorphic-local",
             "export declare function value(n: number): number;",
             "export function value(n) { let local = n; local = 'changed'; return 1; }",
             "value(2)",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "record-body",
             "export declare function value(n: number): { count: number };",
             "export function value(n) { return { count: 'wrong' }; }",
             "value(2).count",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "map-value-contract",
             "export declare function value(n: number): ReadonlyMap<string, number>;",
             "export function value(n) { return new Map([['answer', 'wrong']]); }",
             "value(2).has('answer')",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "map-key-contract",
             "export declare function value(n: number): ReadonlyMap<string, number>;",
             "export function value(n) { return new Map([[7, n]]); }",
             "value(2).has('answer')",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "array-default-contract",
             "export declare function value(n?: number[]): number;",
             "export function value(n = ['wrong']) { return n.length; }",
             "value()",
-            "SCN1001",
+            "JSRN1001",
         ),
         (
             "dictionary-array-contract",
             "export declare function value(n: number): Record<string, string[] | undefined>;",
             "export function value(n) { return { agents: [n] }; }",
             "value(2)",
-            "SCN1001",
+            "JSRN1001",
         ),
     ] {
         let temp = tempfile::tempdir().unwrap();
@@ -8611,7 +8611,7 @@ fn exception_boundaries_preserve_previous_artifacts() {
         assert!(!result.status.success());
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            stderr.contains("SCN1001") || stderr.contains("TS2339"),
+            stderr.contains("JSRN1001") || stderr.contains("TS2339"),
             "{stderr}"
         );
         assert!(!stderr.contains("panicked"), "{stderr}");
@@ -8663,7 +8663,7 @@ fn ordinary_class_boundaries_preserve_previous_artifacts() {
             .unwrap();
         assert!(!result.status.success(), "{source}");
         let stderr = String::from_utf8_lossy(&result.stderr);
-        assert!(stderr.contains("SCN1001"), "{source}: {stderr}");
+        assert!(stderr.contains("JSRN1001"), "{source}: {stderr}");
         assert!(!stderr.contains("panicked"), "{source}: {stderr}");
         for artifact in artifacts {
             assert_eq!(fs::read_to_string(artifact).unwrap(), "preserve");
@@ -8704,7 +8704,7 @@ fn private_method_boundaries_preserve_previous_artifacts() {
             .unwrap();
         assert!(!result.status.success(), "{source}");
         let error = String::from_utf8_lossy(&result.stderr);
-        assert!(error.contains("SCN1001"), "{source}: {error}");
+        assert!(error.contains("JSRN1001"), "{source}: {error}");
         assert!(!error.contains("panicked"), "{error}");
         for artifact in [
             &target,
@@ -8750,7 +8750,7 @@ fn private_field_boundaries_preserve_previous_artifacts() {
             .unwrap();
         assert!(!result.status.success(), "{source}");
         let stderr = String::from_utf8_lossy(&result.stderr);
-        assert!(stderr.contains("SCN1001"), "{source}: {stderr}");
+        assert!(stderr.contains("JSRN1001"), "{source}: {stderr}");
         assert!(!stderr.contains("panicked"), "{source}: {stderr}");
         for artifact in [
             &target,
@@ -8870,7 +8870,7 @@ fn accessor_boundaries_preserve_previous_artifacts() {
             .unwrap();
         assert!(!result.status.success(), "{source}");
         let stderr = String::from_utf8_lossy(&result.stderr);
-        assert!(stderr.contains("SCN1001"), "{source}: {stderr}");
+        assert!(stderr.contains("JSRN1001"), "{source}: {stderr}");
         assert!(!stderr.contains("panicked"), "{source}: {stderr}");
         for artifact in [
             &target,
@@ -8922,7 +8922,7 @@ fn computed_unique_symbol_method_reads_key_during_class_definition() {
         let build = Command::new(compiler()).arg("build").arg(&input)
             .args(["--no-engine", "--out"]).arg(&output).output().unwrap();
         success(&build);
-        let native = Command::new(&output).env("SCRIPTC_RUST_HEAP_AUDIT", "1").output().unwrap();
+        let native = Command::new(&output).env("JS_RUST_RUST_HEAP_AUDIT", "1").output().unwrap();
         assert_eq!(native.status.success(), node.status.success());
         assert_eq!(native.stdout, node.stdout);
         assert!(String::from_utf8_lossy(&native.stderr).contains("ReferenceError"));
@@ -8956,7 +8956,7 @@ fn static_method_boundaries_are_refused_without_publication() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001"),
+            !result.status.success() && stderr.contains("JSRN1001"),
             "{source}: {stderr}"
         );
         assert_eq!(fs::read_to_string(&output).unwrap(), "preserve");
@@ -9164,7 +9164,7 @@ fn data_view_brand_boundaries_are_refused_without_engine() {
         ("console.log(Object.keys(view));", "DataView"),
         ("const {...rest} = view; console.log(rest);", "DataView"),
         (
-            "console.log(view['\\0scriptc.dataview.storage']);",
+            "console.log(view['\\0js-rust.dataview.storage']);",
             "DataView",
         ),
         (
@@ -9269,13 +9269,13 @@ fn erased_method_names_keep_a_boundary_without_demanding_bodies() {
             .any(|function| function["name"].as_str().unwrap().ends_with(".unused"))
     );
     let actual = Command::new(target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
     assert_eq!(
         String::from_utf8_lossy(&actual.stdout).trim(),
-        "scriptc: erased instance method values require a receiver ABI"
+        "js-rust: erased instance method values require a receiver ABI"
     );
     assert!(actual.stderr.is_empty());
 }
@@ -9296,7 +9296,7 @@ fn uncaught_exceptions_run_finalizers_and_release_native_storage() {
     success(&build);
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert_eq!(expected.status.code(), Some(1));
@@ -9343,8 +9343,8 @@ fn contextual_record_storage_refuses_aliased_or_effectful_sources() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -9386,8 +9386,8 @@ fn derived_guard_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -9417,7 +9417,7 @@ fn symbol_reads_on_erased_exotic_receivers_fail_explicitly() {
         String::from_utf8_lossy(&result.stderr)
     );
     let output = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert!(
@@ -9427,7 +9427,7 @@ fn symbol_reads_on_erased_exotic_receivers_fail_explicitly() {
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim(),
-        "scriptc: symbol property access on this native value is not supported yet"
+        "js-rust: symbol property access on this native value is not supported yet"
     );
     assert!(output.stderr.is_empty());
 }
@@ -9447,7 +9447,7 @@ fn erased_class_symbol_methods_keep_prototype_identity_and_receiver() {
         .unwrap();
     success(&result);
     let output = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&output);
@@ -9482,7 +9482,7 @@ fn optional_record_guards_keep_their_callable_abi_across_await() {
         .unwrap();
     success(&result);
     let output = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&output);
@@ -9511,7 +9511,7 @@ fn generic_callback_arguments_keep_their_instantiated_return_abi() {
         .unwrap();
     success(&result);
     let output = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&output);
@@ -9535,7 +9535,7 @@ fn cp_sync_filter_matches_node_without_an_engine() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9559,7 +9559,7 @@ fn optional_chain_array_pipeline_skips_the_complete_tail() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9583,7 +9583,7 @@ fn string_array_compound_assignment_preserves_reference_order() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9607,7 +9607,7 @@ fn atomics_wait_accepts_a_bounded_runtime_timeout() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9631,7 +9631,7 @@ fn optional_callable_record_fields_preserve_identity_and_receiver() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9662,7 +9662,7 @@ fn type_predicate_callbacks_use_their_boolean_runtime_abi() {
             .unwrap();
         success(&built);
         let actual = Command::new(&target)
-            .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+            .env("JS_RUST_RUST_HEAP_AUDIT", "1")
             .output()
             .unwrap();
         success(&actual);
@@ -9687,7 +9687,7 @@ fn captured_mutable_union_keeps_a_stable_pre_capture_assignment_fact() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9711,7 +9711,7 @@ fn generic_method_uses_a_concrete_call_site_result_abi() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9735,7 +9735,7 @@ fn await_materializes_erased_class_symbol_descriptors() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9762,7 +9762,7 @@ fn diagnostics_channel_uses_the_native_registry_and_callback_identity() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9786,7 +9786,7 @@ fn empty_headers_constructor_reuses_the_native_fetch_header_store() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9813,7 +9813,7 @@ fn umd_commonjs_typeof_accepts_abstract_string_equality() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9840,7 +9840,7 @@ fn jsdoc_symbol_storage_keeps_the_primitive_owner() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9864,7 +9864,7 @@ fn timer_callbacks_capture_trailing_arguments_in_source_order() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9891,7 +9891,7 @@ fn module_storage_includes_nested_assignment_domains() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9918,7 +9918,7 @@ fn contextual_empty_javascript_records_keep_open_object_storage() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9942,7 +9942,7 @@ fn optional_dynamic_js_record_fields_keep_their_owning_receiver() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9966,7 +9966,7 @@ fn immediate_map_next_preserves_the_iterator_result_shape() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -9990,7 +9990,7 @@ fn js_array_compound_assignment_uses_the_native_parameter_storage() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -10014,7 +10014,7 @@ fn javascript_nullable_record_results_keep_their_absent_arm() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -10038,7 +10038,7 @@ fn stored_map_key_iterators_preserve_one_stateful_cursor() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -10062,7 +10062,7 @@ fn async_record_normalization_keeps_absent_fields_as_layout_placeholders() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -10086,7 +10086,7 @@ fn async_root_consumers_resume_before_their_operation() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -10110,7 +10110,7 @@ fn dead_local_elimination_preserves_initializer_and_assignment_effects() {
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -10165,7 +10165,7 @@ fn symbol_boundaries_preserve_previous_artifacts() {
         assert!(!result.status.success(), "unexpectedly supported: {source}");
         let error = String::from_utf8_lossy(&result.stderr);
         assert!(
-            error.contains("SCN1001") || error.contains("TS2731"),
+            error.contains("JSRN1001") || error.contains("TS2731"),
             "{source}: {error}"
         );
         assert!(!error.contains("panicked"), "{source}: {error}");
@@ -10201,7 +10201,7 @@ fn atomics_fresh_rejects_shared_or_unbounded_waits() {
             .unwrap();
         assert!(!result.status.success(), "{source}");
         assert!(
-            String::from_utf8_lossy(&result.stderr).contains("SCN1001"),
+            String::from_utf8_lossy(&result.stderr).contains("JSRN1001"),
             "{source}: {}",
             String::from_utf8_lossy(&result.stderr)
         );
@@ -10231,7 +10231,7 @@ fn process_kill_rejects_signals_other_than_zero() {
             .unwrap();
         assert!(!result.status.success());
         assert!(
-            String::from_utf8_lossy(&result.stderr).contains("SCN1001"),
+            String::from_utf8_lossy(&result.stderr).contains("JSRN1001"),
             "{}",
             String::from_utf8_lossy(&result.stderr)
         );
@@ -10259,7 +10259,7 @@ fn nullable_class_callable_value_does_not_publish() {
             .unwrap();
         assert!(!result.status.success(), "{source}");
         assert!(
-            String::from_utf8_lossy(&result.stderr).contains("SCN1001"),
+            String::from_utf8_lossy(&result.stderr).contains("JSRN1001"),
             "{}",
             String::from_utf8_lossy(&result.stderr)
         );
@@ -10304,11 +10304,11 @@ fn codec_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001"),
+            !result.status.success() && stderr.contains("JSRN1001"),
             "{source}: {stderr}"
         );
         assert!(
-            !stderr.contains("panicked") && !stderr.contains("SCN9001"),
+            !stderr.contains("panicked") && !stderr.contains("JSRN9001"),
             "{source}: {stderr}"
         );
         assert_eq!(fs::read(&target).unwrap(), b"preserve");
@@ -10355,11 +10355,11 @@ fn console_value_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001"),
+            !result.status.success() && stderr.contains("JSRN1001"),
             "{source}: {stderr}"
         );
         assert!(
-            !stderr.contains("panicked") && !stderr.contains("SCN9001"),
+            !stderr.contains("panicked") && !stderr.contains("JSRN9001"),
             "{source}: {stderr}"
         );
         assert_eq!(fs::read(&target).unwrap(), b"preserve");
@@ -10381,7 +10381,7 @@ fn console_value_boundaries_preserve_artifacts() {
         .output()
         .unwrap();
     assert!(
-        !result.status.success() && String::from_utf8_lossy(&result.stderr).contains("SCN1001")
+        !result.status.success() && String::from_utf8_lossy(&result.stderr).contains("JSRN1001")
     );
     assert_eq!(fs::read(&target).unwrap(), b"preserve");
 }
@@ -10431,11 +10431,11 @@ fn object_spread_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001"),
+            !result.status.success() && stderr.contains("JSRN1001"),
             "{source}: {stderr}"
         );
         assert!(
-            !stderr.contains("panicked") && !stderr.contains("SCN9001"),
+            !stderr.contains("panicked") && !stderr.contains("JSRN9001"),
             "{source}: {stderr}"
         );
         assert_eq!(fs::read(&target).unwrap(), b"preserve");
@@ -10483,11 +10483,11 @@ fn array_rest_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001"),
+            !result.status.success() && stderr.contains("JSRN1001"),
             "{source}: {stderr}"
         );
         assert!(
-            !stderr.contains("panicked") && !stderr.contains("SCN9001"),
+            !stderr.contains("panicked") && !stderr.contains("JSRN9001"),
             "{source}: {stderr}"
         );
         for path in [
@@ -10551,7 +10551,7 @@ fn owned_console_prelude_supports_standalone_callbacks() {
     );
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&expected);
@@ -10785,7 +10785,7 @@ fn namespace_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -10874,7 +10874,7 @@ fn async_suspension_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -11008,7 +11008,7 @@ fn lexical_initialization_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(expected)
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -11072,7 +11072,7 @@ fn stats_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -11094,7 +11094,7 @@ fn dynamic_immediate_map_keys_refuses_custom_objects() {
     fs::write(&input, r#"
 const object: any = { keys: () => ['custom'] };
 try { console.log([...object.keys()].length); }
-catch (error: any) { const message: string = error.message; console.log(message.includes('SC1031')); }
+catch (error: any) { const message: string = error.message; console.log(message.includes('JSR1031')); }
 "#).unwrap();
     let built = Command::new(compiler())
         .arg("build")
@@ -11105,7 +11105,7 @@ catch (error: any) { const message: string = error.message; console.log(message.
         .unwrap();
     success(&built);
     let result = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&result);
@@ -11124,7 +11124,7 @@ fn getter_only_assignment_refuses_unrepresented_strictness_without_mutating() {
 const target: any = {};
 Object.defineProperty(target, 'field', { get() { return 9; } });
 try { target.field = 3; }
-catch (error: any) { console.log(String(error.message).includes('SC1031')); }
+catch (error: any) { console.log(String(error.message).includes('JSR1031')); }
 console.log(Number(target.field));
 "#,
     )
@@ -11138,7 +11138,7 @@ console.log(Number(target.field));
         .unwrap();
     success(&built);
     let result = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&result);
@@ -11194,7 +11194,7 @@ for (const descriptor of cases) {
         .unwrap();
     success(&built);
     let result = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&result);
@@ -11247,7 +11247,7 @@ fn descriptor_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -11350,7 +11350,7 @@ fn buffer_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
             !result.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(expected)
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -11457,7 +11457,7 @@ fn append_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(expected)
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -11564,7 +11564,7 @@ fn read_file_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(expected)
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -11625,8 +11625,8 @@ fn array_spread_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -11686,8 +11686,8 @@ fn optional_access_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -11753,8 +11753,8 @@ fn tuple_includes_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -11804,7 +11804,7 @@ fn zlib_unimplemented_options_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -11845,7 +11845,7 @@ fn array_reduce_unimplemented_overloads_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -11886,7 +11886,7 @@ fn typed_array_tuple_set_rejects_unrepresented_sources() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in [
@@ -11971,7 +11971,7 @@ fn numeric_dictionary_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(expected)
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -11994,7 +11994,7 @@ fn numeric_dictionary_boundaries_preserve_existing_artifacts() {
 
 #[test]
 fn async_context_boundaries_preserve_existing_artifacts() {
-    let parent = root().join(".scriptc");
+    let parent = root().join(".js-rust");
     fs::create_dir_all(&parent).unwrap();
     let temp = tempfile::Builder::new()
         .prefix("async-context-boundary-")
@@ -12042,8 +12042,8 @@ fn async_context_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12102,8 +12102,8 @@ fn owning_set_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12289,8 +12289,8 @@ fn weak_map_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12334,8 +12334,8 @@ fn file_url_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12377,8 +12377,8 @@ fn unsupported_recursive_layouts_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12414,7 +12414,7 @@ fn module_metadata_keeps_source_paths_after_changing_working_directory() {
         .output()
         .unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .current_dir(&cwd)
         .output()
         .unwrap();
@@ -12572,9 +12572,9 @@ fn native_platform_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
             !result.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(diagnostic)
-                && !stderr.contains("SCN9001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12679,7 +12679,7 @@ fn standard_primitive_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains(expected)
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -12724,7 +12724,7 @@ fn standard_primitive_declaration_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains("call target has no native representation")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -12768,7 +12768,7 @@ console.log("keys", read(object, "") === "present", read(object, high) === undef
     assert_eq!(metadata["compiler"], "rust");
     let expected = Command::new(oracle()).arg(&input).output().unwrap();
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&expected);
@@ -12818,8 +12818,8 @@ fn process_write_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12849,7 +12849,7 @@ catch (error) { if (error instanceof Error) console.log('boundary', error.messag
         .unwrap();
     success(&built);
     let actual = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&actual);
@@ -12909,8 +12909,8 @@ fn array_pop_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -12974,8 +12974,8 @@ fn inferred_record_array_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13053,8 +13053,8 @@ fn erased_rest_entry_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{implementation}: {stderr}"
         );
@@ -13100,8 +13100,8 @@ fn string_identity_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13153,8 +13153,8 @@ fn bigint_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13213,8 +13213,8 @@ fn javascript_parameter_abi_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13260,8 +13260,8 @@ fn array_length_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13303,8 +13303,8 @@ fn relational_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13357,8 +13357,8 @@ fn update_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13409,8 +13409,8 @@ fn compound_assignment_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13457,8 +13457,8 @@ fn loop_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13514,8 +13514,8 @@ fn weak_set_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13560,8 +13560,8 @@ fn object_keys_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13610,8 +13610,8 @@ fn boxed_primitive_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
             !result.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13654,8 +13654,8 @@ fn regex_replacement_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13700,8 +13700,8 @@ fn function_source_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13778,8 +13778,8 @@ fn optional_record_view_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13820,8 +13820,8 @@ fn replacement_callback_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13865,8 +13865,8 @@ fn object_parameter_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13907,8 +13907,8 @@ fn function_property_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -13999,8 +13999,8 @@ fn public_declaration_constructor_boundaries_preserve_artifacts() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         !output.status.success()
-            && stderr.contains("SCN1001")
-            && !stderr.contains("SCN9001")
+            && stderr.contains("JSRN1001")
+            && !stderr.contains("JSRN9001")
             && !stderr.contains("panicked"),
         "{stderr}"
     );
@@ -14046,8 +14046,8 @@ fn array_sequence_boundaries_preserve_existing_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -14092,8 +14092,8 @@ fn regexp_method_boundaries_preserve_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -14253,7 +14253,7 @@ fn bun_spawn_local_child_retains_identity() {
             .unwrap(),
     );
     let output = Command::new(target)
-        .env("SCRIPTC_EXEC_FILE_HELPER", helper)
+        .env("JS_RUST_EXEC_FILE_HELPER", helper)
         .output()
         .unwrap();
     success(&output);
@@ -14267,7 +14267,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let traps = temp.path().join("traps");
     fs::create_dir(&traps).unwrap();
     let trap_source = temp.path().join("trap.rs");
-    fs::write(&trap_source, "fn main() { std::fs::write(std::env::var(\"SCRIPTC_FORBIDDEN_MARKER\").unwrap(), b\"called\").unwrap(); std::process::exit(99); }").unwrap();
+    fs::write(&trap_source, "fn main() { std::fs::write(std::env::var(\"JS_RUST_FORBIDDEN_MARKER\").unwrap(), b\"called\").unwrap(); std::process::exit(99); }").unwrap();
     let trap = binary(temp.path(), "trap");
     success(
         &Command::new("rustc")
@@ -14297,7 +14297,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let target = binary(temp.path(), "bun-spawn");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(&source)
         .args(["--no-engine", "--out"])
@@ -14310,9 +14310,9 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     assert_eq!(metadata["compiler"], "rust");
     let native = Command::new(target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
-        .env("SCRIPTC_EXEC_FILE_HELPER", helper)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_EXEC_FILE_HELPER", helper)
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14322,7 +14322,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let pipe_target = binary(temp.path(), "bun-pipe");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(pipe_source)
         .args(["--no-engine", "--out"])
@@ -14332,12 +14332,12 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     success(&build);
     let native = Command::new(pipe_target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .env(
-            "SCRIPTC_EXEC_FILE_HELPER",
+            "JS_RUST_EXEC_FILE_HELPER",
             binary(temp.path(), "exec-file-helper"),
         )
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14347,7 +14347,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let locked_target = binary(temp.path(), "bun-pipe-locked");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(locked_source)
         .args(["--no-engine", "--out"])
@@ -14357,12 +14357,12 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     success(&build);
     let native = Command::new(locked_target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .env(
-            "SCRIPTC_EXEC_FILE_HELPER",
+            "JS_RUST_EXEC_FILE_HELPER",
             binary(temp.path(), "exec-file-helper"),
         )
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14375,7 +14375,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let await_target = binary(temp.path(), "bun-pipe-await");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(await_source)
         .args(["--no-engine", "--out"])
@@ -14385,12 +14385,12 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     success(&build);
     let native = Command::new(await_target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .env(
-            "SCRIPTC_EXEC_FILE_HELPER",
+            "JS_RUST_EXEC_FILE_HELPER",
             binary(temp.path(), "exec-file-helper"),
         )
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14400,7 +14400,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let for_await_target = binary(temp.path(), "bun-pipe-for-await");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(for_await_source)
         .args(["--no-engine", "--out"])
@@ -14410,12 +14410,12 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     success(&build);
     let native = Command::new(for_await_target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .env(
-            "SCRIPTC_EXEC_FILE_HELPER",
+            "JS_RUST_EXEC_FILE_HELPER",
             binary(temp.path(), "exec-file-helper"),
         )
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14425,7 +14425,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let array_buffer_target = binary(temp.path(), "bun-pipe-array-buffer");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(array_buffer_source)
         .args(["--no-engine", "--out"])
@@ -14435,12 +14435,12 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     success(&build);
     let native = Command::new(array_buffer_target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .env(
-            "SCRIPTC_EXEC_FILE_HELPER",
+            "JS_RUST_EXEC_FILE_HELPER",
             binary(temp.path(), "exec-file-helper"),
         )
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14450,7 +14450,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let failure_target = binary(temp.path(), "bun-spawn-failure");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(failure_source)
         .args(["--no-engine", "--out"])
@@ -14460,8 +14460,8 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     success(&build);
     let native = Command::new(failure_target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14471,7 +14471,7 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     let other_target = binary(temp.path(), "bun-other-pipes");
     let build = Command::new(compiler())
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .arg("build")
         .arg(other_source)
         .args(["--no-engine", "--out"])
@@ -14481,12 +14481,12 @@ fn bun_spawn_and_exited_preserve_process_and_promise_identity() {
     success(&build);
     let native = Command::new(other_target)
         .env("PATH", &path)
-        .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+        .env("JS_RUST_FORBIDDEN_MARKER", &marker)
         .env(
-            "SCRIPTC_EXEC_FILE_HELPER",
+            "JS_RUST_EXEC_FILE_HELPER",
             binary(temp.path(), "exec-file-helper"),
         )
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     success(&native);
@@ -14524,7 +14524,7 @@ fn bun_spawn_unsupported_options_and_properties_are_refused() {
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
             !result.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && !stderr.contains("panicked")
                 && !target.exists(),
             "{source}: {stderr}"
@@ -14562,7 +14562,7 @@ fn js_nullable_array_join_uses_declared_parameter_contract() {
         .unwrap();
     success(&result);
     let native = Command::new(target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     let node = Command::new(oracle()).arg(&input).output().unwrap();
@@ -14582,7 +14582,7 @@ fn js_nullable_array_join_uses_declared_parameter_contract() {
         .unwrap();
     success(&result);
     let native = Command::new(guarded)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     let node = Command::new(oracle()).arg(&input).output().unwrap();
@@ -14603,7 +14603,7 @@ fn js_nullable_array_join_uses_declared_parameter_contract() {
         .unwrap();
     success(&result);
     let native = Command::new(unguarded)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     let node = Command::new(oracle()).arg(&input).output().unwrap();
@@ -14648,7 +14648,7 @@ fn async_module_entry_rejects_unsupported_dependency_and_nested_suspensions() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(
-            !result.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !result.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{stderr}"
         );
         for artifact in [
@@ -15143,7 +15143,7 @@ fn survey_collects_independent_failures_without_external_tools() {
     let traps = temp.path().join("traps");
     fs::create_dir(&traps).unwrap();
     let source = temp.path().join("trap.rs");
-    fs::write(&source, "fn main() { std::fs::write(std::env::var(\"SCRIPTC_FORBIDDEN_MARKER\").unwrap(), b\"called\").unwrap(); std::process::exit(99); }").unwrap();
+    fs::write(&source, "fn main() { std::fs::write(std::env::var(\"JS_RUST_FORBIDDEN_MARKER\").unwrap(), b\"called\").unwrap(); std::process::exit(99); }").unwrap();
     let trap = binary(temp.path(), "trap");
     success(
         &Command::new("rustc")
@@ -15169,7 +15169,7 @@ fn survey_collects_independent_failures_without_external_tools() {
             .arg("--out")
             .arg(&target)
             .env("PATH", &path)
-            .env("SCRIPTC_FORBIDDEN_MARKER", &marker)
+            .env("JS_RUST_FORBIDDEN_MARKER", &marker)
             .output()
             .unwrap()
     };
@@ -15239,9 +15239,9 @@ fn frontend_phase_tracing_is_opt_in_and_keeps_ir_output() {
             .arg(&project)
             .args(["--emit", "ir", "--out"])
             .arg(temp.path().join(name))
-            .env_remove("SCRIPTC_TRACE_PHASES");
+            .env_remove("JS_RUST_TRACE_PHASES");
         if trace {
-            command.env("SCRIPTC_TRACE_PHASES", "1");
+            command.env("JS_RUST_TRACE_PHASES", "1");
         }
         command.output().unwrap()
     };
@@ -15261,7 +15261,7 @@ fn frontend_phase_tracing_is_opt_in_and_keeps_ir_output() {
         "frontend inventories",
     ] {
         assert!(
-            stderr.contains(&format!("scriptc: {phase} started")),
+            stderr.contains(&format!("js-rust: {phase} started")),
             "missing {phase}: {stderr}"
         );
     }
@@ -15360,7 +15360,7 @@ fn survey_invalid_requests_preserve_existing_files() {
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("SCN0001"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("JSRN0001"));
         assert_eq!(fs::read_to_string(&target).unwrap(), "preserve");
     }
     for protected in [
@@ -15378,7 +15378,7 @@ fn survey_invalid_requests_preserve_existing_files() {
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("SCN0001"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("JSRN0001"));
         assert_eq!(fs::read(&protected).unwrap(), original);
     }
 }
@@ -15458,7 +15458,7 @@ fn object_storage_preserves_contextual_and_published_contracts() {
             !output.status.success(),
             "contextual contract was erased: {source}"
         );
-        assert!(String::from_utf8_lossy(&output.stderr).contains("SCN1001"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("JSRN1001"));
         assert_eq!(fs::read(&target).unwrap(), previous);
     }
 }
@@ -15497,7 +15497,7 @@ fn numeric_parser_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15542,7 +15542,7 @@ fn property_presence_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15585,7 +15585,7 @@ check(new Packet(), "value");
         String::from_utf8_lossy(&output.stderr)
     );
     let output = Command::new(&target)
-        .env("SCRIPTC_RUST_HEAP_AUDIT", "1")
+        .env("JS_RUST_RUST_HEAP_AUDIT", "1")
         .output()
         .unwrap();
     assert!(
@@ -15633,7 +15633,7 @@ fn switch_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15671,7 +15671,7 @@ fn array_sort_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15721,7 +15721,7 @@ fn regex_capture_guard_boundaries_preserve_existing_artifacts() {
             assert_eq!(actual.stderr, expected.stderr, "{tail}");
         } else {
             assert!(
-                stderr.contains("SCN1001") && !stderr.contains("panicked"),
+                stderr.contains("JSRN1001") && !stderr.contains("panicked"),
                 "{tail}: {stderr}"
             );
             assert!(
@@ -15769,7 +15769,7 @@ fn string_split_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15838,7 +15838,7 @@ fn string_match_unsupported_overloads_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15878,7 +15878,7 @@ fn optional_call_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15916,7 +15916,7 @@ fn array_at_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15955,7 +15955,7 @@ fn prototype_has_own_call_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -15994,7 +15994,7 @@ fn array_find_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -16035,7 +16035,7 @@ fn array_rest_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -16085,7 +16085,7 @@ fn for_of_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -16138,7 +16138,7 @@ fn local_inferred_call_and_completion_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -16162,7 +16162,7 @@ fn local_inferred_call_and_completion_boundaries_preserve_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         assert_eq!(fs::read_to_string(&target).unwrap(), "preserve");
@@ -16202,7 +16202,7 @@ fn number_fixed_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -16244,7 +16244,7 @@ fn tuple_numeric_boundaries_preserve_existing_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -16287,7 +16287,7 @@ fn sequence_binding_boundaries_preserve_previous_artifacts() {
             .unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            !output.status.success() && stderr.contains("SCN1001") && !stderr.contains("panicked"),
+            !output.status.success() && stderr.contains("JSRN1001") && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
         for artifact in artifacts {
@@ -16327,7 +16327,7 @@ fn numeric_object_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
+                && stderr.contains("JSRN1001")
                 && stderr.contains("numeric object coercion hooks are not ported")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
@@ -16371,8 +16371,8 @@ fn string_construction_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -16414,8 +16414,8 @@ fn set_iterator_lifetime_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -16460,8 +16460,8 @@ fn floating_array_boundaries_preserve_previous_artifacts() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             !output.status.success()
-                && stderr.contains("SCN1001")
-                && !stderr.contains("SCN9001")
+                && stderr.contains("JSRN1001")
+                && !stderr.contains("JSRN9001")
                 && !stderr.contains("panicked"),
             "{source}: {stderr}"
         );
@@ -16920,7 +16920,7 @@ fn diagnose_recovers_inside_function_and_commonjs_without_publishing_ir() {
             .arg(&input)
             .args(["--all", "--linked", "--no-engine", "--out"])
             .arg(&report)
-            .env("SCRIPTC_DIAGNOSTIC_JOURNAL", &journal)
+            .env("JS_RUST_DIAGNOSTIC_JOURNAL", &journal)
             .output()
             .unwrap();
         success(&output);
@@ -17515,7 +17515,7 @@ fn for_await_throw_closes_the_web_stream_before_rethrowing() {
         String::from_utf8_lossy(&built.stderr)
     );
     let native = Command::new(&target)
-        .env("SCRIPTC_EXEC_FILE_HELPER", helper)
+        .env("JS_RUST_EXEC_FILE_HELPER", helper)
         .output()
         .unwrap();
     success(&native);

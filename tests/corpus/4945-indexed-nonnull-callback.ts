@@ -14,6 +14,6 @@ function project(fields: readonly string[], row: Row): Row {
   return out;
 }
 
-const result = project(["name", "size"], { name: "scriptc" });
+const result = project(["name", "size"], { name: "js-rust" });
 console.log(String(result.name));
 console.log(Number(result.size));

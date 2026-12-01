@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const parent = process.cwd();
-const directory = mkdtempSync(join(tmpdir(), "scriptc-spawn-cwd-"));
+const directory = mkdtempSync(join(tmpdir(), "js-rust-spawn-cwd-"));
 const command = process.platform === "win32" ? (process.env.ComSpec ?? "cmd.exe") : "/bin/pwd";
 const args = process.platform === "win32" ? ["/d", "/c", "cd"] : [];
 let order = "";
@@ -19,7 +19,7 @@ try {
   });
   console.log(result.status, result.stdout.trim() === directory, process.cwd() === parent);
   console.log(order);
-  const explicitEnv = spawnSync(command, args, { cwd: directory, encoding: "utf8", env: { SCRIPTC_CWD_MARKER: "kept" } });
+  const explicitEnv = spawnSync(command, args, { cwd: directory, encoding: "utf8", env: { JS_RUST_CWD_MARKER: "kept" } });
   console.log(explicitEnv.status, explicitEnv.stdout.trim() === directory, process.cwd() === parent);
   const noCwd = spawnSync(command, args, { cwd: undefined, encoding: "utf8" });
   console.log(noCwd.status, noCwd.stdout.trim() === parent);

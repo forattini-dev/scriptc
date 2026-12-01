@@ -10,7 +10,7 @@ import { compile } from "../src/index.js";
 const execFileAsync = promisify(execFile);
 
 test.each(["unknown", "Promise<unknown>"])("native Proxy Promise resolution through %s callbacks refuses each top-level bridge without inspecting container children", async (callbackResult) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-proxy-promise-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-proxy-promise-"));
   const entry = join(dir, "main.ts");
   await writeFile(entry, `
 let gets = 0;
@@ -54,7 +54,7 @@ main();
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     const [node, native] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entry]),
-      execFileAsync(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+      execFileAsync(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
     ]);
     const labels = ["resolve", "typed", "resolver", "await", "return", "union", "then"];
     expect(node.stdout).toBe(labels.map(label => `${label} ok true\n`).join("") + "scalar 3\narray true\ncontainer true\ngets 8\n");

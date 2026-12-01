@@ -2,20 +2,20 @@
 # Usage: tools/native-parity.sh <fixture>...
 # Builds each fixture with the native Rust driver (--no-engine) and compares the
 # binary's stdout, stderr and exit code with the pinned Node oracle, byte for byte.
-# Environment: NODE (oracle, default `node`; use the pinned 24.x), SCRIPTC (driver,
+# Environment: NODE (oracle, default `node`; use the pinned 24.x), JS_RUST (driver,
 # default the debug build next to this script), OUT (scratch dir), CARGO_BUILD_JOBS.
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
 NODE=${NODE:-node}
-SCRIPTC=${SCRIPTC:-$here/target/debug/scriptc${EXE_SUFFIX:-$( [ "${OS:-}" = Windows_NT ] && echo .exe )}}
-OUT=${OUT:-${TMPDIR:-/tmp}/scriptc-parity}
+JS_RUST=${JS_RUST:-$here/target/debug/js-rust${EXE_SUFFIX:-$( [ "${OS:-}" = Windows_NT ] && echo .exe )}}
+OUT=${OUT:-${TMPDIR:-/tmp}/js-rust-parity}
 export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-1}
 mkdir -p "$OUT"
 status=0
 for f in "$@"; do
   name=$(echo "$f" | tr '/.:' '___')
   dir=$(dirname "$f"); base=$(basename "$f")
-  if ! "$SCRIPTC" build "$f" --no-engine --out "$OUT/$name.exe" > "$OUT/$name.build" 2>&1; then
+  if ! "$JS_RUST" build "$f" --no-engine --out "$OUT/$name.exe" > "$OUT/$name.build" 2>&1; then
     echo "BUILD-FAIL $f :: $(head -c 600 "$OUT/$name.build")"; status=1; continue
   fi
   (cd "$dir" && "$OUT/$name.exe" > "$OUT/$name.n.out" 2> "$OUT/$name.n.err"; echo $? > "$OUT/$name.n.code")

@@ -51,14 +51,14 @@ test.each([["C", emitCModule], ["LLVM", emitLlvmModule]] as const)("%s explicitl
 
 test("reference Rust weak map operations execute without an engine and match Node", async () => {
   const module = fixture(); expect(validateModule(module)).toEqual([]);
-  const oracle = process.env["SCRIPTC_NODE_ORACLE"] ?? process.execPath;
+  const oracle = process.env["JS_RUST_NODE_ORACLE"] ?? process.execPath;
   expect((await execute(oracle, ["--version"])).stdout.trim()).toBe("v24.15.0");
   const expected = await execute(oracle, ["--input-type=module", "--eval", "const m=new WeakMap(), k={};m.set(k,17);console.log(m.get(k));console.log(m.has(k));console.log(m.delete(k));console.log(m.get(k)===undefined);"]);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-weak-map-api-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-weak-map-api-"));
   try {
     const sourcePath = join(directory, "program.rs"), outPath = join(directory, process.platform === "win32" ? "program.exe" : "program");
     await writeFile(sourcePath, emitRustModule(module));
     await compileRust({ sourcePath, outPath, optimization: "dev", runtimeFeatures: [], allowEngine: false });
-    expect(await execute(outPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } })).toEqual(expected);
+    expect(await execute(outPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } })).toEqual(expected);
   } finally { await rm(directory, { recursive: true, force: true }); }
 }, 120_000);

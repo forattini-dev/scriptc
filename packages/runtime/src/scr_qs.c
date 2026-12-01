@@ -37,7 +37,7 @@ static void qb_init(QsBuf *b) {
   b->len = 0;
   b->data = malloc(b->cap);
   if (!b->data) {
-    fputs("scriptc: out of memory\n", stderr);
+    fputs("js-rust: out of memory\n", stderr);
     abort();
   }
 }
@@ -47,7 +47,7 @@ static void qb_append(QsBuf *b, const char *bytes, size_t n) {
     while (b->len + n > b->cap) b->cap *= 2;
     char *grown = realloc(b->data, b->cap);
     if (!grown) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
     b->data = grown;
@@ -134,7 +134,7 @@ static uint16_t *qs_utf16_units(const ScrStr *s, size_t *out_n) {
   /* One unit per byte is a safe cap (ASCII 1:1; multibyte shrinks). */
   uint16_t *units = malloc(sizeof(uint16_t) * (s->len ? s->len : 1));
   if (!units) {
-    fputs("scriptc: out of memory\n", stderr);
+    fputs("js-rust: out of memory\n", stderr);
     abort();
   }
   size_t n = 0, i = 0;
@@ -214,7 +214,7 @@ static ScrStr *qs_unescape_buffer(const ScrStr *s) {
   uint16_t *units = qs_utf16_units(s, &n);
   unsigned char *out = malloc(n ? n : 1);
   if (!out) {
-    fputs("scriptc: out of memory\n", stderr);
+    fputs("js-rust: out of memory\n", stderr);
     abort();
   }
   size_t w = 0, index = 0;

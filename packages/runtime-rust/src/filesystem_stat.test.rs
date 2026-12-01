@@ -1,6 +1,6 @@
 #[test]
 fn stat_snapshots_own_identity_and_metadata() {
-    let path = std::env::temp_dir().join(format!("scriptc-stat-{}", crypto_random_uuid()));
+    let path = std::env::temp_dir().join(format!("js-rust-stat-{}", crypto_random_uuid()));
     std::fs::write(&path, b"abc").unwrap();
     let name = string(path.to_str().unwrap());
     let first = fs_stat_sync(&name);
@@ -20,7 +20,7 @@ fn stat_snapshots_own_identity_and_metadata() {
 #[cfg(any(unix, windows))]
 #[test]
 fn descriptor_and_path_identity_detect_replacement() {
-    let root = std::env::temp_dir().join(format!("scriptc-stat-identity-{}", crypto_random_uuid()));
+    let root = std::env::temp_dir().join(format!("js-rust-stat-identity-{}", crypto_random_uuid()));
     std::fs::create_dir(&root).unwrap();
     let path = root.join("lock");
     let moved = root.join("old-lock");
@@ -63,7 +63,7 @@ fn stat_paths_validate_before_os_calls() {
 #[cfg(unix)]
 #[test]
 fn stat_follows_links_while_lstat_snapshots_the_link() {
-    let root = std::env::temp_dir().join(format!("scriptc-stat-link-{}", crypto_random_uuid()));
+    let root = std::env::temp_dir().join(format!("js-rust-stat-link-{}", crypto_random_uuid()));
     std::fs::create_dir(&root).unwrap();
     let target = root.join("target");
     let link = root.join("link");

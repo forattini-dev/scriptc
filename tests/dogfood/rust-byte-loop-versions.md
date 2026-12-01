@@ -43,7 +43,7 @@ Binary grew by 5440 bytes. All 12 executions match. Host contention and
 variance remain material; this is not a confirmed steady gain and must not
 be combined with percentages from other rounds.
 
-Evidence: `/tmp/scriptc-byte-loop-versions-20260909/`. Comparison:
+Evidence: `/tmp/js-rust-byte-loop-versions-20260909/`. Comparison:
 `measurements/benchmark.json`, native acceptance: `redwall/acceptance.json`.
 The acceptance covers the renderer via its TS adapter, not the full original
 Redwall CLI. Consumer source and installed binaries were not modified.

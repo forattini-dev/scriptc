@@ -15,7 +15,7 @@ interface ParsedFlags {
 }
 
 const { values, positionals } = parseFlags(
-  ["--mode", "global", "--project", "scriptc", "--verbose", "tail"],
+  ["--mode", "global", "--project", "js-rust", "--verbose", "tail"],
   FLAGS,
 ) as ParsedFlags;
 

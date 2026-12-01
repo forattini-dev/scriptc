@@ -33,7 +33,7 @@ export const TRAP_TEACHING_SEP = "\u001f";
 
 /** Assemble one structured trap-teaching message. Every field must already
  * be free of the two reserved bytes — profile-supplied text is validated at
- * profile load (SC4001), and the compiler's own texts, codes, and symbols
+ * profile load (JSR4001), and the compiler's own texts, codes, and symbols
  * never contain control bytes — so a violation here is an internal error,
  * never a user-reportable state. */
 export function assembleTrapTeaching(

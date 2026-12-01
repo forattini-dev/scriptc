@@ -10,9 +10,9 @@ static ASSET_DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock:
 
 fn asset_dir() -> &'static std::path::PathBuf {
     ASSET_DIR.get_or_init(|| {
-        let dir = std::env::temp_dir().join(format!("scriptc-assets-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("js-rust-assets-{}", std::process::id()));
         if let Err(error) = std::fs::create_dir_all(&dir) {
-            panic!("scriptc: asset extraction failed: {error}");
+            panic!("js-rust: asset extraction failed: {error}");
         }
         dir
     })
@@ -23,7 +23,7 @@ fn asset_safe_name(name: &str) -> String {
     // no path component can escape the scratch directory.
     let base = name.rsplit(['/', '\\']).next().unwrap_or("");
     if base.is_empty() || base == "." || base == ".." {
-        panic!("scriptc: asset extraction failed: invalid asset name");
+        panic!("js-rust: asset extraction failed: invalid asset name");
     }
     base.to_owned()
 }
@@ -41,7 +41,7 @@ pub fn asset_file(content_base64: &JsString, name: &JsString) -> JsString {
     }
     let path = asset_dir().join(format!("{hash:016x}-{file_name}"));
     if let Err(error) = std::fs::write(&path, &bytes) {
-        panic!("scriptc: asset extraction failed: {error}");
+        panic!("js-rust: asset extraction failed: {error}");
     }
     string(&path.to_string_lossy())
 }

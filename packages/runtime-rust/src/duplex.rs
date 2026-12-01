@@ -79,7 +79,7 @@ where
     duplex.with(|data| {
         data.readable
             .as_ref()
-            .expect("scriptc: cleared live Duplex readable half")
+            .expect("js-rust: cleared live Duplex readable half")
             .clone()
     })
 }
@@ -97,7 +97,7 @@ where
     duplex.with(|data| {
         data.writable
             .as_ref()
-            .expect("scriptc: cleared live Duplex writable half")
+            .expect("js-rust: cleared live Duplex writable half")
             .clone()
     })
 }

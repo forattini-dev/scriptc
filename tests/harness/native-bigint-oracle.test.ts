@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX } from "@js-rust/compiler";
 import { oracleExecutableForTarget } from "./node-matrix.js";
 
 test.for(["node24", "node26", "bun"] as const)("native BigInt vectors match %s", (target, { skip }) => {

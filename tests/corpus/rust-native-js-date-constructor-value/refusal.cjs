@@ -1,6 +1,6 @@
 'use strict';
 // Constructing or calling through a stored Date constructor value throws
-// SC1031 natively (Node builds a Date / returns a date string).
+// JSR1031 natively (Node builds a Date / returns a date string).
 const holder = { instanceOf: Date };
 try {
   console.log(new holder.instanceOf(0) instanceof Date);

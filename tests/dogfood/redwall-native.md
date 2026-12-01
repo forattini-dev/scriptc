@@ -8,7 +8,7 @@ renderer original com uma chamada externa, sem editar o consumidor.
 
 `red-dev/vendor/redwall-bin/redwall` é um ELF Linux x64 de **1.866.856 bytes**
 (1,87 MB decimal, 1,78 MiB), ainda com símbolos. Seu script de build usa
-`scriptc build ... --dynamic`, sem fixar o backend Rust, e reescreve cópias
+`js-rust build ... --dynamic`, sem fixar o backend Rust, e reescreve cópias
 dos módulos para contornar limitações. O executável contém `JS_NewRuntime`,
 `JS_Eval2` e símbolos `scr_*`; depende de libz, libm e libc. Portanto, não é
 prova de Rust sem engine JavaScript. Fontes e wallpapers são assets externos
@@ -54,7 +54,7 @@ Nenhuma das reescritas do build vendorizado foi aplicada.
 `backend: rust`, `allowEngine: false`, `npmStatic: auto`, `target: bun`:
 **775 instruções, duas falhas/diagnósticos, zero instruções island, zero runtime
 fences reportadas**. Build recusada nas duas ocorrências de
-`new Date(ano, mês, dia)` em `yearProgress` (SC2020). Isso é ausência de lowering
+`new Date(ano, mês, dia)` em `yearProgress` (JSR2020). Isso é ausência de lowering
 do compilador. Não significa que a geração Rust e os contratos já passaram:
 novas barreiras podem aparecer depois dessas recusas.
 
@@ -68,7 +68,7 @@ corrigidas no chamador externo, sem alterar o consumidor. O resultado acima
 `.red/tmp/redwall-audit-20260909/` conserva o chamador, hashes dos fontes e
 artefato, build/análise estruturados, stdout/stderr, `/usr/bin/time -v`, PNGs
 e comparação por `decodePng` original. A fonte inicial fica em
-`/tmp/scriptc-redwall-audit-20260909/`; seus symlinks apontam para os consumidores.
+`/tmp/js-rust-redwall-audit-20260909/`; seus symlinks apontam para os consumidores.
 
 Prioridade: suportar o construtor Date por componentes com semântica local
 correta (incluindo overflow, anos 0–99 e transições de fuso), compilar este
@@ -400,7 +400,7 @@ mesmo input/assets, processos novos, afinidade ao CPU lógico 2, quota de um
 CPU, 3 GiB sem swap. As próprias suítes haviam terminado; outros trabalhos
 continuavam na máquina. A comparação executa diretamente os três binários.
 
-| Medida | Bun compilado | scriptc anterior | scriptc com empréstimos |
+| Medida | Bun compilado | js-rust anterior | js-rust com empréstimos |
 |---|---:|---:|---:|
 | Executável (bytes) | 81413600 | 4081624 | 4072504 |
 | Tempo mediano (ms) | 830.34 | 5813.65 | 5218.30 |
@@ -461,7 +461,7 @@ candidatos, executam processos novos e usam os mesmos input/assets, CPU lógico
 2, quota de um CPU, limite de 3 GiB e nenhum swap. Nossas suítes terminaram
 antes da medição; outras tarefas do usuário continuaram na máquina.
 
-| Rodada / medida | Bun compilado | scriptc anterior | scriptc com escritas emprestadas |
+| Rodada / medida | Bun compilado | js-rust anterior | js-rust com escritas emprestadas |
 |---|---:|---:|---:|
 | 1: Tempo mediano (ms) | 1025.74 | 5141.79 | 5528.81 |
 | 1: CPU mediana (s) | 1.01 | 5.12 | 5.52 |
@@ -501,7 +501,7 @@ e os caminhos de exceção permitem armazenamento na pilha e medir o efeito.
 O gate completo continua não aceito por causa da falha anterior de rejeição
 em importação dinâmica. Evidências e amostras:
 `.red/tmp/native-byte-writes-checkpoint-20260909/` e
-`/tmp/scriptc-byte-writes-20260909/`.
+`/tmp/js-rust-byte-writes-20260909/`.
 
 
 ## 2026-09-09: slices de leitura e conversão especializada para u8
@@ -533,5 +533,5 @@ permanece idêntico. O Bun reconstruído hoje tem o mesmo SHA-256 do anterior.
 A nova build passou nos 38 contratos, com 26 chamadas nativas e auditoria de
 heap. O runtime passou em 214 testes e Clippy. Binário atual:
 `8a3467ebc28c0353822b11bf6d4af2cf3e1562644446c1a1abeeb6339f8c19db`.
-Evidências: `/tmp/scriptc-u8-conversion-20260909/measurements-seven/`.
+Evidências: `/tmp/js-rust-u8-conversion-20260909/measurements-seven/`.
 A meta de performance e o gate completo plain/sanitized continuam abertos.

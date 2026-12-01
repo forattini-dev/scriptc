@@ -489,7 +489,7 @@ fn host_child_spawn(args: &[v8e::Value]) -> Result<v8e::HostResult, v8e::Error> 
     let child = v8_guard(|| child_spawn_options(&command, &argv, stdin, stdout, stderr, stdout_fd, stderr_fd, detached, has_env, &env_pairs, &cwd))?;
     let id = V8_CHILD_NEXT_ID.with(|slot| { let id = slot.get() + 1; slot.set(id); id });
     if v8_trace() {
-        eprintln!("scriptc island: spawn #{id} {command} (pid {:?})", child_pid(&child));
+        eprintln!("js-rust island: spawn #{id} {command} (pid {:?})", child_pid(&child));
     }
     V8_CHILDREN.with(|children| { children.borrow_mut().insert(id, child.clone()); });
     for (stream, on_data, on_end) in [(child_stdout(&child), "onStdout", "onStdoutEnd"), (child_stderr(&child), "onStderr", "onStderrEnd")] {

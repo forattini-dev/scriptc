@@ -26,7 +26,7 @@ pub fn apis() -> Vec<Api> {
     )];
     // `await dns.lookup(hostname, { family: 4 })` from `node:dns/promises`
     // (Recker's timing connector): one `{ address, family }` result; the
-    // `all: true` array form throws SC1031 when it runs.
+    // `all: true` array form throws JSR1031 when it runs.
     apis.push(Api::native(
         "dns/promises",
         "lookup",
@@ -49,7 +49,7 @@ pub fn apis() -> Vec<Api> {
                 implementation: Implementation::Emitter("dns"),
             },
         ],
-        "Promise lookup of one address with the family option; the all-address form throws SC1031",
+        "Promise lookup of one address with the family option; the all-address form throws JSR1031",
         &["tests/corpus/rust-native-dns-promises-lookup/main.ts"],
     ));
     apis.extend([

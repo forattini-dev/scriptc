@@ -16,16 +16,16 @@ import { lowerNativeImportCall } from "./lower-native-import.js";
     const loc = locOf(call);
     const arg = call.arguments[0];
     if (call.arguments.length !== 1) {
-      L.unsupported("SC1090", call, "dynamic import() with import attributes");
+      L.unsupported("JSR1090", call, "dynamic import() with import attributes");
     }
     if (arg === undefined) {
-      L.unsupported("SC1090", call, "dynamic import() without a specifier");
+      L.unsupported("JSR1090", call, "dynamic import() without a specifier");
     }
     if (!ts.isStringLiteralLike(arg)) {
       const specifier = L.lowerExpr(arg);
       if (specifier.type.kind !== "string") {
         L.unsupported(
-          "SC1090",
+          "JSR1090",
           arg,
           "dynamic import() of a computed value that is not statically a string",
         );

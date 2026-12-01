@@ -76,7 +76,7 @@ export function createRuntimePackMatrix({
     { id: "mbedtls", predicate: "tlsEffective" },
   ];
   return {
-    schema: "scriptc.runtime-pack-matrix.v1",
+    schema: "js-rust.runtime-pack-matrix.v1",
     target,
     flavors: { release: { optimization: "-O2" }, dev: { optimization: "-O0" } },
     executable_section_elimination: { compile_flags: compileFlags },

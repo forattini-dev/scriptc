@@ -1,7 +1,7 @@
-/* The resolver parity sweep: scriptc's own resolver (frontend/resolve.ts —
+/* The resolver parity sweep: js-rust's own resolver (frontend/resolve.ts —
  * the TS7 world's replacement for ts.resolveModuleName /
  * ts.resolveTypeReferenceDirective) must answer EXACTLY like 5.9.3 under
- * scriptc's fixed options, for every module specifier written anywhere in
+ * js-rust's fixed options, for every module specifier written anywhere in
  * the test tree — the whole differential corpus, the diagnostics fixtures,
  * and the npm/strictness/node-types fixture trees. Frontend-only and
  * program-free (a parse per file, fs probes per specifier), so the full
@@ -33,7 +33,7 @@ function belongsToProjectSweep(file: string): boolean {
   return !portable.includes("/node_modules/") && !portable.includes("/store/");
 }
 
-/** Every source file under tests/ that scriptc's preflight could scan —
+/** Every source file under tests/ that js-rust's preflight could scan —
  * node_modules excluded (preflight never collects edges inside packages;
  * npm.ts's runtime resolver owns that world and has its own suite). */
 function sweepFiles(): string[] {
@@ -170,7 +170,7 @@ test("relative and bare specifiers across the whole test tree resolve identicall
 });
 
 test("synthetic edge shapes: extension substitution, directories, exports maps, @types", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-resolve-parity-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-resolve-parity-"));
   const write = (rel: string, text = "export const x = 1;\n"): void => {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), text);
@@ -279,7 +279,7 @@ test("synthetic edge shapes: extension substitution, directories, exports maps, 
 });
 
 test("synthetic project imports: the imports field and self-name exports", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-resolve-projimp-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-resolve-projimp-"));
   const write = (rel: string, text = "export const x = 1;\n"): void => {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), text);
@@ -343,7 +343,7 @@ test("synthetic project imports: the imports field and self-name exports", () =>
 });
 
 test("synthetic project paths use TypeScript's exact and best-pattern resolution", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-resolve-paths-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-resolve-paths-"));
   const write = (rel: string, text = "export const x = 1;\n"): void => {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), text);
@@ -387,7 +387,7 @@ test("the 'node' type directive resolves identically from every fixture anchor",
     join(repoRoot, "tests/fixtures/node-types/argv-env.ts"),
     join(repoRoot, "tests/corpus/001-hello.ts"),
     join(repoRoot, "packages/compiler/src/index.ts"),
-    "/tmp/scriptc-nowhere/entry.ts",
+    "/tmp/js-rust-nowhere/entry.ts",
   ];
   for (const anchor of anchors) {
     const theirs =

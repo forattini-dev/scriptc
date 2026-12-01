@@ -35,7 +35,7 @@ import { conditionalSpreadOf, literalComputedKey, propNameText, pureReemittable 
 export function fenceAccessorSpreadSource(lowerer: Lowerer, prop: ts.Node, srcShape: IrRecordShape | undefined): void {
   if (srcShape && shapeHasAccessorSlots(srcShape)) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       prop,
       "object spread of sources carrying get/set accessor properties (Node invokes each getter once during the copy — the field-copy desugar cannot model the calls; bind the reads to consts first)",
     );
@@ -330,7 +330,7 @@ export function lowerIndexSignatureSpreadMerge(
           const cs = conditionalSpreadOf(prop.expression);
           if (cs === "unsupported" || (cs && cs.props.length !== 1)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               "conditional spreads beyond `...(c ? { field: v } : {})` (exactly one property against an empty arm)",
             );
@@ -339,7 +339,7 @@ export function lowerIndexSignatureSpreadMerge(
             const absent = lowerer.wrappedUndefined(shape.indexValue, locOf(prop));
             if (!absent) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 prop,
                 `conditional spreads into '${lowerer.fmt(shape.indexValue)}'-valued index-signature keys (the empty arm needs an undefined arm to hold — write the key in an if statement instead)`,
               );
@@ -370,7 +370,7 @@ export function lowerIndexSignatureSpreadMerge(
           src = lowerOptionalIndexSpreadSource(lowerer, src, locOf(prop)) ?? src;
           if (src.type.kind !== "record") {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               `object spread of '${lowerer.fmt(src.type)}' sources into an index-signature shape (only index-signature records merge — ${NARROW_FIRST})`,
             );
@@ -411,7 +411,7 @@ export function lowerIndexSignatureSpreadMerge(
         const helper = lowerIndexMergeHelper(lowerer, type.shapeId, contributors, loc);
         if (helper === null) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `object spread into '${lowerer.fmt(type)}' from these source shapes (spread sources must be index-signature records whose value type is, or lifts into, the target's)`,
           );
@@ -489,7 +489,7 @@ export function lowerDeclaredShapeSpreadMerge(
       const srcShape = value.type.kind === "record" ? lowerer.shapes.get(value.type.shapeId) : undefined;
       if (value.type.kind !== "record" || !srcShape?.indexValue || srcShape.tuple || srcShape.fields.length > 0) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           `object spread of '${lowerer.fmt(value.type)}' into '${lowerer.fmt(type)}' (only PURE index-signature records — Object.fromEntries results, Record<string, T> values — spread into a declared shape)`,
         );
@@ -501,7 +501,7 @@ export function lowerDeclaredShapeSpreadMerge(
     for (const f of shape.fields) {
       if (f.type.kind !== "union" || lowerer.armTag(f.type.unionId, UNDEFINED_T) < 0) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `object spread of runtime-keyed sources onto the required field '${f.name}' (the keys decide presence at runtime — declare the field optional or spell it explicitly)`,
         );
@@ -558,7 +558,7 @@ export function lowerDeclaredShapeSpreadMerge(
         }
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `object spread into '${lowerer.fmt(type)}' where the source's '${lowerer.fmt(iv)}' values cannot reach the '${lowerer.fmt(f.type)}' field '${f.name}' (the value slot must be the field type, 'unknown', or a union covering the field's arms)`,
       );

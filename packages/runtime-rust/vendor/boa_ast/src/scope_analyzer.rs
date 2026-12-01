@@ -440,7 +440,7 @@ impl<'ast> VisitorMut<'ast> for BindingEscapeAnalyzer<'_> {
     ) -> ControlFlow<Self::BreakTy> {
         match node {
             ClassElement::MethodDefinition(node) => {
-                // scriptc: a COMPUTED method name is an expression too —
+                // js-rust: a COMPUTED method name is an expression too —
                 // TypeScript's private-field downlevel puts function
                 // expressions with their own `var`s in it, and an
                 // unanalyzed function body panics the bytecompiler.
@@ -845,7 +845,7 @@ impl<'ast> VisitorMut<'ast> for BindingCollectorVisitor<'_> {
     ) -> ControlFlow<Self::BreakTy> {
         match node {
             ClassElement::MethodDefinition(node) => {
-                // scriptc: see the first visitor — the computed name's
+                // js-rust: see the first visitor — the computed name's
                 // expressions carry scopes of their own.
                 if let ClassElementName::PropertyName(name) = &mut node.name {
                     self.visit_property_name_mut(name)?;
@@ -1495,7 +1495,7 @@ impl<'ast> VisitorMut<'ast> for ScopeIndexVisitor {
     ) -> ControlFlow<Self::BreakTy> {
         match node {
             ClassElement::MethodDefinition(node) => {
-                // scriptc: see the first visitor.
+                // js-rust: see the first visitor.
                 if let ClassElementName::PropertyName(name) = &mut node.name {
                     self.visit_property_name_mut(name)?;
                 }

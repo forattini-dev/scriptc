@@ -301,14 +301,14 @@ fn native_array_restore_record(value: NativeValue) -> NativeValue {
 }
 fn native_record_get<K: runtime::JsStringSource + ?Sized>(object: &runtime::Gc<NativeRecordData>, key: &K) -> NativeValue {
     let key = runtime::string(key);
-    if key == "\0scriptc.call" && let Some(view) = native_callable_view(object) { return view.function; }
+    if key == "\0js-rust.call" && let Some(view) = native_callable_view(object) { return view.function; }
     if let Some(value) = native_getter_read(&native_callable_receiver(object), &key) { return value; }
     object.with(|data| data.entries.iter().find(|(name,_)| name == &key)
         .map(|(_, value)| value.clone()).unwrap_or(NativeValue::Undefined))
 }
 fn native_record_property<K: runtime::JsStringSource + ?Sized>(object: &runtime::Gc<NativeRecordData>, key: &K) -> NativeValue {
     let key = runtime::string(key);
-    if key == "\0scriptc.call" && let Some(view) = native_callable_view(object) { return view.function; }
+    if key == "\0js-rust.call" && let Some(view) = native_callable_view(object) { return view.function; }
     if let Some(value) = native_getter_read(&native_callable_receiver(object), &key) { return value; }
     object.with(|data| data.entries.iter().find(|(name,_)| name == &key)
         .map(|(_, value)| value.clone())).unwrap_or_else(|| {
@@ -323,7 +323,7 @@ fn native_record_property<K: runtime::JsStringSource + ?Sized>(object: &runtime:
 // cases deliberately fall back to the complete property path.
 fn native_record_slot_property<K: runtime::JsStringSource + ?Sized>(object: &runtime::Gc<NativeRecordData>, slot: usize, key: &K) -> NativeValue {
     let key = runtime::string(key);
-    if key == "\0scriptc.call" && let Some(view) = native_callable_view(object) { return view.function; }
+    if key == "\0js-rust.call" && let Some(view) = native_callable_view(object) { return view.function; }
     if let Some(value) = native_getter_read(&native_callable_receiver(object), &key) { return value; }
     if let Some(value) = object.with(|data| data.entries.get(slot)
         .filter(|(name, _)| name == &key).map(|(_, value)| value.clone())) { return value; }
@@ -409,10 +409,10 @@ pub(super) fn view(value: &Expr, function: &Function, module: &Emission<'_>) -> 
             && module.records[*shape_id]
                 .fields
                 .iter()
-                .any(|field| field.name == "\0scriptc.call")
+                .any(|field| field.name == "\0js-rust.call")
         {
             format!(
-                "native_callable_attach(value.clone(), native_record_get(&value, \"\\0scriptc.call\"), {})",
+                "native_callable_attach(value.clone(), native_record_get(&value, \"\\0js-rust.call\"), {})",
                 tags[*shape_id]
             )
         } else {

@@ -18,16 +18,16 @@ const counts: Record<string, number> = { a: 1, b: 2, c: 3 };
 delete counts["b"];
 console.log(JSON.stringify(counts), Object.keys(counts).join(""));
 
-process.env.SCRIPTC_DEL_A = "alpha";
-console.log(process.env.SCRIPTC_DEL_A, "SCRIPTC_DEL_A" in process.env);
-delete process.env.SCRIPTC_DEL_A;
-console.log(process.env.SCRIPTC_DEL_A === undefined, "SCRIPTC_DEL_A" in process.env);
+process.env.JS_RUST_DEL_A = "alpha";
+console.log(process.env.JS_RUST_DEL_A, "JS_RUST_DEL_A" in process.env);
+delete process.env.JS_RUST_DEL_A;
+console.log(process.env.JS_RUST_DEL_A === undefined, "JS_RUST_DEL_A" in process.env);
 // The write narrowed the read type; the delete makes the FRESH read the
 // only honest answer (no stale fold).
-process.env.SCRIPTC_DEL_B = "beta";
-delete process.env.SCRIPTC_DEL_B;
-console.log(process.env.SCRIPTC_DEL_B === undefined, process.env.SCRIPTC_DEL_B !== undefined);
-const KEY = "SCRIPTC_DEL_C";
+process.env.JS_RUST_DEL_B = "beta";
+delete process.env.JS_RUST_DEL_B;
+console.log(process.env.JS_RUST_DEL_B === undefined, process.env.JS_RUST_DEL_B !== undefined);
+const KEY = "JS_RUST_DEL_C";
 process.env[KEY] = "gamma";
 console.log(process.env[KEY]);
 delete process.env[KEY];

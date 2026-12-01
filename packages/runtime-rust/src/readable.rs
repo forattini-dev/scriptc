@@ -183,7 +183,7 @@ where
     readable.with(|data| {
         data.emitter
             .as_ref()
-            .expect("scriptc: cleared live Readable emitter")
+            .expect("js-rust: cleared live Readable emitter")
             .clone()
     })
 }
@@ -233,12 +233,12 @@ where
             let mut pieces = vec![first];
             while matches!(data.chunks.front(), Some(ReadableChunk::Bytes(_))) {
                 let Some(ReadableChunk::Bytes(piece)) = data.chunks.pop_front() else {
-                    unreachable!("scriptc: checked buffered Readable byte chunk")
+                    unreachable!("js-rust: checked buffered Readable byte chunk")
                 };
                 pieces.push(piece);
             }
             ReadableChunk::Bytes(if pieces.len() == 1 {
-                pieces.pop().expect("scriptc: first Readable byte chunk")
+                pieces.pop().expect("js-rust: first Readable byte chunk")
             } else {
                 buffer_concat(&array_new(pieces))
             })
@@ -246,7 +246,7 @@ where
         ReadableChunk::String(mut text) => {
             while matches!(data.chunks.front(), Some(ReadableChunk::String(_))) {
                 let Some(ReadableChunk::String(piece)) = data.chunks.pop_front() else {
-                    unreachable!("scriptc: checked buffered Readable string chunk")
+                    unreachable!("js-rust: checked buffered Readable string chunk")
                 };
                 text = string_concat(&text, &piece);
             }
@@ -288,7 +288,7 @@ where
             let waiter = data
                 .next_waiter
                 .take()
-                .expect("scriptc: checked Readable waiter");
+                .expect("js-rust: checked Readable waiter");
             (waiter, outcome)
         })
     });
@@ -573,9 +573,9 @@ where
             let ReadableChunk::Bytes(chunk) = data
                 .chunks
                 .pop_front()
-                .expect("scriptc: Readable length without chunks")
+                .expect("js-rust: Readable length without chunks")
             else {
-                unreachable!("scriptc: encoded Readable reached byte read");
+                unreachable!("js-rust: encoded Readable reached byte read");
             };
             let length = bytes_len(&chunk) as usize;
             if length <= remaining {

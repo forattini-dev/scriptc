@@ -26,7 +26,7 @@ export interface RustIslandContext {
  *
  * Most operations map directly to the native checked-dynamic value model.
  * The explicit island.eval hook instead uses the runtime's persistent
- * ECMAScript realm. Unsupported operations keep their explicit SC3001 refusal.
+ * ECMAScript realm. Unsupported operations keep their explicit JSR3001 refusal.
  */
 export function emitRustIslandExpr(
   expr: IslandExpr,
@@ -183,7 +183,7 @@ function hostResult(type: IrType, value: string, context: RustIslandContext): st
   }
 }
 
-/** A scriptc closure crossing into the realm as a callable.
+/** A js-rust closure crossing into the realm as a callable.
  *
  * Returns null when the signature is outside the marshaled subset, so the
  * caller falls through to the generic checked-dynamic paths. */
@@ -372,7 +372,7 @@ function emitOperation(
     const collect = `let ${pack} = ${dyn}::Array(runtime::array_new(Vec::new())); ` +
       `sc_dyn_pack_push_spread(&${pack}, &${leading}, &runtime::empty_string(), true); ` +
       `sc_dyn_pack_push_spread(&${pack}, &${spread}, &${rustJsString(expr.name, text => context.rustString(text))}, false); ` +
-      `let ${dyn}::Array(${args}) = ${pack} else { unreachable!("scriptc invariant: spread call pack is not an array") }; ` +
+      `let ${dyn}::Array(${args}) = ${pack} else { unreachable!("js-rust invariant: spread call pack is not an array") }; ` +
       `let ${args} = runtime::array_values(&${args});`;
     if (!context.hasEmbeddedModules()) {
       return `{ let ${callee} = ${emitExpr(argOf(expr, 0, context))}; ` +
@@ -504,7 +504,7 @@ function emitOptionalMethodCall(
  *
  * Only the realm has constructors; a native dyn callee reaching here is
  * exactly JavaScript's "not a constructor", so it takes that TypeError at
- * RUNTIME rather than an SC3001 at build time — the argument expressions
+ * RUNTIME rather than an JSR3001 at build time — the argument expressions
  * still evaluate first, left to right, like every other call form. */
 function emitConstruct(
   expr: Extract<IrExpr, { kind: "jsOp" }>,
@@ -603,7 +603,7 @@ function emitObjectLiteral(
     const emittedKey = context.nextName("sc_island_key");
     fields.push(
       `let ${emittedKey} = ${emitExpr(key)}; ` +
-      `let ${context.dynTypeName()}::String(${emittedKey}) = ${emittedKey} else { unreachable!("scriptc invariant: marshaled object key is not a string") }; ` +
+      `let ${context.dynTypeName()}::String(${emittedKey}) = ${emittedKey} else { unreachable!("js-rust invariant: marshaled object key is not a string") }; ` +
       `runtime::map_set_by(&${object}, ${emittedKey}, ${emitExpr(value)}, |left, right| left.as_ref() == right.as_ref());`,
     );
   }

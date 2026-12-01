@@ -71,7 +71,7 @@ fn promise_properties_get<V: HeapValue>(own: &Gc<PromiseProperties>, key: &str) 
                     .cloned()
                     .unwrap_or_else(|| {
                         throw_type_error(
-                            "scriptc: incompatible native Promise property view".to_owned(),
+                            "js-rust: incompatible native Promise property view".to_owned(),
                         )
                     })
             })

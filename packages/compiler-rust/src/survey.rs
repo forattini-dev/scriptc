@@ -96,7 +96,7 @@ struct Report {
 
 pub(super) fn run(mut args: impl Iterator<Item = OsString>) -> Result<(), String> {
     let manifest = PathBuf::from(args.next().ok_or(
-        "SCN0001: usage: scriptc survey <manifest.json> --out <report.json> [--jobs 1..3] [--timeout-seconds N]",
+        "JSRN0001: usage: js-rust survey <manifest.json> --out <report.json> [--jobs 1..3] [--timeout-seconds N]",
     )?);
     let mut out = None;
     let mut jobs = 1;
@@ -105,41 +105,41 @@ pub(super) fn run(mut args: impl Iterator<Item = OsString>) -> Result<(), String
         match arg.to_str() {
             Some("--out") => {
                 out = Some(PathBuf::from(
-                    args.next().ok_or("SCN0001: missing --out value")?,
+                    args.next().ok_or("JSRN0001: missing --out value")?,
                 ))
             }
             Some("--jobs") => jobs = positive(&mut args, "--jobs")?,
             Some("--timeout-seconds") => timeout = positive(&mut args, "--timeout-seconds")?,
             Some("--no-engine") => {}
-            _ => return Err(format!("SCN0001: unsupported survey option {arg:?}")),
+            _ => return Err(format!("JSRN0001: unsupported survey option {arg:?}")),
         }
     }
     if jobs > 3 {
-        return Err("SCN0001: survey supports one to three isolated frontend workers".into());
+        return Err("JSRN0001: survey supports one to three isolated frontend workers".into());
     }
     let manifest =
-        fs::canonicalize(&manifest).map_err(|e| format!("SCN0001: survey manifest: {e}"))?;
+        fs::canonicalize(&manifest).map_err(|e| format!("JSRN0001: survey manifest: {e}"))?;
     let base = manifest
         .parent()
-        .ok_or("SCN0001: survey manifest has no parent")?;
+        .ok_or("JSRN0001: survey manifest has no parent")?;
     let parsed: Manifest =
-        serde_json::from_slice(&fs::read(&manifest).map_err(|e| format!("SCN0001: {e}"))?)
-            .map_err(|e| format!("SCN0001: survey manifest: {e}"))?;
+        serde_json::from_slice(&fs::read(&manifest).map_err(|e| format!("JSRN0001: {e}"))?)
+            .map_err(|e| format!("JSRN0001: survey manifest: {e}"))?;
     if parsed.entries.is_empty() {
-        return Err("SCN0001: survey manifest needs at least one entry".into());
+        return Err("JSRN0001: survey manifest needs at least one entry".into());
     }
     let mut names = HashSet::new();
     let mut entries = Vec::new();
     for entry in parsed.entries {
         if entry.name.trim().is_empty() || !names.insert(entry.name.clone()) {
-            return Err("SCN0001: survey entry names must be nonempty and unique".into());
+            return Err("JSRN0001: survey entry names must be nonempty and unique".into());
         }
         if !matches!(
             entry.scope.as_str(),
             "module-entry" | "application-entry" | "demand-adapter"
         ) {
             return Err(
-                "SCN0001: survey scope expects module-entry, application-entry or demand-adapter"
+                "JSRN0001: survey scope expects module-entry, application-entry or demand-adapter"
                     .into(),
             );
         }
@@ -174,12 +174,12 @@ pub(super) fn run(mut args: impl Iterator<Item = OsString>) -> Result<(), String
             preparation_error,
         });
     }
-    let out = out.ok_or("SCN0001: survey --out is required")?;
+    let out = out.ok_or("JSRN0001: survey --out is required")?;
     let out = std::env::current_dir()
         .map_err(|e| e.to_string())?
         .join(out);
     if out.extension().and_then(|ext| ext.to_str()) != Some("json") {
-        return Err("SCN0001: survey output must be a .json report".into());
+        return Err("JSRN0001: survey output must be a .json report".into());
     }
     if fs::canonicalize(&out).is_ok_and(|path| {
         path == manifest
@@ -188,7 +188,7 @@ pub(super) fn run(mut args: impl Iterator<Item = OsString>) -> Result<(), String
                 .any(|e| path == e.input || Some(&path) == e.project.as_ref())
     }) {
         return Err(
-            "SCN0001: survey output would overwrite source, configuration or manifest".into(),
+            "JSRN0001: survey output would overwrite source, configuration or manifest".into(),
         );
     }
     if out.exists() {
@@ -197,14 +197,14 @@ pub(super) fn run(mut args: impl Iterator<Item = OsString>) -> Result<(), String
             .and_then(|data| serde_json::from_slice::<serde_json::Value>(&data).ok());
         if !old.is_some_and(|value| value["kind"] == "native-survey" && value["schemaVersion"] == 1)
         {
-            return Err("SCN0001: survey only replaces an existing native-survey report".into());
+            return Err("JSRN0001: survey only replaces an existing native-survey report".into());
         }
     }
-    let parent = out.parent().ok_or("SCN0001: survey output has no parent")?;
+    let parent = out.parent().ok_or("JSRN0001: survey output has no parent")?;
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
     let work = tempfile::Builder::new()
-        .prefix("scriptc-survey-")
+        .prefix("js-rust-survey-")
         .tempdir()
         .map_err(|e| e.to_string())?;
     let start = Instant::now();
@@ -263,7 +263,7 @@ pub(super) fn run(mut args: impl Iterator<Item = OsString>) -> Result<(), String
     );
     if report.blocked + report.timed_out + report.tool_failures > 0 {
         return Err(
-            "SCN0004: survey completed with blocked or incomplete entry probes; see report".into(),
+            "JSRN0004: survey completed with blocked or incomplete entry probes; see report".into(),
         );
     }
     Ok(())
@@ -273,7 +273,7 @@ fn positive(args: &mut impl Iterator<Item = OsString>, option: &str) -> Result<u
     args.next()
         .and_then(|v| v.to_str().and_then(|s| s.parse().ok()))
         .filter(|n| *n > 0)
-        .ok_or_else(|| format!("SCN0001: {option} needs a positive integer"))
+        .ok_or_else(|| format!("JSRN0001: {option} needs a positive integer"))
 }
 
 fn parallel_map<T: Sync, R: Send>(
@@ -303,7 +303,7 @@ fn parallel_map<T: Sync, R: Send>(
             results.extend(
                 handle
                     .join()
-                    .map_err(|_| "SCN0004: survey worker panicked")?,
+                    .map_err(|_| "JSRN0004: survey worker panicked")?,
             );
         }
         results.sort_by_key(|(index, _)| *index);
@@ -410,7 +410,7 @@ fn diagnostic_origin(status: &str, stderr: &str) -> &'static str {
         "ir-accepted" => "none",
         "timed-out" => "timeout",
         "tool-failure" => "tool-failure",
-        _ if stderr.lines().any(|line| line.starts_with("SCN1001:")) => "native-refusal",
+        _ if stderr.lines().any(|line| line.starts_with("JSRN1001:")) => "native-refusal",
         _ if stderr.lines().any(|line| {
             ["error TS2307:", "error TS2688:", "error TS6053:"]
                 .iter()
@@ -455,11 +455,11 @@ fn wait_frontend(child: Child, timeout: Duration) -> Result<Option<ExitStatus>, 
 }
 
 fn classify(stderr: &str) -> &'static str {
-    if stderr.contains("SCN9001") || stderr.contains("panicked at") {
+    if stderr.contains("JSRN9001") || stderr.contains("panicked at") {
         return "tool-failure";
     }
     if stderr.lines().any(|line| {
-        line.starts_with("SCN1001:") || line.starts_with("SCN0002:") || line.contains("error TS")
+        line.starts_with("JSRN1001:") || line.starts_with("JSRN0002:") || line.contains("error TS")
     }) {
         "blocked"
     } else {
@@ -468,9 +468,9 @@ fn classify(stderr: &str) -> &'static str {
 }
 
 fn diagnostic_key(line: &str) -> Option<(String, String)> {
-    if let Some(body) = line.strip_prefix("SCN1001: ") {
+    if let Some(body) = line.strip_prefix("JSRN1001: ") {
         let detail = body.split_once(": ").map_or(body, |(_, detail)| detail);
-        return Some(("SCN1001".into(), detail.into()));
+        return Some(("JSRN1001".into(), detail.into()));
     }
     if let Some((_, body)) = line.split_once("error TS") {
         let (code, detail) = body.split_once(':')?;
@@ -478,8 +478,8 @@ fn diagnostic_key(line: &str) -> Option<(String, String)> {
             return Some((format!("TS{code}"), detail.trim().into()));
         }
     }
-    if let Some(body) = line.strip_prefix("SCN0002:") {
-        return Some(("SCN0002".into(), body.trim().into()));
+    if let Some(body) = line.strip_prefix("JSRN0002:") {
+        return Some(("JSRN0002".into(), body.trim().into()));
     }
     None
 }
@@ -553,14 +553,14 @@ mod tests {
             exit_code: Some(1),
             stdout: String::new(),
             stderr: format!(
-                "SCN1001: C:/deps/shared.js:{site}: not ported (CallExpression); native subset only, no fallback\nnative reachability: {name}"
+                "JSRN1001: C:/deps/shared.js:{site}: not ported (CallExpression); native subset only, no fallback\nnative reachability: {name}"
             ),
         };
         let groups = families(&[probe("b", "1..4"), probe("a", "1..4"), probe("c", "9..12")]);
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].occurrences.len(), 2);
         assert_eq!(groups[0].occurrences[0].roots, ["a", "b"]);
-        assert_eq!(classify("SCN9001: broken IR"), "tool-failure");
+        assert_eq!(classify("JSRN9001: broken IR"), "tool-failure");
         assert_eq!(classify("thread 'main' panicked at a.rs:2"), "tool-failure");
         assert_eq!(classify("main.ts(2,1): error TS2339: no field"), "blocked");
         assert_eq!(classify("access denied"), "tool-failure");
@@ -586,7 +586,7 @@ mod tests {
             "typescript-diagnostic"
         );
         assert_eq!(
-            diagnostic_origin("blocked", "SCN1001: x: native lowering refused"),
+            diagnostic_origin("blocked", "JSRN1001: x: native lowering refused"),
             "native-refusal"
         );
         assert_eq!(diagnostic_origin("timed-out", ""), "timeout");

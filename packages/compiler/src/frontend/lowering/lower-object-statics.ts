@@ -641,7 +641,7 @@ import { lowerObjectAssignClass } from "./lower-object-assign-class.js";
     // as NOT own, exactly Node's absent key (an EXPLICIT `k: undefined`
     // diverges — documented next to the child-env/JSON rule). Index-
     // signature records consult their live overflow-key snapshot. Tuple
-    // and accessor-carrying shapes keep the SC2020 fence; non-record
+    // and accessor-carrying shapes keep the JSR2020 fence; non-record
     // receivers do too.
     if (member === "hasOwn" && call.arguments.length === 2 && !call.arguments.some((a) => ts.isSpreadElement(a))) {
       return lowerObjectHasOwnArgs(lowerer, call, call.arguments[0]!, call.arguments[1]!);
@@ -725,7 +725,7 @@ import { lowerObjectAssignClass } from "./lower-object-assign-class.js";
       while (ts.isParenthesizedExpression(src) || ts.isAsExpression(src) || ts.isTypeAssertion(src)) src = src.expression;
       if (!ts.isObjectLiteralExpression(src)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           argNode,
           "Object.assign sources other than plain object literals when building a function-with-properties value",
         );
@@ -736,7 +736,7 @@ import { lowerObjectAssignClass } from "./lower-object-assign-class.js";
           (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name));
         if (!nameOk) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             prop,
             "this property form in an Object.assign source building a function-with-properties value",
           );
@@ -745,7 +745,7 @@ import { lowerObjectAssignClass } from "./lower-object-assign-class.js";
         const fieldType = shape.fields.find((f) => f.name === name)?.type;
         if (!fieldType) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             prop,
             `the property '${name}' missing from the assigned result type '${lowerer.fmt(mapped)}'`,
           );
@@ -763,7 +763,7 @@ import { lowerObjectAssignClass } from "./lower-object-assign-class.js";
         const absent = lowerer.wrappedUndefined(f.type, loc);
         if (!absent) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call,
             `Object.assign leaving the required field '${f.name}' of '${lowerer.fmt(mapped)}' unfilled`,
           );

@@ -16,7 +16,7 @@ export async function withAcquiredTypes<T>(entry: string,
   try { overlay = await prepareTypeAcquisition(entry, options.typeAcquisition, options.externalTypes); }
   catch (error) {
     return failure({
-      code: "SC4030", loc: { file: resolve(entry), start: 0, end: 0 },
+      code: "JSR4030", loc: { file: resolve(entry), start: 0, end: 0 },
       message: `type acquisition failed: ${error instanceof Error ? error.message : String(error)}`,
       hint: "Use --types-mode=local to diagnose installed declarations without downloads. Acquiring types does not supply a runtime implementation.",
     });

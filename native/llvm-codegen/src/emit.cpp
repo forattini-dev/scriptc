@@ -22,7 +22,7 @@
 
 using namespace llvm;
 
-namespace scriptc {
+namespace js-rust {
 
 std::optional<EmitOptions> parseEmitOptions(int Argc, char **Argv) {
   EmitOptions Options;
@@ -97,7 +97,7 @@ int emit(const EmitOptions &Options) {
   if (!Mod) {
     std::string Detail;
     raw_string_ostream Stream(Detail);
-    ParseDiagnostic.print("scriptc-llvm-codegen", Stream);
+    ParseDiagnostic.print("js-rust-llvm-codegen", Stream);
     return reportError("invalid_ir", Stream.str(), Options.DiagnosticFormat);
   }
   if (!Options.SourcePath.empty())
@@ -188,4 +188,4 @@ int emit(const EmitOptions &Options) {
   return 0;
 }
 
-} // namespace scriptc
+} // namespace js-rust

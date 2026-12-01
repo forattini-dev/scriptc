@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { RUNTIME_TARGET_IDS, analyzeAsync, compile, compileExternalC, compileLibrary, describeRuntimeTargetOrigin, isExactExternalTypeSpecifier, isRuntimeTargetId, renderCoverage, renderDiagnostics, resolveProvenanceSources, resolveRuntimeTarget, setProvenanceSources, sourceTargetPlatform, type TypeAcquisitionOptions, type NativeCacheWarmProfile, warmNativeCaches, writeProjectTiers } from "@scriptc/compiler";
+import { RUNTIME_TARGET_IDS, analyzeAsync, compile, compileExternalC, compileLibrary, describeRuntimeTargetOrigin, isExactExternalTypeSpecifier, isRuntimeTargetId, renderCoverage, renderDiagnostics, resolveProvenanceSources, resolveRuntimeTarget, setProvenanceSources, sourceTargetPlatform, type TypeAcquisitionOptions, type NativeCacheWarmProfile, warmNativeCaches, writeProjectTiers } from "@js-rust/compiler";
 import { LEGACY_C_EXECUTABLE_WARNING, shouldWarnLegacyCExecutable } from "./legacy-c-warning.js";
 import { resolveOutputOptions } from "./output-options.js";
 import { selectOutputPaths } from "./paths.js";
@@ -60,7 +60,7 @@ function parseCli(): ReturnType<typeof parseArgs<{ options: typeof CLI_OPTIONS; 
     // what was wrong, and USAGE below already covers what was meant.
     const raw = err instanceof Error ? err.message : String(err);
     const msg = raw.split("\n")[0]!.split(". ")[0]!;
-    fail(`scriptc: ${msg}\n\n${USAGE}`);
+    fail(`js-rust: ${msg}\n\n${USAGE}`);
   }
 }
 
@@ -102,7 +102,7 @@ async function main(): Promise<number> {
   if (command === "cache") {
     if (inputArg !== "warm") fail(`unknown cache command "${inputArg ?? ""}" (supported: warm)\n\n${USAGE}`);
     if (values.emit !== undefined || values.print !== undefined || values.lib || values.dynamic || values.backend !== undefined || values.target !== undefined || (values.conditions ?? []).length > 0 || values["from-c"] || values.ffi !== undefined || values.profile !== undefined || values.strip || values["windows-subsystem"] !== undefined || (values["npm-static"] ?? []).length > 0 || values["provenance-sources"] || externalTypeArgs.length > 0 || values.out !== undefined || values["emit-ir"] || !values["keep-c"]) {
-      fail(`scriptc cache warm takes only native optimization/sanitizer options and profile names\n\n${USAGE}`);
+      fail(`js-rust cache warm takes only native optimization/sanitizer options and profile names\n\n${USAGE}`);
     }
     const optimization = values.optimization;
     if (optimization !== undefined && optimization !== "release" && optimization !== "dev") {
@@ -125,7 +125,7 @@ async function main(): Promise<number> {
           : { profiles: profileArgs as NativeCacheWarmProfile[] }),
       });
     } catch (error) {
-      fail(`scriptc: ${error instanceof Error ? error.message : String(error)}`);
+      fail(`js-rust: ${error instanceof Error ? error.message : String(error)}`);
     }
     process.stdout.write(`${result.cacheRoot}\n`);
     for (const profile of result.profiles) {
@@ -142,23 +142,23 @@ async function main(): Promise<number> {
     // (library artifacts are static-tier only, and there is no fallback
     // concept — bare npm specifiers are static-or-refuse: the npm-static
     // eligibility bar runs automatically, eligible packages compile into
-    // the graph, ineligible ones refuse with SC4013).
-    if (command !== "build") fail(`--lib is a build mode (scriptc build --lib --profile <p.json>)\n\n${USAGE}`);
+    // the graph, ineligible ones refuse with JSR4013).
+    if (command !== "build") fail(`--lib is a build mode (js-rust build --lib --profile <p.json>)\n\n${USAGE}`);
     const profileArg = values.profile;
-    if (!profileArg) fail(`scriptc build --lib needs --profile <profile.json>\n\n${USAGE}`);
+    if (!profileArg) fail(`js-rust build --lib needs --profile <profile.json>\n\n${USAGE}`);
     if (inputArg) {
-      fail("scriptc build --lib takes no input positional: the profile names the entry module");
+      fail("js-rust build --lib takes no input positional: the profile names the entry module");
     }
     if (values.dynamic || values.backend !== undefined || values.emit !== undefined || values.print !== undefined || values.optimization !== undefined || values.strip || values.ffi !== undefined || values["windows-subsystem"] !== undefined || (values["npm-static"] ?? []).length > 0 || externalTypeArgs.length > 0) {
       fail(
-        "scriptc build --lib takes no --dynamic/--backend/--emit/--print/--optimization/--strip/--windows-subsystem/--npm-static/--ffi/--external-types: the profile pins the emission and optimization, npm imports are judged automatically, outbound FFI belongs to executable builds, and external type mappings belong to coverage",
+        "js-rust build --lib takes no --dynamic/--backend/--emit/--print/--optimization/--strip/--windows-subsystem/--npm-static/--ffi/--external-types: the profile pins the emission and optimization, npm imports are judged automatically, outbound FFI belongs to executable builds, and external type mappings belong to coverage",
       );
     }
     if (values.target !== undefined || (values.conditions ?? []).length > 0 || (values["island-module"] ?? []).length > 0) {
-      fail("scriptc build --lib takes no --target/--conditions/--island-module: library archives are Node-semantics, static-only artifacts");
+      fail("js-rust build --lib takes no --target/--conditions/--island-module: library archives are Node-semantics, static-only artifacts");
     }
     const profilePath = resolve(profileArg);
-    const libOutDir = values.out ? dirname(resolve(values.out)) : join(dirname(profilePath), ".scriptc");
+    const libOutDir = values.out ? dirname(resolve(values.out)) : join(dirname(profilePath), ".js-rust");
     const result = await compileLibrary({
       profilePath,
       outDir: libOutDir,
@@ -181,7 +181,7 @@ async function main(): Promise<number> {
     return 0;
   }
   if (values["emit-ir"] && (command === "build" || command === "run")) {
-    process.stderr.write("scriptc: warning: --emit-ir is deprecated; use --emit=ir for IR as the primary output\n");
+    process.stderr.write("js-rust: warning: --emit-ir is deprecated; use --emit=ir for IR as the primary output\n");
   }
   if (!inputArg) fail(`missing input file\n\n${USAGE}`);
   const input = resolve(inputArg);
@@ -250,7 +250,7 @@ async function main(): Promise<number> {
   try {
     runtimeTarget = resolveRuntimeTarget(input, targetArg);
   } catch (error) {
-    fail(`scriptc: ${error instanceof Error ? error.message : String(error)}`);
+    fail(`js-rust: ${error instanceof Error ? error.message : String(error)}`);
   }
   const targetNote = describeRuntimeTargetOrigin(runtimeTarget);
   if (targetNote !== null) process.stderr.write(`${targetNote}\n`);
@@ -352,9 +352,9 @@ async function main(): Promise<number> {
   }
   const { outDir, outPath } = selectOutputPaths(input, output.cliOutputKind, values.out);
 
-  // SCRIPTC_CC remains a migration escape hatch for explicit C, sanitizer,
+  // JS_RUST_CC remains a migration escape hatch for explicit C, sanitizer,
   // and comparison builds. The normal LLVM executable route is controlled by
-  // SCRIPTC_LINKER, which receives objects and archives only.
+  // JS_RUST_LINKER, which receives objects and archives only.
   if (shouldWarnLegacyCExecutable({
     executable: output.outputKind === "exe",
     fromC: values["from-c"],
@@ -405,7 +405,7 @@ async function main(): Promise<number> {
     if (!result.ok) {
       const color = process.stderr.isTTY ?? false;
       if (jsonDiagnostics) {
-        const preflight = result.diagnostics.length > 0 && result.diagnostics.every(d => ["SC0001", "SC0002", "SC0003", "SC0004"].includes(d.code));
+        const preflight = result.diagnostics.length > 0 && result.diagnostics.every(d => ["JSR0001", "JSR0002", "JSR0003", "JSR0004"].includes(d.code));
         writeDiagnostics({ compilerVersion: version(), command, entry: input, backend, target, success: false, phase: preflight ? "preflight" : "build", diagnostics: result.diagnostics });
       } else {
         process.stderr.write(renderDiagnostics(result.diagnostics, result.sourceTexts, { color }) + "\n");
@@ -417,7 +417,7 @@ async function main(): Promise<number> {
     persistTiers();
     if (result.artifact.kind === "exe") {
       if (result.artifact.llvmRefusal !== undefined) {
-        process.stderr.write(`scriptc: backend c (llvm refused: ${result.artifact.llvmRefusal})\n`);
+        process.stderr.write(`js-rust: backend c (llvm refused: ${result.artifact.llvmRefusal})\n`);
       }
       if (!values["keep-c"]) rmSync(result.artifact.translationUnitPath, { force: true });
     } else if (result.artifact.kind === "obj") {
@@ -446,7 +446,7 @@ async function main(): Promise<number> {
       }
       child.on("exit", (code, signal) => {
         if (signal) {
-          process.stderr.write(`scriptc: program killed by ${signal}\n`);
+          process.stderr.write(`js-rust: program killed by ${signal}\n`);
           resolveExit(1);
         } else {
           resolveExit(code ?? 0);

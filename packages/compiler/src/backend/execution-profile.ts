@@ -30,14 +30,14 @@ export function noEngineDiagnostics(
   const requirement = rustEngineRequirement(mod);
   if (requirement !== null || (backend !== "rust" && dynamic)) {
     return [{
-      code: "SC3003",
+      code: "JSR3003",
       message: `--no-engine forbids ${requirement?.surface ?? "the QuickJS runtime selected by --dynamic"}; this program requires a JavaScript engine`,
       loc: requirement?.loc ?? { file: mod.sourceFile, start: 0, end: 0 },
     }];
   }
   return runtimeFences.map((diagnostic) => ({
     ...diagnostic,
-    code: "SC3003",
+    code: "JSR3003",
     message: `--no-engine refuses deferred unsupported functionality: [${diagnostic.code}] ${diagnostic.message}`,
   }));
 }

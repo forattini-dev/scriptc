@@ -16,11 +16,11 @@ export function emitRustDynamicProxy(context: RustDynamicContext): void {
   line("if let Some(value) = &self.handler { runtime::Trace::trace(value, tracer); }");
   line("} }");
   line("impl runtime::ClearEdges for ScDynProxy { fn clear_edges(&mut self) { self.target = None; self.handler = None; } }");
-  line('fn sc_dyn_proxy_unsupported<T>(operation: &str) -> T { runtime::throw_error(format!("scriptc: {} on native Proxy objects is not supported yet", operation)) }');
+  line('fn sc_dyn_proxy_unsupported<T>(operation: &str) -> T { runtime::throw_error(format!("js-rust: {} on native Proxy objects is not supported yet", operation)) }');
   line(`fn sc_dyn_mark_proxy_restricted(value: ${dyn}) -> ${dyn} { match &value { ${dyn}::Object(object) => runtime::map_mark_proxy_restricted(object), ${dyn}::Proxy(..) => sc_dyn_proxy_unsupported("Object.freeze"), _ => {}, } value }`);
   line(`fn sc_dyn_proxy_check_target(value: &${dyn}) { match value {`);
   line(`${dyn}::Object(object) if runtime::map_is_proxy_restricted(object) || runtime::map_is_module_namespace(object) => sc_dyn_proxy_unsupported("get with frozen or descriptor-restricted targets"),`);
-  line(`${dyn}::Proxy(proxy) => { let target = proxy.with(|proxy| proxy.target.as_ref().expect("scriptc: cleared live Proxy target").clone()); sc_dyn_proxy_check_target(&target); },`);
+  line(`${dyn}::Proxy(proxy) => { let target = proxy.with(|proxy| proxy.target.as_ref().expect("js-rust: cleared live Proxy target").clone()); sc_dyn_proxy_check_target(&target); },`);
   line('_ => {}, } }');
   line(`fn sc_dyn_proxy_new(target: ${dyn}, handler: ${dyn}) -> ${dyn} {`);
   line(`for (index, value) in [&target, &handler].into_iter().enumerate() { match value { ${dyn}::Object(..) | ${dyn}::Proxy(..) => {},`);
@@ -41,9 +41,9 @@ export function emitRustDynamicProxy(context: RustDynamicContext): void {
   line(`${dyn}::Proxy(proxy) => sc_dyn_proxy_get(proxy, key, receiver),`);
   line(`_ => ${dyn}::Undefined, },`);
   line(`${dyn}::Undefined | ${dyn}::Null | ${dyn}::Number(..) | ${dyn}::BigInt(..) | ${dyn}::Boolean(..) => sc_dyn_get(value, &sc_dyn_to_string(key), receiver),`);
-  line('_ => runtime::throw_error("scriptc: native object property-key coercion is not supported yet".to_owned()), } }');
+  line('_ => runtime::throw_error("js-rust: native object property-key coercion is not supported yet".to_owned()), } }');
   line(`fn sc_dyn_proxy_get(proxy: &runtime::Gc<ScDynProxy>, key: &${dyn}, receiver: &${dyn}) -> ${dyn} {`);
-  line('let (target, handler) = proxy.with(|proxy| (proxy.target.as_ref().expect("scriptc: cleared live Proxy target").clone(), proxy.handler.as_ref().expect("scriptc: cleared live Proxy handler").clone()));');
+  line('let (target, handler) = proxy.with(|proxy| (proxy.target.as_ref().expect("js-rust: cleared live Proxy target").clone(), proxy.handler.as_ref().expect("js-rust: cleared live Proxy handler").clone()));');
   line('sc_dyn_proxy_check_target(&target);');
   line('let trap = sc_dyn_get(&handler, &runtime::string("get"), &handler);');
   line('sc_dyn_proxy_check_target(&target);');

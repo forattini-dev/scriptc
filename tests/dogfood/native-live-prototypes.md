@@ -25,14 +25,14 @@ updates, assignment shadowing, own-key JSON serialization, and one-time argument
 evaluation. An explicitly embedded module supplies an engine-owned prototype to
 verify that later engine-side mutations also remain visible. Null-prototype
 creation remains covered. Dynamic `delete` is outside this regression's scope:
-the frontend reports its existing SC1090 refusal for `any` receivers.
+the frontend reports its existing JSR1090 refusal for `any` receivers.
 
 Focused validation passed the original case and the new regression, followed
 by five Rust and three LLVM differential cases, with no refusals in the latter.
 The mixed-module regression belongs to the Rust lane under the existing harness
 policy. ESLint, file-size ceilings, and `git diff --check` passed.
 
-Evidence is retained in `/tmp/scriptc-live-prototype-20260910/`, including the
+Evidence is retained in `/tmp/js-rust-live-prototype-20260910/`, including the
 original emitted Rust, pre-change emitter source, failing and passing test logs.
 The complete plain/sanitized gate and the final Redwall measurement are still
 required; these focused results are not release approval.

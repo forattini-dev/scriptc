@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust stringifies scalar unions with array arms through checked dynamic values", async () => {
   const fixture = resolve("tests/corpus/2851-string-union-array-arm.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-string-union-array-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-string-union-array-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -27,7 +27,7 @@ test("Rust stringifies scalar unions with array arms through checked dynamic val
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

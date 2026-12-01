@@ -1,5 +1,5 @@
 // RC stress for the dynamic boundary, aimed at the sanitized lane
-// (SCRIPTC_SAN=1: ASan + the runtime RC audit): dyn trees built and dropped in
+// (JS_RUST_SAN=1: ASan + the runtime RC audit): dyn trees built and dropped in
 // loops, typed values extracted through checked casts, parse failures
 // unwinding through catch, dyn values flowing through calls and locals,
 // stringify allocating under pressure. Valid casts only (see

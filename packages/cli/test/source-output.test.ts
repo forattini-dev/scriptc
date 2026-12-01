@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { deserializeModule, validateModule } from "@scriptc/compiler";
+import { deserializeModule, validateModule } from "@js-rust/compiler";
 import { afterEach, expect, test } from "vitest";
 
 const execFileAsync = promisify(execFile);
@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 async function fixture(extension = ".ts") {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cli-source-output-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cli-source-output-"));
   dirs.push(dir);
   const entry = join(dir, `hello${extension}`);
   await writeFile(entry, 'console.log("hello");\n');
@@ -39,10 +39,10 @@ test("default and explicit paths identify each source primary artifact", async (
   const artifacts: string[] = [];
   for (const kind of ["ir", "c", "rust", "llvm"] as const) {
     const result = await cli(["build", entry, `--emit=${kind}`]);
-    const path = join(dir, ".scriptc", expected[kind]);
+    const path = join(dir, ".js-rust", expected[kind]);
     artifacts.push(expected[kind]);
     expect(result.stdout).toBe(`${path}\n`);
-    expect((await readdir(join(dir, ".scriptc"))).sort()).toEqual([...artifacts].sort());
+    expect((await readdir(join(dir, ".js-rust"))).sort()).toEqual([...artifacts].sort());
   }
   const exact = join(dir, "artifact.with-custom-suffix");
   const result = await cli(["build", entry, "--emit=llvm", "-o", exact]);
@@ -52,7 +52,7 @@ test("default and explicit paths identify each source primary artifact", async (
 
 test("a default source output preserves previously generated sibling artifacts", async () => {
   const { dir, entry } = await fixture();
-  const outDir = join(dir, ".scriptc");
+  const outDir = join(dir, ".js-rust");
   await mkdir(outDir);
   const siblings = ["hello", "hello.exe", "hello.wasm", "hello.c", "hello.ll", "hello.s", "hello.o"];
   await Promise.all(siblings.map((name) => writeFile(join(outDir, name), `saved ${name}\n`)));
@@ -76,9 +76,9 @@ test("module-flavored TypeScript extensions retain the plain entry stem", async 
   ] as const) {
     const { dir, entry } = await fixture(extension);
     const result = await cli(["build", entry, `--emit=${kind}`]);
-    const path = join(dir, ".scriptc", name);
+    const path = join(dir, ".js-rust", name);
     expect(result.stdout).toBe(`${path}\n`);
-    expect(await readdir(join(dir, ".scriptc"))).toEqual([name]);
+    expect(await readdir(join(dir, ".js-rust"))).toEqual([name]);
   }
 });
 
@@ -106,9 +106,9 @@ test("source outputs never execute compiler, archiver, or linker traps", async (
   const env = {
     ...process.env,
     PATH: `${traps}${delimiter}${process.env["PATH"] ?? ""}`,
-    SCRIPTC_CC: "zigcc",
-    SCRIPTC_TARGET: "aarch64-apple-ios",
-    SCRIPTC_CACHE_DIR: join(dir, "cache-must-not-exist"),
+    JS_RUST_CC: "zigcc",
+    JS_RUST_TARGET: "aarch64-apple-ios",
+    JS_RUST_CACHE_DIR: join(dir, "cache-must-not-exist"),
   };
   for (const kind of ["ir", "c", "rust", "llvm"] as const) {
     const path = join(dir, `hello.${kind}`);
@@ -117,7 +117,7 @@ test("source outputs never execute compiler, archiver, or linker traps", async (
       stdout: `${path}\n`,
     });
   }
-  await expect(readdir(env.SCRIPTC_CACHE_DIR)).rejects.toMatchObject({ code: "ENOENT" });
+  await expect(readdir(env.JS_RUST_CACHE_DIR)).rejects.toMatchObject({ code: "ENOENT" });
   await expect(readFile(trapLog, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
 });
 
@@ -126,8 +126,8 @@ test("source outputs reject unsupported target spellings", async () => {
   const out = join(dir, "main.ll");
   await expect(cli(["build", entry, "--emit=llvm", "-o", out], {
     ...process.env,
-    SCRIPTC_CC: "trap-compiler",
-    SCRIPTC_TARGET: "wasm64-wasi",
+    JS_RUST_CC: "trap-compiler",
+    JS_RUST_TARGET: "wasm64-wasi",
   })).rejects.toMatchObject({
     code: 1,
     stderr: expect.stringContaining("unsupported WASI target 'wasm64-wasi'"),
@@ -147,7 +147,7 @@ test("run and incompatible compatibility flags reject non-executable outputs", a
   const { entry } = await fixture();
   await expect(cli(["run", entry, "--emit=c"])).rejects.toMatchObject({
     code: 1,
-    stderr: expect.stringContaining("scriptc run requires --emit=exe"),
+    stderr: expect.stringContaining("js-rust run requires --emit=exe"),
   });
   await expect(cli(["build", entry, "--emit=llvm", "--emit-ir"])).rejects.toMatchObject({
     code: 1,

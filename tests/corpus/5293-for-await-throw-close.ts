@@ -5,7 +5,7 @@
 /// <reference types="node" />
 async function main(): Promise<void> {
   const events: string[] = [];
-  const child = Bun.spawn([process.env.SCRIPTC_EXEC_FILE_HELPER ?? "", "ok"], {
+  const child = Bun.spawn([process.env.JS_RUST_EXEC_FILE_HELPER ?? "", "ok"], {
     stdin: "ignore",
     stdout: "pipe",
     stderr: "ignore",

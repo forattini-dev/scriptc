@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { analyze, renderCoverage } from "@scriptc/compiler";
+import { analyze, renderCoverage } from "@js-rust/compiler";
 import { shardSelect, shardSuffix } from "./shard.js";
 
 const repoRoot = join(import.meta.dirname, "../..");
@@ -20,7 +20,7 @@ test("mixed program: percentage and grouped blockers", async () => {
 });
 
 test("dynamic-capable blockers split from static rejections", async () => {
-  // SC2010/SC2011 sites group under "runs with --dynamic";
+  // JSR2010/JSR2011 sites group under "runs with --dynamic";
   // constructs no flag fixes stay under "blockers".
   await expect(report(fixture("dynamic-mix.ts"))).toMatchFileSnapshot(
     "__snapshots__/coverage-dynamic-mix.txt",
@@ -60,7 +60,7 @@ test("fully static JavaScript program reports 100%", () => {
 
 test("settled generic rest-order fences count each source statement once", () => {
   const { coverage } = analyze(join(repoRoot, "tests/diagnostics/retained-generic-rest-order.ts"));
-  expect(coverage.diagnostics.map((d) => d.code)).toEqual(["SC1031", "SC2004"]);
+  expect(coverage.diagnostics.map((d) => d.code)).toEqual(["JSR1031", "JSR2004"]);
   expect(coverage.stats.statementsFailed).toBe(2);
 });
 
@@ -86,7 +86,7 @@ test("any-typed checked-dynamic locals honor the --dynamic coverage promise", ()
   const file = join(repoRoot, "tests/corpus/2856-dynamic-any-local-operators.ts");
   const staticCoverage = analyze(file).coverage;
   expect(staticCoverage.diagnostics.length).toBeGreaterThan(0);
-  expect(new Set(staticCoverage.diagnostics.map((d) => d.code))).toEqual(new Set(["SC2011"]));
+  expect(new Set(staticCoverage.diagnostics.map((d) => d.code))).toEqual(new Set(["JSR2011"]));
 
   const dynamicCoverage = analyze(file, { dynamic: true }).coverage;
   expect(dynamicCoverage.diagnostics).toEqual([]);
@@ -95,7 +95,7 @@ test("any-typed checked-dynamic locals honor the --dynamic coverage promise", ()
 });
 
 test("npm package sites attribute per package", async () => {
-  // Every site of a package-declared value groups into one SC2013 line
+  // Every site of a package-declared value groups into one JSR2013 line
   // naming the package ("values from the 'mathkit' package ..."), inside
   // the "runs with --dynamic" group — reusing the diagnostics fixture so
   // the two views of the same program stay in sync.
@@ -108,7 +108,7 @@ test("lazy edges inventory: unresolvable require()/import() targets mark as lazy
   // The lazy-traps npm fixture builds (Node's per-kind edge semantics:
   // require fails at the call, import() at evaluation) — the coverage
   // table lists every blocked-but-lazy specifier with the lazy-trap
-  // marker instead of reporting SC2030 blockers.
+  // marker instead of reporting JSR2030 blockers.
   await expect(
     report(join(repoRoot, "tests/fixtures/npm/cases/lazy-traps/main.ts"), { dynamic: true }),
   ).toMatchFileSnapshot("__snapshots__/coverage-npm-lazy-traps.txt");
@@ -144,15 +144,15 @@ test("external host declarations unblock application coverage without inventing 
 
   const unmapped = analyze(entry).coverage;
   expect(unmapped.preflightFailed).toBe(true);
-  expect(unmapped.diagnostics.some((d) => d.code === "SC0001" && d.message.includes("@native-sdk/core"))).toBe(true);
+  expect(unmapped.diagnostics.some((d) => d.code === "JSR0001" && d.message.includes("@native-sdk/core"))).toBe(true);
 
   const { coverage } = analyze(entry, { externalTypes });
   expect(coverage.preflightFailed).toBe(false);
   expect(coverage.stats.statementsTotal).toBeGreaterThan(0);
-  expect(coverage.diagnostics.some((d) => d.code === "SC0001")).toBe(false);
+  expect(coverage.diagnostics.some((d) => d.code === "JSR0001")).toBe(false);
   expect(
     coverage.diagnostics.some(
-      (d) => d.code === "SC1010" && d.message.includes("external host module") && d.message.includes("--external-types"),
+      (d) => d.code === "JSR1010" && d.message.includes("external host module") && d.message.includes("--external-types"),
     ),
   ).toBe(true);
   const out = renderCoverage({ ...coverage, file: "tests/coverage-fixtures/external-types/main.ts" });
@@ -181,7 +181,7 @@ test("external host mappings fence dynamic imports even with the island enabled"
   expect(coverage.stats.statementsIsland).toBe(0);
   expect(
     coverage.diagnostics.some(
-      (d) => d.code === "SC1010" && d.message.includes("@native-sdk/core") && d.message.includes("--external-types"),
+      (d) => d.code === "JSR1010" && d.message.includes("@native-sdk/core") && d.message.includes("--external-types"),
     ),
   ).toBe(true);
 });
@@ -196,7 +196,7 @@ test("external host mappings fence side-effect CommonJS requires", () => {
   const blockers = [...coverage.diagnostics, ...(coverage.runtimeFences ?? [])];
   expect(
     blockers.some(
-      (d) => d.code === "SC1010" && d.message.includes("@native-sdk/core") && d.message.includes("external host module"),
+      (d) => d.code === "JSR1010" && d.message.includes("@native-sdk/core") && d.message.includes("external host module"),
     ),
   ).toBe(true);
 });
@@ -212,7 +212,7 @@ test("shared external declarations retain the specifier selected by each local f
   });
   expect(coverage.preflightFailed).toBe(false);
   const valueBlockers = coverage.diagnostics.filter(
-    (d) => d.code === "SC1010" && d.message.startsWith("values from"),
+    (d) => d.code === "JSR1010" && d.message.startsWith("values from"),
   );
   expect(valueBlockers.some((d) => d.message.includes("@native-sdk/core"))).toBe(true);
   expect(valueBlockers.some((d) => d.message.includes("@native-sdk/unused"))).toBe(true);
@@ -228,10 +228,10 @@ test("external star facades do not claim local exports", () => {
   expect(coverage.stats.statementsFailed).toBe(0);
   expect(
     coverage.diagnostics.some(
-      (d) => d.code === "SC1010" && d.message.includes("the '@native-sdk/core' external host module"),
+      (d) => d.code === "JSR1010" && d.message.includes("the '@native-sdk/core' external host module"),
     ),
   ).toBe(true);
-  expect(coverage.diagnostics.some((d) => d.code === "SC1010" && d.message.startsWith("values from"))).toBe(false);
+  expect(coverage.diagnostics.some((d) => d.code === "JSR1010" && d.message.startsWith("values from"))).toBe(false);
 });
 
 test("external host mappings take precedence over overlapping npm-static packages", () => {
@@ -249,22 +249,22 @@ test("external host mappings take precedence over overlapping npm-static package
       detail: 'mapped as an external host module by --external-types ("slash")',
     },
   ]);
-  expect(coverage.diagnostics.some((d) => d.code === "SC2013")).toBe(false);
-  expect(coverage.diagnostics.some((d) => d.code === "SC1010" && d.message.includes("'slash'"))).toBe(true);
+  expect(coverage.diagnostics.some((d) => d.code === "JSR2013")).toBe(false);
+  expect(coverage.diagnostics.some((d) => d.code === "JSR1010" && d.message.includes("'slash'"))).toBe(true);
 });
 
 test.each([
-  { entry: "main.ts", status: 1, verdict: "SC1010" },
+  { entry: "main.ts", status: 1, verdict: "JSR1010" },
   { entry: "type-only.ts", status: 0, verdict: "fully static" },
 ])("CLI accepts repeatable --external-types mappings: $entry exits $status", ({ entry, status, verdict }) => {
   const root = fixture("external-types");
-  const scriptcCli = join(repoRoot, "packages/cli/src/main.ts");
+  const jsRustCli = join(repoRoot, "packages/cli/src/main.ts");
   const cli = spawnSync(
     process.execPath,
     [
       "--import",
       "tsx",
-      scriptcCli,
+      jsRustCli,
       "coverage",
       join(root, entry),
       "--external-types",
@@ -283,7 +283,7 @@ test.each([
   if (status === 1) {
     // Declarations unblock type checking but cannot provide a host runtime.
     expect(cli.stdout).toContain("@native-sdk/core");
-    expect(cli.stdout).toContain("no runtime implementation or scriptc lowering was provided");
+    expect(cli.stdout).toContain("no runtime implementation or js-rust lowering was provided");
   }
 });
 
@@ -295,13 +295,13 @@ test("external type mappings reject TypeScript paths patterns", () => {
     "expected an exact bare package specifier",
   );
 
-  const scriptcCli = join(repoRoot, "packages/cli/src/main.ts");
+  const jsRustCli = join(repoRoot, "packages/cli/src/main.ts");
   const cli = spawnSync(
     process.execPath,
     [
       "--import",
       "tsx",
-      scriptcCli,
+      jsRustCli,
       "coverage",
       entry,
       "--external-types",
@@ -334,7 +334,7 @@ test("type errors render the same code frame a build prints", () => {
   const { coverage, sourceTexts } = analyze(fixture("type-errors.ts"));
   const out = renderCoverage(coverage, { sourceTexts });
   expect(out).toContain("not analyzable");
-  expect(out).toContain("error SC0001");
+  expect(out).toContain("error JSR0001");
   // The frame gutter with the offending line, exactly the build renderer.
   expect(out).toMatch(/\d+ \| /);
   expect(out).toContain("^");
@@ -352,7 +352,7 @@ test("bare '.' and '..' imports are relative edges (the vercel-CLI dialect)", ()
 test("a cycle whose top level calls a builtin with a builtin function value is admitted", () => {
   // vercel's link.ts cluster: `promisify(fs.readFile)` at a cycle member's
   // top level. Callee and callable argument are both dts-rooted — no user
-  // code can run in the init window — so no SC1016 and the analysis
+  // code can run in the init window — so no JSR1016 and the analysis
   // renders statement counts (the statement itself may stay a
   // statement-LEVEL blocker; that is a different fence).
   const out = report(fixture("cycle-inert-builtin/main.ts"));
@@ -362,7 +362,7 @@ test("a cycle whose top level calls a builtin with a builtin function value is a
 
 test("an external registry getter remains observable during a cycle init window", () => {
   const out = report(fixture("cycle-external-getter/main.ts"));
-  expect(out).toContain("SC1016");
+  expect(out).toContain("JSR1016");
   expect(out).toContain("circular imports");
 });
 

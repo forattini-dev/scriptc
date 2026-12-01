@@ -129,7 +129,7 @@ static void *scr_fiber_stack_new(void) {
 #endif
   void *stack = mmap(NULL, SCR_FIBER_STACK, PROT_READ | PROT_WRITE,
                     MAP_PRIVATE | MAP_ANON, -1, 0);
-  if (stack == MAP_FAILED) scr_trap("scriptc: out of memory\n");
+  if (stack == MAP_FAILED) scr_trap("js-rust: out of memory\n");
   return stack;
 }
 
@@ -219,7 +219,7 @@ static void scr_promise_all_state_release(ScrAllState *st) {
 }
 
 static void scr_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -442,7 +442,7 @@ extern void scr_wasi_coro_destroy(void *handle);
 
 void scr_wasi_coro_started(void *handle) {
   if (scr_current == NULL) {
-    fputs("scriptc: internal error: coroutine started outside a fiber\n", stderr);
+    fputs("js-rust: internal error: coroutine started outside a fiber\n", stderr);
     abort();
   }
   scr_current->coro = handle;
@@ -946,7 +946,7 @@ static void *scr_win_self(void) {
   if (!converted) {
     scr_loop_ctx = ConvertThreadToFiber(NULL);
     if (scr_loop_ctx == NULL) {
-      fputs("scriptc: ConvertThreadToFiber failed\n", stderr);
+      fputs("js-rust: ConvertThreadToFiber failed\n", stderr);
       abort();
     }
     converted = true;
@@ -970,7 +970,7 @@ static void scr_switch(ScrCtx *from, ScrCtx *to, ScrFiber *to_fiber) {
 #elif defined(__wasi__)
   (void)from;
   (void)to;
-  scr_trap("scriptc: internal error: native stack switch reached on WASI\n");
+  scr_trap("js-rust: internal error: native stack switch reached on WASI\n");
 #elif defined(SCR_ASAN_FIBERS)
   void **save = from_fiber ? &from_fiber->fake_stack : &scr_main_fake_stack;
   const void *bottom = to_fiber ? to_fiber->stack : NULL;
@@ -1379,7 +1379,7 @@ ScrPromise *scr_async_spawn_after(ScrPromise *dependency,
 static void scr_await_park(ScrPromise *p) {
   ScrFiber *self = scr_current;
   if (!self) {
-    fputs("scriptc: internal error: await outside an async function\n", stderr);
+    fputs("js-rust: internal error: await outside an async function\n", stderr);
     abort();
   }
   if (p->nwaiters == p->waiters_cap) {
@@ -1436,7 +1436,7 @@ void scr_wasi_gen_finish(ScrFiber *self) {
 static void scr_await_yield(void) {
   ScrFiber *self = scr_current;
   if (!self) {
-    fputs("scriptc: internal error: await outside an async function\n", stderr);
+    fputs("js-rust: internal error: await outside an async function\n", stderr);
     abort();
   }
   scr_ready_push(self);
@@ -1470,7 +1470,7 @@ static void scr_promise_rethrow(ScrPromise *p) {
 static bool scr_await_settled(ScrPromise *p) {
 #ifdef __wasi__
   if (p->state == SCR_PROM_PENDING) {
-    fputs("scriptc: internal error: resumed before awaited promise settled\n", stderr);
+    fputs("js-rust: internal error: resumed before awaited promise settled\n", stderr);
     abort();
   }
 #else
@@ -1933,7 +1933,7 @@ static bool scr_fs_renames_dispatch(void) {
 static void scr_work_submit_op(ScrFsRenameOp *op) {
   if (!scr_fs_rename_shutdown_registered) {
     if (atexit(scr_fs_renames_shutdown) != 0) {
-      scr_trap("scriptc: could not register worker cleanup\n");
+      scr_trap("js-rust: could not register worker cleanup\n");
     }
     scr_fs_rename_shutdown_registered = true;
   }
@@ -2044,10 +2044,10 @@ void scr_fs_rename_async(ScrStr *oldpath, ScrStr *newpath,
 #if defined(SCR_LIB)
   (void)oldpath; (void)newpath; (void)fn;
   scr_closure_release(cb);
-  scr_trap("scriptc: callback-style fs.rename is not supported by this target\n");
+  scr_trap("js-rust: callback-style fs.rename is not supported by this target\n");
 #elif defined(__wasi__)
   ScrFsRenameOp *op = calloc(1, sizeof *op);
-  if (!op) scr_trap("scriptc: out of memory\n");
+  if (!op) scr_trap("js-rust: out of memory\n");
   op->oldpath = scr_str_retain(oldpath);
   op->newpath = scr_str_retain(newpath);
   op->cb = cb;
@@ -2057,7 +2057,7 @@ void scr_fs_rename_async(ScrStr *oldpath, ScrStr *newpath,
   scr_fs_rename_pending_count++;
 #else
   ScrFsRenameOp *op = calloc(1, sizeof *op);
-  if (!op) scr_trap("scriptc: out of memory\n");
+  if (!op) scr_trap("js-rust: out of memory\n");
   op->oldpath = scr_str_retain(oldpath);
   op->newpath = scr_str_retain(newpath);
   op->cb = cb;
@@ -2071,10 +2071,10 @@ void scr_work_submit(void *payload, ScrWorkFn work, ScrWorkFn after,
 #if defined(SCR_LIB)
   (void)work; (void)after;
   destroy(payload);
-  scr_trap("scriptc: native worker jobs are not supported by this target\n");
+  scr_trap("js-rust: native worker jobs are not supported by this target\n");
 #elif defined(__wasi__)
   ScrFsRenameOp *op = calloc(1, sizeof *op);
-  if (!op) scr_trap("scriptc: out of memory\n");
+  if (!op) scr_trap("js-rust: out of memory\n");
   op->generic = true;
   op->payload = payload;
   op->work = work;
@@ -2085,7 +2085,7 @@ void scr_work_submit(void *payload, ScrWorkFn work, ScrWorkFn after,
   scr_fs_rename_pending_count++;
 #else
   ScrFsRenameOp *op = calloc(1, sizeof *op);
-  if (!op) scr_trap("scriptc: out of memory\n");
+  if (!op) scr_trap("js-rust: out of memory\n");
   op->generic = true;
   op->payload = payload;
   op->work = work;
@@ -2149,7 +2149,7 @@ void scr_crypto_defer_bytes(ScrBytes *value, ScrClosure *cb, ScrCryptoBytesFn fn
     if (atexit(scr_crypto_bytes_shutdown) != 0) {
       scr_bytes_release(value);
       scr_closure_release(cb);
-      scr_trap("scriptc: could not register crypto callback cleanup\n");
+      scr_trap("js-rust: could not register crypto callback cleanup\n");
     }
     scr_crypto_bytes_cleanup_registered = true;
   }
@@ -2157,7 +2157,7 @@ void scr_crypto_defer_bytes(ScrBytes *value, ScrClosure *cb, ScrCryptoBytesFn fn
   if (!op) {
     scr_bytes_release(value);
     scr_closure_release(cb);
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   op->value = value;
   op->cb = cb;
@@ -3412,7 +3412,7 @@ void *scr_gen_take_out_ref(ScrGen *g) { return scr_gen_slot_take_ref(&g->out); }
 static ScrGen *scr_gen_self(void) {
   ScrGen *g = scr_current != NULL ? scr_current->gen : NULL;
   if (g == NULL) {
-    fputs("scriptc: internal error: yield outside a generator\n", stderr);
+    fputs("js-rust: internal error: yield outside a generator\n", stderr);
     abort();
   }
   return g;
@@ -3445,7 +3445,7 @@ void scr_gen_yield_ref(void *v, void (*release)(void *)) {
 void scr_async_gen_hop_done(void) {
   ScrGen *g = scr_gen_self();
   if (!g->is_async) {
-    fputs("scriptc: internal error: async-generator hop on sync generator\n", stderr);
+    fputs("js-rust: internal error: async-generator hop on sync generator\n", stderr);
     abort();
   }
   g->success_hop_done = true;
@@ -3635,7 +3635,7 @@ static void scr_async_gen_schedule_settle(ScrGen *g) {
 static void scr_async_gen_finish_active(ScrGen *g, bool rejected) {
   ScrPromise *p = g->active_request;
   if (p == NULL) {
-    fputs("scriptc: internal error: async generator settled without a request\n", stderr);
+    fputs("js-rust: internal error: async generator settled without a request\n", stderr);
     abort();
   }
   g->active_request = NULL;
@@ -3717,7 +3717,7 @@ static ScrPromise *scr_async_gen_enqueue(ScrGen *g, int mode,
                                          ScrGenSlot *arg,
                                          ScrExcCell *thrown) {
   if (!g->is_async || g->settle_async == NULL) {
-    fputs("scriptc: internal error: async resume of a sync generator\n", stderr);
+    fputs("js-rust: internal error: async resume of a sync generator\n", stderr);
     abort();
   }
   ScrAsyncGenRequest *req = calloc(1, sizeof *req);
@@ -3799,7 +3799,7 @@ ScrPromise *scr_async_gen_throw(ScrGen *g) {
 static void scr_async_gen_job(ScrGen *g) {
   g->settle_queued = false;
   if (g->active_request == NULL || g->async_error.kind != SCR_EXC_NONE) {
-    fputs("scriptc: internal error: invalid async generator settlement job\n", stderr);
+    fputs("js-rust: internal error: invalid async generator settlement job\n", stderr);
     abort();
   }
   scr_async_gen_finish_active(g, false);
@@ -3808,7 +3808,7 @@ static void scr_async_gen_job(ScrGen *g) {
 
 static void scr_async_gen_resume_ready(ScrGen *g) {
   if (!g->is_async || g->active_request == NULL) {
-    fputs("scriptc: internal error: async generator resumed without a request\n", stderr);
+    fputs("js-rust: internal error: async generator resumed without a request\n", stderr);
     abort();
   }
   /* The active request normally owns the generator. Keep an independent

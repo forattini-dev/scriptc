@@ -1,4 +1,4 @@
-child-process.ts:19:19 - error SC2020: 'spawn with a non-literal options argument' is part of the standard library types but has no scriptc lowering yet
+child-process.ts:19:19 - error JSR2020: 'spawn with a non-literal options argument' is part of the standard library types but has no js-rust lowering yet
 
   18 | const options: { stdio: "ignore"; detached: boolean } = { stdio: "ignore", detached: true };
   19 | spawn("true", [], options);
@@ -7,7 +7,7 @@ child-process.ts:19:19 - error SC2020: 'spawn with a non-literal options argumen
 
   hint: pass spawn options inline
 
-child-process.ts:20:55 - error SC2020: 'spawn with shell enabled and an args array' is part of the standard library types but has no scriptc lowering yet
+child-process.ts:20:55 - error JSR2020: 'spawn with shell enabled and an args array' is part of the standard library types but has no js-rust lowering yet
 
   19 | spawn("true", [], options);
   20 | spawn("printf", ["unsafe"], { stdio: "ignore", shell: true });
@@ -16,14 +16,14 @@ child-process.ts:20:55 - error SC2020: 'spawn with shell enabled and an args arr
 
   hint: pass one command-line string with spawn(command, { shell: true, stdio: ... })
 
-child-process.ts:27:14 - error SC1090: listeners returning a value (make the callback body a block, or return nothing) is not supported yet
+child-process.ts:27:14 - error JSR1090: listeners returning a value (make the callback body a block, or return nothing) is not supported yet
 
   26 | // as void.
   27 | c.on("exit", (): number => 5);
      |              ^~~~~~~~~~~~~~~
   28 | // Methods have no bound-value form — call on directly.
 
-child-process.ts:29:7 - error SC2007: values of type '{ (event: "exit", listener: (code: number | null, signal: string | null) => void): void; (event: "close", listener: (code: number | null, signal: string | null) => void): void; (event: "error", listener: (err: Error) => void): void; (event: "spawn", listener: () => void): void; (event: "message", listener: (message:...' cannot be compiled: the type declares multiple call signatures (overloads), and a compiled function value is always one concrete signature
+child-process.ts:29:7 - error JSR2007: values of type '{ (event: "exit", listener: (code: number | null, signal: string | null) => void): void; (event: "close", listener: (code: number | null, signal: string | null) => void): void; (event: "error", listener: (err: Error) => void): void; (event: "spawn", listener: () => void): void; (event: "message", listener: (message:...' cannot be compiled: the type declares multiple call signatures (overloads), and a compiled function value is always one concrete signature
 
   28 | // Methods have no bound-value form — call on directly.
   29 | const f = c.on;
@@ -32,14 +32,14 @@ child-process.ts:29:7 - error SC2007: values of type '{ (event: "exit", listener
 
   hint: annotate the slot with the ONE signature the program actually calls (e.g. '(x: number) => string'), or wrap the overloaded function in a single-signature arrow
 
-child-process.ts:29:11 - error SC1090: child methods as values (call 'on' directly) are not supported yet
+child-process.ts:29:11 - error JSR1090: child methods as values (call 'on' directly) are not supported yet
 
   28 | // Methods have no bound-value form — call on directly.
   29 | const f = c.on;
      |           ^~~~
   30 | // The callback slice accepts inline utf8/maxBuffer options, but not all of
 
-child-process.ts:32:1 - error SC2020: 'execFile with 1 arguments' is part of the standard library types but has no scriptc lowering yet
+child-process.ts:32:1 - error JSR2020: 'execFile with 1 arguments' is part of the standard library types but has no js-rust lowering yet
 
   31 | // Node's options or the optional-callback overload family.
   32 | execFile("true");
@@ -48,7 +48,7 @@ child-process.ts:32:1 - error SC2020: 'execFile with 1 arguments' is part of the
 
   hint: use execFile(file, args?, { encoding: "utf8", maxBuffer? }?, callback)
 
-child-process.ts:33:24 - error SC2020: 'execFile with this options shape' is part of the standard library types but has no scriptc lowering yet
+child-process.ts:33:24 - error JSR2020: 'execFile with this options shape' is part of the standard library types but has no js-rust lowering yet
 
   32 | execFile("true");
   33 | execFile("true", [], { cwd: "/tmp" }, () => {});
@@ -57,7 +57,7 @@ child-process.ts:33:24 - error SC2020: 'execFile with this options shape' is par
 
   hint: encoding and maxBuffer are the supported callback options
 
-child-process.ts:40:6 - error SC2020: 'fork with a runtime-valued module path' is part of the standard library types but has no scriptc lowering yet
+child-process.ts:40:6 - error JSR2020: 'fork with a runtime-valued module path' is part of the standard library types but has no js-rust lowering yet
 
   39 | // build time. The remaining channel is JSON-only and occupies stdio slot 3.
   40 | fork(process.argv[1]!);
@@ -66,7 +66,7 @@ child-process.ts:40:6 - error SC2020: 'fork with a runtime-valued module path' i
 
   hint: resolve a relative worker with new URL("./worker.ts", import.meta.url) or fileURLToPath(...)
 
-child-process.ts:42:41 - error SC2020: 'fork with non-JSON serialization' is part of the standard library types but has no scriptc lowering yet
+child-process.ts:42:41 - error JSR2020: 'fork with non-JSON serialization' is part of the standard library types but has no js-rust lowering yet
 
   41 | const staticWorker = new URL("./child-process.ts", import.meta.url);
   42 | fork(staticWorker, [], { serialization: "advanced" });
@@ -75,7 +75,7 @@ child-process.ts:42:41 - error SC2020: 'fork with non-JSON serialization' is par
 
   hint: use serialization: "json"
 
-child-process.ts:43:64 - error SC2020: 'fork without a fourth-slot IPC channel' is part of the standard library types but has no scriptc lowering yet
+child-process.ts:43:64 - error JSR2020: 'fork without a fourth-slot IPC channel' is part of the standard library types but has no js-rust lowering yet
 
   42 | fork(staticWorker, [], { serialization: "advanced" });
   43 | fork(staticWorker, [], { stdio: ["ignore", "ignore", "ignore", "ignore"] });

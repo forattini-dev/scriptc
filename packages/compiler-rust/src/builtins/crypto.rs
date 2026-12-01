@@ -11,7 +11,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_sign_value"),
             }],
-            "One-shot sign(algorithm, data, key) for Ed25519 (algorithm null) and RSA-SHA256 PEM private keys returning a Buffer; other key types, digests, encrypted keys and the callback form throw SC1031",
+            "One-shot sign(algorithm, data, key) for Ed25519 (algorithm null) and RSA-SHA256 PEM private keys returning a Buffer; other key types, digests, encrypted keys and the callback form throw JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -24,7 +24,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_verify_value"),
             }],
-            "One-shot verify(algorithm, data, key, signature) for Ed25519 and RSA-SHA256 with PEM private or SPKI public keys; other key types and digests throw SC1031",
+            "One-shot verify(algorithm, data, key, signature) for Ed25519 and RSA-SHA256 with PEM private or SPKI public keys; other key types and digests throw JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -51,7 +51,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_get_random_values"),
             }],
-            "getRandomValues(Uint8Array | Buffer) up to 65536 bytes from the OS entropy source, returning the same view; other typed arrays and larger views throw SC1031",
+            "getRandomValues(Uint8Array | Buffer) up to 65536 bytes from the OS entropy source, returning the same view; other typed arrays and larger views throw JSR1031",
             &["tests/corpus/rust-native-crypto-get-random-values/main.mjs"],
         ),
         Api::native(
@@ -103,7 +103,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_create_verify"),
             }],
-            "Explicit refusal: createVerify throws SC1031",
+            "Explicit refusal: createVerify throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -116,7 +116,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_create_cipheriv"),
             }],
-            "Explicit refusal: createCipheriv throws SC1031",
+            "Explicit refusal: createCipheriv throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -129,7 +129,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_create_decipheriv"),
             }],
-            "Explicit refusal: createDecipheriv throws SC1031",
+            "Explicit refusal: createDecipheriv throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -142,7 +142,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_create_ecdh"),
             }],
-            "Explicit refusal: createECDH throws SC1031",
+            "Explicit refusal: createECDH throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -155,7 +155,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_create_diffie_hellman"),
             }],
-            "Explicit refusal: createDiffieHellman throws SC1031",
+            "Explicit refusal: createDiffieHellman throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -170,7 +170,7 @@ pub(super) fn apis() -> Vec<Api> {
                     "native_crypto_create_diffie_hellman_group",
                 ),
             }],
-            "Explicit refusal: createDiffieHellmanGroup throws SC1031",
+            "Explicit refusal: createDiffieHellmanGroup throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -183,7 +183,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_diffie_hellman"),
             }],
-            "Explicit refusal: diffieHellman throws SC1031",
+            "Explicit refusal: diffieHellman throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -198,7 +198,7 @@ pub(super) fn apis() -> Vec<Api> {
                     "native_crypto_generate_key_pair_sync",
                 ),
             }],
-            "Explicit refusal: generateKeyPairSync throws SC1031",
+            "Explicit refusal: generateKeyPairSync throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -211,7 +211,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_generate_key_pair"),
             }],
-            "Explicit refusal: generateKeyPair throws SC1031",
+            "Explicit refusal: generateKeyPair throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -224,7 +224,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_create_public_key"),
             }],
-            "Explicit refusal: createPublicKey throws SC1031",
+            "Explicit refusal: createPublicKey throws JSR1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
         Api::native(
@@ -380,7 +380,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_crypto_create_hmac"),
             }],
-            "Fused createHmac chains are native; a standalone Hmac object throws SC1031",
+            "Fused createHmac chains are native; a standalone Hmac object throws JSR1031",
             &[
                 "tests/corpus/rust-native-crypto-digest-buffer/main.cjs",
                 "tests/corpus/rust-native-require-destructure-special/main.cjs",

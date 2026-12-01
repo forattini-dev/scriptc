@@ -1,5 +1,5 @@
 {
-  "baseline": "/tmp/scriptc-redcode-depth-isolated-20260914d",
+  "baseline": "/tmp/js-rust-redcode-depth-isolated-20260914d",
   "change": "Typed rest function values preserve completed array ABI",
   "compilerHead": "cc5918706dc78e7bfb0ac07e5e9e91d85a73e062",
   "compilerDirty": true,
@@ -11,8 +11,8 @@
     "memoryPeakBytes": 5195853824,
     "memoryPeakGiB": 4.839015960693359,
     "diagnostics": 3078,
-    "SC0001": 0,
-    "SC9001": 0,
+    "JSR0001": 0,
+    "JSR9001": 0,
     "beforeDiagnostics": 3087,
     "removedLocations": 21,
     "addedLocations": 12,
@@ -26,5 +26,5 @@
     "consumerChanged": [],
     "previousGraphChanged": []
   },
-  "artifacts": "/tmp/scriptc-redcode-typed-rest-20260914a"
+  "artifacts": "/tmp/js-rust-redcode-typed-rest-20260914a"
 }

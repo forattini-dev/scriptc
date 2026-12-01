@@ -26,7 +26,7 @@ async function expectRustMatchesNode(fixture: string, prefix: string): Promise<v
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -35,21 +35,21 @@ async function expectRustMatchesNode(fixture: string, prefix: string): Promise<v
 
 test("Rust diagnostics_channel pub/sub matches Node", async () => {
   const fixture = resolve("tests/corpus/2094-diagnostics-channel.ts");
-  await expectRustMatchesNode(fixture, "scriptc-rust-diagnostics-channel-");
+  await expectRustMatchesNode(fixture, "js-rust-rust-diagnostics-channel-");
 });
 
 test("Rust diagnostics_channel tracing callbacks match Node", async () => {
   const fixture = resolve("tests/corpus/2160-dc-tracing-channel.cjs");
-  await expectRustMatchesNode(fixture, "scriptc-rust-diagnostics-trace-callback-");
+  await expectRustMatchesNode(fixture, "js-rust-rust-diagnostics-trace-callback-");
 });
 
 test("Rust diagnostics_channel traced promises match Node", async () => {
   const fixture = resolve("tests/corpus/2211-dc-trace-promise.cjs");
-  await expectRustMatchesNode(fixture, "scriptc-rust-diagnostics-trace-promise-");
+  await expectRustMatchesNode(fixture, "js-rust-rust-diagnostics-trace-promise-");
 });
 
 test("Rust diagnostics_channel tracingChannel traceSync matches Node", async () => {
-  const sourceDir = await mkdtemp(join(tmpdir(), "scriptc-rust-diagnostics-tracing-source-"));
+  const sourceDir = await mkdtemp(join(tmpdir(), "js-rust-rust-diagnostics-tracing-source-"));
   const fixture = join(sourceDir, "tracing-sync.cjs");
   await writeFile(fixture, `
 'use strict';
@@ -92,5 +92,5 @@ const collection = dc.tracingChannel({
 });
 console.log(collection.start.name, collection.error.name, collection.hasSubscribers);
 `);
-  await expectRustMatchesNode(fixture, "scriptc-rust-diagnostics-tracing-");
+  await expectRustMatchesNode(fixture, "js-rust-rust-diagnostics-tracing-");
 });

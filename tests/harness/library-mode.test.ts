@@ -16,19 +16,19 @@
  *                           state, run-once guards all reset)
  *   K5  trap-to-sink-once   the range trap's message + address exactly
  *                           once, no process termination from compiled
- *                           code — structured (SC4014, the trapping
+ *                           code — structured (JSR4014, the trapping
  *                           export's symbol, default text, no remediation
  *                           on this no-teachings profile); a trap during
  *                           init routes the same with the init symbol
  *   K6  pre-registration    a trap before sink registration aborts
  *   K7  escaped-throw       "Uncaught ..." reaches the sink as the
- *                           structured message's text (SC4013); the
+ *                           structured message's text (JSR4013); the
  *                           poisoned library aborts every later entry
  *                           deterministically
  *   K8  ambient-audit       no undefined refs to sigaction/signal/
  *                           pthread_create/atexit anywhere in the archive
- *   K9  refusals            SC4002/SC4003/SC4004/SC4005/SC4007 with the
- *                           profile-teaching rider (SC4001 has its own
+ *   K9  refusals            JSR4002/JSR4003/JSR4004/JSR4005/JSR4007 with the
+ *                           profile-teaching rider (JSR4001 has its own
  *                           suite in library-profile.test.ts)
  *   K10 sanitized-lane      K4/K5/K7 re-run under ASan + the RC audit
  *                           (arming the per-session zero-live-heap seam)
@@ -44,7 +44,7 @@
  *   K12 runtime-trap family runtime-DETECTED traps arrive structured
  *                           unconditionally: a teachings-declared profile
  *                           overlays its text/remediation for the trap
- *                           kind's code (SC4014 here); an undeclared code
+ *                           kind's code (JSR4014 here); an undeclared code
  *                           keeps the baseline human line as field 0 and
  *                           carries NO remediation field (fields=3) — the
  *                           no-teachings default is pinned by K5/K7 over
@@ -54,11 +54,11 @@
  *                           no transform markers) compiles statically
  *                           into the library graph, its own npm deps
  *                           judged by the same bar; every ineligible one
- *                           refuses SC4020 naming the failed bar — never
- *                           a generic SC1010/SC2013 — and builtins keep
- *                           the SC4005 async_free story
+ *                           refuses JSR4020 naming the failed bar — never
+ *                           a generic JSR1010/JSR2013 — and builtins keep
+ *                           the JSR4005 async_free story
  *   K14 determinism-fences  the ask-5 deny-by-manifest-id surface: a
- *                           reached fenced static surface refuses SC4008
+ *                           reached fenced static surface refuses JSR4008
  *                           (id + name + attributed teaching note, both
  *                           selector forms), unreached fences emit
  *                           byte-identical code to a fence-free build,
@@ -71,19 +71,19 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compileLibrary } from "@scriptc/compiler";
+import { compileLibrary } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureRoot = join(repoRoot, "tests/library-mode");
-const platformTest = process.env["SCRIPTC_PORTABLE_ONLY"] === "1" ? test.skip : test;
-/* The plain and SCRIPTC_SAN=1 suites may run concurrently by design (the
+const platformTest = process.env["JS_RUST_PORTABLE_ONLY"] === "1" ? test.skip : test;
+/* The plain and JS_RUST_SAN=1 suites may run concurrently by design (the
  * suite lock is per flavor) and this suite runs the same ordinary builds in
  * both, so the cache path carries the SUITE flavor — otherwise the two runs
  * race ar/ranlib in shared build dirs. The per-build `-san` tag below is a
  * different axis: it distinguishes explicitly-sanitized BUILDS within one
  * suite (K10). */
-const flavor = process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain";
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/library-mode", flavor);
+const flavor = process.env["JS_RUST_SAN"] === "1" ? "san" : "plain";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/library-mode", flavor);
 
 type Emission = "llvm" | "c";
 const EMISSIONS: Emission[] = ["llvm", "c"];
@@ -235,7 +235,7 @@ describe.each(EMISSIONS)("library mode, %s emission", (emission) => {
     // scaled: mathkit.scale (which itself calls mathdep.twice) + OFFSET —
     // values computed by the packages' shipped JS, statically compiled;
     // tail: the node:path builtin riding the same graph (async_free, so
-    // SC4005 has nothing to say).
+    // JSR4005 has nothing to say).
     expect(run.stdout).toBe(
       `npm-static ready
 scaled: 37
@@ -314,9 +314,9 @@ recall: a,b
     expect(run.stdout).toBe(
       `traps ready
 sink[1]:
-text=[scriptc: RangeError: array index 9 out of bounds (length 3)
+text=[js-rust: RangeError: array index 9 out of bounds (length 3)
 ]
-code=[SC4014]
+code=[JSR4014]
 symbol=[kp_boom]
 fields=3 text_printable=1
 addr: nonzero
@@ -336,9 +336,9 @@ survived, sink_calls=1
     expect(run.stdout).toBe(
       `about to trap
 sink[1]:
-text=[scriptc: RangeError: array index 7 out of bounds (length 3)
+text=[js-rust: RangeError: array index 7 out of bounds (length 3)
 ]
-code=[SC4014]
+code=[JSR4014]
 symbol=[ki_init]
 fields=3 text_printable=1
 survived init trap, sink_calls=1
@@ -360,7 +360,7 @@ survived init trap, sink_calls=1
 sink[1]:
 text=[Uncaught Error: kaput
 ]
-code=[SC4013]
+code=[JSR4013]
 symbol=[kp_fail]
 fields=3 text_printable=1
 addr: nonzero
@@ -405,7 +405,7 @@ survived, sink_calls=1
 sink[1]:
 text=[inbound bytes length does not fit the marshalling class — the host and this library disagree about the call contract
 ]
-code=[SC4012]
+code=[JSR4012]
 symbol=[kv_wrap]
 remediation=[pass the buffer's true byte length; lengths must stay below 2^53]
 fields=4 text_printable=1
@@ -461,7 +461,7 @@ survived, sink_calls=1
   test("K12: a runtime trap overlays the profile's teaching and remediation", async () => {
     const { archive, outDir } = await buildLibrary("teach", emission);
     const probe = buildProbe("teach", archive, outDir);
-    // The profile declares SC4014 (range) teaching + remediation: the
+    // The profile declares JSR4014 (range) teaching + remediation: the
     // funnel-assembled message carries the overlay text as field 0 (its
     // authored newline intact), the range code, the trapping export's
     // symbol, and the remediation as the fourth field. text_printable=1
@@ -475,7 +475,7 @@ survived, sink_calls=1
 sink[1]:
 text=[this core read past the end of a collection — an index the embedding fed it does not exist
 ]
-code=[SC4014]
+code=[JSR4014]
 symbol=[kv_boom_runtime]
 remediation=[clamp indices to the collection's length before calling into the core]
 fields=4 text_printable=1
@@ -487,7 +487,7 @@ survived, sink_calls=1
   test("K12: an undeclared code keeps the default text and no remediation", async () => {
     const { archive, outDir } = await buildLibrary("teach", emission);
     const probe = buildProbe("teach", archive, outDir);
-    // Nothing is declared for the escaped-exception code (SC4013): field 0
+    // Nothing is declared for the escaped-exception code (JSR4013): field 0
     // is the baseline "Uncaught ..." line unchanged and the whole
     // remediation field is absent — exactly the spec's worked example 2.
     const run = runProbe(probe, ["runtime-throw"]);
@@ -498,7 +498,7 @@ survived, sink_calls=1
 sink[1]:
 text=[Uncaught Error: kaput
 ]
-code=[SC4013]
+code=[JSR4013]
 symbol=[kv_fail_runtime]
 fields=3 text_printable=1
 survived, sink_calls=1
@@ -603,61 +603,61 @@ async function acceptance(
 }
 
 describe("K9: library-mode refusals", () => {
-  test("SC4002: unmapped export name", async () => {
+  test("JSR4002: unmapped export name", async () => {
     const diags = await refusal(`export function real(): number { return 1; }\n`, {
       exports: [{ export: "nope", symbol: "kx_nope", params: [], returns: "f64" }],
     });
-    expect(diags[0]!.code).toBe("SC4002");
+    expect(diags[0]!.code).toBe("JSR4002");
     expect(diags[0]!.message).toContain("'nope'");
     expect(diags[0]!.hint).toContain("facade");
   });
 
-  test("SC4003: a parameter outside the marshalling classes", async () => {
+  test("JSR4003: a parameter outside the marshalling classes", async () => {
     const diags = await refusal(
       `export function take(r: { a: number }): number { return r.a; }\n`,
       { exports: [{ export: "take", symbol: "kx_take", params: ["f64"], returns: "f64" }] },
     );
-    expect(diags[0]!.code).toBe("SC4003");
+    expect(diags[0]!.code).toBe("JSR4003");
     expect(diags[0]!.message).toContain("parameter 1");
     expect(diags[0]!.hint).toContain("asks 2/3");
   });
 
-  test("SC4003: arity mismatch between profile and signature", async () => {
+  test("JSR4003: arity mismatch between profile and signature", async () => {
     const diags = await refusal(`export function two(a: number, b: number): number { return a + b; }\n`, {
       exports: [{ export: "two", symbol: "kx_two", params: ["f64"], returns: "f64" }],
     });
-    expect(diags[0]!.code).toBe("SC4003");
+    expect(diags[0]!.code).toBe("JSR4003");
     expect(diags[0]!.message).toContain("2 parameter(s)");
   });
 
-  test("SC4004: a mapped async export, with the profile teaching as the attributed note", async () => {
+  test("JSR4004: a mapped async export, with the profile teaching as the attributed note", async () => {
     const diags = await refusal(`export async function tick(): Promise<number> { return 1; }\n`, {
       exports: [{ export: "tick", symbol: "kx_tick", params: [], returns: "f64" }],
       determinism: { teachings: { async: "use the host scheduler entry instead" } },
     });
-    expect(diags[0]!.code).toBe("SC4004");
+    expect(diags[0]!.code).toBe("JSR4004");
     expect(diags[0]!.hint).toContain("synchronous facade");
     // The teaching arrives as its own visibly-attributed note — the
     // tool's hint stays the tool's.
     expect(diags[0]!.note).toBe("from the 'refusal-fixture' profile: use the host scheduler entry instead");
   });
 
-  test("SC4005: a timer anywhere in the graph, teaching as the attributed note", async () => {
+  test("JSR4005: a timer anywhere in the graph, teaching as the attributed note", async () => {
     const diags = await refusal(`setTimeout(() => {}, 1);\nexport function f(): number { return 1; }\n`, {
       exports: [{ export: "f", symbol: "kx_f", params: [], returns: "f64" }],
-      determinism: { teachings: { SC4005: "schedule through the embedder frame loop" } },
+      determinism: { teachings: { JSR4005: "schedule through the embedder frame loop" } },
     });
-    expect(diags[0]!.code).toBe("SC4005");
+    expect(diags[0]!.code).toBe("JSR4005");
     expect(diags[0]!.message).toContain("timers");
     expect(diags[0]!.note).toBe("from the 'refusal-fixture' profile: schedule through the embedder frame loop");
   });
 
-  test("SC4007: a generic export", async () => {
+  test("JSR4007: a generic export", async () => {
     const diags = await refusal(
       `export function id<T>(x: T): T { return x; }\nconsole.log(id(1));\n`,
       { exports: [{ export: "id", symbol: "kx_id", params: ["f64"], returns: "f64" }] },
     );
-    expect(diags[0]!.code).toBe("SC4007");
+    expect(diags[0]!.code).toBe("JSR4007");
     expect(diags[0]!.hint).toContain("concrete instantiation");
   });
 });
@@ -665,7 +665,7 @@ describe("K9: library-mode refusals", () => {
 /* ── K12: npm static-or-refuse, the refusal side ─────────────────────────
  * The entries live in the npm-refuse fixture dir (its vendored
  * node_modules is what the specifiers resolve against); the profile is
- * synthesized per test like K9's. Emission never engages — SC4020 is a
+ * synthesized per test like K9's. Emission never engages — JSR4020 is a
  * frontend verdict — so one lane suffices. */
 let npmRefusalCounter = 0;
 async function npmRefusal(
@@ -704,10 +704,10 @@ async function npmRefusal(
   }));
 }
 
-describe("K13: library-mode npm refusals (SC4020, static-or-refuse)", () => {
+describe("K13: library-mode npm refusals (JSR4020, static-or-refuse)", () => {
   test("build-transform markers refuse with the failed bar named", async () => {
     const diags = await npmRefusal("lib-markers.ts", [{ export: "f", symbol: "kx_f", params: [], returns: "string" }]);
-    expect(diags.map((d) => d.code)).toEqual(["SC4020"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4020"]);
     expect(diags[0]!.message).toContain("'webbundle'");
     expect(diags[0]!.message).toContain("build-transform markers");
     expect(diags[0]!.hint).toContain("vendor");
@@ -719,7 +719,7 @@ describe("K13: library-mode npm refusals (SC4020, static-or-refuse)", () => {
     const diags = await npmRefusal("lib-minified.ts", [
       { export: "f", symbol: "kx_f", params: ["f64", "f64"], returns: "f64" },
     ]);
-    expect(diags.map((d) => d.code)).toEqual(["SC4020"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4020"]);
     expect(diags[0]!.message).toContain("'slimmed'");
     expect(diags[0]!.message).toContain("looks minified");
   });
@@ -729,36 +729,36 @@ describe("K13: library-mode npm refusals (SC4020, static-or-refuse)", () => {
       { export: "f", symbol: "kx_f", params: ["f64", "f64"], returns: "f64" },
     ]);
     // The package resolves at runtime (Node would load it) but ships no
-    // types: the library answer is the bar's, not SC1010's "nothing
-    // installed resolves it" nor SC2013's --dynamic teaching.
-    expect(diags.map((d) => d.code)).toEqual(["SC4020"]);
+    // types: the library answer is the bar's, not JSR1010's "nothing
+    // installed resolves it" nor JSR2013's --dynamic teaching.
+    expect(diags.map((d) => d.code)).toEqual(["JSR4020"]);
     expect(diags[0]!.message).toContain("'untyped'");
     expect(diags[0]!.message).toContain("no own .d.ts");
   });
 
-  test("the profile teaching rides SC4020 as the attributed note", async () => {
+  test("the profile teaching rides JSR4020 as the attributed note", async () => {
     const diags = await npmRefusal(
       "lib-markers.ts",
       [{ export: "f", symbol: "kx_f", params: [], returns: "string" }],
-      { determinism: { teachings: { SC4020: "request the vendored copy from the embedder SDK" } } },
+      { determinism: { teachings: { JSR4020: "request the vendored copy from the embedder SDK" } } },
     );
-    expect(diags[0]!.code).toBe("SC4020");
+    expect(diags[0]!.code).toBe("JSR4020");
     expect(diags[0]!.note).toBe("from the 'npm-refusal-fixture' profile: request the vendored copy from the embedder SDK");
   });
 
-  test("a builtin pulling the event loop keeps the SC4005 story, not a new fence", async () => {
+  test("a builtin pulling the event loop keeps the JSR4005 story, not a new fence", async () => {
     const diags = await refusal(
       `import { setTimeout as later } from "node:timers";\nexport function f(): number { later(() => {}, 1); return 1; }\n`,
       { exports: [{ export: "f", symbol: "kx_f", params: [], returns: "f64" }] },
     );
-    expect(diags[0]!.code).toBe("SC4005");
+    expect(diags[0]!.code).toBe("JSR4005");
     expect(diags[0]!.message).toContain("timers");
   });
 });
 
 /* ── K14: the ask-5 determinism fences (spec §1–§2) ───────────────────────
  * The profile's `determinism.fences` deny surfaces by surface-manifest id
- * at compile time. Reached STATIC surfaces refuse SC4008 with the fence's
+ * at compile time. Reached STATIC surfaces refuse JSR4008 with the fence's
  * teaching as the attributed note; fenced surfaces the static tier
  * refuses anyway keep their own code with the teaching riding it; and the
  * generalized `teachings` map attaches text to any refusal by code or
@@ -781,7 +781,7 @@ const WORKED_FENCES = [
 ];
 
 describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
-  test("a reached id-fenced surface refuses SC4008 with code, id, and attributed teaching", async () => {
+  test("a reached id-fenced surface refuses JSR4008 with code, id, and attributed teaching", async () => {
     const diags = await refusal(
       `export function roll(): number { return Math.random(); }\n`,
       {
@@ -790,7 +790,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       },
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC4008"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4008"]);
     expect(diags[0]!.message).toContain("'stdlib.math.random'");
     expect(diags[0]!.message).toContain("Math.random");
     expect(diags[0]!.note).toBe(
@@ -800,7 +800,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
     expect(diags[0]!.file.endsWith("lib.ts")).toBe(true);
   });
 
-  test("Date.now under the full-fence profile refuses SC4008 naming the Date entry", async () => {
+  test("Date.now under the full-fence profile refuses JSR4008 naming the Date entry", async () => {
     // The §4 invariant's teeth: before the Date family had manifest
     // entries, Date.now() compiled under every declarable fence set and
     // attested `deterministic: false` post hoc — now the full-fence
@@ -813,7 +813,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       },
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC4008"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4008"]);
     expect(diags[0]!.message).toContain("'stdlib.date.now'");
     expect(diags[0]!.message).toContain("Date.now");
     expect(diags[0]!.note).toContain("time is an effect");
@@ -835,7 +835,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       exportProfile,
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC4008"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4008"]);
     expect(diags[0]!.message).toContain("'stdlib.date.valueOf'");
   });
 
@@ -857,11 +857,11 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       exportProfile,
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC4008"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4008"]);
     expect(diags[0]!.message).toContain(`'stdlib.date.${member}'`);
   });
 
-  test("a process.env read under the full-fence profile refuses SC4008 naming the process entry", async () => {
+  test("a process.env read under the full-fence profile refuses JSR4008 naming the process entry", async () => {
     const diags = await refusal(
       `export function home(): number { return (process.env["HOME"] ?? "").length; }\n`,
       {
@@ -870,12 +870,12 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       },
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC4008"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4008"]);
     expect(diags[0]!.message).toContain("'node-builtin.process.env'");
     expect(diags[0]!.note).toContain("process ambient state");
   });
 
-  test("a live machine-state read under the full-fence profile refuses SC4008 naming its entry", async () => {
+  test("a live machine-state read under the full-fence profile refuses JSR4008 naming its entry", async () => {
     // process.stdout.isTTY joined the attestation's demote set as a
     // correction (a live terminal-attachment read); the family fence must
     // deny it or the §4 invariant would leak through it.
@@ -887,11 +887,11 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       },
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC4008"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4008"]);
     expect(diags[0]!.message).toContain("'node-builtin.process.isTTY'");
   });
 
-  test("a reached prefix-fenced surface refuses SC4008 naming the covered member id", async () => {
+  test("a reached prefix-fenced surface refuses JSR4008 naming the covered member id", async () => {
     const diags = await refusal(
       `import { readFileSync } from "node:fs";\nexport function f(): number { return readFileSync("x", "utf8").length; }\n`,
       {
@@ -900,7 +900,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       },
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC4008"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4008"]);
     expect(diags[0]!.message).toContain("'node-builtin.fs.readFileSync'");
     expect(diags[0]!.note).toContain("files are effects");
   });
@@ -948,11 +948,11 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       `export function f(): number { return "abc".normalize().length; }\n`,
       {
         exports: [{ export: "f", symbol: "kx_f", params: [], returns: "f64" }],
-        determinism: { teachings: { SC2020: "host strings arrive normalized; never renormalize in a core" } },
+        determinism: { teachings: { JSR2020: "host strings arrive normalized; never renormalize in a core" } },
       },
       emission,
     );
-    expect(diags[0]!.code).toBe("SC2020");
+    expect(diags[0]!.code).toBe("JSR2020");
     expect(diags[0]!.note).toBe(
       "from the 'refusal-fixture' profile: host strings arrive normalized; never renormalize in a core",
     );
@@ -969,7 +969,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
     );
     // Keep this fixture on an explicitly refused surface, not one that
     // gained a lowering after the original profile contract was written.
-    expect(diags.map((d) => d.code)).toEqual(["SC2020"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR2020"]);
     expect(diags[0]!.message).toContain("zlib.brotliCompressSync");
     expect(diags[0]!.note).toBe("from the 'refusal-fixture' profile: Brotli compression belongs to the host");
   });
@@ -978,7 +978,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
     const source = `import { brotliCompressSync } from "node:zlib"; export function f(): number { return brotliCompressSync("abc").length; }\n`;
     const exports = [{ export: "f", symbol: "kx_f", params: [], returns: "f64" }];
     const baseline = await refusal(source, { exports }, emission);
-    expect(baseline.map((d) => d.code)).toEqual(["SC2020"]);
+    expect(baseline.map((d) => d.code)).toEqual(["JSR2020"]);
     expect(baseline[0]!.message).toContain("zlib.brotliCompressSync");
     expect(baseline[0]!.note).toBeUndefined();
     const diags = await refusal(
@@ -989,7 +989,7 @@ describe.each(EMISSIONS)("K14: determinism fences, %s emission", (emission) => {
       },
       emission,
     );
-    expect(diags.map((d) => d.code)).toEqual(["SC2020"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR2020"]);
     expect(diags[0]!.message).toBe(baseline[0]!.message);
     expect(diags[0]!.note).toBe("from the 'refusal-fixture' profile: Brotli compression is a host effect");
   });

@@ -122,13 +122,13 @@ function emitRustDynamicNumericOperations(context: RustDynamicStringCoercionCont
   for (const [op, fn] of [["add", "add"], ["sub", "sub"], ["mul", "mul"], ["div", "div"], ["mod", "rem"], ["pow", "pow"]]) {
     context.line(`"${op}" => runtime::bigint_${fn}(left, right),`);
   }
-  context.line('_ => unreachable!("scriptc: invalid numeric operation"), }),');
+  context.line('_ => unreachable!("js-rust: invalid numeric operation"), }),');
   context.line(`(${name}::BigInt(..), _) | (_, ${name}::BigInt(..)) => runtime::throw_type_error(if runtime::target_runtime_id() == "bun" { match op { "add" => "Invalid mix of BigInt and other type in addition.", "sub" => "Invalid mix of BigInt and other type in subtraction.", "mul" => "Invalid mix of BigInt and other type in multiplication.", "div" => "Invalid mix of BigInt and other type in division.", "mod" => "Invalid mix of BigInt and other type in remainder.", "pow" => "Invalid mix of BigInt and other type in exponentiation.", _ => "Conversion from 'BigInt' to 'number' is not allowed.", } } else { "Cannot mix BigInt and other types, use explicit conversions" }.to_owned()),`);
   context.line(`_ => { let left = sc_dyn_to_number(&left); let right = sc_dyn_to_number(&right); ${name}::Number(match op {`);
   for (const [op, token] of [["add", "+"], ["sub", "-"], ["mul", "*"], ["div", "/"], ["mod", "%"]]) {
     context.line(`"${op}" => left ${token} right,`);
   }
-  context.line('"pow" => runtime::math_pow(left, right), _ => unreachable!("scriptc: invalid numeric operation"), }) },');
+  context.line('"pow" => runtime::math_pow(left, right), _ => unreachable!("js-rust: invalid numeric operation"), }) },');
   context.popIndent();
   context.line("}");
   context.popIndent();

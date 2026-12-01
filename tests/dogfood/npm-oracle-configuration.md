@@ -26,8 +26,8 @@ Warning-event/rendering parity remains a separate compatibility limitation.
 No external consumer sources were edited.
 
 Original failure and Node controls:
-`/tmp/scriptc-schema-cast-20260910/residual-frontier.log`,
+`/tmp/js-rust-schema-cast-20260910/residual-frontier.log`,
 `residual-node.json`, and `deprecation-configuration-control.json`.
 Final focused validation is being collected under
-`/tmp/scriptc-npm-oracle-config-20260910/`.
+`/tmp/js-rust-npm-oracle-config-20260910/`.
 Full plain/sanitized gates and fresh Redwall/Bun measurements remain pending.

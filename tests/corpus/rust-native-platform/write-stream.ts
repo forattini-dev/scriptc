@@ -1,7 +1,7 @@
 import { createWriteStream, readFileSync, unlinkSync } from "node:fs";
 
 async function main(): Promise<void> {
-  const path = `scriptc-write-stream-${process.pid}.bin`;
+  const path = `js-rust-write-stream-${process.pid}.bin`;
   const stream = createWriteStream(path, { flags: "w" });
   stream.on("error", (error) => { throw error; });
   const chunk = Buffer.from("A".repeat(70000));

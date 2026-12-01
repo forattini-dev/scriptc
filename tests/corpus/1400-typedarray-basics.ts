@@ -1,7 +1,7 @@
 // Typed arrays: construction (ToIndex lengths), length/byteLength, and the
 // element read/write coercion matrix — JS-exact ToUint8/ToUint32 modular
 // truncation and double→float rounding, verified against Node. OOB element
-// ACCESS is a documented divergence (scriptc traps where JS reads
+// ACCESS is a documented divergence (js-rust traps where JS reads
 // undefined / ignores the write), so only in-bounds behavior appears here.
 const nan = 0 / 0;
 const inf = 1 / 0;

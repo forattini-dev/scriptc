@@ -24,8 +24,8 @@ export function classifyProgram(program, verdict, events = []) {
     if (/Windows job resource boundary/.test(messages)) failureKind = "resource-boundary";
     else if (/^Test timed out in \d+ms\./m.test(messages)) failureKind = "timeout";
     else if (build?.ok === false) {
-      failureKind = diagnostics.some(item => item.code === "SC3001") ? "rust-refusal"
-        : diagnostics.some(item => item.code === "SC0001") ? "preflight-diagnostic" : "compiler-diagnostic";
+      failureKind = diagnostics.some(item => item.code === "JSR3001") ? "rust-refusal"
+        : diagnostics.some(item => item.code === "JSR0001") ? "preflight-diagnostic" : "compiler-diagnostic";
     } else if (execution) {
       failureKind = !execution.stdoutEqual ? "stdout-mismatch"
         : execution.rustExit !== execution.expectedExit || execution.nodeExit !== execution.expectedExit ? "exit-mismatch"
@@ -109,7 +109,7 @@ export function writeMatrix(matrix, output) {
   const cell=value=>'"'+String(value??"").replaceAll('"','""')+'"';
   const csv=[columns,...matrix.rows.map(row=>columns.map(key=>key==="diagnostics"?row.diagnostics.map(d=>`${d.code}: ${d.message}`).join("; "):row[key]))];
   writeFileSync(join(output,"rust-corpus-matrix.csv"),csv.map(row=>row.map(cell).join(",")).join("\r\n")+"\r\n");
-  const lines=["Matriz Rust do corpus ScriptC",`Atualizada: ${matrix.generatedAt}`,`Inventário: ${matrix.inventoryCount}; todos os veredictos presentes: ${matrix.complete}`,"",...Object.entries(matrix.counts).map(([key,value])=>`${key}: ${value}`),"","Detalhes dos passes:",...Object.entries(matrix.passDetails).map(([key,value])=>`${key}: ${value}`),"","Falhas observadas:",...Object.entries(matrix.failures).sort((a,b)=>b[1]-a[1]).map(([key,value])=>`${key}: ${value}`),"","Principais diagnósticos:",...matrix.diagnosticGroups.slice(0,20).flatMap(group=>[`${group.count}: ${group.message}`,`  Exemplos: ${group.programs.slice(0,5).join(", ")}`]),"","O denominador é este corpus, não todo JS/TS nem o ecossistema npm.","Compatibilidade observada nos caminhos exercitados pelos testes; runtimeFences registra funcionalidades recusadas quando executadas.","passed-native significa engine none na compilação que passou o teste; externalFfi é registrado separadamente.","Uma recusa ou um build bem-sucedido sem execução aprovada não conta como compatibilidade.",`Política de stderr: ${matrix.stderrPolicy}`,"",`Fontes, versões e hashes: metadata no JSON. Evidência bruta: ${matrix.metadata.evidenceDirectory??"diretório de execução"}`];
+  const lines=["Matriz Rust do corpus JsRust",`Atualizada: ${matrix.generatedAt}`,`Inventário: ${matrix.inventoryCount}; todos os veredictos presentes: ${matrix.complete}`,"",...Object.entries(matrix.counts).map(([key,value])=>`${key}: ${value}`),"","Detalhes dos passes:",...Object.entries(matrix.passDetails).map(([key,value])=>`${key}: ${value}`),"","Falhas observadas:",...Object.entries(matrix.failures).sort((a,b)=>b[1]-a[1]).map(([key,value])=>`${key}: ${value}`),"","Principais diagnósticos:",...matrix.diagnosticGroups.slice(0,20).flatMap(group=>[`${group.count}: ${group.message}`,`  Exemplos: ${group.programs.slice(0,5).join(", ")}`]),"","O denominador é este corpus, não todo JS/TS nem o ecossistema npm.","Compatibilidade observada nos caminhos exercitados pelos testes; runtimeFences registra funcionalidades recusadas quando executadas.","passed-native significa engine none na compilação que passou o teste; externalFfi é registrado separadamente.","Uma recusa ou um build bem-sucedido sem execução aprovada não conta como compatibilidade.",`Política de stderr: ${matrix.stderrPolicy}`,"",`Fontes, versões e hashes: metadata no JSON. Evidência bruta: ${matrix.metadata.evidenceDirectory??"diretório de execução"}`];
   writeFileSync(join(output,"rust-corpus-summary.txt"),lines.join("\n")+"\n");
 }
 

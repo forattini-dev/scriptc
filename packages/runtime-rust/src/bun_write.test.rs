@@ -14,7 +14,7 @@ fn bun_write_result(promise: &JsPromise<f64>) -> Result<f64, Caught> {
 
 #[test]
 fn bun_write_utf8_bytes_truncation_and_recursive_parents() {
-    let root = std::env::temp_dir().join(format!("scriptc-bun-write-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-bun-write-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let file = root.join("nested/text");
     let path = string(file.to_str().unwrap());
@@ -45,7 +45,7 @@ fn bun_write_utf8_bytes_truncation_and_recursive_parents() {
 
 #[test]
 fn bun_write_platform_and_utf16_size_control_promise_settlement() {
-    let root = std::env::temp_dir().join(format!("scriptc-bun-write-order-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-bun-write-order-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let path = string(root.join("text").to_str().unwrap());
     for (text, immediate) in [

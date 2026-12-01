@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze, compile } from "../src/index.js";
 
 function coverageOf(source: string, extension = "js") {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-js-array-fields-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-js-array-fields-"));
   try {
     const entry = join(dir, `main.${extension}`);
     writeFileSync(entry, source + "\nexport {};\n");
@@ -47,7 +47,7 @@ test.each(["js", "ts"])("%s declared string fields accept strings", extension =>
 });
 
 test.each(["c", "llvm"] as const)("%s refuses shared arrays mixed with unknown fields before binary emission", async backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-container-field-refusal-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-container-field-refusal-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, 'const value: unknown = { values: [] }; const result = value as { values: string[]; metadata: unknown }; console.log(result.values.length); export {};');
@@ -55,7 +55,7 @@ test.each(["c", "llvm"] as const)("%s refuses shared arrays mixed with unknown f
     const result = await compile(entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC3001", message: expect.stringContaining("record exits with unknown fields") }),
+      expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("record exits with unknown fields") }),
     ]);
     expect(existsSync(outDir)).toBe(false);
   } finally { rmSync(dir, { recursive: true, force: true }); }

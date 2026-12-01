@@ -17,7 +17,7 @@ const { values, positionals } = parseArgs({
     out: { type: "string" },
     cwd: { type: "string" },
     "consumer-root": { type: "string" },
-    "binary-env": { type: "string", default: "SCRIPTC_NATIVE_BINARY" },
+    "binary-env": { type: "string", default: "JS_RUST_NATIVE_BINARY" },
     "npm-static": { type: "string", multiple: true },
   },
 });

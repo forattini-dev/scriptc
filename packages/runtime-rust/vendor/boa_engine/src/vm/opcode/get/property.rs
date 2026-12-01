@@ -64,7 +64,7 @@ fn get_by_name<const LENGTH: bool>(
 
     let key: PropertyKey = ic.name.clone().into();
 
-    // scriptc: the shape the slot below describes. A getter may redefine
+    // js-rust: the shape the slot below describes. A getter may redefine
     // its own property while it runs (a lazy property converting itself
     // into a data property), transitioning the object to another shape;
     // caching that new shape with the pre-call slot would make the next

@@ -28,7 +28,7 @@ class Point {
 }
 // This now compiles to a checked class-brand test. If reached, the plain
 // parsed object throws instead of impersonating a Point; dyncheck.test.ts
-// pins that scriptc-only failure behavior.
+// pins that js-rust-only failure behavior.
 const intoClass = JSON.parse("{}") as Point;
 // (casts of unknown to ADAPTABLE function types compile now — the kind
 // check throws at runtime on non-function values; dyncheck.test.ts.

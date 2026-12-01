@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust lowers pure length conditions in dynamic object spreads", async () => {
   const fixture = resolve("tests/corpus/2853-dynamic-object-conditional-length-spread.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dynamic-conditional-spread-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dynamic-conditional-spread-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ test("Rust lowers pure length conditions in dynamic object spreads", async () =>
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

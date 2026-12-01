@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { compile } from '@scriptc/compiler';
+import { compile } from '@js-rust/compiler';
 
 const execFileAsync = promisify(execFile);
 const entry = join(import.meta.dirname, '../fixtures/native-effect-reflection/main.ts');
-const sanitize = process.env['SCRIPTC_SAN'] === '1';
+const sanitize = process.env['JS_RUST_SAN'] === '1';
 
 interface RunResult { stdout: string; stderr: string; exitCode: number }
 
@@ -19,7 +19,7 @@ async function run(binary: string, mode: string): Promise<RunResult> {
   try {
     const { stdout, stderr } = await execFileAsync(binary, [mode], {
       encoding: 'utf8', timeout: 10_000,
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: '1' },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: '1' },
     });
     return { stdout, stderr, exitCode: 0 };
   } catch (error) {
@@ -36,7 +36,7 @@ describe.skipIf(sanitize)('native Effect reflection boundaries', () => {
   let binary: string;
 
   beforeAll(async () => {
-    directory = mkdtempSync(join(tmpdir(), 'scriptc-effect-reflection-'));
+    directory = mkdtempSync(join(tmpdir(), 'js-rust-effect-reflection-'));
     const result = await compile(entry, {
       outPath: join(directory, 'program'), outDir: directory,
       backend: 'rust', optimization: 'dev', allowEngine: false,
@@ -65,7 +65,7 @@ describe.skipIf(sanitize)('native Effect reflection boundaries', () => {
     const result = await run(binary, mode);
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe(stdout);
-    expect(result.stderr).toBe(`Uncaught Error: scriptc: ${operation} on native kernel references is not supported yet\n`);
+    expect(result.stderr).toBe(`Uncaught Error: js-rust: ${operation} on native kernel references is not supported yet\n`);
     expect(result.stderr).not.toContain('Rust heap object(s) still live');
   });
 });

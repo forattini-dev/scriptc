@@ -16,7 +16,7 @@ const supported = process.platform === "darwin" && process.arch === "arm64" &&
   Number.parseInt(osRelease().split(".", 1)[0] ?? "", 10) >= 24;
 const repoRoot = join(import.meta.dirname, "../..");
 const fixture = join(repoRoot, "examples/native-object");
-const scratch = mkdtempSync(join(tmpdir(), "scriptc-native-object-example-"));
+const scratch = mkdtempSync(join(tmpdir(), "js-rust-native-object-example-"));
 
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -29,16 +29,16 @@ describe.runIf(supported)("external native object example", () => {
     mkdirSync(runtimeRoot, { recursive: true });
     mkdirSync(traps, { recursive: true });
     writeFileSync(join(runtimeRoot, "package.json"), JSON.stringify({
-      name: "@scriptc/runtime",
+      name: "@js-rust/runtime",
       version: "2.0.0",
     }));
     const clang = join(traps, "clang");
     writeFileSync(clang, `#!/bin/sh\nprintf invoked > '${trapLog}'\nexit 97\n`);
     chmodSync(clang, 0o755);
     writeFileSync(linkInfo, JSON.stringify({
-      schema: "scriptc.native-link-info.v1",
+      schema: "js-rust.native-link-info.v1",
       runtime_pack: {
-        package: "@scriptc/runtime",
+        package: "@js-rust/runtime",
         version: "1.0.0",
         root: runtimeRoot,
         source_sets: [],
@@ -60,7 +60,7 @@ describe.runIf(supported)("external native object example", () => {
       failure = error as { stderr?: Buffer };
     }
     expect(failure?.stderr?.toString("utf8")).toContain(
-      "runtime pack identity mismatch: expected @scriptc/runtime@1.0.0",
+      "runtime pack identity mismatch: expected @js-rust/runtime@1.0.0",
     );
     expect(existsSync(trapLog)).toBe(false);
   });

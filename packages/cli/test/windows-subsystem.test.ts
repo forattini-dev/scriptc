@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-windows-subsystem-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-windows-subsystem-"));
   dirs.push(dir);
   const entry = join(dir, "app.ts");
   await writeFile(entry, 'console.log("subsystem");\n');
@@ -59,25 +59,25 @@ test("rejects the subsystem option outside Windows executable builds", async () 
   }
   await expect(cli(["build", entry, "--windows-subsystem=gui"], {
     ...process.env,
-    SCRIPTC_TARGET: "wasm32-wasi",
+    JS_RUST_TARGET: "wasm32-wasi",
   })).rejects.toMatchObject({
     code: 1,
     stderr: expect.stringContaining("requires a Windows executable target"),
   });
-  await expect(readFile(join(dir, ".scriptc", "app.wasm"))).rejects.toMatchObject({ code: "ENOENT" });
+  await expect(readFile(join(dir, ".js-rust", "app.wasm"))).rejects.toMatchObject({ code: "ENOENT" });
 });
 
-test.skipIf(process.platform !== "win32" && process.env["SCRIPTC_WIN_SUBSYSTEM"] !== "1")(
+test.skipIf(process.platform !== "win32" && process.env["JS_RUST_WIN_SUBSYSTEM"] !== "1")(
   "builds console and GUI PE executables without cross-subsystem cache hits",
   async () => {
     const { dir, entry } = await fixture();
     const env = process.platform === "win32"
-      ? { ...process.env, SCRIPTC_CACHE_DIR: join(dir, "cache") }
+      ? { ...process.env, JS_RUST_CACHE_DIR: join(dir, "cache") }
       : {
           ...process.env,
-          SCRIPTC_CC: "zigcc",
-          SCRIPTC_TARGET: "x86_64-windows-gnu",
-          SCRIPTC_CACHE_DIR: join(dir, "cache"),
+          JS_RUST_CC: "zigcc",
+          JS_RUST_TARGET: "x86_64-windows-gnu",
+          JS_RUST_CACHE_DIR: join(dir, "cache"),
           ZIG_GLOBAL_CACHE_DIR: join(dir, "zig-cache"),
         };
     const llvmOut = join(dir, "llvm.exe");

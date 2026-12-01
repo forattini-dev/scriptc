@@ -9,7 +9,7 @@ import { checkPreflight, loadProgram } from "../src/frontend/program.js";
 import { lowerToIr } from "../src/frontend/lowering/lowerer.js";
 
 test("ordinary numeric-array arithmetic uses one lookup per read without boxing", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-numeric-array-reads-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-numeric-array-reads-"));
   try {
     const entry = join(dir, "main.ts");
     await writeFile(entry, [
@@ -71,7 +71,7 @@ test("ordinary numeric-array arithmetic uses one lookup per read without boxing"
 });
 
 test("Rust JSON root analysis preserves dense numeric-array reads", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-json-array-reads-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-json-array-reads-"));
   try {
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "main.ir.json");

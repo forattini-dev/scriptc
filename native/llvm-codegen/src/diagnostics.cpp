@@ -9,7 +9,7 @@
 
 using namespace llvm;
 
-namespace scriptc {
+namespace js-rust {
 
 int reportError(StringRef Code, const Twine &Message,
                 StringRef DiagnosticFormat) {
@@ -21,7 +21,7 @@ int reportError(StringRef Code, const Twine &Message,
     };
     errs() << formatv("{0}\n", json::Value(std::move(Diagnostic)));
   } else {
-    errs() << "scriptc-llvm-codegen: " << Message << '\n';
+    errs() << "js-rust-llvm-codegen: " << Message << '\n';
   }
   return 1;
 }
@@ -41,4 +41,4 @@ void installFatalDiagnosticHandler() {
   install_fatal_error_handler(fatalDiagnostic, nullptr);
 }
 
-} // namespace scriptc
+} // namespace js-rust

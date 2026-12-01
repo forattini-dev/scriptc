@@ -94,7 +94,7 @@
 #include "mbedtls/x509_crt.h"
 
 static void scr_tls_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -155,8 +155,8 @@ static void scr_tls_rng_init(void) {
   mbedtls_entropy_init(&scr_tls_entropy);
   mbedtls_ctr_drbg_init(&scr_tls_drbg);
   if (mbedtls_ctr_drbg_seed(&scr_tls_drbg, mbedtls_entropy_func, &scr_tls_entropy,
-                            (const unsigned char *)"scriptc-tls", 11) != 0) {
-    fputs("scriptc: tls: RNG seeding failed\n", stderr);
+                            (const unsigned char *)"js-rust-tls", 11) != 0) {
+    fputs("js-rust: tls: RNG seeding failed\n", stderr);
     abort();
   }
   scr_net_set_dynh_tls(&SCR_TLS_DYNH);
@@ -191,7 +191,7 @@ static void scr_tls_bad_material(const char *what, int err) {
   char detail[128];
   mbedtls_strerror(err, detail, sizeof detail);
   fflush(stdout);
-  fprintf(stderr, "scriptc: tls: failed to parse %s (%s)\n", what, detail);
+  fprintf(stderr, "js-rust: tls: failed to parse %s (%s)\n", what, detail);
   _Exit(1);
 }
 

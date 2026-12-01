@@ -8,7 +8,7 @@ const script = resolve(import.meta.dirname, "../../scripts/native-benchmark.mjs"
 const linuxTest = process.platform === "linux" ? test : test.skip;
 
 function benchmark(first: string, second: string, artifacts: string[] = []) {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-benchmark-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-benchmark-"));
   try {
     const spec = join(directory, "cases.json");
     const out = join(directory, "results");

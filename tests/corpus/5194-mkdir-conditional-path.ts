@@ -2,11 +2,11 @@
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 
 function left(): string {
-  return `.scriptc-mkdir-${process.pid}`;
+  return `.js-rust-mkdir-${process.pid}`;
 }
 
 function right(): string {
-  return `.scriptc-mkdir-other-${process.pid}`;
+  return `.js-rust-mkdir-other-${process.pid}`;
 }
 
 const dir = process.platform === "win32" ? left() : right();

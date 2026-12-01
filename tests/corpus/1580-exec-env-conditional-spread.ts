@@ -5,7 +5,7 @@
 import { execFileSync, execSync } from "node:child_process";
 
 function run(extraEnv: Record<string, string> | null): string {
-  return execFileSync("sh", ["-c", "echo A=$SCRIPTC_SPREAD_A B=$SCRIPTC_TEST_ENV"], {
+  return execFileSync("sh", ["-c", "echo A=$JS_RUST_SPREAD_A B=$JS_RUST_TEST_ENV"], {
     encoding: "utf-8",
     stdio: ["pipe", "pipe", "pipe"],
     ...(extraEnv && Object.keys(extraEnv).length > 0
@@ -13,17 +13,17 @@ function run(extraEnv: Record<string, string> | null): string {
       : {}),
   });
 }
-// Absent arm: the child inherits (SCRIPTC_TEST_ENV comes from the harness).
+// Absent arm: the child inherits (JS_RUST_TEST_ENV comes from the harness).
 process.stdout.write("inherit: " + run(null));
 process.stdout.write("empty: " + run({}));
 // Present arm: the merged env replaces, keeping the inherited variable.
-process.stdout.write("merged: " + run({ SCRIPTC_SPREAD_A: "one" }));
+process.stdout.write("merged: " + run({ JS_RUST_SPREAD_A: "one" }));
 
 // The other orientation, through the shell form.
 function shellRun(quiet: boolean): string {
-  return execSync("echo Q=$SCRIPTC_SPREAD_Q", {
+  return execSync("echo Q=$JS_RUST_SPREAD_Q", {
     encoding: "utf8",
-    ...(quiet ? {} : { env: { SCRIPTC_SPREAD_Q: "loud" } }),
+    ...(quiet ? {} : { env: { JS_RUST_SPREAD_Q: "loud" } }),
   });
 }
 process.stdout.write("loud: " + shellRun(false));
@@ -32,7 +32,7 @@ process.stdout.write("quiet: " + shellRun(true));
 // Composes with the optional input member in the same options literal —
 // the certs.ts openssl shape verbatim.
 function openssl(args: string[], options?: { input?: string }): string {
-  const extraEnv: Record<string, string> | null = { SCRIPTC_SPREAD_A: "x" };
+  const extraEnv: Record<string, string> | null = { JS_RUST_SPREAD_A: "x" };
   return execFileSync("cat", args, {
     encoding: "utf-8",
     input: options?.input,

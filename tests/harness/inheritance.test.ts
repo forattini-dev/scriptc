@@ -1,4 +1,4 @@
-/* Inheritance codegen guarantees that are scriptc-only by nature —
+/* Inheritance codegen guarantees that are js-rust-only by nature —
  * deliberately NOT in the differential corpus (behavior is; these pin the
  * COST model):
  *
@@ -14,11 +14,11 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 /** Compiles an inline program and returns the emitted C text. */
 async function emittedC(name: string, source: string, ext = "ts"): Promise<string> {

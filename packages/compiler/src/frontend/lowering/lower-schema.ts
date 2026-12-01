@@ -32,11 +32,11 @@ export interface SchemaClassInfo {
  * construct signature's props record (optional props are `T | undefined` slots). */
 export function collectSchemaClass(L: Lowerer, decl: ts.ClassLikeDeclaration, schema: KernelSchemaClass,
   ctor: ts.ConstructorDeclaration | null, fields: Map<string, IrType>, fieldOrder: ClassInfo["fieldOrder"]): SchemaClassInfo {
-  if (ctor) L.unsupported("SC1090", ctor, "a constructor on a schema class (the kernel synthesizes it from the props)");
+  if (ctor) L.unsupported("JSR1090", ctor, "a constructor on a schema class (the kernel synthesizes it from the props)");
   const isError = schema.form === "error" || schema.form === "taggedError";
   const symbol = ts.isClassDeclaration(decl) ? declSymbolOf(L, decl) : decl.name ? L.checker.getSymbolAtLocation(decl.name) : undefined;
   const instance = symbol ? L.checker.getDeclaredTypeOfSymbol(symbol) : undefined;
-  if (!instance) L.unsupported("SC1090", decl, "a schema class without an instance type");
+  if (!instance) L.unsupported("JSR1090", decl, "a schema class without an instance type");
   const props: { name: string; type: IrType }[] = [];
   const own: ClassInfo["fieldOrder"] = [];
   let messageProp = false;
@@ -44,21 +44,21 @@ export function collectSchemaClass(L: Lowerer, decl: ts.ClassLikeDeclaration, sc
   for (const prop of schema.fields.properties) {
     const key = ts.isPropertyAssignment(prop) || ts.isShorthandPropertyAssignment(prop) ? prop.name : undefined;
     const name = key !== undefined && (ts.isIdentifier(key) || ts.isStringLiteral(key)) ? key.text : null;
-    if (name === null) L.unsupported("SC1090", prop, "schema class fields that are not literal-keyed property assignments");
+    if (name === null) L.unsupported("JSR1090", prop, "schema class fields that are not literal-keyed property assignments");
     const member = L.checker.getPropertyOfType(instance, name);
-    if (!member) L.unsupported("SC1090", prop, `the schema field '${name}' (no instance property)`);
+    if (!member) L.unsupported("JSR1090", prop, `the schema field '${name}' (no instance property)`);
     const tsType = L.checker.getTypeOfSymbolAtLocation(member, decl);
     const type = L.mapTypeOf(tsType);
     if (type === null) L.badType(prop, tsType);
-    if (isError && (name === "name" || name === "stack")) L.unsupported("SC1090", prop, `the schema error field '${name}' (an Error slot the kernel does not carry)`);
+    if (isError && (name === "name" || name === "stack")) L.unsupported("JSR1090", prop, `the schema error field '${name}' (an Error slot the kernel does not carry)`);
     if (isError && name === "cause") {
-      if (type.kind !== "dyn") L.unsupported("SC1090", prop, "a 'cause' schema field typed other than unknown (Schema.Defect / Schema.Unknown carry the Error cause)");
+      if (type.kind !== "dyn") L.unsupported("JSR1090", prop, "a 'cause' schema field typed other than unknown (Schema.Defect / Schema.Unknown carry the Error cause)");
       causeProp = true;
     } else if (isError && name === "message") {
-      if (type.kind !== "string") L.unsupported("SC1090", prop, "a non-string 'message' schema field");
+      if (type.kind !== "string") L.unsupported("JSR1090", prop, "a non-string 'message' schema field");
       messageProp = true;
     } else if (fields.has(name)) {
-      L.unsupported("SC1090", prop, `the schema field '${name}' (declared twice)`);
+      L.unsupported("JSR1090", prop, `the schema field '${name}' (declared twice)`);
     } else {
       fields.set(name, type);
       own.push({ name, type, initializer: undefined });
@@ -177,7 +177,7 @@ export function returnOfConditionalFailingYield(L: Lowerer, node: ts.Expression,
 export function returnOfFailingYield(L: Lowerer, node: ts.Expression, loc: SrcLoc): IrStmt | null {
   if (!ts.isYieldExpression(node) || !node.asteriskToken || L.ctx.generator?.yieldT.kind !== "effect" || (L.typeOf(node).flags & ts.TypeFlags.Never) === 0) return null;
   const value = L.lowerExpr(node);
-  return { kind: "block", body: [{ kind: "exprStmt", expr: value, loc }, { kind: "throw", value: strLit("scriptc: unreachable after a failing yield", loc), loc }], loc };
+  return { kind: "block", body: [{ kind: "exprStmt", expr: value, loc }, { kind: "throw", value: strLit("js-rust: unreachable after a failing yield", loc), loc }], loc };
 }
 
 /* ── Schema VALUES ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -220,7 +220,7 @@ export function unwrapSchema(L: Lowerer, value: IrExpr, node: ts.Node, what: str
   if (value.type.kind === "record" && isDecoratedSchema(L.shapes, value.type)) {
     return { kind: "recordGet", obj: value, shapeId: value.type.shapeId, field: SCHEMA_SLOT, type: EFFECT_T, loc: value.loc };
   }
-  return L.unsupported("SC1090", node, `${what} over a value that is not a schema handle`);
+  return L.unsupported("JSR1090", node, `${what} over a value that is not a schema handle`);
 }
 
 /** True when the expression's mapped type is a schema handle or a decorated schema record. */
@@ -249,7 +249,7 @@ export function lowerObjectAssignSchema(L: Lowerer, call: ts.CallExpression): Ir
     const literal = source.kind === "recordLit" ? source.fields.find((f) => f.name === field.name)?.value : undefined;
     const value: IrExpr = literal ?? (source.type.kind === "record"
       ? { kind: "recordGet", obj: source, shapeId: source.type.shapeId, field: field.name, type: field.type, loc }
-      : L.unsupported("SC1090", sourceNode, "Object.assign statics that are not a record"));
+      : L.unsupported("JSR1090", sourceNode, "Object.assign statics that are not a record"));
     return { name: field.name, value: L.coerceInto(sourceNode, value, field.type) };
   });
   return { kind: "recordLit", fields, type, loc };
@@ -282,7 +282,7 @@ function decoder(L: Lowerer, fn: IrLibFn, schema: IrExpr, schemaNode: ts.Express
   const typeMember = L.checker.getPropertyOfType(L.typeOf(schemaNode), "Type");
   const valueTs = typeMember === undefined ? undefined : L.checker.getTypeOfSymbolAtLocation(typeMember, schemaNode);
   const valueType = valueTs === undefined ? null : L.mapTypeOf(valueTs);
-  if (valueType === null) L.unsupported("SC1090", expr, `a schema decoder whose decoded type '${valueTs === undefined ? "?" : L.checker.typeToString(valueTs)}' has no static shape`);
+  if (valueType === null) L.unsupported("JSR1090", expr, `a schema decoder whose decoded type '${valueTs === undefined ? "?" : L.checker.typeToString(valueTs)}' has no static shape`);
   // `Schema.is` answers a generic type predicate; the compiled value is one `(unknown) => boolean`.
   const type: IrType | null = fn === "schema.is" ? { kind: "func", params: [DYN], ret: BOOL } : L.mapTypeOf(L.typeOf(expr));
   if (type === null || type.kind !== "func") L.badType(expr, L.typeOf(expr));
@@ -295,7 +295,7 @@ function decoder(L: Lowerer, fn: IrLibFn, schema: IrExpr, schemaNode: ts.Express
     if (valueType.kind === "dyn") {
       args.push(strLit("$dyn", loc));
     } else if (!isSupportedArrayElem(valueType, L.nativeCollectionArrays)) {
-      L.unsupported("SC1090", expr, `a schema decoder answering an Option/Effect/Exit of '${L.fmt(valueType)}' (the decoded type has no value carrier yet)`);
+      L.unsupported("JSR1090", expr, `a schema decoder answering an Option/Effect/Exit of '${L.fmt(valueType)}' (the decoded type has no value carrier yet)`);
     } else {
       args.push({ kind: "arrayLit", elems: [], type: arrayOf(valueType), loc });
     }
@@ -359,27 +359,27 @@ export function lowerSchemaMember(L: Lowerer, member: string, args: ts.Expressio
   if (member === "Defect" && args.length === 0) return lib("schema.prim", [strLit("defect", loc)], EFFECT_T, loc);
   if (member === "tag" && first !== undefined && args.length === 1) {
     const literal = L.lowerExpr(first);
-    if (literal.kind !== "strLit") L.unsupported("SC1090", first, "Schema.tag over a non-literal tag");
+    if (literal.kind !== "strLit") L.unsupported("JSR1090", first, "Schema.tag over a non-literal tag");
     return wrap(`tag:${literal.value}`, lib("schema.prim", [strLit("unknown", loc)], EFFECT_T, loc), loc);
   }
   const wrapKind = SCHEMA_WRAPS[member];
   if (wrapKind !== undefined && first !== undefined && args.length === 1) return wrap(wrapKind, handleArg(L, first, `Schema.${member}`), loc);
   if (member === "Literal" && first !== undefined && args.length === 1) {
     const value = L.lowerExpr(first);
-    if (value.kind !== "strLit" && value.kind !== "numLit" && value.kind !== "boolLit") L.unsupported("SC1090", first, "Schema.Literal over a non-literal value");
+    if (value.kind !== "strLit" && value.kind !== "numLit" && value.kind !== "boolLit") L.unsupported("JSR1090", first, "Schema.Literal over a non-literal value");
     return lib("schema.literal", [{ kind: "arrayLit", elems: [value], type: arrayOf(value.type), loc }], EFFECT_T, loc);
   }
   if (member === "Literals" && first !== undefined && args.length === 1) {
     // The argument is a tuple to the checker: its elements lower one by one (a tuple literal is a record).
-    if (!ts.isArrayLiteralExpression(first)) L.unsupported("SC1090", first, "Schema.Literals over a non-literal array");
+    if (!ts.isArrayLiteralExpression(first)) L.unsupported("JSR1090", first, "Schema.Literals over a non-literal array");
     const elems = first.elements.map((e) => L.lowerExpr(e));
-    if (elems.some((e) => e.kind !== "strLit" && e.kind !== "numLit" && e.kind !== "boolLit")) L.unsupported("SC1090", first, "Schema.Literals over non-literal members");
+    if (elems.some((e) => e.kind !== "strLit" && e.kind !== "numLit" && e.kind !== "boolLit")) L.unsupported("JSR1090", first, "Schema.Literals over non-literal members");
     return lib("schema.literal", [{ kind: "arrayLit", elems, type: arrayOf(elems[0]?.type ?? STRING), loc }], EFFECT_T, loc);
   }
   if (member === "Struct" && first !== undefined && args.length === 1) {
-    if (!ts.isObjectLiteralExpression(first)) L.unsupported("SC1090", first, "Schema.Struct over a non-literal fields object");
+    if (!ts.isObjectLiteralExpression(first)) L.unsupported("JSR1090", first, "Schema.Struct over a non-literal fields object");
     const fields = L.lowerExpr(first);
-    if (fields.kind !== "recordLit" || fields.fields.some((f) => f.overflow !== undefined || f.drop !== undefined)) L.unsupported("SC1090", first, "Schema.Struct fields that are not schema handles");
+    if (fields.kind !== "recordLit" || fields.fields.some((f) => f.overflow !== undefined || f.drop !== undefined)) L.unsupported("JSR1090", first, "Schema.Struct fields that are not schema handles");
     // The literal re-shapes over schema HANDLES (a decorated schema field unwraps to its slot): a fresh record whose
     // every field is a handle, in the literal's declared order.
     const order = fields.fields.map((f) => f.name);
@@ -413,7 +413,7 @@ export function lowerSchemaMember(L: Lowerer, member: string, args: ts.Expressio
       const elems = shape.fields.map((field) => unwrapSchema(L, { kind: "recordGet", obj: members, shapeId, field: field.name, type: field.type, loc }, first, "Schema.Union"));
       return lib("schema.union", [{ kind: "arrayLit", elems, type: arrayOf(EFFECT_T), loc }], EFFECT_T, loc);
     }
-    L.unsupported("SC1090", first, "Schema.Union over a value that is not an array or tuple of schemas");
+    L.unsupported("JSR1090", first, "Schema.Union over a value that is not an array or tuple of schemas");
   }
   if (SCHEMA_FILTERS_TEXT.has(member) && first !== undefined) {
     const text = L.lowerExprExpecting(first, STRING);
@@ -426,7 +426,7 @@ export function lowerSchemaMember(L: Lowerer, member: string, args: ts.Expressio
   // `Schema.isPattern(/re/)`: the literal's source and flags travel to the runtime's own regex engine.
   if (member === "isPattern" && first !== undefined) {
     const literal = ts.isRegularExpressionLiteral(first) ? first.text : null;
-    if (literal === null) L.unsupported("SC1090", first, "Schema.isPattern over a value that is not a regular-expression literal");
+    if (literal === null) L.unsupported("JSR1090", first, "Schema.isPattern over a value that is not a regular-expression literal");
     const lastSlash = literal.lastIndexOf("/");
     return lib("schema.filterPattern", [strLit(literal.slice(1, lastSlash), loc), strLit(literal.slice(lastSlash + 1), loc)], EFFECT_T, loc);
   }
@@ -439,7 +439,7 @@ export function lowerSchemaMember(L: Lowerer, member: string, args: ts.Expressio
     const minimum = numberOf("minimum");
     const maximum = numberOf("maximum");
     if (minimum === null || maximum === null || first.properties.length !== 2) {
-      L.unsupported("SC1090", first, "Schema.isBetween outside the inclusive { minimum, maximum } form");
+      L.unsupported("JSR1090", first, "Schema.isBetween outside the inclusive { minimum, maximum } form");
     }
     return lib("schema.filterBetween", [minimum, maximum], EFFECT_T, loc);
   }
@@ -450,7 +450,7 @@ export function lowerSchemaMember(L: Lowerer, member: string, args: ts.Expressio
   };
   const fn = decoders[member];
   if (fn !== undefined && first !== undefined && args.length <= 2) return decoder(L, fn, handleArg(L, first, `Schema.${member}`), first, expr, loc);
-  return L.unsupported("SC1090", expr, `the effect kernel does not cover Schema.${member} in this call shape`);
+  return L.unsupported("JSR1090", expr, `the effect kernel does not cover Schema.${member} in this call shape`);
 }
 
 /** `Schema.is(S)(value)` called at once: one boolean, no predicate value (effect's predicate is a generic signature). */
@@ -466,7 +466,7 @@ export function applySchemaPipeStep(L: Lowerer, source: IrExpr, step: ts.Express
   if (ts.isPropertyAccessExpression(step) && ts.isIdentifier(step.name) && effectNamespaceOf(L, step.expression) === "Schema") {
     const kind = SCHEMA_WRAPS[step.name.text];
     if (kind !== undefined) return wrap(kind, source, loc);
-    return L.unsupported("SC1090", step, `the effect kernel does not cover Schema.${step.name.text} as a pipe step`);
+    return L.unsupported("JSR1090", step, `the effect kernel does not cover Schema.${step.name.text} as a pipe step`);
   }
   if (!ts.isCallExpression(step) || !ts.isPropertyAccessExpression(step.expression) || !ts.isIdentifier(step.expression.name) || effectNamespaceOf(L, step.expression.expression) !== "Schema") return null;
   const name = step.expression.name.text;
@@ -478,19 +478,19 @@ export function applySchemaPipeStep(L: Lowerer, source: IrExpr, step: ts.Express
   if (name === "decodeTo" && step.arguments.length === 2 && step.arguments[1] !== undefined && ts.isObjectLiteralExpression(step.arguments[1]!)) {
     const options = step.arguments[1] as ts.ObjectLiteralExpression;
     const decodeProp = options.properties.find((p) => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === "decode");
-    if (decodeProp === undefined || !ts.isPropertyAssignment(decodeProp)) L.unsupported("SC1090", step, "Schema.decodeTo without a 'decode' getter");
+    if (decodeProp === undefined || !ts.isPropertyAssignment(decodeProp)) L.unsupported("JSR1090", step, "Schema.decodeTo without a 'decode' getter");
     const getter = decodeProp.initializer;
     if (!ts.isCallExpression(getter) || !ts.isPropertyAccessExpression(getter.expression) || !ts.isIdentifier(getter.expression.name) ||
       getter.expression.name.text !== "transform" || getter.arguments.length !== 1) {
-      L.unsupported("SC1090", step, `Schema.decodeTo whose decode getter is not 'SchemaGetter.transform(f)'`);
+      L.unsupported("JSR1090", step, `Schema.decodeTo whose decode getter is not 'SchemaGetter.transform(f)'`);
     }
     const transform = L.lowerExpr(getter.arguments[0]!);
     if (transform.type.kind !== "func" || transform.type.params.length !== 1) {
-      L.unsupported("SC1090", step, "Schema.decodeTo whose transform is not a one-parameter function");
+      L.unsupported("JSR1090", step, "Schema.decodeTo whose transform is not a one-parameter function");
     }
     return lib("schema.decodeTo", [source, handleArg(L, step.arguments[0]!, "Schema.decodeTo"), transform], EFFECT_T, loc);
   }
-  return L.unsupported("SC1090", step, `the effect kernel does not cover Schema.${name} as a pipe step`);
+  return L.unsupported("JSR1090", step, `the effect kernel does not cover Schema.${name} as a pipe step`);
 }
 
 /** Methods on a schema handle: `S.make(props)` (the identity over the checker's Type), `S.annotate(…)` (the handle),
@@ -510,7 +510,7 @@ export function lowerSchemaHandleMethod(L: Lowerer, name: string, receiver: ts.E
       : undefined;
     const source = handleArg(L, receiver, "annotate");
     if (identifier === undefined) return source;
-    if (!ts.isStringLiteral(identifier.initializer)) L.unsupported("SC1090", identifier, "a non-literal schema identifier");
+    if (!ts.isStringLiteral(identifier.initializer)) L.unsupported("JSR1090", identifier, "a non-literal schema identifier");
     return wrap(`identifier:${identifier.initializer.text}`, source, loc);
   }
   if (name === "check") return args.reduce<IrExpr>((acc, filter) => lib("schema.check", [acc, handleArg(L, filter, "check")], EFFECT_T, loc), handleArg(L, receiver, "check"));

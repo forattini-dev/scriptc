@@ -15,13 +15,13 @@ The probe uses TypeScript 5.9.3 over the six original JS runtime roots (`allowJs
 
 The latest complete CLI attempt (`5e0830c2`, 3,090 diagnostics) did not select any of these six packages in its explicit `npmStatic` set, and emitted no diagnostics located inside them or naming them as a quoted package specifier. Treat these as additional dependencies encountered by runtime graph inspection, not a demonstrated explanation of that diagnostic count.
 
-Dependency maintainers or consumer integration can supply accurate versioned declarations or validated boundary adapters. Scriptc must still infer/admit/lower their real JavaScript bodies. Current automatic admission rejects packages without their own declarations (and rejects external `@types` surfaces); native static loading hides declaration twins while analyzing implementations. Therefore installing `@types` alone cannot be presented as the fix.
+Dependency maintainers or consumer integration can supply accurate versioned declarations or validated boundary adapters. js-rust must still infer/admit/lower their real JavaScript bodies. Current automatic admission rejects packages without their own declarations (and rejects external `@types` surfaces); native static loading hides declaration twins while analyzing implementations. Therefore installing `@types` alone cannot be presented as the fix.
 
 For simple predicates, strengthen compiler inference and add differential native coverage. For config parsers/event APIs/workspace maps, specify real input/output contracts and independently test required runtime semantics. Do not replace unknown data with unjustified assertions or fake any-only declarations.
 
 Reproduce without source modifications/installations:
 
 ```bash
-cd /tmp/scriptc-redcode-identity-20260913
-TMPDIR=/tmp SCRIPTC_LIMIT_CPU=100% pnpm limit -- node /tmp/scriptc-dependency-compliance-20260913/transitive-typing-probe.mjs
+cd /tmp/js-rust-redcode-identity-20260913
+TMPDIR=/tmp JS_RUST_LIMIT_CPU=100% pnpm limit -- node /tmp/js-rust-dependency-compliance-20260913/transitive-typing-probe.mjs
 ```

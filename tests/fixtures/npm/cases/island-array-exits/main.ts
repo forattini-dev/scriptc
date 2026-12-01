@@ -1,5 +1,5 @@
 // Element access and .length on island values whose .d.ts type is an
-// ARRAY (the SC9001 ICE family): the call result stays an engine handle
+// ARRAY (the JSR9001 ICE family): the call result stays an engine handle
 // (arrays never exit eagerly), so v[0] and v.length must ride engine ops
 // with validated exits at the declared element type — not static
 // arrayGet/arrIntrinsic on a jsval.

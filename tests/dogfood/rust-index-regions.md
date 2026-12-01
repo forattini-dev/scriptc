@@ -37,7 +37,7 @@ mutate shared IR.
 
 ## Evidence and validation
 
-Artifacts: `/tmp/scriptc-index-regions-20260909/`.
+Artifacts: `/tmp/js-rust-index-regions-20260909/`.
 
 - `red.log`: missing emission detected before integration; interval/fallback
   controls already passed.

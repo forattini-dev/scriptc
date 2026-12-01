@@ -89,7 +89,7 @@ fn native_process_install_rejection_handler() {
                         NativeValue::Array(_) => runtime::string("[object Array]"),
                         NativeValue::Symbol(symbol) => runtime::symbol_to_string(&symbol),
                         primitive @ (NativeValue::Undefined | NativeValue::Null | NativeValue::Number(_) | NativeValue::BigInt(_) | NativeValue::Boolean(_) | NativeValue::String(_)) => native_value_string(primitive),
-                        _ => runtime::throw_error_code("scriptc SC1031: unhandled rejection reason formatting is not ported".into(), "SC1031"),
+                        _ => runtime::throw_error_code("js-rust JSR1031: unhandled rejection reason formatting is not ported".into(), "JSR1031"),
                     };
                     let message = format!("This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). The promise rejected with the reason \"{description}\".");
                     runtime::caught_value(runtime::error_new_code("UnhandledPromiseRejection", runtime::string(&message), "ERR_UNHANDLED_REJECTION"))

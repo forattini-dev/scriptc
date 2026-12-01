@@ -26,14 +26,14 @@ export function emitNativeJsonDefinitions(context: RustDynamicContext): void {
       match self {
         Self::Object(object) => { runtime::map_set_by(object, key.clone(), value, |a,b| a == b); },
         Self::Array(array) => runtime::array_set(array, key.parse::<f64>().expect("JSON array index"), value),
-        _ => runtime::throw_type_error("scriptc: JSON reviver property creation requires a native data object".into()),
+        _ => runtime::throw_type_error("js-rust: JSON reviver property creation requires a native data object".into()),
       }
     }
     fn json_delete(&self, key: &runtime::JsString) {
       match self {
         Self::Object(object) => { runtime::map_delete_by(object, key, |a,b| a == b); },
         Self::Array(array) => { runtime::array_delete(array, key.parse::<f64>().expect("JSON array index")); },
-        _ => runtime::throw_type_error("scriptc: JSON reviver property deletion requires a native data object".into()),
+        _ => runtime::throw_type_error("js-rust: JSON reviver property deletion requires a native data object".into()),
       }
     }
     fn json_keys(&self) -> Vec<runtime::JsString> {

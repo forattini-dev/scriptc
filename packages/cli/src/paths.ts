@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { buildTargetPlatform, sourceTargetPlatform, wasiGuestPath } from "@scriptc/compiler";
+import { buildTargetPlatform, sourceTargetPlatform, wasiGuestPath } from "@js-rust/compiler";
 
 export type CliOutputKind = "ir" | "c" | "rust" | "llvm" | "asm" | "obj" | "exe";
 
@@ -45,7 +45,7 @@ export function selectOutputPaths(
 ): OutputPaths {
   const absoluteInput = resolve(input);
   const outDir = explicitOut === undefined
-    ? join(dirname(absoluteInput), ".scriptc")
+    ? join(dirname(absoluteInput), ".js-rust")
     : dirname(resolve(explicitOut));
   const stem = basename(absoluteInput).replace(/\.(ts|mts|cts|js|mjs|cjs|c|ll)$/, "");
   return {
@@ -57,12 +57,12 @@ export function selectOutputPaths(
 }
 
 /** Default executable filename for the build target. Explicit --out paths
- * stay exact; only scriptc's generated default needs the Windows PE suffix. */
+ * stay exact; only js-rust's generated default needs the Windows PE suffix. */
 export function defaultExecutableName(stem: string, platform: string = buildTargetPlatform()): string {
   return defaultOutputName(stem, "exe", platform);
 }
 
-/** Host paths exposed by `scriptc run` to a WASI Preview 1 module. Guest
+/** Host paths exposed by `js-rust run` to a WASI Preview 1 module. Guest
  * `/tmp` maps to the host's real platform temp directory instead of assuming
  * the POSIX spelling exists (notably false on Windows). */
 export function wasiPreopens(

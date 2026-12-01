@@ -1,6 +1,6 @@
 // RC stress for unions: wrap/narrow churn in loops over string and record
 // payloads, unions replaced inside records and boxes, per-iteration loop
-// bindings captured by closures. The SCRIPTC_SAN lane runs this under ASan +
+// bindings captured by closures. The JS_RUST_SAN lane runs this under ASan +
 // the runtime RC audit (unions counted).
 type Cell = { kind: "word"; text: string } | { kind: "count"; n: number };
 

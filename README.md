@@ -1,16 +1,16 @@
-# scriptc
+# js-rust
 
-scriptc compiles TypeScript and JavaScript through a typed IR to native executables, with Rust as the primary and default backend. It also emits readable Rust/C, LLVM IR, assembly, objects, and WebAssembly through explicitly selected compatible backends. Unsupported constructs produce diagnostics without switching backends.
+js-rust compiles TypeScript and JavaScript through a typed IR to native executables, with Rust as the primary and default backend. It also emits readable Rust/C, LLVM IR, assembly, objects, and WebAssembly through explicitly selected compatible backends. Unsupported constructs produce diagnostics without switching backends.
 
 Static builds include a small native runtime, but no Node or JavaScript engine. Code that cannot compile statically is reported as a diagnostic. For code that requires a JavaScript engine, `--dynamic` opts in explicitly. Rust uses V8 by default (Boa is optional); C/LLVM use quickjs-ng. The native mission uses `--no-engine` and statically admitted npm sources.
 
-scriptc is experimental and targets macOS, Linux, Windows, and WebAssembly via WASI Preview 1.
+js-rust is experimental and targets macOS, Linux, Windows, and WebAssembly via WASI Preview 1.
 
 ## Native compiler migration
 
-The destination compiler is [packages/compiler-rust](packages/compiler-rust/README.md): a Rust executable linking a linked Rust parser/binder/checker, producing scriptc IR and Rust binaries without a JavaScript engine or TypeScript/Go compiler fallback. It currently supports a tested subset of TS/JS. Its architecture separates project checking, module initialization, function demand, typed IR validation and code generation.
+The destination compiler is [packages/compiler-rust](packages/compiler-rust/README.md): a Rust executable linking a linked Rust parser/binder/checker, producing js-rust IR and Rust binaries without a JavaScript engine or TypeScript/Go compiler fallback. It currently supports a tested subset of TS/JS. Its architecture separates project checking, module initialization, function demand, typed IR validation and code generation.
 
-Use `pnpm build:compiler-rust` and `pnpm scriptc:native --version` for the native driver; these developer launchers select the pinned Rust toolchain through rustup. The native executable itself requires no Node or Go compiler. `pnpm scriptc:legacy` explicitly selects the existing CLI described below, and `pnpm scriptc` retains that compatibility behavior during migration. Selecting `--backend rust` in the compatibility CLI selects its output backend; it does not select the new compiler. The native driver never falls back to that CLI.
+Use `pnpm build:compiler-rust` and `pnpm js-rust:native --version` for the native driver; these developer launchers select the pinned Rust toolchain through rustup. The native executable itself requires no Node or Go compiler. `pnpm js-rust:legacy` explicitly selects the existing CLI described below, and `pnpm js-rust` retains that compatibility behavior during migration. Selecting `--backend rust` in the compatibility CLI selects its output backend; it does not select the new compiler. The native driver never falls back to that CLI.
 
 The native driver's yardstick is a set of large, real open-source projects (raffel, recker, red-dev, redskilled, red-skills and redcode) that we are working to compile into native binaries. [DOGFOOD.md](DOGFOOD.md) lists where each one stands and how to help.
 
@@ -18,10 +18,10 @@ The native driver's yardstick is a set of large, real open-source projects (raff
 
 The compiler requires Node.js 24 or newer. Default native builds require Cargo and rustc. Source outputs (`--emit=ir|c|rust|llvm`) require only Node. LLVM assembly/object output uses the matching platform helper; LLVM executables additionally need a linker and SDK/sysroot. Explicit C and sanitizer builds require a C compiler. Generated executables do not require Node.
 
-Building this fork's compiler from source also requires Git and Go 1.26 or newer to prepare its pinned TypeScript checker patch. The build caches the checker and its library declarations; `SCRIPTC_GO_BIN` can select a local Go executable. See [the native checker build notes](packages/compiler/native-checker/README.md).
+Building this fork's compiler from source also requires Git and Go 1.26 or newer to prepare its pinned TypeScript checker patch. The build caches the checker and its library declarations; `JS_RUST_GO_BIN` can select a local Go executable. See [the native checker build notes](packages/compiler/native-checker/README.md).
 
 ```console
-$ npm install -g scriptc
+$ npm install -g js-rust
 ```
 
 ## Build a program
@@ -36,14 +36,14 @@ console.log(`hello, ${who}`);
 Compile and run it in one step:
 
 ```console
-$ scriptc run hello.ts
+$ js-rust run hello.ts
 hello, world
 ```
 
 Or write a standalone executable:
 
 ```console
-$ scriptc build hello.ts -o hello
+$ js-rust build hello.ts -o hello
 $ ./hello ctate
 hello, ctate
 ```
@@ -51,16 +51,16 @@ hello, ctate
 Rust is also selectable explicitly:
 
 ```console
-$ scriptc build hello.ts --backend rust -o hello-rust
+$ js-rust build hello.ts --backend rust -o hello-rust
 $ ./hello-rust ctate
 hello, ctate
 ```
 
 For native builds without an embedded JavaScript engine, use
-`scriptc build hello.ts --backend rust --no-engine`. This rejects engine
+`js-rust build hello.ts --backend rust --no-engine`. This rejects engine
 imports, evaluation, persisted island modules, and deferred unsupported
 operations before building. Checked native dynamic values remain available.
-`scriptc coverage hello.ts --no-engine` also checks Rust
+`js-rust coverage hello.ts --no-engine` also checks Rust
 emission and exits nonzero on a refusal; successful coverage does not replace
 compiling and testing the executable. Engine absence does not imply that all
 transitive native dependencies forbid unsafe code.
@@ -82,26 +82,26 @@ process, POSIX path, typed-array, and `Buffer` workflows are supported too.
 Or stop at a source-level compiler artifact without invoking clang, an archiver, or a linker:
 
 ```console
-$ scriptc build hello.ts --emit=ir >/dev/null
-$ ls .scriptc/
+$ js-rust build hello.ts --emit=ir >/dev/null
+$ ls .js-rust/
 hello.ir.json
-$ scriptc build hello.ts --emit=c >/dev/null
-$ ls .scriptc/
+$ js-rust build hello.ts --emit=c >/dev/null
+$ ls .js-rust/
 hello.c
 hello.ir.json
-$ scriptc build hello.ts --emit=llvm >/dev/null
-$ ls .scriptc/
+$ js-rust build hello.ts --emit=llvm >/dev/null
+$ ls .js-rust/
 hello.c
 hello.ir.json
 hello.ll
-$ scriptc build hello.ts --emit=asm >/dev/null
-$ ls .scriptc/
+$ js-rust build hello.ts --emit=asm >/dev/null
+$ ls .js-rust/
 hello.c
 hello.ir.json
 hello.ll
 hello.s
-$ scriptc build hello.ts --emit=obj >/dev/null
-$ ls .scriptc/
+$ js-rust build hello.ts --emit=obj >/dev/null
+$ ls .js-rust/
 hello.c
 hello.ir.json
 hello.ll
@@ -109,18 +109,18 @@ hello.o
 hello.s
 ```
 
-Different output kinds accumulate in `.scriptc/`; rebuilding a kind updates its file.
+Different output kinds accumulate in `.js-rust/`; rebuilding a kind updates its file.
 
 `--emit=obj` writes a relocatable program object, not a standalone library. It
 has undefined `scr_*` runtime references and a required
-`scr_runtime_abi_v1` marker; `scriptc build --lib --profile ...` remains the
+`scr_runtime_abi_v1` marker; `js-rust build --lib --profile ...` remains the
 self-contained archive interface. Matching helpers support macOS arm64/x64, Linux glibc/musl arm64/x64, Windows x64 MSVC, and WASI targets. macOS helpers require macOS 15+ and emit macOS 14.0 artifacts. Sanitized assembly/object emission is rejected until the helper's AddressSanitizer pipeline matches the executable path.
 
 External object consumption is experimental. Use
 `--print=native-link-info` to emit the object and print a versioned JSON recipe
-containing its target, `main` entry, exact `@scriptc/runtime` source pack,
+containing its target, `main` entry, exact `@js-rust/runtime` source pack,
 required system libraries, FFI inputs, and ABI marker. The recipe never uses
-hidden scriptc cache paths. See [`examples/native-object`](./examples/native-object)
+hidden js-rust cache paths. See [`examples/native-object`](./examples/native-object)
 for C-driver and direct Apple-linker builds.
 
 ## Use Node APIs
@@ -141,17 +141,17 @@ server.listen(8080, () => {
 ```
 
 ```console
-$ scriptc build server.ts -o server
+$ js-rust build server.ts -o server
 $ ./server
 listening on http://localhost:8080
 ```
 
 ## Check static coverage
 
-`scriptc coverage` shows how much of a program can compile statically and gives a coded diagnostic for every dynamic or unsupported site.
+`js-rust coverage` shows how much of a program can compile statically and gives a coded diagnostic for every dynamic or unsupported site.
 
 ```console
-$ scriptc coverage hello.ts
+$ js-rust coverage hello.ts
 
   statements analyzed   2
   compile statically    2  (100%)
@@ -163,7 +163,7 @@ $ scriptc coverage hello.ts
 
 Cross-target builds currently require an explicit C/LLVM backend and Zig.
 
-Install Zig and make sure the `zig` executable is available on your `PATH`. `SCRIPTC_CC=zigcc` is scriptc's selector for invoking Zig's `cc` subcommand; `zigcc` is not a standalone executable.
+Install Zig and make sure the `zig` executable is available on your `PATH`. `JS_RUST_CC=zigcc` is js-rust's selector for invoking Zig's `cc` subcommand; `zigcc` is not a standalone executable.
 
 The WASI compatibility path is not validated at this checkpoint: the local
 smoke failed compiling C runtime references to `realpath`, `chmod` and
@@ -177,14 +177,14 @@ Pass `--dynamic` to embed an npm package's JavaScript in the executable. The res
 ```ts
 import pc from "picocolors";
 
-console.log(pc.green("hello from scriptc"));
+console.log(pc.green("hello from js-rust"));
 ```
 
 ```console
 $ npm install picocolors
-$ scriptc build cli.ts --dynamic -o cli
+$ js-rust build cli.ts --dynamic -o cli
 $ ./cli
-hello from scriptc
+hello from js-rust
 ```
 
 ## Documentation
@@ -212,18 +212,18 @@ not a claim established by the default selection.
 
 ```console
 $ pnpm install && pnpm -r build
-$ SCRIPTC_TEST_WORKERS=4 pnpm test
+$ JS_RUST_TEST_WORKERS=4 pnpm test
 ```
 
 The normal workspace build needs no local LLVM installation. To rebuild a
 native helper/runtime pack, install CMake, Ninja, and the pinned LLVM 22
 development package on that target host, then run the matching
-`@scriptc/llvm-<platform>` and `@scriptc/runtime-<platform>` `build:native`
+`@js-rust/llvm-<platform>` and `@js-rust/runtime-<platform>` `build:native`
 scripts. The macOS full test suite also uses those generated artifacts.
 
-The full gate is the two local lanes. `SCRIPTC_TEST_WORKERS` caps the vitest
+The full gate is the two local lanes. `JS_RUST_TEST_WORKERS` caps the vitest
 worker pool so concurrent runs do not contend for cores. The test corpus runs
 each program under Node and as a compiled native binary, then compares stdout,
 stderr, and exit codes byte for byte. The sanitized lane
-(`SCRIPTC_SAN=1 pnpm test`) runs the same corpus with AddressSanitizer and the
+(`JS_RUST_SAN=1 pnpm test`) runs the same corpus with AddressSanitizer and the
 runtime reference-count audit.

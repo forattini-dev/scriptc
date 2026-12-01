@@ -29,7 +29,7 @@ function maybeSet(cond: boolean): Set<string> | undefined {
 const rows: Set<string>[] = [];
 
 // Sets are not JSON (Node stringifies them as the useless "{}" husk;
-// scriptc rejects instead of shipping that).
+// js-rust rejects instead of shipping that).
 const s = new Set<string>();
 console.log(JSON.stringify(s));
 

@@ -27,7 +27,7 @@
  *     with @ts-expect-error assertions that pnpm build enforces).
  *   - Mixing ENUM VALUES cannot be fenced by the type system alone (both
  *     erase to number), which is why every enum here re-exports 7's own
- *     objects symbolically and no new scriptc source may import
+ *     objects symbolically and no new js-rust source may import
  *     "typescript5" outside the enforced island allowlist.
  *
  * Census coverage not present here, by design (the survey's MISSING list):

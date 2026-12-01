@@ -37,7 +37,7 @@ pub(super) struct ModulePlan {
     pub dynamic_commonjs: HashMap<declarations::Key, Node>,
     pub missing_dynamic_imports: HashSet<declarations::Key>,
     /// `import('tsx/esm/api')` (raffel's inspect loader): targets outside the
-    /// native lazy-evaluation subset reject with SC1031 when the import runs.
+    /// native lazy-evaluation subset reject with JSR1031 when the import runs.
     pub unported_lazy_imports: HashSet<declarations::Key>,
     /// Source paths of those targets; they are never lowered or evaluated.
     pub unported_lazy_targets: HashSet<String>,
@@ -47,7 +47,7 @@ pub(super) struct ModulePlan {
     pub missing_requires: HashMap<declarations::Key, Node>,
     /// `require()` calls of an oversized CommonJS module (raffel's docs UI
     /// `require('typescript')`): the module is not compiled, and the call
-    /// throws SC1031 when it runs. Values are the request strings.
+    /// throws JSR1031 when it runs. Values are the request strings.
     pub refused_requires: HashMap<declarations::Key, String>,
     /// Indices in this graph refer to `graph_files`, not execution order.
     pub graph: super::module_graph::ModuleGraph,
@@ -514,7 +514,7 @@ impl ModulePlan {
             }
             // A dynamic root whose evaluation needs modules outside the lazy
             // subset (tsx's internal `import('./lexer-*.mjs')` in raffel's
-            // graph): every import() of that root rejects with SC1031 when it
+            // graph): every import() of that root rejects with JSR1031 when it
             // runs, and the root is never lowered or evaluated.
             if !allow_unsupported_lazy
                 && plan
@@ -828,7 +828,7 @@ impl ModulePlan {
                 && !inert_dynamic_module(target)
                 && !simple_lazy_module(target, false)
             {
-                // The program compiles; this import() rejects with SC1031.
+                // The program compiles; this import() rejects with JSR1031.
                 self.unported_lazy_imports
                     .insert(declarations::Key::of(call));
                 self.unported_lazy_targets
@@ -1105,12 +1105,12 @@ const LAZY_COMMONJS_SOURCE_LIMIT: usize = 4 * 1024 * 1024;
 /// raffel reaches the whole TypeScript compiler (`typescript.js`, about 9 MB)
 /// through `outputInferrer ??= import('./typescript-output-inference.js')` and
 /// a `createRequire` `require('typescript')` in its docs UI. Such a dependency
-/// is not compiled: an `import()` whose graph needs it rejects with SC1031,
-/// and a `require()` of it throws SC1031, when it runs. The rest of the
+/// is not compiled: an `import()` whose graph needs it rejects with JSR1031,
+/// and a `require()` of it throws JSR1031, when it runs. The rest of the
 /// program is unaffected.
-/// `SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT` (bytes) overrides the limit.
+/// `JS_RUST_LAZY_COMMONJS_SOURCE_LIMIT` (bytes) overrides the limit.
 pub(super) fn oversized_lazy_commonjs(module: Node) -> bool {
-    let limit = std::env::var("SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT")
+    let limit = std::env::var("JS_RUST_LAZY_COMMONJS_SOURCE_LIMIT")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
         .unwrap_or(LAZY_COMMONJS_SOURCE_LIMIT);
@@ -1140,8 +1140,8 @@ impl ModulePlan {
         if skipped.is_empty() {
             return;
         }
-        if std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
-            eprintln!("scriptc: oversized CommonJS modules not compiled: {skipped:?}");
+        if std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1") {
+            eprintln!("js-rust: oversized CommonJS modules not compiled: {skipped:?}");
         }
         self.modules
             .retain(|file| !skipped.contains(source_file_info(*file).file_name.as_ref() as &str));
@@ -1175,7 +1175,7 @@ fn skipped_oversized_commonjs(plan: &ModulePlan) -> HashSet<String> {
             importers.insert(source_file_info(*target).file_name.to_string(), importer);
         }
     }
-    let trace = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
+    let trace = std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1");
     plan.modules
         .iter()
         .copied()
@@ -1185,7 +1185,7 @@ fn skipped_oversized_commonjs(plan: &ModulePlan) -> HashSet<String> {
             let kept = required.contains(path) || importers.contains_key(path);
             if kept && trace {
                 eprintln!(
-                    "scriptc: oversized CommonJS module {path} is compiled: required={} importer={:?}",
+                    "js-rust: oversized CommonJS module {path} is compiled: required={} importer={:?}",
                     required.contains(path),
                     importers.get(path)
                 );

@@ -24,7 +24,7 @@
   },
   "determinism": {
     "teachings": {
-      "SC4005": "async is unavailable in this compilation mode; the host executes effects — declare a command instead."
+      "JSR4005": "async is unavailable in this compilation mode; the host executes effects — declare a command instead."
     },
     "fences": [
       { "id": "stdlib.math.random", "teaching": "randomness is an effect: request it from the host and receive it as a Msg." },

@@ -78,12 +78,12 @@ fn bun_file_pool() -> Option<&'static std::sync::mpsc::Sender<BunFileWork>> {
         for index in 0..2 {
             let receiver = receiver.clone();
             if std::thread::Builder::new()
-                .name(format!("scriptc-bun-file-{index}"))
+                .name(format!("js-rust-bun-file-{index}"))
                 .spawn(move || {
                     loop {
                         let work = receiver
                             .lock()
-                            .expect("scriptc: poisoned Bun file queue")
+                            .expect("js-rust: poisoned Bun file queue")
                             .recv();
                         let Ok(work) = work else { break };
                         let result = match work.operation {
@@ -152,7 +152,7 @@ fn bun_file_enqueue(path: &JsString, operation: BunFileOperation, pending: BunFi
         state.next_id = state
             .next_id
             .checked_add(1)
-            .expect("scriptc: exhausted Bun file request ids");
+            .expect("js-rust: exhausted Bun file request ids");
         let id = state.next_id;
         state.pending.insert(id, pending);
         BunFileWork {
@@ -218,7 +218,7 @@ fn bun_files_dispatch_one() -> bool {
                     std::io::ErrorKind::ResourceBusy,
                     "could not create Bun file worker",
                 )),
-                _ => unreachable!("scriptc: Bun file completion type mismatch"),
+                _ => unreachable!("js-rust: Bun file completion type mismatch"),
             };
             match result {
                 Ok(bytes) => {
@@ -236,7 +236,7 @@ fn bun_files_dispatch_one() -> bool {
                     std::io::ErrorKind::ResourceBusy,
                     "could not create Bun file worker",
                 )),
-                _ => unreachable!("scriptc: Bun file completion type mismatch"),
+                _ => unreachable!("js-rust: Bun file completion type mismatch"),
             };
             match result {
                 Ok(bytes) => {

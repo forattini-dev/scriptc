@@ -251,7 +251,7 @@ export function objectLiteralRecordType(
           // decide by value — the `kind: "a"` discriminant), and when
           // exactly ONE member fits, build AS that arm — its field types
           // drive every property's coercion, exactly the single-record-arm
-          // rule above. Ambiguous literals keep the SC2003 fence.
+          // rule above. Ambiguous literals keep the JSR2003 fence.
           // Recursive declarations may share a layout while owning distinct
           // union arms. The literal's structurally interned shape can name a
           // different declaration, so consult discriminants even on a match.

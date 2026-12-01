@@ -1,12 +1,12 @@
-import ts from '/tmp/scriptc-redcode-identity-20260913/node_modules/typescript/lib/typescript.js';
+import ts from '/tmp/js-rust-redcode-identity-20260913/node_modules/typescript/lib/typescript.js';
 import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { dirname, resolve, relative, extname } from 'node:path';
 import { builtinModules } from 'node:module';
 const root='/home/cyber/Work/reddb.io/red-dev';
-const output='/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json';
+const output='/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json';
 const config=ts.readConfigFile(root+'/tsconfig.json',ts.sys.readFile);
 const parsed=ts.parseJsonConfigFileContent(config.config,ts.sys,root);
-const virtual=root+'/src/__scriptc_compliance_virtual_probe.ts';
+const virtual=root+'/src/__js_rust_compliance_virtual_probe.ts';
 const source=`import { createCLI } from 'cli-args-parser';\nimport { Box, Text, renderToString, prompt } from 'tuiuiu.js';\nimport { createWizard } from 'tuiuiu.js/hooks';\nimport font from '../assets/fonts/redwall-firacode-subset.ttf' with { type: 'file' };\nimport shell from '../config/bash/rc.sh' with { type: 'text' };\nimport configToml from '../config/bash/starship.toml' with { type: 'text' };\nexport { createCLI, Box, Text, renderToString, prompt, createWizard, font, shell, configToml };\n`;
 const opts={...parsed.options,noEmit:true,skipLibCheck:true};
 function probe(includeShims, explicitBun=false){
@@ -36,7 +36,7 @@ function edges(file){
   ts.forEachChild(n,walk);
  }walk(sf);return list;
 }
-const loaded=JSON.parse(readFileSync('/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/build.json','utf8')).loadedSources.map(x=>x.file);
+const loaded=JSON.parse(readFileSync('/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/build.json','utf8')).loadedSources.map(x=>x.file);
 const actualImports=[];
 for(const file of loaded)for(const e of edges(file))if(e.specifier&&!e.specifier.startsWith('.')&&!e.specifier.startsWith('/'))actualImports.push({file,...e});
 const packages=[];

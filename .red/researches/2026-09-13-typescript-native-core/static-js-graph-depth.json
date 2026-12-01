@@ -9,7 +9,7 @@
   },
   "runs": [
     {
-      "path": "/tmp/scriptc-redcode-depth-isolated-20260914b",
+      "path": "/tmp/js-rust-redcode-depth-isolated-20260914b",
       "status": "refused",
       "seconds": 283.195186249,
       "memoryPeakBytes": 5125693440,
@@ -37,7 +37,7 @@
       }
     },
     {
-      "path": "/tmp/scriptc-redcode-depth-isolated-20260914c",
+      "path": "/tmp/js-rust-redcode-depth-isolated-20260914c",
       "status": "refused",
       "seconds": 291.611595156,
       "memoryPeakBytes": 5149835264,
@@ -65,7 +65,7 @@
       }
     },
     {
-      "path": "/tmp/scriptc-redcode-depth-isolated-20260914d",
+      "path": "/tmp/js-rust-redcode-depth-isolated-20260914d",
       "status": "refused",
       "seconds": 224.18496334300002,
       "memoryPeakBytes": 5328470016,

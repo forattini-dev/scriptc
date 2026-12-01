@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { NpmGraphBuilder } from "./npm.js";
 
 test("embedded npm resolves package imports with Node conditions", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-npm-imports-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-npm-imports-"));
   try {
     const pkg = join(dir, "node_modules", "fixture");
     await mkdir(pkg, { recursive: true });

@@ -7,7 +7,7 @@ import { globSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compile, renderDiagnostics } from "@scriptc/compiler";
+import { compile, renderDiagnostics } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const diagDir = join(repoRoot, "tests/diagnostics");
@@ -25,7 +25,7 @@ describe(`diagnostics corpus (${files.length} programs)`, () => {
       // Flavor-split scratch: some entries reach the backend and emit
       // artifacts (.ll etc.) before failing, and the other flavor's
       // concurrent suite writes the same names — never share the dir.
-      const outDir = join(tmpdir(), `scriptc-diag-${process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain"}`);
+      const outDir = join(tmpdir(), `js-rust-diag-${process.env["JS_RUST_SAN"] === "1" ? "san" : "plain"}`);
       // `// @dynamic` on the entry's FIRST line: compile with the island
       // engine embedded — for diagnostics only --dynamic builds can reach
       // (dynamic-import resolution failures, island-only fences).

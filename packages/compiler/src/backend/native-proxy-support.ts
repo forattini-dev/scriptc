@@ -45,7 +45,7 @@ export function nativeProxyBackendDiagnostics(mod: IrModule, backend: "c" | "llv
     for (const child of Object.values(value)) visit(child, here);
   }
   visit(mod, { file: mod.sourceFile, start: 0, end: 0 });
-  return loc ? [{ code: "SC3001", loc,
+  return loc ? [{ code: "JSR3001", loc,
     message: `the ${backend} backend does not support native Proxy references or dynamic Symbol transport yet; use --backend rust`,
   }] : [];
 }

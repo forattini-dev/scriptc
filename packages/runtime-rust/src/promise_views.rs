@@ -7,7 +7,7 @@ fn promise_view_outcome<T: HeapValue>(outcome: Result<Box<dyn Any>, Caught>) -> 
     outcome.map(|value| {
         *value
             .downcast::<T>()
-            .expect("scriptc: dynamic promise view payload type mismatch")
+            .expect("js-rust: dynamic promise view payload type mismatch")
     })
 }
 

@@ -61,6 +61,6 @@ test("test() on a g-flagged regex aborts with the statefulness fence", async () 
   );
   expect(err.signal).toBe("SIGABRT");
   expect(err.stderr).toContain(
-    "scriptc: test() on a regex with the 'g' or 'y' flag is not supported",
+    "js-rust: test() on a regex with the 'g' or 'y' flag is not supported",
   );
 });

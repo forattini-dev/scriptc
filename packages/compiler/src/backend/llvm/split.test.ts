@@ -99,7 +99,7 @@ test("every shard compiles and its merged object exposes only canonical public d
     SAMPLE.replace("define i64 @public_entry", `${body}\ndefine i64 @public_entry`),
     { minimumBytes: 0, targetBytes: 64 * 1024 },
   )!;
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-llvm-split-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-llvm-split-"));
   scratch.push(dir);
   const objects: string[] = [];
   for (const shard of split.shards) {

@@ -33,7 +33,7 @@ Runtime tests pin subarray offsets, integer conversion and view bounds.
 
 Evidence is retained under
 `.red/tmp/native-integer-loops-checkpoint-20260909/` and
-`/tmp/scriptc-integer-loops-20260909/`.
+`/tmp/js-rust-integer-loops-20260909/`.
 
 The complete plain/sanitized release gate is not accepted: the prior full plain
 attempt stopped at `dynamic import() keeps a failed module rejected` in

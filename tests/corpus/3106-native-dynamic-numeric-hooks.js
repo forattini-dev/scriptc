@@ -23,7 +23,7 @@ console.log(convert(nullish), convert(boolean));
 trace = ''; console.log(Number.parseInt(argument(), radixArgument()), trace);
 trace = ''; console.log(parseInt(argument(), radixArgument()), trace);
 // The plain-function form already supports dynamic this; shorthand object
-// methods retain the compiler's separately tested SC1090 receiver fence.
+// methods retain the compiler's separately tested JSR1090 receiver fence.
 function receiverValueOf() { this.count += 1; return this.count; }
 const receiver = { count: 0, valueOf: receiverValueOf };
 console.log(convert(receiver), receiver.count, convert(receiver), receiver.count);

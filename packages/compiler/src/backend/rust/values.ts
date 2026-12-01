@@ -155,14 +155,14 @@ export class RustValueEmitter {
         return `${name}.with(|slot| slot.borrow().as_ref().cloned().unwrap_or_else(|| runtime::throw_reference_error("${message}".to_owned())))`;
       }
       if (this.isHeapRoot(type) || type.kind === "regex" || type.kind === "symbol" || type.kind === "url" || type.kind === "searchParams" || type.kind === "generator") {
-        return `${name}.with(|slot| slot.borrow().as_ref().expect("scriptc: uninitialized global").clone())`;
+        return `${name}.with(|slot| slot.borrow().as_ref().expect("js-rust: uninitialized global").clone())`;
       }
       if (this.needsClone(type)) return `${name}.with(|slot| slot.borrow().clone())`;
       if (type.kind === "f64" || type.kind === "bool" || type.kind === "classval") return `${name}.with(Cell::get)`;
       this.context.unsupported(`global read type '${type.kind}'`, loc);
     }
     const local = this.local(id, loc);
-    if (this.context.localCells.isStack(id)) return `${mangleLocal(id)}.get().expect("scriptc: read of an uninitialized captured binding")`;
+    if (this.context.localCells.isStack(id)) return `${mangleLocal(id)}.get().expect("js-rust: read of an uninitialized captured binding")`;
     if (this.localIsBoxed(local)) {
       return local.tdz
         ? `runtime::cell_get_tdz(&${mangleLocal(id)}, "${this.context.rustString(local.name)}")`
@@ -173,7 +173,7 @@ export class RustValueEmitter {
 
   private uncheckedGlobalRead(id: string, type: IrType, loc: SrcLoc): string {
     const name = mangleGlobal(id);
-    if (this.isHeapRoot(type) || ["regex", "symbol", "url", "searchParams", "generator"].includes(type.kind)) return `${name}.with(|slot| slot.borrow().as_ref().expect("scriptc: initialized global storage").clone())`;
+    if (this.isHeapRoot(type) || ["regex", "symbol", "url", "searchParams", "generator"].includes(type.kind)) return `${name}.with(|slot| slot.borrow().as_ref().expect("js-rust: initialized global storage").clone())`;
     if (this.needsClone(type)) return `${name}.with(|slot| slot.borrow().clone())`;
     if (type.kind === "f64" || type.kind === "bool" || type.kind === "classval") return `${name}.with(Cell::get)`;
     this.context.unsupported(`global read type '${type.kind}'`, loc);

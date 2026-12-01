@@ -3,7 +3,7 @@
   "scope": "Read-only dependency compliance and original red-dev/redwall prerequisites; no full builds or dependency installs",
   "preparedAt": "2026-09-13T17:02:08.861436+00:00",
   "compiler": {
-    "root": "/tmp/scriptc-redcode-identity-20260913",
+    "root": "/tmp/js-rust-redcode-identity-20260913",
     "head": "30cde1be34c0eddc7d6a4a808796f5c56c851d58",
     "sourceCommitProvidedByRoot": "5e0830c2",
     "historicalAdmissionCompiler": "f1087c892c9fb38ad41c712417284be98dadfe7d",
@@ -65,7 +65,7 @@
         "externalNpmEdges": [],
         "nonliteralEdges": [],
         "unresolvedRelative": [],
-        "fullEvidence": "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json"
+        "fullEvidence": "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json"
       },
       "currentCompilerEligibility": [
         {
@@ -224,7 +224,7 @@
         "externalNpmEdges": [],
         "nonliteralEdges": [],
         "unresolvedRelative": [],
-        "fullEvidence": "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json"
+        "fullEvidence": "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json"
       },
       "currentCompilerEligibility": [
         {
@@ -267,64 +267,64 @@
         "ok": false,
         "startedAt": "2026-09-13T12:24:23.215Z",
         "counts": {
-          "SC2009": 6,
-          "SC2020": 177,
-          "SC2013": 19,
-          "SC2011": 26,
-          "SC1090": 235,
-          "SC2004": 294,
-          "SC2002": 3,
-          "SC2003": 1,
-          "SC2012": 8,
-          "SC1120": 2,
-          "SC1043": 1,
-          "SC1070": 1
+          "JSR2009": 6,
+          "JSR2020": 177,
+          "JSR2013": 19,
+          "JSR2011": 26,
+          "JSR1090": 235,
+          "JSR2004": 294,
+          "JSR2002": 3,
+          "JSR2003": 1,
+          "JSR2012": 8,
+          "JSR1120": 2,
+          "JSR1043": 1,
+          "JSR1070": 1
         },
         "diagnostics": 773,
         "loadedSources": 152,
         "loadedNpmRuntimeSources": 0,
-        "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__default/build.json"
+        "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__default/build.json"
       },
       "red-dev__red-dev__auto": {
         "status": "diagnostic-refusal",
         "ok": false,
         "startedAt": "2026-09-13T12:25:38.055Z",
         "counts": {
-          "SC2009": 6,
-          "SC2020": 177,
-          "SC2013": 19,
-          "SC2011": 26,
-          "SC1090": 235,
-          "SC2004": 294,
-          "SC2002": 3,
-          "SC2003": 1,
-          "SC2012": 8,
-          "SC1120": 2,
-          "SC1043": 1,
-          "SC1070": 1
+          "JSR2009": 6,
+          "JSR2020": 177,
+          "JSR2013": 19,
+          "JSR2011": 26,
+          "JSR1090": 235,
+          "JSR2004": 294,
+          "JSR2002": 3,
+          "JSR2003": 1,
+          "JSR2012": 8,
+          "JSR1120": 2,
+          "JSR1043": 1,
+          "JSR1070": 1
         },
         "diagnostics": 773,
         "loadedSources": 152,
         "loadedNpmRuntimeSources": 0,
-        "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
+        "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
       },
       "red-dev__redwall__default": {
         "status": "diagnostic-refusal",
         "ok": false,
         "startedAt": "2026-09-13T12:24:35.111Z",
         "counts": {
-          "SC0001": 3
+          "JSR0001": 3
         },
         "diagnostics": 3,
         "loadedSources": 1,
         "loadedNpmRuntimeSources": 0,
-        "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-dev__redwall__default/build.json"
+        "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-dev__redwall__default/build.json"
       }
     },
     "defaultAndAutoDiagnosticsIdentical": true,
     "literalAnyAssetDiagnostics": [
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/red-skills-set.ts",
@@ -337,7 +337,7 @@
         "sourceLine": "import trustedRootFile from \"../vendor/sigstore/trusted_root.embedded\" with { type: \"file\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -350,7 +350,7 @@
         "sourceLine": "import rcSh from \"../config/bash/rc.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -363,7 +363,7 @@
         "sourceLine": "import pathSh from \"../config/bash/path.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -376,7 +376,7 @@
         "sourceLine": "import initSh from \"../config/bash/init.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -389,7 +389,7 @@
         "sourceLine": "import aliasesSh from \"../config/bash/aliases.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -402,7 +402,7 @@
         "sourceLine": "import functionsSh from \"../config/bash/functions.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -415,7 +415,7 @@
         "sourceLine": "import promptSh from \"../config/bash/prompt.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -428,7 +428,7 @@
         "sourceLine": "import sharedSh from \"../config/bash/shared.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -441,7 +441,7 @@
         "sourceLine": "import zellijSh from \"../config/bash/zellij.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -454,7 +454,7 @@
         "sourceLine": "import redSkillsWatchSh from \"../config/bash/red-skills-watch.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -467,7 +467,7 @@
         "sourceLine": "import windowsClipboardSh from \"../config/bash/windows-clipboard.sh\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -480,7 +480,7 @@
         "sourceLine": "import inputrc from \"../config/bash/inputrc.conf\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -493,7 +493,7 @@
         "sourceLine": "import starshipToml from \"../config/bash/starship.toml\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
@@ -506,7 +506,7 @@
         "sourceLine": "import zellijBase from \"../config/zellij/config.kdl\" with { type: \"text\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
@@ -519,7 +519,7 @@
         "sourceLine": "import darkPng from \"../assets/wallpapers/dark.png\" with { type: \"file\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
@@ -532,7 +532,7 @@
         "sourceLine": "import lightPng from \"../assets/wallpapers/light.png\" with { type: \"file\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
@@ -545,7 +545,7 @@
         "sourceLine": "import obsidianPng from \"../assets/wallpapers/obsidian.png\" with { type: \"file\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
@@ -558,7 +558,7 @@
         "sourceLine": "import marblePng from \"../assets/wallpapers/marble.png\" with { type: \"file\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
@@ -571,7 +571,7 @@
         "sourceLine": "import cobaltPng from \"../assets/wallpapers/cobalt.png\" with { type: \"file\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
@@ -584,7 +584,7 @@
         "sourceLine": "import flarePng from \"../assets/wallpapers/flare.png\" with { type: \"file\" };"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'any' run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/redwall-font.ts",
@@ -599,7 +599,7 @@
     ],
     "otherSC2011": [
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'Provider' have no static representation but run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/manifest.ts",
@@ -612,7 +612,7 @@
         "sourceLine": "const sudoProvider = (pr: ProviderSpec): Provider => ({ ...pr, needsSudo: true });"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'Provider' have no static representation but run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/manifest.ts",
@@ -625,7 +625,7 @@
         "sourceLine": "const admin = (pr: ProviderSpec): Provider => ({ ...pr, needsAdmin: true });"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'AptDowngrade[] | []' have no static representation but run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/providers.ts",
@@ -638,7 +638,7 @@
         "sourceLine": "      for (const downgrade of plan.downgrades) log.plain(`       ${downgradeLine(downgrade)}`);"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'string | ArrayBuffer | Uint8Array<ArrayBufferLike>' have no static representation but run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/checksum.ts",
@@ -651,7 +651,7 @@
         "sourceLine": "export function sha256Hex(bytes: ArrayBuffer | Uint8Array | string): string {"
       },
       {
-        "code": "SC2011",
+        "code": "JSR2011",
         "message": "values of type 'FullUpgradePlan' have no static representation but run in the embedded dynamic engine, which this build does not include",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-dev/src/apt-upgrade.ts",
@@ -666,11 +666,11 @@
     ],
     "typedApiDiagnosticGroups": [
       {
-        "message": "'Bun.spawn' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Bun.spawn' is typed by @types/node but has no js-rust lowering yet",
         "count": 33,
         "example": {
-          "code": "SC2020",
-          "message": "'Bun.spawn' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Bun.spawn' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/sudo-preflight.ts",
             "start": 2019,
@@ -683,11 +683,11 @@
         }
       },
       {
-        "message": "'Bun.write' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Bun.write' is typed by @types/node but has no js-rust lowering yet",
         "count": 29,
         "example": {
-          "code": "SC2020",
-          "message": "'Bun.write' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Bun.write' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/build-resources.ts",
             "start": 489,
@@ -700,11 +700,11 @@
         }
       },
       {
-        "message": "'BunFile.text' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'BunFile.text' is typed by @types/node but has no js-rust lowering yet",
         "count": 18,
         "example": {
-          "code": "SC2020",
-          "message": "'BunFile.text' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'BunFile.text' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/migrations.ts",
             "start": 10619,
@@ -717,11 +717,11 @@
         }
       },
       {
-        "message": "'Bun.which' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Bun.which' is typed by @types/node but has no js-rust lowering yet",
         "count": 15,
         "example": {
-          "code": "SC2020",
-          "message": "'Bun.which' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Bun.which' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/migrations.ts",
             "start": 2394,
@@ -734,11 +734,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.stdout' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.stdout' is typed by @types/node but has no js-rust lowering yet",
         "count": 12,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.stdout' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.stdout' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/migrations.ts",
             "start": 2985,
@@ -751,11 +751,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.exited' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.exited' is typed by @types/node but has no js-rust lowering yet",
         "count": 12,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.exited' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"pipe\", \"ignore\">.exited' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/migrations.ts",
             "start": 3026,
@@ -768,11 +768,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.exited' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.exited' is typed by @types/node but has no js-rust lowering yet",
         "count": 9,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.exited' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.exited' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/theme-editors.ts",
             "start": 9019,
@@ -785,11 +785,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.stdout' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.stdout' is typed by @types/node but has no js-rust lowering yet",
         "count": 7,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.stdout' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.stdout' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/windows-theme.ts",
             "start": 4589,
@@ -802,11 +802,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.exited' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.exited' is typed by @types/node but has no js-rust lowering yet",
         "count": 6,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.exited' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"pipe\", \"pipe\">.exited' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/windows-theme.ts",
             "start": 4631,
@@ -819,11 +819,11 @@
         }
       },
       {
-        "message": "'Bun.spawnSync' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Bun.spawnSync' is typed by @types/node but has no js-rust lowering yet",
         "count": 4,
         "example": {
-          "code": "SC2020",
-          "message": "'Bun.spawnSync' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Bun.spawnSync' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/migrations.ts",
             "start": 14764,
@@ -836,11 +836,11 @@
         }
       },
       {
-        "message": "'process.stdout.columns as a plain number' is part of the standard library types but has no scriptc lowering yet",
+        "message": "'process.stdout.columns as a plain number' is part of the standard library types but has no js-rust lowering yet",
         "count": 3,
         "example": {
-          "code": "SC2020",
-          "message": "'process.stdout.columns as a plain number' is part of the standard library types but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'process.stdout.columns as a plain number' is part of the standard library types but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/main.ts",
             "start": 34776,
@@ -853,11 +853,11 @@
         }
       },
       {
-        "message": "'.splice with 3 arguments' is part of the standard library types but has no scriptc lowering yet",
+        "message": "'.splice with 3 arguments' is part of the standard library types but has no js-rust lowering yet",
         "count": 3,
         "example": {
-          "code": "SC2020",
-          "message": "'.splice with 3 arguments' is part of the standard library types but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'.splice with 3 arguments' is part of the standard library types but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/codex-statusline.ts",
             "start": 2120,
@@ -870,11 +870,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"inherit\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"inherit\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no js-rust lowering yet",
         "count": 2,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"inherit\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"inherit\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/sudo-preflight.ts",
             "start": 2113,
@@ -887,11 +887,11 @@
         }
       },
       {
-        "message": "'SyncSubprocess<\"pipe\", \"pipe\">.stdout' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'SyncSubprocess<\"pipe\", \"pipe\">.stdout' is typed by @types/node but has no js-rust lowering yet",
         "count": 2,
         "example": {
-          "code": "SC2020",
-          "message": "'SyncSubprocess<\"pipe\", \"pipe\">.stdout' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'SyncSubprocess<\"pipe\", \"pipe\">.stdout' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/blesh.ts",
             "start": 4441,
@@ -904,11 +904,11 @@
         }
       },
       {
-        "message": "'{ (path: string | URL, options?: BlobPropertyBag | undefined): BunFile; (path: Uint8Array<ArrayBuffer> | ArrayBufferLike, options?: BlobPropertyBag | undefined): BunFile; (fileDescriptor: number, options?: BlobPropertyBag | undefined): BunFile; }' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'{ (path: string | URL, options?: BlobPropertyBag | undefined): BunFile; (path: Uint8Array<ArrayBuffer> | ArrayBufferLike, options?: BlobPropertyBag | undefined): BunFile; (fileDescriptor: number, options?: BlobPropertyBag | undefined): BunFile; }' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'{ (path: string | URL, options?: BlobPropertyBag | undefined): BunFile; (path: Uint8Array<ArrayBuffer> | ArrayBufferLike, options?: BlobPropertyBag | undefined): BunFile; (fileDescriptor: number, options?: BlobPropertyBag | undefined): BunFile; }' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'{ (path: string | URL, options?: BlobPropertyBag | undefined): BunFile; (path: Uint8Array<ArrayBuffer> | ArrayBufferLike, options?: BlobPropertyBag | undefined): BunFile; (fileDescriptor: number, options?: BlobPropertyBag | undefined): BunFile; }' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/build-resources.ts",
             "start": 433,
@@ -921,11 +921,11 @@
         }
       },
       {
-        "message": "'{ <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.Readable = \"pipe\", const Err extends SpawnOptions.Readable = \"inherit\">(options: SpawnOptions<In, Out, Err> & { cmd: string[]; }): Subprocess<...>; <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.R...' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'{ <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.Readable = \"pipe\", const Err extends SpawnOptions.Readable = \"inherit\">(options: SpawnOptions<In, Out, Err> & { cmd: string[]; }): Subprocess<...>; <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.R...' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'{ <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.Readable = \"pipe\", const Err extends SpawnOptions.Readable = \"inherit\">(options: SpawnOptions<In, Out, Err> & { cmd: string[]; }): Subprocess<...>; <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.R...' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'{ <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.Readable = \"pipe\", const Err extends SpawnOptions.Readable = \"inherit\">(options: SpawnOptions<In, Out, Err> & { cmd: string[]; }): Subprocess<...>; <const In extends SpawnOptions.Writable = \"ignore\", const Out extends SpawnOptions.R...' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/build-resources.ts",
             "start": 456,
@@ -938,11 +938,11 @@
         }
       },
       {
-        "message": "'{ (destination: BunFile | S3File | PathLike, input: string | Archive | BlobPart[] | Blob | ArrayBufferLike | TypedArray<...>, options?: { ...; } | undefined): Promise<...>; (destination: BunFile, input: Response, options?: { ...; } | undefined): Promise<...>; (destinationPath: PathLike, input: Response, options?: { ...' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'{ (destination: BunFile | S3File | PathLike, input: string | Archive | BlobPart[] | Blob | ArrayBufferLike | TypedArray<...>, options?: { ...; } | undefined): Promise<...>; (destination: BunFile, input: Response, options?: { ...; } | undefined): Promise<...>; (destinationPath: PathLike, input: Response, options?: { ...' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'{ (destination: BunFile | S3File | PathLike, input: string | Archive | BlobPart[] | Blob | ArrayBufferLike | TypedArray<...>, options?: { ...; } | undefined): Promise<...>; (destination: BunFile, input: Response, options?: { ...; } | undefined): Promise<...>; (destinationPath: PathLike, input: Response, options?: { ...' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'{ (destination: BunFile | S3File | PathLike, input: string | Archive | BlobPart[] | Blob | ArrayBufferLike | TypedArray<...>, options?: { ...; } | undefined): Promise<...>; (destination: BunFile, input: Response, options?: { ...; } | undefined): Promise<...>; (destinationPath: PathLike, input: Response, options?: { ...' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/build-resources.ts",
             "start": 481,
@@ -955,11 +955,11 @@
         }
       },
       {
-        "message": "'console.log' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'console.log' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'console.log' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'console.log' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/log.ts",
             "start": 3411,
@@ -972,11 +972,11 @@
         }
       },
       {
-        "message": "'spawnSync option 'cwd'' is part of the standard library types but has no scriptc lowering yet",
+        "message": "'spawnSync option 'cwd'' is part of the standard library types but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'spawnSync option 'cwd'' is part of the standard library types but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'spawnSync option 'cwd'' is part of the standard library types but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/red-skills-acquire.ts",
             "start": 14388,
@@ -989,11 +989,11 @@
         }
       },
       {
-        "message": "'Bun.file' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Bun.file' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'Bun.file' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Bun.file' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/build-resources.ts",
             "start": 440,
@@ -1006,11 +1006,11 @@
         }
       },
       {
-        "message": "'SyncSubprocess<\"pipe\", \"ignore\">.exitCode' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'SyncSubprocess<\"pipe\", \"ignore\">.exitCode' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'SyncSubprocess<\"pipe\", \"ignore\">.exitCode' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'SyncSubprocess<\"pipe\", \"ignore\">.exitCode' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/migrations.ts",
             "start": 14852,
@@ -1023,11 +1023,11 @@
         }
       },
       {
-        "message": "'Stats.uid' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Stats.uid' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'Stats.uid' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Stats.uid' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/wsl.ts",
             "start": 9115,
@@ -1040,11 +1040,11 @@
         }
       },
       {
-        "message": "'Error.stack' is part of the standard library types but has no scriptc lowering yet",
+        "message": "'Error.stack' is part of the standard library types but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'Error.stack' is part of the standard library types but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Error.stack' is part of the standard library types but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/crash.ts",
             "start": 2717,
@@ -1057,11 +1057,11 @@
         }
       },
       {
-        "message": "'BunFile.bytes' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'BunFile.bytes' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'BunFile.bytes' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'BunFile.bytes' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
             "start": 12461,
@@ -1074,11 +1074,11 @@
         }
       },
       {
-        "message": "'CryptoHasher.digest' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'CryptoHasher.digest' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'CryptoHasher.digest' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'CryptoHasher.digest' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/wallpaper.ts",
             "start": 11840,
@@ -1091,11 +1091,11 @@
         }
       },
       {
-        "message": "'require' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'require' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'require' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'require' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/manifest.ts",
             "start": 58848,
@@ -1108,11 +1108,11 @@
         }
       },
       {
-        "message": "'BunFile.size' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'BunFile.size' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'BunFile.size' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'BunFile.size' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/main.ts",
             "start": 111514,
@@ -1125,11 +1125,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"ignore\", \"pipe\">.exited' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"ignore\", \"pipe\">.exited' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"ignore\", \"pipe\">.exited' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"ignore\", \"pipe\">.exited' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/alacritty.ts",
             "start": 2441,
@@ -1142,11 +1142,11 @@
         }
       },
       {
-        "message": "'SyncSubprocess<\"ignore\", \"ignore\">.exitCode' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'SyncSubprocess<\"ignore\", \"ignore\">.exitCode' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'SyncSubprocess<\"ignore\", \"ignore\">.exitCode' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'SyncSubprocess<\"ignore\", \"ignore\">.exitCode' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/platform.ts",
             "start": 3942,
@@ -1159,11 +1159,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.unref' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.unref' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.unref' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"ignore\", \"ignore\">.unref' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/red-skills-watch.ts",
             "start": 22547,
@@ -1176,11 +1176,11 @@
         }
       },
       {
-        "message": "'new Set(values)' is part of the standard library types but has no scriptc lowering yet",
+        "message": "'new Set(values)' is part of the standard library types but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'new Set(values)' is part of the standard library types but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'new Set(values)' is part of the standard library types but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/report.ts",
             "start": 8941,
@@ -1193,11 +1193,11 @@
         }
       },
       {
-        "message": "'Subprocess<\"ignore\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Subprocess<\"ignore\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'Subprocess<\"ignore\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Subprocess<\"ignore\", \"inherit\", \"inherit\">.exited' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/providers.ts",
             "start": 8266,
@@ -1210,11 +1210,11 @@
         }
       },
       {
-        "message": "'{ (command: string): SpawnSyncReturns<NonSharedBuffer>; (command: string, options: SpawnSyncOptionsWithStringEncoding): SpawnSyncReturns<...>; (command: string, options: SpawnSyncOptionsWithBufferEncoding): SpawnSyncReturns<...>; (command: string, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<...>; (comm...' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'{ (command: string): SpawnSyncReturns<NonSharedBuffer>; (command: string, options: SpawnSyncOptionsWithStringEncoding): SpawnSyncReturns<...>; (command: string, options: SpawnSyncOptionsWithBufferEncoding): SpawnSyncReturns<...>; (command: string, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<...>; (comm...' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'{ (command: string): SpawnSyncReturns<NonSharedBuffer>; (command: string, options: SpawnSyncOptionsWithStringEncoding): SpawnSyncReturns<...>; (command: string, options: SpawnSyncOptionsWithBufferEncoding): SpawnSyncReturns<...>; (command: string, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<...>; (comm...' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'{ (command: string): SpawnSyncReturns<NonSharedBuffer>; (command: string, options: SpawnSyncOptionsWithStringEncoding): SpawnSyncReturns<...>; (command: string, options: SpawnSyncOptionsWithBufferEncoding): SpawnSyncReturns<...>; (command: string, options?: SpawnSyncOptions | undefined): SpawnSyncReturns<...>; (comm...' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/github-token.ts",
             "start": 3470,
@@ -1227,11 +1227,11 @@
         }
       },
       {
-        "message": "'Response.arrayBuffer() in a static build' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'Response.arrayBuffer() in a static build' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'Response.arrayBuffer() in a static build' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'Response.arrayBuffer() in a static build' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/windows-output.ts",
             "start": 1246,
@@ -1244,11 +1244,11 @@
         }
       },
       {
-        "message": "'new TextDecoder' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'new TextDecoder' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'new TextDecoder' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'new TextDecoder' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/windows-output.ts",
             "start": 1032,
@@ -1261,11 +1261,11 @@
         }
       },
       {
-        "message": "'TextDecoder.decode' is typed by @types/node but has no scriptc lowering yet",
+        "message": "'TextDecoder.decode' is typed by @types/node but has no js-rust lowering yet",
         "count": 1,
         "example": {
-          "code": "SC2020",
-          "message": "'TextDecoder.decode' is typed by @types/node but has no scriptc lowering yet",
+          "code": "JSR2020",
+          "message": "'TextDecoder.decode' is typed by @types/node but has no js-rust lowering yet",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/red-dev/src/windows-output.ts",
             "start": 1088,
@@ -1282,7 +1282,7 @@
   },
   "typescriptProbe": {
     "version": "5.9.3",
-    "evidence": "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json",
+    "evidence": "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json",
     "virtualEntryOnly": true,
     "consumerFileWritten": false,
     "fullConsumerTypecheckRun": false,
@@ -1363,11 +1363,11 @@
       "id": "typed-packages-not-untyped",
       "owner": "compiler npm admission/lowering",
       "severity": "blocking",
-      "finding": "cli-args-parser and tuiuiu.js publish their own declaration surfaces; current resolver finds both JS and declarations at all actual imported subpaths; current auto-eligibility heuristic accepts all three specifiers. Missing npm typing is not the explanation for their baseline SC2013 refusals.",
+      "finding": "cli-args-parser and tuiuiu.js publish their own declaration surfaces; current resolver finds both JS and declarations at all actual imported subpaths; current auto-eligibility heuristic accepts all three specifiers. Missing npm typing is not the explanation for their baseline JSR2013 refusals.",
       "evidence": [
-        "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json",
-        "/tmp/scriptc-dependency-compliance-20260913/npm-eligibility.json",
-        "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
+        "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json",
+        "/tmp/js-rust-dependency-compliance-20260913/npm-eligibility.json",
+        "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
       ],
       "caveat": "Heuristic eligibility is not full lowering or successful native compilation. Baseline does not retain per-package fallback reason and uses an older compiler."
     },
@@ -1377,7 +1377,7 @@
       "severity": "informational",
       "finding": "Both installed manifests have no runtime/optional/peer dependencies. AST traversal of actual imported entrypoints finds no external npm import, require, or nonliteral dependency edge; only Node builtins. No untyped transitive npm package is evidenced in this red-dev dependency graph.",
       "evidence": [
-        "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json"
+        "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json"
       ],
       "caveat": "Conservative module syntax reachability includes barrel exports/conditional imports; it is not function reachability, execution tracing, or a native support guarantee for Node builtins."
     },
@@ -1389,21 +1389,21 @@
       "evidence": [
         "/home/cyber/Work/reddb.io/red-dev/tsconfig.json",
         "/home/cyber/Work/reddb.io/red-dev/package.json",
-        "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json"
+        "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json"
       ],
       "suggestedConsumerAction": "Align the type directive with the direct dependency (types:[bun]) or declare/install bun-types directly if that directive is intentional; preserve lockfile/install reproducibility. No edit performed.",
-      "caveat": "Scriptc already separately resolves the installed bun surface; the 773 baseline has no SC0001 type-directive error. This is not an explanation for all native refusals and no full consumer tsc run was performed."
+      "caveat": "js-rust already separately resolves the installed bun surface; the 773 baseline has no JSR0001 type-directive error. This is not an explanation for all native refusals and no full consumer tsc run was performed."
     },
     {
       "id": "typed-assets-lost",
       "owner": "compiler project declaration adoption and Bun asset lowering",
       "severity": "blocking",
-      "finding": "All 21 literal any SC2011 diagnostics in the baseline are Bun asset imports, not imports of untyped npm packages. Consumer shims already declare string for .sh/.conf/.kdl/.png/.ttf/.embedded, covering 20 sites. The current compiler constructs entry/ambient/runtime type roots without adopting tsconfig-included project declaration roots. A bounded TS probe types font/shell as string when original shims are present and any when absent.",
+      "finding": "All 21 literal any JSR2011 diagnostics in the baseline are Bun asset imports, not imports of untyped npm packages. Consumer shims already declare string for .sh/.conf/.kdl/.png/.ttf/.embedded, covering 20 sites. The current compiler constructs entry/ambient/runtime type roots without adopting tsconfig-included project declaration roots. A bounded TS probe types font/shell as string when original shims are present and any when absent.",
       "evidence": [
         "/home/cyber/Work/reddb.io/red-dev/src/shims.d.ts",
-        "/tmp/scriptc-redcode-identity-20260913/packages/compiler/src/frontend/program.ts",
-        "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json",
-        "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
+        "/tmp/js-rust-redcode-identity-20260913/packages/compiler/src/frontend/program.ts",
+        "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json",
+        "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
       ],
       "suggestedCompilerAction": "Adopt applicable project ambient declarations and implement the explicit Bun text/file loader contract. Correct types alone cannot embed assets or supply runtime file paths."
     },
@@ -1415,7 +1415,7 @@
       "evidence": [
         "/home/cyber/Work/reddb.io/red-dev/src/dotfiles.ts",
         "/home/cyber/Work/reddb.io/red-dev/src/shims.d.ts",
-        "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json"
+        "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json"
       ],
       "suggestedAction": "Specify the text-content string contract at this asset boundary and teach the compiler to honor the explicit text loader; do not treat generic TOML any as an untyped runtime npm dependency.",
       "caveat": "A wildcard declaration must accurately distinguish text content from parsed TOML imports; blindly making every TOML value a string would be unsound."
@@ -1424,9 +1424,9 @@
       "id": "typed-native-apis",
       "owner": "compiler frontend/runtime lowering",
       "severity": "blocking",
-      "finding": "The baseline contains 177 SC2020 diagnostics for already-typed APIs, including Bun.spawn/write/which/file-related calls and subprocess streams/exits, plus typed standard operations. It also has 5 SC2011 representation failures on named/structural types and 294 propagated SC2004 diagnostics. Adding types to consumer code cannot itself implement these APIs.",
+      "finding": "The baseline contains 177 JSR2020 diagnostics for already-typed APIs, including Bun.spawn/write/which/file-related calls and subprocess streams/exits, plus typed standard operations. It also has 5 JSR2011 representation failures on named/structural types and 294 propagated JSR2004 diagnostics. Adding types to consumer code cannot itself implement these APIs.",
       "evidence": [
-        "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
+        "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/build.json"
       ],
       "caveat": "Historical diagnostic locations, not 773 independent bugs or confirmed-current counts. Variadic/other compiler changes since baseline may already remove some."
     },
@@ -1434,13 +1434,13 @@
       "id": "redwall-staging-prerequisite",
       "owner": "consumer build entry/staging contract",
       "severity": "blocking-prerequisite",
-      "finding": "scripts/redwall-bin-main.ts is a staging template, not a standalone entry at its current location. Its three relative source imports are absent in scripts/, and the documented .red/tmp/redwall-build/src staging tree is also absent. The entry also imports REDWALL_SUBSET_BYTES, an export generated by the preparation script and absent from original src/redwall-font.ts. The baseline three SC0001 diagnostics therefore identify missing generated source prerequisites, not npm types.",
+      "finding": "scripts/redwall-bin-main.ts is a staging template, not a standalone entry at its current location. Its three relative source imports are absent in scripts/, and the documented .red/tmp/redwall-build/src staging tree is also absent. The entry also imports REDWALL_SUBSET_BYTES, an export generated by the preparation script and absent from original src/redwall-font.ts. The baseline three JSR0001 diagnostics therefore identify missing generated source prerequisites, not npm types.",
       "evidence": [
         "/home/cyber/Work/reddb.io/red-dev/scripts/redwall-bin-main.ts",
         "/home/cyber/Work/reddb.io/red-dev/scripts/build-redwall-bin.sh",
         "/home/cyber/Work/reddb.io/red-dev/src/redwall-font.ts",
-        "/tmp/scriptc-all-binary-admission-20260913/red-dev__redwall__default/build.json",
-        "/tmp/scriptc-all-binary-admission-20260913/redwall-existing-inputs.json"
+        "/tmp/js-rust-all-binary-admission-20260913/red-dev__redwall__default/build.json",
+        "/tmp/js-rust-all-binary-admission-20260913/redwall-existing-inputs.json"
       ],
       "suggestedConsumerAction": "Provide the intended prepared entry and generated assets, or maintain a canonical source entry whose imports resolve in its actual source location. No preparation/build script executed."
     },
@@ -1448,7 +1448,7 @@
       "id": "redwall-rewrites-not-native-proof",
       "owner": "consumer build reproducibility and compiler compatibility roadmap",
       "severity": "comparison-boundary",
-      "finding": "The existing script does more than staging: it replaces brand code, stubs type modules, substitutes Float64Array/arithmetic, and changes PNG compression from level 9 to default before invoking scriptc --dynamic without an explicit Rust pin. This is not proof of native Rust compilation of the unchanged original graph, nor an equivalent-source benchmark.",
+      "finding": "The existing script does more than staging: it replaces brand code, stubs type modules, substitutes Float64Array/arithmetic, and changes PNG compression from level 9 to default before invoking js-rust --dynamic without an explicit Rust pin. This is not proof of native Rust compilation of the unchanged original graph, nor an equivalent-source benchmark.",
       "evidence": [
         "/home/cyber/Work/reddb.io/red-dev/scripts/build-redwall-bin.sh",
         "/home/cyber/Work/reddb.io/red-dev/src/png.ts"
@@ -1563,72 +1563,72 @@
       "bytes": 479
     },
     {
-      "path": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/build.json",
+      "path": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/build.json",
       "sha256": "7e7ad2ea6a1257fa13b7dd4b5b0bef4f3986478bc15b9d5b054458d4cd1b939e",
       "bytes": 402988
     },
     {
-      "path": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__default/build.json",
+      "path": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__default/build.json",
       "sha256": "b7464188615503f125e8705ae70cdcec7a29e460030222d0e66ecec6973ce4de",
       "bytes": 402971
     },
     {
-      "path": "/tmp/scriptc-all-binary-admission-20260913/red-dev__redwall__default/build.json",
+      "path": "/tmp/js-rust-all-binary-admission-20260913/red-dev__redwall__default/build.json",
       "sha256": "40ea9a44d3a62255c9bfd3fcf636ac6fc3473f4b69b0829e97f8807e6972e943",
       "bytes": 1927
     },
     {
-      "path": "/tmp/scriptc-all-binary-admission-20260913/redwall-existing-inputs.json",
+      "path": "/tmp/js-rust-all-binary-admission-20260913/redwall-existing-inputs.json",
       "sha256": "8d9f858f6d5bc1fa327e08a0f59224c98a0f975e284970c0d10e68f5b3eb08a3",
       "bytes": 1104
     },
     {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/npm-eligibility.json",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/npm-eligibility.json",
       "sha256": "45e4f2b664f3b9e10a49587c3659341bf18c23673e9996cb78102dc028952f54",
       "bytes": 1986
     },
     {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/npm-eligibility.log",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/npm-eligibility.log",
       "sha256": "a3eb0855fea10aace1642002bd3ad4e9fc7a9c8a61d467edee8ed50d9201223b",
       "bytes": 1935
     },
     {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/npm-eligibility.mjs",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/npm-eligibility.mjs",
       "sha256": "58287e3d2e20b83dc20f32bfbab33295a65a6761735005d183e17b0a3b16f2cd",
       "bytes": 1052
     },
     {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json",
       "sha256": "fbee8397fc466c1c50a04de7ca9347f2cb108d822c959c27960aa9797f45879d",
       "bytes": 92528
     },
     {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.log",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.log",
       "sha256": "5191c487ea09fc1aeed8eb865bca11e627cf777daf37f888865ad676f9c921df",
       "bytes": 3845
     },
     {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.mjs",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.mjs",
       "sha256": "ca631f138ef5f66f0922bdc7e02e4271a250edaffe3abb8e57e41edb1234039f",
       "bytes": 8534
     },
     {
-      "path": "/tmp/scriptc-redcode-identity-20260913/.red/checkpoints/2026-09-13-native-consumer-builds/admission.json",
+      "path": "/tmp/js-rust-redcode-identity-20260913/.red/checkpoints/2026-09-13-native-consumer-builds/admission.json",
       "sha256": "9ab4cdce2ade011e2d3dbf5bd69b2e7fd96c9a792bbeb6f248ba6f4f927ee095",
       "bytes": 13577
     },
     {
-      "path": "/tmp/scriptc-redcode-identity-20260913/packages/compiler/src/frontend/npm-static-auto.ts",
+      "path": "/tmp/js-rust-redcode-identity-20260913/packages/compiler/src/frontend/npm-static-auto.ts",
       "sha256": "56da41ed9b5bc3f1138db0e16cc3496f9b69a4967aa45fb5fc1228d81eca1b32",
       "bytes": 8542
     },
     {
-      "path": "/tmp/scriptc-redcode-identity-20260913/packages/compiler/src/frontend/npm-static.ts",
+      "path": "/tmp/js-rust-redcode-identity-20260913/packages/compiler/src/frontend/npm-static.ts",
       "sha256": "6cf79248a2ddb87cd475b85e2d9e4585ec3d6114e63a891204e2b599408bf5b4",
       "bytes": 23314
     },
     {
-      "path": "/tmp/scriptc-redcode-identity-20260913/packages/compiler/src/frontend/program.ts",
+      "path": "/tmp/js-rust-redcode-identity-20260913/packages/compiler/src/frontend/program.ts",
       "sha256": "edc96d4c40495c9e2ebf84840246a97e0406037b918e37ff2b3da2361526cffe",
       "bytes": 161143
     }
@@ -1645,8 +1645,8 @@
         "allowEngine": false,
         "optimization": "dev",
         "target": "bun",
-        "outDir": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__default",
-        "outPath": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__default/program"
+        "outDir": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__default",
+        "outPath": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__default/program"
       },
       "freshBuildPerformed": false,
       "probeCompilerHead": "30cde1be34c0eddc7d6a4a808796f5c56c851d58"
@@ -1662,8 +1662,8 @@
         "allowEngine": false,
         "optimization": "dev",
         "target": "bun",
-        "outDir": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto",
-        "outPath": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/program",
+        "outDir": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto",
+        "outPath": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/program",
         "npmStatic": "auto"
       },
       "freshBuildPerformed": false,
@@ -1680,8 +1680,8 @@
         "allowEngine": false,
         "optimization": "dev",
         "target": "node24",
-        "outDir": "/tmp/scriptc-all-binary-admission-20260913/red-dev__redwall__default",
-        "outPath": "/tmp/scriptc-all-binary-admission-20260913/red-dev__redwall__default/program"
+        "outDir": "/tmp/js-rust-all-binary-admission-20260913/red-dev__redwall__default",
+        "outPath": "/tmp/js-rust-all-binary-admission-20260913/red-dev__redwall__default/program"
       },
       "freshBuildPerformed": false,
       "probeCompilerHead": "30cde1be34c0eddc7d6a4a808796f5c56c851d58"

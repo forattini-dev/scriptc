@@ -1,4 +1,4 @@
-# Community PR triage for the scriptc fork
+# Community PR triage for the js-rust fork
 
 Date: 2026-08-23
 Query: Continue the fork mission by studying community PRs opened against the official repository.
@@ -59,10 +59,10 @@ Avoid adopting as written: #198, #213, #217–#224, and the Windows pair #27/#20
 | [#48](https://github.com/vercel-labs/scriptc/pull/48), [#49](https://github.com/vercel-labs/scriptc/pull/49), [#50](https://github.com/vercel-labs/scriptc/pull/50) | Well-scoped lowering improvements with focused C/LLVM tests. They are hundreds of upstream commits old; retain tests and re-derive implementation against current representations. |
 | [#43](https://github.com/vercel-labs/scriptc/pull/43) | Compile-time two-argument `URL` resolution is small and useful, but the PR adds no test. Add valid, invalid, and non-literal diagnostics before porting. |
 | [#130](https://github.com/vercel-labs/scriptc/pull/130) | Honest partial-shim coverage is valuable and tested, but review identified stale documentation. Update docs and re-audit the current builtin inventory. |
-| [#197](https://github.com/vercel-labs/scriptc/pull/197) | Correctly forwards `paths` to tsgo, but its regression asserts only that `SC0001` disappears. A real build of the same alias still fails with `SC1090` because lowering cannot resolve the imported binding. Keep the configuration logic as input to a complete checker-plus-lowering implementation. |
+| [#197](https://github.com/vercel-labs/scriptc/pull/197) | Correctly forwards `paths` to tsgo, but its regression asserts only that `JSR0001` disappears. A real build of the same alias still fails with `JSR1090` because lowering cannot resolve the imported binding. Keep the configuration logic as input to a complete checker-plus-lowering implementation. |
 | [#200](https://github.com/vercel-labs/scriptc/pull/200) | Identifies genuine drift between checker and lowering resolvers, but mixes self-name/directory fixes with a paths registry and conflicts in current lowering. Split it into independently tested slices after #197. |
 | [#201](https://github.com/vercel-labs/scriptc/pull/201) | Avoiding `RangeError` on huge diagnostic sets is useful, but a fixed count of 1000 has no direct regression and is only an indirect size bound. Prefer a deterministic rendered-byte budget with tests. |
-| [#196](https://github.com/vercel-labs/scriptc/pull/196) | Correctly spots tsgo option-serialization gaps, but JSX typechecking does not establish that scriptc can lower TSX. Adopt only with a clear TSX policy and end-to-end diagnostics. |
+| [#196](https://github.com/vercel-labs/scriptc/pull/196) | Correctly spots tsgo option-serialization gaps, but JSX typechecking does not establish that js-rust can lower TSX. Adopt only with a clear TSX policy and end-to-end diagnostics. |
 | [#45](https://github.com/vercel-labs/scriptc/pull/45) and [#44](https://github.com/vercel-labs/scriptc/pull/44) | Small type/diagnostic improvements. Require a concrete regression before taking them; neither currently adds one. |
 
 ### Tier C — already superseded or duplicated
@@ -90,7 +90,7 @@ Avoid adopting as written: #198, #213, #217–#224, and the Windows pair #27/#20
 
 ## API / CLI / Config Details
 
-- #197 changes the synthesized tsgo configuration, not the entire module-resolution pipeline. Its own fixture passes the narrow preflight assertion but still fails an end-to-end compile with `SC1090`; do not ship it without lowering/resolver parity.
+- #197 changes the synthesized tsgo configuration, not the entire module-resolution pipeline. Its own fixture passes the narrow preflight assertion but still fails an end-to-end compile with `JSR1090`; do not ship it without lowering/resolver parity.
 - #200 touches self-name exports, directory targets, and tsconfig paths in one PR; those are separate resolution contracts and should be tested independently.
 - #204 preserves the public behavior of discarded `void` expressions while keeping consumed void ternaries fenced with a diagnostic.
 - #117 changes runtime translation-unit gating only; it should not alter emitted program semantics or the public API.
@@ -120,7 +120,7 @@ Avoid adopting as written: #198, #213, #217–#224, and the Windows pair #27/#20
 
 - [#204](https://github.com/vercel-labs/scriptc/pull/204): strongest open correctness PR by test depth and semantic explanation; clean synthetic merge.
 - [#117](https://github.com/vercel-labs/scriptc/pull/117): smallest high-confidence missing fix; current `moduleUsesDynAsync` lacks the proposed promise-type branch.
-- [#197](https://github.com/vercel-labs/scriptc/pull/197): useful checker-side input, but not independently adoptable after the end-to-end `SC1090` reproduction.
+- [#197](https://github.com/vercel-labs/scriptc/pull/197): useful checker-side input, but not independently adoptable after the end-to-end `JSR1090` reproduction.
 - [#51](https://github.com/vercel-labs/scriptc/pull/51): durable harness correctness; needs rebasing onto the current cache schema.
 - [#146](https://github.com/vercel-labs/scriptc/pull/146): broad but coherent feature with cross-backend coverage.
 - [#141](https://github.com/vercel-labs/scriptc/pull/141) / [#160](https://github.com/vercel-labs/scriptc/pull/160): example of an open PR superseded by a later merged solution.
@@ -134,4 +134,4 @@ Avoid adopting as written: #198, #213, #217–#224, and the Windows pair #27/#20
 4. Rebase #51's tests onto the current oracle-cache format.
 5. Design one end-to-end `paths` change using #197 and the independently reproducible parts of #200 as input; require a successful native build, not only a missing checker diagnostic.
 6. Re-evaluate #146 only after the correctness queue is green.
-7. Keep all resulting branches and PRs inside `forattini-dev/scriptc`; do not open or modify PRs in `vercel-labs/scriptc`.
+7. Keep all resulting branches and PRs inside `forattini-dev/js-rust`; do not open or modify PRs in `vercel-labs/scriptc`.

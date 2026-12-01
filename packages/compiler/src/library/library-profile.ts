@@ -1,9 +1,9 @@
 /* Library-mode profile: the published configuration file an embedder ships to
  * name its ABI (symbol prefix, entry module, export map with per-param/
  * return marshalling classes, and the mode-provided symbol names). The
- * profile is configuration, not code — scriptc knows nothing about any
+ * profile is configuration, not code — js-rust knows nothing about any
  * particular embedder; a second embedder writes its own profile against the
- * same mode. Every validation failure is SC4001 with the offending JSON
+ * same mode. Every validation failure is JSR4001 with the offending JSON
  * path named (the design's "profile malformed" family: parse errors,
  * meaning-changing unknown fields, prefix violations, duplicate symbols,
  * bad C identifiers).
@@ -46,7 +46,7 @@
  *                                              // no sidecar is emitted
  *     "determinism": { ... }                   // the ask-5 surface:
  *                                              // `teachings`/`remediations`
- *                                              // maps (the SC4004/SC4005
+ *                                              // maps (the JSR4004/JSR4005
  *                                              // rider generalized + the
  *                                              // structured trap-teaching
  *                                              // encoding's text sources)
@@ -107,7 +107,7 @@
  * carry their sanitizer ABI; Darwin ASan's image-registration COMMON
  * deliberately remains shared so the final Mach-O image registers its
  * globals exactly once. N such archives, built under pairwise-distinct
- * prefixes, then link into ONE process with no scriptc-runtime symbol
+ * prefixes, then link into ONE process with no js-rust-runtime symbol
  * collisions or shared
  * mutable state: each instance owns a private copy of the whole runtime,
  * panic sinks register per instance, and a trap poisons only the instance it
@@ -126,12 +126,12 @@
  * object format: ELF and COFF archives localize on any supported host
  * (native or cross); Mach-O localization runs the macOS host linker, so
  * macos and ios targets build on darwin hosts and refuse elsewhere with
- * SC3002.
+ * JSR3002.
  *
- * Mobile targets: SCRIPTC_TARGET=aarch64-apple-ios,
+ * Mobile targets: JS_RUST_TARGET=aarch64-apple-ios,
  * aarch64-apple-ios-simulator, and aarch64-linux-android build library
  * archives for an embedding app to link (Xcode / Gradle+NDK); the
- * executable lane refuses those triples with SC3002. The minimum-version
+ * executable lane refuses those triples with JSR3002. The minimum-version
  * floors are part of the target contract: iOS archives build for iOS 15.0
  * (every object carries LC_BUILD_VERSION minos 15.0 for the device or
  * simulator platform), Android archives for API level 26 (the bionic stub
@@ -181,7 +181,7 @@
  *     channel as a signature-only ambient declaration whose signature must
  *     fit the declared classes (`declare function emitChunk(chunk:
  *     Uint8Array, seq: number): void`); a call of such a declaration that
- *     names no channel refuses SC4024 (only when the profile declares at
+ *     names no channel refuses JSR4024 (only when the profile declares at
  *     least one channel — a callback-free profile keeps the ordinary
  *     ambient ReferenceError semantics, and its artifact is unchanged).
  *     Direct calls only, the FFI binding rule.
@@ -209,7 +209,7 @@
  * Its first operation still rejects an active host callback, before even a
  * NULL-name check or dispatch, so callback-time registration cannot mutate
  * a slot or hide a re-entry error.
- * Calling a channel the host never registered is the SC4025 runtime trap
+ * Calling a channel the host never registered is the JSR4025 runtime trap
  * through the panic sink (structured, naming the channel in the text and
  * the entry the host called in the symbol field): register every channel
  * an operation can reach before invoking that entry.
@@ -226,7 +226,7 @@
  * back into any library entry (exports, init, result reset, collect, panic
  * sink registration, or callback registration) or unwind/longjmp across
  * library frames — read the borrowed buffers, hand the bytes to the
- * embedder's own structures, return. An attempted entry is SC4026: it
+ * embedder's own structures, return. An attempted entry is JSR4026: it
  * poisons only the affected instance, delivers once through the registered
  * sink, and places the attempted inner ABI symbol in structured field 2;
  * a sink that returns aborts. A later host-loop turn may enter after the
@@ -257,7 +257,7 @@ import { resolveLibraryFences, type LibraryFenceDecl, type ResolvedLibraryFence 
  * ask 4's declared integer boundary classes. An i64/u64 PARAMETER is an
  * FFI edge contract on both sides: inbound host calls range-check in the
  * marshalled wrapper (values past ±(2^53−1) cannot ride f64 exactly — the
- * SC4012 host-contract trap), and internal call sites must PROVE the
+ * JSR4012 host-contract trap), and internal call sites must PROVE the
  * argument whole-in-range at compile time (library/int-infer.ts). */
 export const LIB_PARAM_CLASSES = ["f64", "bool", "string", "bytes", "u8", "u32", "i32", "i64", "u64"] as const;
 /** Marshalling classes legal in RETURN position: the value classes, void,
@@ -410,9 +410,9 @@ export interface LibraryProfile {
    * identity: two compiles under different profiles are different
    * builds). */
   profileBytes: Uint8Array;
-  /** Profile-supplied teaching text (the ratified SC4004/SC4005 rider,
+  /** Profile-supplied teaching text (the ratified JSR4004/JSR4005 rider,
    * extended by the structured trap-teaching encoding): keyed by diagnostic
-   * code ("SC4005"), with "async" accepted as the shared key for both
+   * code ("JSR4005"), with "async" accepted as the shared key for both
    * async-surface codes. Refusal teachings ride the diagnostic hint;
    * runtime-trap teachings become the structured sink message's text
    * field. Keys and values are validated free of the encoding's reserved
@@ -426,7 +426,7 @@ export interface LibraryProfile {
   remediations: Readonly<Record<string, string>>;
   /** The ask-5 determinism fences, resolved at load against this compiler
    * release's surface manifest (fence-eval.ts): unknown ids/prefixes and
-   * unpoliceable static entries refused SC4001, never accepted as inert.
+   * unpoliceable static entries refused JSR4001, never accepted as inert.
    * Empty when the profile declares none. */
   fences: readonly ResolvedLibraryFence[];
 }
@@ -464,7 +464,7 @@ function rejectUnknownKeys(obj: object, path: string, known: readonly string[]):
   }
 }
 
-/** Parse + validate a profile file. Returns the profile or the SC4001
+/** Parse + validate a profile file. Returns the profile or the JSR4001
  * diagnostics (one per problem found before parsing had to stop). */
 export function loadLibraryProfile(
   profilePath: string,
@@ -491,7 +491,7 @@ export function loadLibraryProfile(
     }
     const p = raw as Record<string, unknown>;
     const format = req<number>(p["profile_format"], "profile_format", "number");
-    if (format !== 1) throw new ProfileError(`unsupported profile_format ${format} (this scriptc reads format 1)`);
+    if (format !== 1) throw new ProfileError(`unsupported profile_format ${format} (this js-rust reads format 1)`);
     // Root keys are strict (checked AFTER the format gate, so a future
     // format's profile refuses as the wrong format, not as a typo). The
     // ask-5 key names get the pointed message: a `fences` array pasted at
@@ -706,7 +706,7 @@ export function loadLibraryProfile(
       const sourceHash = s["source_hash"] === undefined ? "module-graph" : req<string>(s["source_hash"], "sidecar.source_hash", "string");
       if (sourceHash !== "module-graph") {
         throw new ProfileError(
-          `'sidecar.source_hash' names an unknown hashing contract '${sourceHash}' (this scriptc implements "module-graph")`,
+          `'sidecar.source_hash' names an unknown hashing contract '${sourceHash}' (this js-rust implements "module-graph")`,
         );
       }
       // Ask 4's declared integer boundary slots: each entry names a
@@ -909,10 +909,10 @@ export function loadLibraryProfile(
 }
 
 /** The profile's teaching text for one refusal code (the ratified rider:
- * SC4004/SC4005 carry profile-supplied guidance naming the embedder's
+ * JSR4004/JSR4005 carry profile-supplied guidance naming the embedder's
  * sanctioned alternative). Falls back to the shared "async" key. */
 export function profileTeaching(profile: LibraryProfile, code: string): string | undefined {
-  return profile.teachings[code] ?? (code === "SC4004" || code === "SC4005" ? profile.teachings["async"] : undefined);
+  return profile.teachings[code] ?? (code === "JSR4004" || code === "JSR4005" ? profile.teachings["async"] : undefined);
 }
 
 /** The profile's remediation text for one code — the structured

@@ -14,7 +14,7 @@
  * SECOND, a Rust unwind escaping a callback boa invoked tears through the
  * engine's own frames. `island_boundary` (island_boundary.rs) converts
  * every unwind at those boundaries into a `JsError` instead — catchable
- * for a scriptc `throw`, uncatchable-and-parked for a genuine panic.
+ * for a js-rust `throw`, uncatchable-and-parked for a genuine panic.
  */
 
 /// Re-run this very test binary for one `#[ignore]`d child test.
@@ -94,7 +94,7 @@ fn island_install_global(name: &str, value: &IslandValue) {
     island_set_index(&global, &island_value_string(&string(name)), value);
 }
 
-/// A scriptc `throw` from a host function is ordinary control flow on the
+/// A js-rust `throw` from a host function is ordinary control flow on the
 /// far side of the bridge: the boundary rebuilds it as a real engine
 /// exception, so the island's own `try`/`catch` narrows on it instead of
 /// the unwind tearing straight past every JavaScript frame.

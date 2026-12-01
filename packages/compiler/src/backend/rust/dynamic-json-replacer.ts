@@ -6,7 +6,7 @@ export function emitRustDynamicJsonReplacer(context: RustDynamicContext): void {
   const name = context.dynTypeName();
   // The current JSON expression ABI returns String, so a Symbol root cannot
   // be represented faithfully. Nested Symbols still use null/omission.
-  context.line(`fn sc_dyn_json_check_root(value: &${name}) { if matches!(value, ${name}::Symbol(..)) { runtime::throw_error("scriptc: JSON.stringify of a native Symbol root is not supported yet (requires an undefined result)".to_owned()); } }`);
+  context.line(`fn sc_dyn_json_check_root(value: &${name}) { if matches!(value, ${name}::Symbol(..)) { runtime::throw_error("js-rust: JSON.stringify of a native Symbol root is not supported yet (requires an undefined result)".to_owned()); } }`);
   if (!context.usesDynamicInvoke()) return;
   context.line(`struct ScJsonReplacement { value: ${name}, replacer: ${name} }`);
   context.line(`fn sc_dyn_json_replace(holder: &${name}, key: &runtime::JsString, replacer: &${name}) -> ScJsonReplacement {`);

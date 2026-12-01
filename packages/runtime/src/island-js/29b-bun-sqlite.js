@@ -165,18 +165,18 @@
         const db = this;
         const wrap = (mode) => (...args) => {
           const depth = db._txDepth;
-          sqliteCall('exec', db._id, depth === 0 ? 'BEGIN ' + mode : 'SAVEPOINT scriptc_sp' + depth);
+          sqliteCall('exec', db._id, depth === 0 ? 'BEGIN ' + mode : 'SAVEPOINT js_rust_sp' + depth);
           db._txDepth = depth + 1;
           let result;
           try {
             result = fn(...args);
           } catch (e) {
             db._txDepth = depth;
-            sqliteCall('exec', db._id, depth === 0 ? 'ROLLBACK' : 'ROLLBACK TO scriptc_sp' + depth + '; RELEASE scriptc_sp' + depth);
+            sqliteCall('exec', db._id, depth === 0 ? 'ROLLBACK' : 'ROLLBACK TO js_rust_sp' + depth + '; RELEASE js_rust_sp' + depth);
             throw e;
           }
           db._txDepth = depth;
-          sqliteCall('exec', db._id, depth === 0 ? 'COMMIT' : 'RELEASE scriptc_sp' + depth);
+          sqliteCall('exec', db._id, depth === 0 ? 'COMMIT' : 'RELEASE js_rust_sp' + depth);
           return result;
         };
         const t = wrap('');

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* The subprocess host for `scriptc run` on wasm32-wasi. Keeping the WASI
+/* The subprocess host for `js-rust run` on wasm32-wasi. Keeping the WASI
  * instance outside the CLI process preserves native run's exit isolation:
  * process.exit(), traps, and signals cannot take the compiler process down.
  */
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { WASI } from "node:wasi";
-import { wasiGuestPath } from "@scriptc/compiler";
+import { wasiGuestPath } from "@js-rust/compiler";
 import { wasiEnvironment, wasiPreopens } from "./paths.js";
 
 type WasiInstance = Parameters<WASI["start"]>[0];
@@ -18,7 +18,7 @@ declare const WebAssembly: {
 };
 
 const binary = process.argv[2];
-if (binary === undefined) throw new Error("scriptc WASI runner needs a module path");
+if (binary === undefined) throw new Error("js-rust WASI runner needs a module path");
 const cwd = process.cwd();
 const hostTmp = tmpdir();
 
@@ -26,7 +26,7 @@ const wasi = new WASI({
   version: "preview1",
   args: [wasiGuestPath(binary, cwd, hostTmp) ?? binary],
   env: wasiEnvironment(process.env, cwd, hostTmp),
-  // A native scriptc executable inherits access to the caller's filesystem.
+  // A native js-rust executable inherits access to the caller's filesystem.
   // WASI is capability-based, so expose the caller's working tree as `/`
   // and the platform's actual temporary directory as guest `/tmp`.
   preopens: wasiPreopens(cwd, hostTmp),

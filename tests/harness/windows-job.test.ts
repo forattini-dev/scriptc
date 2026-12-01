@@ -11,7 +11,7 @@ const windowsTest = test.skipIf(process.platform !== "win32");
 afterEach(() => vi.unstubAllEnvs());
 
 windowsTest("Windows job preserves byte streams, quoting and a nonzero exit code", async () => {
-  const cache = mkdtempSync(join(tmpdir(), "scriptc-job-test-"));
+  const cache = mkdtempSync(join(tmpdir(), "js-rust-job-test-"));
   const args = ["a b", 'a"b', "é"];
   const code = "const chunks=[];process.stdin.on('data',c=>chunks.push(c));process.stdin.on('end',()=>{process.stdout.write(JSON.stringify(process.argv.slice(1))+'\\n');process.stdout.write(Buffer.concat(chunks));process.stderr.write(Buffer.from([0,255]));process.exitCode=7})";
   const invocation = windowsJobInvocation(process.execPath, ["-e", code, ...args], cache);
@@ -26,8 +26,8 @@ windowsTest("Windows job preserves byte streams, quoting and a nonzero exit code
 });
 
 windowsTest("Windows job bounds child creation and leaves no descendants after parent exit", async () => {
-  vi.stubEnv("SCRIPTC_RUST_JOB_PROCESS_LIMIT", "8");
-  const cache = mkdtempSync(join(tmpdir(), "scriptc-job-test-"));
+  vi.stubEnv("JS_RUST_RUST_JOB_PROCESS_LIMIT", "8");
+  const cache = mkdtempSync(join(tmpdir(), "js-rust-job-test-"));
   const probe = windowsJobInvocation(process.execPath, ["-e", ""], cache);
   const python = probe.command;
   // Deliberately bounded even if the guard is broken: at most nine children.
@@ -43,7 +43,7 @@ windowsTest("Windows job bounds child creation and leaves no descendants after p
 });
 
 windowsTest("killing the Windows job wrapper also terminates the child tree", async () => {
-  const cache = mkdtempSync(join(tmpdir(), "scriptc-job-test-"));
+  const cache = mkdtempSync(join(tmpdir(), "js-rust-job-test-"));
   const code = "const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});console.log(c.pid);setInterval(()=>{},1000)";
   const invocation = windowsJobInvocation(process.execPath, ["-e", code], cache);
   const error = await exec(invocation.command, invocation.args, { encoding: "utf8", timeout: 2_000 }).then(() => { throw new Error("expected timeout"); }, error => error as { killed: boolean; stdout: string });

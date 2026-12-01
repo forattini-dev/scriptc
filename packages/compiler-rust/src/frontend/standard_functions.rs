@@ -264,9 +264,9 @@ impl Lowerer<'_> {
             return false;
         }
         let info = self.checker.sym(source_frontend::prelude::SymbolId(symbol));
-        if std::env::var_os("SCRIPTC_TRACE_STANDARD_CONSTRUCTORS").is_some() {
+        if std::env::var_os("JS_RUST_TRACE_STANDARD_CONSTRUCTORS").is_some() {
             eprintln!(
-                "scriptc: standard constructor typeof {} {:?}",
+                "js-rust: standard constructor typeof {} {:?}",
                 info.name,
                 info.declarations
                     .iter()
@@ -1193,7 +1193,7 @@ impl Lowerer<'_> {
             ));
         }
         // With typed elements, a non-number argument (`Array(x)` producing
-        // `[x]`) has no representation: it throws SC1031 when it occurs.
+        // `[x]`) has no representation: it throws JSR1031 when it occurs.
         let typed_elements = !matches!(&ty, Type::Array { elem } if **elem == Type::Dyn);
         if dynamic && typed_elements && !numeric_union {
             return Err(self.refuse(node, "dynamic Array constructor requires dynamic elements"));

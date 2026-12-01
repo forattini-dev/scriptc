@@ -8,7 +8,7 @@ import { compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 
 async function differentialProgram(file: string, stdout: string, optimization: "dev" | "release") {
   const entry = resolve("tests/corpus", file);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-buffer-from-dynamic-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-buffer-from-dynamic-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -23,7 +23,7 @@ async function differentialProgram(file: string, stdout: string, optimization: "
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);
@@ -32,7 +32,7 @@ async function differentialProgram(file: string, stdout: string, optimization: "
 }
 
 async function runtimeRefusal(file: string, stderr: string, optimization: "dev" | "release") {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-buffer-from-refusal-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-buffer-from-refusal-"));
   try {
     const result = await compile(resolve("tests/fixtures/buffer-from-dynamic", file), {
       backend: "rust", allowEngine: false, optimization, outDir: directory, outPath: join(directory, "program"),
@@ -40,7 +40,7 @@ async function runtimeRefusal(file: string, stderr: string, optimization: "dev" 
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code).toBe(1);
     expect(native.signal).toBeNull();
     expect(native.stdout.toString()).toBe("");
@@ -49,7 +49,7 @@ async function runtimeRefusal(file: string, stderr: string, optimization: "dev" 
 }
 
 test.each(["c", "llvm"] as const)("%s keeps a named refusal for the Rust-only checked Buffer.from call", async backend => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-buffer-backend-refusal-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-buffer-backend-refusal-"));
   try {
     const result = await compile(resolve("tests/corpus/3397-buffer-from-dynamic-string.js"), {
       backend, allowEngine: false, outDir: directory, outPath: join(directory, "program"),
@@ -57,7 +57,7 @@ test.each(["c", "llvm"] as const)("%s keeps a named refusal for the Rust-only ch
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.diagnostics).toHaveLength(1);
-    expect(result.diagnostics[0]?.code).toBe("SC3001");
+    expect(result.diagnostics[0]?.code).toBe("JSR3001");
     expect(result.diagnostics[0]?.message).toContain("buffer.fromDyn");
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
@@ -93,8 +93,8 @@ describe.each(["dev", "release"] as const)("native Buffer.from (%s)", optimizati
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.diagnostics).toHaveLength(2);
-    expect(result.diagnostics.every(diagnostic => diagnostic.code === "SC3003" &&
-      diagnostic.message.includes("[SC1101] converting typed values to 'unknown'"))).toBe(true);
+    expect(result.diagnostics.every(diagnostic => diagnostic.code === "JSR3003" &&
+      diagnostic.message.includes("[JSR1101] converting typed values to 'unknown'"))).toBe(true);
   });
 
   test("Rust Buffer.from observes native valueOf with bound this and recursive accepted values", async () => {
@@ -114,11 +114,11 @@ describe.each(["dev", "release"] as const)("native Buffer.from (%s)", optimizati
   });
 
   test("Rust explicitly refuses Buffer.from Proxy conversion instead of misclassifying a valid input", async () => {
-    await runtimeRefusal("proxy-refusal.js", "Uncaught Error: scriptc: Buffer.from on native Proxy objects is not supported yet\n", optimization);
+    await runtimeRefusal("proxy-refusal.js", "Uncaught Error: js-rust: Buffer.from on native Proxy objects is not supported yet\n", optimization);
   });
 
   test("Rust explicitly bounds recursive Buffer.from valueOf conversion", async () => {
-    await runtimeRefusal("recursive-refusal.js", "Uncaught Error: scriptc: Buffer.from valueOf conversion beyond 128 levels is not supported yet\n", optimization);
+    await runtimeRefusal("recursive-refusal.js", "Uncaught Error: js-rust: Buffer.from valueOf conversion beyond 128 levels is not supported yet\n", optimization);
   });
 
   test("Rust preserves the explicit typed-prototype construction refusal before Buffer.from", async () => {
@@ -128,7 +128,7 @@ describe.each(["dev", "release"] as const)("native Buffer.from (%s)", optimizati
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.diagnostics).toHaveLength(1);
-    expect(result.diagnostics[0]?.code).toBe("SC3003");
-    expect(result.diagnostics[0]?.message).toContain("[SC2020] 'Object.create over");
+    expect(result.diagnostics[0]?.code).toBe("JSR3003");
+    expect(result.diagnostics[0]?.message).toContain("[JSR2020] 'Object.create over");
   });
 });

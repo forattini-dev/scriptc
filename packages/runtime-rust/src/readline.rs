@@ -30,7 +30,7 @@ pub fn readline_create_with_output(output: bool) -> f64 {
     READLINE_STATE.with(|state| {
         let mut state = state.borrow_mut();
         let id = state.next_id;
-        state.next_id = id.checked_add(1).expect("scriptc: exhausted readline ids");
+        state.next_id = id.checked_add(1).expect("js-rust: exhausted readline ids");
         state.interfaces.push(ReadlineInterface {
             id,
             closed: false,
@@ -148,7 +148,7 @@ pub fn readline_question(id: f64, query: &JsString, callback: Box<dyn FnOnce(JsS
         }
         _ => {
             if output { process_stdout_write(query); }
-            readline_drain(id.expect("scriptc: live readline id"));
+            readline_drain(id.expect("js-rust: live readline id"));
         }
     }
 }

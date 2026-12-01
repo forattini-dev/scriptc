@@ -14,12 +14,12 @@ export function lowerNativeProxyNew(lowerer: Lowerer, expr: ts.NewExpression): I
   if (lowerer.dynamic || stdlibGlobalNameOf(lowerer, expr.expression) !== "Proxy") return null;
   const args = expr.arguments ?? [];
   if (args.length !== 2 || args.some(arg => ts.isSpreadElement(arg))) {
-    lowerer.unsupported("SC1090", expr, "native Proxy construction requires a target and a handler without spread arguments");
+    lowerer.unsupported("JSR1090", expr, "native Proxy construction requires a target and a handler without spread arguments");
   }
   const lowerArgument = (arg: ts.Expression, index: number): IrExpr => {
     const boxReference = (node: ts.Expression, raw: IrExpr): IrExpr => {
       if (!proxyReferenceTransportSupported(lowerer, raw.type)) {
-        lowerer.unsupported("SC1101", node, `native Proxy ${index === 0 ? "target" : "handler"} requires identity-preserving dynamic transport; '${lowerer.fmt(raw.type)}' would be copied`);
+        lowerer.unsupported("JSR1101", node, `native Proxy ${index === 0 ? "target" : "handler"} requires identity-preserving dynamic transport; '${lowerer.fmt(raw.type)}' would be copied`);
       }
       return lowerer.coerceToExpected(raw, DYN);
     };
@@ -30,7 +30,7 @@ export function lowerNativeProxyNew(lowerer: Lowerer, expr: ts.NewExpression): I
       : lowerer.lowerExpr(arg);
     const value = boxReference(arg, raw);
     if (value.type.kind !== "dyn") {
-      lowerer.unsupported("SC1101", arg, `native Proxy argument of type '${lowerer.fmt(raw.type)}' has no dynamic reference representation`);
+      lowerer.unsupported("JSR1101", arg, `native Proxy argument of type '${lowerer.fmt(raw.type)}' has no dynamic reference representation`);
     }
     return value;
   };

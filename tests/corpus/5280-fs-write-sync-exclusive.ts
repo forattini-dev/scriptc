@@ -8,7 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const dir = mkdtempSync(join(tmpdir(), "scriptc-write-wx-"));
+const dir = mkdtempSync(join(tmpdir(), "js-rust-write-wx-"));
 const text = join(dir, "text");
 const bytes = join(dir, "bytes");
 

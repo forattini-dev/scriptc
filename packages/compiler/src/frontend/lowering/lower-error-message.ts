@@ -8,7 +8,7 @@ import { lowerDynObjectLiteral } from "./lower-exprs.js";
  * user coercion hooks single-shot. Only existing native dyn conversions
  * are admitted; unsupported carriers retain a compile-time fence. */
 export function errorMessageArg(L: Lowerer, args: readonly ts.Expression[], loc: SrcLoc, blame: ts.Node): IrExpr {
-  if (args.length > 1) L.unsupported("SC1090", args[1] ?? blame, "Error constructor options ('cause')");
+  if (args.length > 1) L.unsupported("JSR1090", args[1] ?? blame, "Error constructor options ('cause')");
   const empty: IrExpr = { kind: "strLit", value: "", type: STRING, loc };
   const node = args[0];
   if (node === undefined) return empty;
@@ -30,7 +30,7 @@ function coerceErrorMessage(L: Lowerer, value: IrExpr, node: ts.Expression, loc:
   const dynamic: IrExpr | null = value.type.kind === "dyn" ? value
     : value.kind === "unitLit" || L.dynConvertible(value.type)
       ? { kind: "dynFrom", value, type: DYN, loc } : null;
-  if (dynamic === null) L.unsupported("SC1090", node, `Error messages of type '${L.fmt(value.type)}' without a native ToString conversion`);
+  if (dynamic === null) L.unsupported("JSR1090", node, `Error messages of type '${L.fmt(value.type)}' without a native ToString conversion`);
   const slot = L.declareHiddenLocal("%errorMessage", DYN);
   const ref: IrExpr = { kind: "varRef", localId: slot.id, type: DYN, loc };
   return {
@@ -122,9 +122,9 @@ function superCauseOption(
  * message expression, options/cause expression, then message ToString. */
 export function errorSuperArgs(L: Lowerer, args: readonly ts.Expression[], loc: SrcLoc, blame: ts.Node): ErrorSuperArgs {
   if (args.length <= 1) return { setup: [], message: errorMessageArg(L, args, loc, blame), cause: null, hasCause: null };
-  if (args.length > 2) L.unsupported("SC1090", args[2] ?? blame, "Error constructor arguments after options");
+  if (args.length > 2) L.unsupported("JSR1090", args[2] ?? blame, "Error constructor arguments after options");
   const option = superCauseOption(L, args[1]!);
-  if (!option) L.unsupported("SC1090", args[1]!, "Error constructor options outside { cause: value } or the optional-cause conditional");
+  if (!option) L.unsupported("JSR1090", args[1]!, "Error constructor options outside { cause: value } or the optional-cause conditional");
   const messageNode = args[0];
   const rawMessage = messageNode ? lowerInput(L, messageNode) : ({ kind: "unitLit", unit: "undefined", type: { kind: "undefinedT" }, loc } satisfies IrExpr);
   const messageInput = rawMessage.kind === "unitLit" ? { kind: "dynFrom", value: rawMessage, type: DYN, loc } satisfies IrExpr : rawMessage;

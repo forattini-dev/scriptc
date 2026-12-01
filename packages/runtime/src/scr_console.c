@@ -35,7 +35,7 @@ static void scr_rc_audit_at_exit(void) {
    * Node exits 0 there too) still hold their stacks and owned values by
    * design; a strict audit would only report that deliberate abandonment. */
   if (scr_abandoned_fibers > 0) {
-    fprintf(stderr, "scriptc RC audit skipped: %ld fiber(s) never resumed\n",
+    fprintf(stderr, "js-rust RC audit skipped: %ld fiber(s) never resumed\n",
             scr_abandoned_fibers);
     return;
   }
@@ -57,7 +57,7 @@ static void scr_rc_audit_at_exit(void) {
       objects != 0 || unions != 0 || dyns != 0 || bytes != 0 || jsvals != 0) {
     fflush(stdout);
     fprintf(stderr,
-            "scriptc RC AUDIT FAILED: %ld heap string(s), %ld array(s), "
+            "js-rust RC AUDIT FAILED: %ld heap string(s), %ld array(s), "
             "%ld map(s), %ld box(es), %ld closure(s), %ld object(s), "
             "%ld union(s), %ld dyn value(s), %ld bytes value(s), "
             "%ld island value(s) live at exit\n",
@@ -96,7 +96,7 @@ static void scr_enable_utf8_console_output(void) {
   if (!SetConsoleOutputCP(CP_UTF8)) return;
 
   /* The code page belongs to the shared console, not this process. Restore
-   * it after every scriptc exit hook has finished writing. */
+   * it after every js-rust exit hook has finished writing. */
   scr_original_console_output_cp = original;
   if (atexit(scr_restore_console_output_cp) != 0) {
     (void)SetConsoleOutputCP(original);

@@ -27,8 +27,8 @@ import { nativeCodegenTarget, type NativeTargetSpec } from "./backend/targets.js
 export function precompiledRuntimePackTarget(
   env: NodeJS.ProcessEnv = process.env,
 ): NativeTargetSpec | null {
-  if (env["SCRIPTC_RUNTIME_PACK"] === "0" ||
-    env["SCRIPTC_FETCH_CURL"] === "1" ||
+  if (env["JS_RUST_RUNTIME_PACK"] === "0" ||
+    env["JS_RUST_FETCH_CURL"] === "1" ||
     legacyCExecutablePathRequested(env)) return null;
   return nativeCodegenTarget(env);
 }

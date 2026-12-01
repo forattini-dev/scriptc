@@ -244,7 +244,7 @@ fn js_map_clear<K: NativeTrace + 'static, V: NativeTrace + 'static>(
 }
 fn js_dict_set<V>(entries: &mut Vec<(runtime::JsString, V)>, key: runtime::JsString, value: V) {
     if key == "__proto__" {
-        panic!("scriptc: dictionary prototype setters are not ported");
+        panic!("js-rust: dictionary prototype setters are not ported");
     }
     js_data_set(entries, key, value);
 }
@@ -276,7 +276,7 @@ fn js_dict_get<V: Clone, K: runtime::JsStringSource + ?Sized>(entries: &[(runtim
             | "toString"
             | "valueOf"
     ) {
-        panic!("scriptc: inherited dictionary properties are not ported");
+        panic!("js-rust: inherited dictionary properties are not ported");
     }
     None
 }

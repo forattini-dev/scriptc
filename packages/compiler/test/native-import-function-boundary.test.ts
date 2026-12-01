@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 test("static function property aliases remain an explicit native-import boundary", () => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-native-function-boundary-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-native-function-boundary-"));
   try {
     const entry = join(directory, "main.ts");
     writeFileSync(join(directory, "module.ts"), "export function exportedFn(): number { return 1; }\n");
@@ -25,7 +25,7 @@ test("static function property aliases remain an explicit native-import boundary
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     expect(coverage.preflightFailed).toBe(false);
     expect(coverage.diagnostics).toContainEqual(expect.objectContaining({
-      code: "SC1090",
+      code: "JSR1090",
       message: "assignment to non-variables are not supported yet",
     }));
   } finally {

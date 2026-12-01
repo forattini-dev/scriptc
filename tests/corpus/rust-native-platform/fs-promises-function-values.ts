@@ -16,7 +16,7 @@ interface FileOps {
 const fs: FileOps = { appendFile, mkdir, readFile, rename, rm, writeFile };
 
 async function main(): Promise<void> {
-  const root = "scriptc-fs-function-values";
+  const root = "js-rust-fs-function-values";
   await fs.rm(root, { recursive: true, force: true });
   await fs.mkdir(root, { recursive: true });
   await fs.writeFile(`${root}/first.txt`, "ready", { encoding: "utf8", flag: "wx" });

@@ -1,12 +1,12 @@
 /* The ask-4 reference corpus (§3 of the reference package), ported to
- * scriptc's IR as hand-built modules — the fast pin on the inference
+ * js-rust's IR as hand-built modules — the fast pin on the inference
  * itself (domain, transfer semantics, branch refinement, widening). The
  * same sixteen programs run end-to-end through compileLibrary as
  * library-mode fixtures in tests/harness/library-int.test.ts; this file
  * is the millisecond-scale twin that points at the analysis when the two
  * disagree.
  *
- * The corpus convention maps onto scriptc as declared integer PARAMETER
+ * The corpus convention maps onto js-rust as declared integer PARAMETER
  * slots: `send(x)` is a call whose callee's first parameter the config
  * declares i64 (slot path Msg.count), `sendU64(x)` u64 (Msg.id). */
 import { describe, expect, test } from "vitest";
@@ -206,7 +206,7 @@ const noopFn = (name: string, returnsBool = false): IrFunction => ({
   loc,
 });
 
-describe("the ask-4 conformance corpus over scriptc IR", () => {
+describe("the ask-4 conformance corpus over js-rust IR", () => {
   test("1. max-safe-integer-exact — PROVE, crossing value 9007199254740991", () => {
     const v = only(caseModule([], [], [send(bin("-", bin("**", num(2), num(53)), num(1)))]));
     expect(v.outcome).toBe("prove");

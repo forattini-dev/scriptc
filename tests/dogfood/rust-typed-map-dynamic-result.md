@@ -1,6 +1,6 @@
 # Typed map callbacks returning unknown
 
-The npm-static Commander coverage contract exposed two SC9001 errors at
+The npm-static Commander coverage contract exposed two JSR9001 errors at
 `cmd.options.map(opt => opt.short)`: the frontend emitted `dynFrom` for an
 array of class instances and its callback without checking whether either
 type could cross the dynamic boundary. A standalone typed class example
@@ -21,8 +21,8 @@ when a callback truncates the source.
 
 ## Evidence
 
-`/tmp/scriptc-typed-map-dynamic-20260909/` retains the before source, minimal
-SC9001 reproduction, failed initial corpus run, build logs and focused checks.
+`/tmp/js-rust-typed-map-dynamic-20260909/` retains the before source, minimal
+JSR9001 reproduction, failed initial corpus run, build logs and focused checks.
 The existing Commander expectation stays unchanged: its coverage contract
 passes again without suppressing diagnostics or changing the selected backend.
 Commander still has independent runtime fences; this is not full native

@@ -108,7 +108,7 @@
       "upstreamCommitsSinceBase": 1
     },
     {
-      "path": "packages/compiler/ambient/scriptc-node-fallback.d.ts",
+      "path": "packages/compiler/ambient/js-rust-node-fallback.d.ts",
       "conflict": "content",
       "ours": "54f08faf|2026-09-14|merge: upstream v0.1.1 compiler updates while preserving the Rust native lane",
       "upstream": "0b8b5d5b|2026-09-24|feat(http): expand the static Node HTTP surface (#410)",

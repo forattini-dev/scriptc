@@ -17,23 +17,23 @@ vi.mock("node:fs/promises", async () => {
 });
 
 const originalEnvironment = {
-  lockDir: process.env["SCRIPTC_NATIVE_LOCK_DIR"],
-  hostWorkers: process.env["SCRIPTC_NATIVE_HOST_WORKERS"],
-  pollMs: process.env["SCRIPTC_NATIVE_LOCK_POLL_MS"],
+  lockDir: process.env["JS_RUST_NATIVE_LOCK_DIR"],
+  hostWorkers: process.env["JS_RUST_NATIVE_HOST_WORKERS"],
+  pollMs: process.env["JS_RUST_NATIVE_LOCK_POLL_MS"],
 };
 
 afterEach(() => {
   transient.reaperFailures = 0;
-  restoreEnvironment("SCRIPTC_NATIVE_LOCK_DIR", originalEnvironment.lockDir);
-  restoreEnvironment("SCRIPTC_NATIVE_HOST_WORKERS", originalEnvironment.hostWorkers);
-  restoreEnvironment("SCRIPTC_NATIVE_LOCK_POLL_MS", originalEnvironment.pollMs);
+  restoreEnvironment("JS_RUST_NATIVE_LOCK_DIR", originalEnvironment.lockDir);
+  restoreEnvironment("JS_RUST_NATIVE_HOST_WORKERS", originalEnvironment.hostWorkers);
+  restoreEnvironment("JS_RUST_NATIVE_LOCK_POLL_MS", originalEnvironment.pollMs);
 });
 
 test("serializes native builds through a shared one-seat gate", async () => {
-  const lockDir = await mkdtemp(join(tmpdir(), "scriptc-native-slot-test-"));
-  process.env["SCRIPTC_NATIVE_LOCK_DIR"] = lockDir;
-  process.env["SCRIPTC_NATIVE_HOST_WORKERS"] = "1";
-  process.env["SCRIPTC_NATIVE_LOCK_POLL_MS"] = "5";
+  const lockDir = await mkdtemp(join(tmpdir(), "js-rust-native-slot-test-"));
+  process.env["JS_RUST_NATIVE_LOCK_DIR"] = lockDir;
+  process.env["JS_RUST_NATIVE_HOST_WORKERS"] = "1";
+  process.env["JS_RUST_NATIVE_LOCK_POLL_MS"] = "5";
 
   let releaseFirst!: () => void;
   const firstHeld = new Promise<void>((resolve) => {
@@ -66,10 +66,10 @@ test("serializes native builds through a shared one-seat gate", async () => {
 });
 
 test("recovers a native build seat left by a dead process", async () => {
-  const lockDir = await mkdtemp(join(tmpdir(), "scriptc-native-slot-test-"));
-  process.env["SCRIPTC_NATIVE_LOCK_DIR"] = lockDir;
-  process.env["SCRIPTC_NATIVE_HOST_WORKERS"] = "1";
-  process.env["SCRIPTC_NATIVE_LOCK_POLL_MS"] = "5";
+  const lockDir = await mkdtemp(join(tmpdir(), "js-rust-native-slot-test-"));
+  process.env["JS_RUST_NATIVE_LOCK_DIR"] = lockDir;
+  process.env["JS_RUST_NATIVE_HOST_WORKERS"] = "1";
+  process.env["JS_RUST_NATIVE_LOCK_POLL_MS"] = "5";
   await mkdir(lockDir, { recursive: true });
   await writeFile(
     join(lockDir, "slot-0.json"),
@@ -92,10 +92,10 @@ test("recovers a native build seat left by a dead process", async () => {
 });
 
 test("recovers when a dead lease reaper was also abandoned", async () => {
-  const lockDir = await mkdtemp(join(tmpdir(), "scriptc-native-slot-test-"));
-  process.env["SCRIPTC_NATIVE_LOCK_DIR"] = lockDir;
-  process.env["SCRIPTC_NATIVE_HOST_WORKERS"] = "1";
-  process.env["SCRIPTC_NATIVE_LOCK_POLL_MS"] = "5";
+  const lockDir = await mkdtemp(join(tmpdir(), "js-rust-native-slot-test-"));
+  process.env["JS_RUST_NATIVE_LOCK_DIR"] = lockDir;
+  process.env["JS_RUST_NATIVE_HOST_WORKERS"] = "1";
+  process.env["JS_RUST_NATIVE_LOCK_POLL_MS"] = "5";
   await writeFile(
     join(lockDir, "slot-0.json"),
     `${JSON.stringify({ pid: 999_999_999, token: "abandoned", startedAt: "2026-01-01T00:00:00.000Z" })}\n`,
@@ -124,10 +124,10 @@ test("recovers when a dead lease reaper was also abandoned", async () => {
 });
 
 test("recovers when a dead lease reaper file was truncated", async () => {
-  const lockDir = await mkdtemp(join(tmpdir(), "scriptc-native-slot-test-"));
-  process.env["SCRIPTC_NATIVE_LOCK_DIR"] = lockDir;
-  process.env["SCRIPTC_NATIVE_HOST_WORKERS"] = "1";
-  process.env["SCRIPTC_NATIVE_LOCK_POLL_MS"] = "5";
+  const lockDir = await mkdtemp(join(tmpdir(), "js-rust-native-slot-test-"));
+  process.env["JS_RUST_NATIVE_LOCK_DIR"] = lockDir;
+  process.env["JS_RUST_NATIVE_HOST_WORKERS"] = "1";
+  process.env["JS_RUST_NATIVE_LOCK_POLL_MS"] = "5";
   await writeFile(
     join(lockDir, "slot-0.json"),
     `${JSON.stringify({ pid: 999_999_999, token: "abandoned", startedAt: "2026-01-01T00:00:00.000Z" })}\n`,
@@ -152,10 +152,10 @@ test("recovers when a dead lease reaper file was truncated", async () => {
 });
 
 test.skipIf(process.platform !== "win32")("retries a Windows reaper lock with deletion pending", async () => {
-  const lockDir = await mkdtemp(join(tmpdir(), "scriptc-native-slot-eperm-"));
-  process.env["SCRIPTC_NATIVE_LOCK_DIR"] = lockDir;
-  process.env["SCRIPTC_NATIVE_HOST_WORKERS"] = "1";
-  process.env["SCRIPTC_NATIVE_LOCK_POLL_MS"] = "2";
+  const lockDir = await mkdtemp(join(tmpdir(), "js-rust-native-slot-eperm-"));
+  process.env["JS_RUST_NATIVE_LOCK_DIR"] = lockDir;
+  process.env["JS_RUST_NATIVE_HOST_WORKERS"] = "1";
+  process.env["JS_RUST_NATIVE_LOCK_POLL_MS"] = "2";
   try {
     await writeFile(join(lockDir, "slot-0.json"), JSON.stringify({ pid: 999_999_999 }));
     transient.reaperFailures = 2;

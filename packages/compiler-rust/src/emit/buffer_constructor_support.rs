@@ -2,7 +2,7 @@
 // them key by key). Statics are callable values over the same runtime
 // operations the static lowering uses. `Buffer(...)` without `new` (Node's
 // deprecated form) and module members without a native implementation throw
-// SC1031 when called.
+// JSR1031 when called.
 const NATIVE_BUFFER_STATICS: [&str; 11] = [
     "from",
     "copyBytesFrom",
@@ -188,7 +188,7 @@ fn native_buffer_static_call(index: u8, args: Vec<NativeValue>) -> NativeValue {
         _ => runtime::string("utf8"),
     };
     let not_ported = |what: &str| -> ! {
-        runtime::throw_error_code(format!("scriptc: buffer.{what} through a Buffer value is not ported"), "SC1031")
+        runtime::throw_error_code(format!("js-rust: buffer.{what} through a Buffer value is not ported"), "JSR1031")
     };
     if index == NATIVE_BUFFER_FAST {
         runtime::throw_type_error("Class constructor FastBuffer cannot be invoked without 'new'".into());

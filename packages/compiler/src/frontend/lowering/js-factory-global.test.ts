@@ -38,7 +38,7 @@ test.each([
 });
 
 function withDeclaration(source: string, extension: string, check: (lowerer: Lowerer, declaration: ts.VariableDeclaration) => void): void {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-js-factory-global-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-js-factory-global-"));
   try {
     const entry = join(directory, `main.${extension}`);
     writeFileSync(entry, source);

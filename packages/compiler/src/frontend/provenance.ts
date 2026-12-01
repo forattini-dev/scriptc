@@ -7,7 +7,7 @@
  * (GET registry.npmjs.org/-/npm/v1/attestations/<pkg>@<version> — the
  * SLSA predicate names the exact {repository, commit} the published dist
  * was built from), fetches that source tree once (content-addressed cache
- * under ~/.cache/scriptc/provenance/<gitCommit>), locates the package
+ * under ~/.cache/js-rust/provenance/<gitCommit>), locates the package
  * directory inside it (monorepos publish from subdirectories), and maps
  * the published entry to its TypeScript source (dist/lib/build targets
  * rewritten to their src twins). Mapped packages compile as ordinary
@@ -23,7 +23,7 @@
  * resolve from the DRIVER's installed tree rather than the package's own
  * lockfile.
  *
- * Offline/test hook: SCRIPTC_PROVENANCE_MANIFEST=<path.json> pre-seeds
+ * Offline/test hook: JS_RUST_PROVENANCE_MANIFEST=<path.json> pre-seeds
  * {"packages": {"<name>": {"dir": "<source pkg dir>", "commit"?, "repo"?}}}
  * — those packages skip the network entirely (harness fixtures ride
  * this); unlisted packages still take the live pipeline. */
@@ -210,7 +210,7 @@ async function fetchAttestation(name: string, version: string): Promise<Attested
 /* ── source fetch (content-addressed by the attested commit) ──────────── */
 
 function cacheRoot(): string {
-  return process.env["SCRIPTC_PROVENANCE_CACHE"] ?? join(homedir(), ".cache", "scriptc", "provenance");
+  return process.env["JS_RUST_PROVENANCE_CACHE"] ?? join(homedir(), ".cache", "js-rust", "provenance");
 }
 
 /** The cached source tree for an attested commit, fetching it once from
@@ -225,7 +225,7 @@ async function fetchSourceTree(repo: string, commit: string): Promise<string> {
   if (!res.ok) throw new Error(`source fetch failed (HTTP ${res.status} for ${url})`);
   const bytes = Buffer.from(await res.arrayBuffer());
   await mkdir(cacheRoot(), { recursive: true });
-  const tmp = await mkdtemp(join(tmpdir(), "scriptc-provenance-"));
+  const tmp = await mkdtemp(join(tmpdir(), "js-rust-provenance-"));
   try {
     const tarball = join(tmp, "src.tgz");
     await writeFile(tarball, bytes);
@@ -345,7 +345,7 @@ interface ManifestEntry {
 }
 
 function readManifest(): Map<string, ManifestEntry> {
-  const path = process.env["SCRIPTC_PROVENANCE_MANIFEST"];
+  const path = process.env["JS_RUST_PROVENANCE_MANIFEST"];
   const out = new Map<string, ManifestEntry>();
   if (path === undefined || path === "") return out;
   const manifest = readJson(resolve(path));

@@ -14,7 +14,7 @@ import { isIslandModulePath, islandModuleReason, type ModuleTierRow } from "../t
  * Invariants:
  * - Runs only on programs that passed preflight (tsc-clean), so the lowerer
  *   may assume the checker's guarantees (no undeclared identifiers, no
- *   ill-typed operators) and every remaining rejection is a *scriptc*
+ *   ill-typed operators) and every remaining rejection is a *js-rust*
  *   limitation with its own SC1xxx/SC2xxx code.
  * - Collects ALL diagnostics instead of stopping at the first: an
  *   unsupported construct poisons its enclosing statement (PoisonError),
@@ -415,14 +415,14 @@ export interface LowerOptions {
   ffiImports?: readonly IrFfiImport[];
   /** LIBRARY mode's host-callback surface marker: the `ffiImports` above
    * are profile-declared callback channels, not native-manifest bindings.
-   * Flips the binding diagnostics to the library flavor (SC4024), keeps a
+   * Flips the binding diagnostics to the library flavor (JSR4024), keeps a
    * channel legal when no program declaration references it (an unused
    * channel is capacity, not an error), and refuses a CALL of any other
    * program-authored signature-only ambient function with the callback
    * teaching instead of the ambient ReferenceError lowering. */
   libraryCallbacks?: boolean;
   /** Coverage-only external host type surfaces. Their declarations inform
-   * the checker, while every runtime value use remains an SC1010 fence. */
+   * the checker, while every runtime value use remains an JSR1010 fence. */
   externalTypes?: ReadonlyMap<string, string>;
   /** The mapped entries plus relative declaration dependencies, attributed
    * to their owning external specifier. */
@@ -430,7 +430,7 @@ export interface LowerOptions {
 }
 
 interface RuntimeFenceFallback {
-  code: `SC${number}`;
+  code: `JSR${number}`;
   message: string;
 }
 
@@ -552,14 +552,14 @@ export function lowerToIr(
   moduleOrder: ts.SourceFile[],
   options: LowerOptions = {},
 ): LowerResult {
-  const phaseTiming = process.env["SCRIPTC_TIMING"] === "1";
+  const phaseTiming = process.env["JS_RUST_TIMING"] === "1";
   const phaseStarted = performance.now();
   let phaseLast = phaseStarted;
   const timing = (phase: string, detail: Record<string, unknown> = {}): void => {
     if (!phaseTiming) return;
     const now = performance.now();
     process.stderr.write(
-      `scriptc lowering ${JSON.stringify({
+      `js-rust lowering ${JSON.stringify({
         phase,
         phase_ms: Math.round((now - phaseLast) * 10) / 10,
         total_ms: Math.round((now - phaseStarted) * 10) / 10,
@@ -586,7 +586,7 @@ export function lowerToIr(
     if (cycleKeys.has(key)) return;
     cycleKeys.add(key);
     dynamicCycleDiags.push(
-      unsupportedDiag("SC1016", { file: entry.fileName, start: 0, end: 0 }, `circular imports (${cycle}; ${reason})`),
+      unsupportedDiag("JSR1016", { file: entry.fileName, start: 0, end: 0 }, `circular imports (${cycle}; ${reason})`),
     );
   };
   for (let pass = 0; pass < 32; pass++) {
@@ -903,7 +903,7 @@ export function trapUseThrowExpr(
 }
 
 /** The post-validation fence STRING a validation-ladder Chk libCall
- * throws after its Node-order checks pass: the same SC2020 text the
+ * throws after its Node-order checks pass: the same JSR2020 text the
  * per-statement runtime fence would have thrown (message + "[code at
  * file:line]"), rendered eagerly so the runtime can throw it verbatim
  * (scr_throw_lowering_fence). The diagnostic joins the runtime-fence
@@ -939,7 +939,7 @@ export function ladderFenceExpr(lowerer: Lowerer, surface: string, node: ts.Node
  * static subset of `any` is a binding whose VALUES are dyn-representable:
  * the binding is 'unknown' storage with the boundary conversions
  * coerceToExpected already applies (dynFrom into the slot, validated
- * dynCheck out) and per-site SC2011 fences for the operations the checked-dynamic tree
+ * dynCheck out) and per-site JSR2011 fences for the operations the checked-dynamic tree
  * cannot carry JS-exactly (the island still lifts those). Every OTHER
  * unmappable TS type keeps its own diagnostic — annotations exist there,
  * and the fence names the real blocker. `--dynamic` builds never reach
@@ -1554,7 +1554,7 @@ export class Lowerer {
    * name-prefix matching — because retained-FFI release identity is the
    * runtime closure pointer: a coercion adapter allocates a different
    * closure at the registration and release sites, so lowerFfiCall must
-   * refuse these forms at compile time (SC5003). Any new closure-minting
+   * refuse these forms at compile time (JSR5003). Any new closure-minting
    * adapter helper MUST add its name here, or the identity guard silently
    * reopens and the mismatch surfaces as a runtime release trap instead. */
   readonly freshClosureAdapters = new Set<string>();
@@ -1801,7 +1801,7 @@ export class Lowerer {
       if (this.runtimeOptionalStorageLocals.has(root)) this.runtimeOptionalRoots.set(entry, root);
     },
     refuse: (symbol, blame, message) =>
-      this.unsupported("SC1090", blame ?? this.checker.declarationsOf(symbol)[0] ?? this.entry, message),
+      this.unsupported("JSR1090", blame ?? this.checker.declarationsOf(symbol)[0] ?? this.entry, message),
   });
 
   /** The open function contexts, outermost first. Read-only: functions open through `env.inFunction`. */
@@ -1894,7 +1894,7 @@ export class Lowerer {
   /** Symbols a POISONED declaration statement would have bound: the
    * declaration's own diagnostic is already recorded, and no local/global
    * registered, so later references fall through every resolution step —
-   * the fallthroughs report the inherited-blocker cascade (SC2004)
+   * the fallthroughs report the inherited-blocker cascade (JSR2004)
    * instead of misattributing the reference. */
   readonly blockedBindings = new Set<ts.Symbol>();
   /** True while collectProgram runs: resolution helpers must not flush
@@ -2514,7 +2514,7 @@ export class Lowerer {
     if (local?.type.kind === "caught") {
       // tsc admits writes (the binding types as `unknown`), but the
       // snapshot is read-only by design — bind a new local instead.
-      this.unsupported("SC1090", ident, "assignments to catch bindings");
+      this.unsupported("JSR1090", ident, "assignments to catch bindings");
     }
     if (local) return local;
     const g = this.globalOf(ident);
@@ -2572,7 +2572,7 @@ export class Lowerer {
     if (!dep || dep.fileName.endsWith(".json")) return null;
     if (this.asyncInitFiles.has(dep)) {
       this.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         `require() of '${spec}' (its ES-module graph uses top-level await; use import() instead)`,
       );
@@ -3310,7 +3310,7 @@ export class Lowerer {
     // LIBRARY mode's extra reachability roots (LowerOptions.libRoots): the
     // profile-mapped exports are called from outside the graph, so they
     // seed the worklist beside the init bodies. Unknown names are inert
-    // (the export-map resolution reports them as SC4002 later).
+    // (the export-map resolution reports them as JSR4002 later).
     for (const root of extraRoots ?? []) this.onEdge?.(root);
     const drainUnits = (): void => {
       while (queue.length > 0) {
@@ -3440,7 +3440,7 @@ export class Lowerer {
       return null;
     }
     const captured = this.diags.splice(diagsBefore);
-    if (captured.some((d) => d.code === "SC9001")) {
+    if (captured.some((d) => d.code === "JSR9001")) {
       this.diags.push(...captured);
       return null;
     }
@@ -3521,7 +3521,7 @@ export class Lowerer {
   }
 
   unsupported(
-    code: keyof typeof UNSUPPORTED & `SC${number}`,
+    code: keyof typeof UNSUPPORTED & `JSR${number}`,
     node: ts.Node,
     featureOverride?: string,
     hintOverride?: string,
@@ -3532,23 +3532,23 @@ export class Lowerer {
 
   externalHostFence(specifier: string, node: ts.Node, valueUse = true): never {
     this.unsupported(
-      "SC1010",
+      "JSR1010",
       node,
       valueUse
-        ? `values from the '${specifier}' external host module (types supplied by --external-types, but no runtime implementation or scriptc lowering was provided)`
-        : `the '${specifier}' external host module (types supplied by --external-types, but no runtime implementation or scriptc lowering was provided)`,
+        ? `values from the '${specifier}' external host module (types supplied by --external-types, but no runtime implementation or js-rust lowering was provided)`
+        : `the '${specifier}' external host module (types supplied by --external-types, but no runtime implementation or js-rust lowering was provided)`,
       `the declaration mapping is analysis-only: coverage continues through project code, while executing ${valueUse ? "this value" : "this module"} requires an embedder integration with explicit runtime semantics`,
     );
   }
 
   /** The dynamic-family fence for an OPERATION on an `any`-origin
    * checked-dynamic value that only the engine can execute (operators,
-   * iteration, computed member names, ...). Carries SC2011 — the same
+   * iteration, computed member names, ...). Carries JSR2011 — the same
    * code as the `any` type fence — so the coverage report groups it with
    * the dynamic-capable family and the two-tier retry knows the island
    * lifts the site. Use exactly when the blocking operand IS dyn-typed
    * and its checker type is `any`-flavored; genuine `unknown` keeps the
-   * SC1100-family fences (tsc constrains what unknown can do, so those
+   * JSR1100-family fences (tsc constrains what unknown can do, so those
    * sites are checker-error territory, not engine territory). */
   anyOpFence(feature: string, node: ts.Node): never {
     this.pushDiag(anyOpRequiresDynamicDiag(feature, locOf(node)));
@@ -3567,7 +3567,7 @@ export class Lowerer {
     // Types declared by the ADOPTED @types/node (Buffer, NodeJS.Timeout,
     // the undici Response, ...) are supported-surface provenance, not npm
     // packages — their values never lower, so the honest blame is the
-    // SC2020-family fence naming @types/node. Checked FIRST: Buffer has
+    // JSR2020-family fence naming @types/node. Checked FIRST: Buffer has
     // an index signature and would otherwise get the misleading use-a-Map
     // hint below, and no user-side remedy the other messages suggest
     // applies to node-typed values.
@@ -3577,7 +3577,7 @@ export class Lowerer {
       throw new PoisonError();
     }
     // Engine-backed ambient TYPES in a STATIC build report the per-site
-    // SC2012 rather than the generic supported-types recitation. Native
+    // JSR2012 rather than the generic supported-types recitation. Native
     // fetch values map earlier to checked-dynamic handles and do not reach
     // here; constructor objects such as Headers still can.
     if (
@@ -3598,7 +3598,7 @@ export class Lowerer {
     if (typeSym && (typeSym.flags & ts.SymbolFlags.Enum) !== 0) {
       this.pushDiag(
         unsupportedDiag(
-          "SC1090",
+          "JSR1090",
           locOf(node),
           `enum objects as values ('${typeSym.name}' — member reads like '${typeSym.name}.X' compile to constants; the object itself has no runtime representation)`,
         ),
@@ -3606,7 +3606,7 @@ export class Lowerer {
       throw new PoisonError();
     }
     // Would-be records with INDEX SIGNATURES (`Record<string, T>`,
-    // `{ [k: string]: T }`) get the index-signature fence (SC2006) naming
+    // `{ [k: string]: T }`) get the index-signature fence (JSR2006) naming
     // the supported key/value domain instead of the generic
     // supported-types recitation.
     if (
@@ -3619,7 +3619,7 @@ export class Lowerer {
     ) {
       // STANDARD-LIBRARY interface/class types that carry index signatures
       // (the typed arrays — Int8Array..Float16Array): the honest story is
-      // the lib fence naming the type (SC2020 — only the supported surface
+      // the lib fence naming the type (JSR2020 — only the supported surface
       // compiles), not a use-a-Map hint no user can act on. NOMINAL lib
       // declarations only: a lib-declared ALIAS or mapped type
       // (`Record<string, object>`) is still a data shape whose own story
@@ -3640,7 +3640,7 @@ export class Lowerer {
       // reroute below: an index-signature shape the dynamic mapping
       // accepts (an `any`-valued signature absorbing into an island
       // object, jsval-entangled members) reports the retry-eligible
-      // SC2011 choice instead of the static recitation.
+      // JSR2011 choice instead of the static recitation.
       if (
         !this.dynamic &&
         !(widened.flags & ts.TypeFlags.Any) &&
@@ -3690,9 +3690,9 @@ export class Lowerer {
     // here: a diagnostic means this build already failed, so anything the
     // probe interns or registers on the way is never emitted. Return-only
     // island carriers such as ArrayBuffer are excluded: their constructors
-    // keep SC2020. Checked LAST so the more-specific stories above keep
+    // keep JSR2020. Checked LAST so the more-specific stories above keep
     // their own fence class. Bare `any` is excepted: unsupportedTypeDiag's own
-    // SC2011 arm tells that story with the stronger stay-static remedy
+    // JSR2011 arm tells that story with the stronger stay-static remedy
     // ('unknown' + a checked cast).
     if (
       !this.dynamic &&
@@ -3705,7 +3705,7 @@ export class Lowerer {
     }
     // STANDARD-LIBRARY nominal provenance, decided once: interface/class
     // declarations in the lib's own files (Date, ArrayBuffer, WeakMap, the
-    // iterator/constructor interfaces). Such types report the SC2020 story
+    // iterator/constructor interfaces). Such types report the JSR2020 story
     // below — the same one the index-signature-carrying lib types above
     // tell — rather than an overload/record claim no user can act on.
     const stdlibOwnSym = widened.getSymbol();
@@ -3716,14 +3716,14 @@ export class Lowerer {
           (ts.isInterfaceDeclaration(d) || ts.isClassDeclaration(d)) &&
           this.isStdlibFile(d.getSourceFile()),
       );
-    // OVERLOADED call signatures (SC2007) — after the generic branch, so a
+    // OVERLOADED call signatures (JSR2007) — after the generic branch, so a
     // generic overload set keeps the monomorphization story: a value of a
     // multi-signature type has no single compiled signature to hold.
     if (!stdlibNominal && this.checker.getCallSignatures(widened).length > 1) {
       this.pushDiag(overloadedSignatureTypeDiag(this.checker.typeToString(type), locOf(node)));
       throw new PoisonError();
     }
-    // INTERSECTIONS that resolved to no lowering (SC2008). The ones that
+    // INTERSECTIONS that resolved to no lowering (JSR2008). The ones that
     // compile never get here: member intersections intern through the
     // record path, callable hybrids map to '%call' records, and pinned
     // mixin instantiations resolve by chain structure.
@@ -3731,7 +3731,7 @@ export class Lowerer {
       this.pushDiag(intersectionTypeDiag(this.checker.typeToString(type), locOf(node)));
       throw new PoisonError();
     }
-    // SUPPORTED shapes over a component outside its slot (SC2009): the
+    // SUPPORTED shapes over a component outside its slot (JSR2009): the
     // Map/Set domains, array/tuple elements, union arms, function
     // parameters/returns. The container is not the blocker — name the
     // component instead of reciting the supported set. Checked BEFORE the
@@ -3745,7 +3745,7 @@ export class Lowerer {
         throw new PoisonError();
       }
     }
-    // STANDARD-LIBRARY nominal types with no lowering at all: the SC2020
+    // STANDARD-LIBRARY nominal types with no lowering at all: the JSR2020
     // story, naming the type — and for the families with a WHY, the same
     // pointed reason the identifier/constructor chokepoints teach.
     if (stdlibNominal) {
@@ -3778,7 +3778,7 @@ export class Lowerer {
       );
       throw new PoisonError();
     }
-    // USER record shapes blocked by ONE member (SC2009's record arm):
+    // USER record shapes blocked by ONE member (JSR2009's record arm):
     // name the member and its type.
     {
       const detail = describeRecordMemberBlocker(widened, this.typeCtx) ?? describeSignatureBlocker(widened, this.typeCtx);
@@ -3790,7 +3790,7 @@ export class Lowerer {
     this.pushDiag(unsupportedTypeDiag(this.checker.typeToString(type), locOf(node)));
     throw new PoisonError();
   }
-  /** The lib fence (SC2020): a reached use of standard-library surface
+  /** The lib fence (JSR2020): a reached use of standard-library surface
    * nothing lowers. Poisons the statement like every other rejection.
    * `sym`, when given, picks the wording: surface declared only by the
    * adopted @types/node is blamed at @types/node. */
@@ -4134,7 +4134,7 @@ export class Lowerer {
     return mapped;
   }
 
-  /** Exact-shape enforcement (SC2002). Records are monomorphic structs, so
+  /** Exact-shape enforcement (JSR2002). Records are monomorphic structs, so
    * everywhere a value flows into a typed slot (call arg, initializer,
    * assignment, field, return) the shapes must MATCH — or width-coerce:
    * coerceToExpected already ran widthCoerce (the copy-reshape family),
@@ -4154,7 +4154,7 @@ export class Lowerer {
     // round; only JSON.parse results are dyn).
     if (actual.kind === "dyn") {
       this.unsupported(
-        "SC1100",
+        "JSR1100",
         node,
         `passing 'unknown' values where '${this.fmt(expected)}' is expected`,
       );
@@ -4168,20 +4168,20 @@ export class Lowerer {
       // wording.
       if (actual.kind === "func") {
         this.unsupported(
-          "SC1101",
+          "JSR1101",
           node,
           `passing '${this.fmt(actual)}' function values into 'unknown' slots (a parameter or result type has no dynamic representation — only JSON-safe data, Uint8Array, undefined-armed unions of those, 'unknown', and functions over the same set cross)`,
         );
       }
-      this.unsupported("SC1101", node);
+      this.unsupported("JSR1101", node);
     }
     // jsval mismatches surviving coerceToExpected involve a type with no
     // island representation (in) or no validated exit (out).
     if (actual.kind === "jsval") {
-      this.unsupported("SC1090", node, boundaryOutOfIslandMsg(this.fmt(expected)));
+      this.unsupported("JSR1090", node, boundaryOutOfIslandMsg(this.fmt(expected)));
     }
     if (expected.kind === "jsval") {
-      this.unsupported("SC1090", node, boundaryIntoIslandMsg(this.fmt(actual)));
+      this.unsupported("JSR1090", node, boundaryIntoIslandMsg(this.fmt(actual)));
     }
     // Class-value mismatches: the pointed stories — a widening whose
     // constructor ABIs differ (construction through the slot would
@@ -4193,13 +4193,13 @@ export class Lowerer {
       const sup = this.classes.get(expected.className);
       if (sub && sup && this.isSubclassOf(actual.className, expected.className)) {
         this.unsupported(
-          "SC1090",
+          "JSR1090",
           node,
           `class values whose constructor signatures differ ('${this.fmt(actual)}' into a '${this.fmt(expected)}' slot: construction through the slot completes against the base signature, which '${sub.def.jsName ?? actual.className}' does not share — declare matching constructor parameters)`,
         );
       }
       this.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         `structurally-typed class-value flows ('${this.fmt(actual)}' into a '${this.fmt(expected)}' slot: only a class and its subclasses share a slot — extend the base class)`,
       );
@@ -4230,7 +4230,7 @@ export class Lowerer {
     // `reason?: any`). The honest fence; silence would hand the emitter a
     // reinterpret and the validator an ICE.
     this.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `'${this.fmt(actual)}' values where '${this.fmt(expected)}' is expected`,
     );
@@ -5049,9 +5049,9 @@ export class Lowerer {
             this.lowerBindingPattern(decl.name, srcRef, srcType, true, prologue);
             return;
           }
-          if (abi.kind !== "union") this.unsupported("SC1090", decl, "this parameter form"); // defensive
+          if (abi.kind !== "union") this.unsupported("JSR1090", decl, "this parameter form"); // defensive
           const undefTag = this.armTag(abi.unionId, UNDEFINED_T);
-          if (undefTag < 0) this.unsupported("SC1090", decl, "this parameter form"); // defensive
+          if (undefTag < 0) this.unsupported("JSR1090", decl, "this parameter form"); // defensive
           const isUndef: IrExpr = {
             kind: "unionIsTag", unionId: abi.unionId, tag: undefTag, negated: false,
             value: { kind: "varRef", localId: slot.id, type: abi, loc }, type: BOOL, loc,
@@ -5068,7 +5068,7 @@ export class Lowerer {
               present = { kind: "unionNarrow", unionId: abi.unionId, tag, value: { kind: "varRef", localId: slot.id, type: abi, loc }, type: shape.bodyType, loc };
             }
           }
-          if (!present) this.unsupported("SC1090", decl, "this parameter form"); // defensive: abi = bodyType + undefined by construction
+          if (!present) this.unsupported("JSR1090", decl, "this parameter form"); // defensive: abi = bodyType + undefined by construction
           const dflt = this.lowerExprExpecting(decl.initializer, shape.bodyType);
           const src = this.declareHiddenLocal("%psrc", shape.bodyType);
           prologue.push({
@@ -5110,9 +5110,9 @@ export class Lowerer {
           });
           return;
         }
-        if (abi.kind !== "union") this.unsupported("SC1090", decl, "this parameter form"); // defensive
+        if (abi.kind !== "union") this.unsupported("JSR1090", decl, "this parameter form"); // defensive
         const undefTag = this.armTag(abi.unionId, UNDEFINED_T);
-        if (undefTag < 0) this.unsupported("SC1090", decl, "this parameter form"); // defensive
+        if (undefTag < 0) this.unsupported("JSR1090", decl, "this parameter form"); // defensive
         const loc = locOf(decl);
         const slot = this.declareHiddenLocal(name, abi);
         params.push({ localId: slot.id, name, type: abi });
@@ -5146,7 +5146,7 @@ export class Lowerer {
           // is unreachable from this else-branch (the ternary just tested
           // it), and every other arm maps by identity.
           const retag = this.unionRetagHelper(abi.unionId, shape.bodyType.unionId, loc);
-          if (!retag) this.unsupported("SC1090", decl, "this parameter form"); // defensive
+          if (!retag) this.unsupported("JSR1090", decl, "this parameter form"); // defensive
           const dflt = this.lowerExprExpecting(decl.initializer, shape.bodyType);
           const body = this.declareLocal(decl.name, name, shape.bodyType, true);
           prologue.push({
@@ -5165,7 +5165,7 @@ export class Lowerer {
           return;
         }
         const valueTag = this.armTag(abi.unionId, shape.bodyType);
-        if (valueTag < 0) this.unsupported("SC1090", decl, "this parameter form"); // defensive
+        if (valueTag < 0) this.unsupported("JSR1090", decl, "this parameter form"); // defensive
         // The default lowers BEFORE the body local binds, so a same-named
         // outer binding referenced in it can never resolve to the fresh
         // local (tsc separately rejects `x = x`).
@@ -5295,7 +5295,7 @@ export class Lowerer {
   }
 
   /** The cascade rejection: an honest "inherits its declaration's blocker"
-   * diagnostic (SC2004) when the symbol is a known-blocked binding, the
+   * diagnostic (JSR2004) when the symbol is a known-blocked binding, the
    * caller's own fallback otherwise. */
   rejectUnresolved(ident: ts.Identifier, fallback: string): never {
     this.rejectUnresolvedSymbol(this.resolveValueSymbol(ident), ident.text, ident, fallback);
@@ -5342,7 +5342,7 @@ export class Lowerer {
         const parts = t.isUnionType() ? ts.constituentTypes(t) : [t];
         if (parts.some((p) => this.checker.getCallSignatures(p).some((s) => (s.typeParameters?.length ?? 0) > 0))) {
           this.unsupported(
-            "SC1030",
+            "JSR1030",
             node,
             `the generic-signature binding '${name}' (its type keeps type parameters and the declaration has no initializer — no function body exists to monomorphize, so nothing can pin a concrete signature)`,
           );
@@ -5357,13 +5357,13 @@ export class Lowerer {
       const d = this.checker.valueDeclarationOf(symbol);
       if (d && ts.isVariableDeclaration(d) && (ts.getCombinedNodeFlags(d) & ts.NodeFlags.BlockScoped) === 0) {
         this.unsupported(
-          "SC1030",
+          "JSR1030",
           node,
           `the reference to '${name}' above its 'var' declaration (a read there would be 'undefined', which the binding's type cannot hold — annotate it '| undefined' or move the declaration up)`,
         );
       }
     }
-    this.unsupported("SC1090", node, fallback);
+    this.unsupported("JSR1090", node, fallback);
   }
 
   lowerScopedBlock(stmt: ts.Statement): IrStmt[] {
@@ -5460,7 +5460,7 @@ export class Lowerer {
         if (el.name === undefined) continue;
         const prop = el.propertyName ?? el.name;
         if (!ts.isIdentifier(prop)) {
-          this.unsupported("SC1031", el, "destructuring with computed or non-identifier keys");
+          this.unsupported("JSR1031", el, "destructuring with computed or non-identifier keys");
         }
         const loc = locOf(el);
         const read: IrExpr = {
@@ -5681,7 +5681,7 @@ export class Lowerer {
    * matching), or the ADOPTED @types/node surface standing in for the
    * fallback (see loadProgram — the lowering tables recognize the same
    * members by name + this provenance, and everything else those files
-   * declare hits the SC2020-family fence). The file half of every
+   * declare hits the JSR2020-family fence). The file half of every
    * supported-surface provenance check. */
   readonly isStdlibFile = (sf: ts.SourceFile): boolean =>
     sf.fileName === this.ambient ||
@@ -6454,7 +6454,7 @@ export class Lowerer {
     }
     if (builtinModuleFnOf(this, bi.module, bi.member)) {
       this.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `library functions as values (call '${expr.getText()}' directly)`,
       );

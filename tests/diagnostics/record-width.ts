@@ -1,4 +1,4 @@
-// SC2002: the RESIDUE of the width-copy family — record shapes that
+// JSR2002: the RESIDUE of the width-copy family — record shapes that
 // neither match exactly nor width-coerce. Each fence names the first
 // blocking rule. (The width copies themselves — field-subset narrowing,
 // hybrid captures, per-field lifts — are differential corpus.)

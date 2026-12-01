@@ -17,8 +17,8 @@ this is not strict native acceptance of every statuses path.
 executes `statuses-message-cli.ts` on C and Rust against Node. The Rust case
 uses the heap audit and skips the unsupported sanitizer lane.
 
-Initial evidence: `/tmp/scriptc-statuses-fence-20260909/`. Consolidated
-validation: `/tmp/scriptc-typed-map-dynamic-20260909/`.
+Initial evidence: `/tmp/js-rust-statuses-fence-20260909/`. Consolidated
+validation: `/tmp/js-rust-typed-map-dynamic-20260909/`.
 
 All 32 npm-static tests passed in the plain lane after the independent typed
 map correction. The five applicable statuses/Commander checks also passed in

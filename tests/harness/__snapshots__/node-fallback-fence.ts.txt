@@ -1,4 +1,4 @@
-node-fallback-fence.ts:16:1 - error SC2020: 'process.stdin.setEncoding' is part of the standard library types but has no scriptc lowering yet
+node-fallback-fence.ts:16:1 - error JSR2020: 'process.stdin.setEncoding' is part of the standard library types but has no js-rust lowering yet
 
   15 | process.off("exit", () => {});
   16 | process.stdin.setEncoding("utf8"); // stays fenced: chunks are bytes
@@ -7,7 +7,7 @@ node-fallback-fence.ts:16:1 - error SC2020: 'process.stdin.setEncoding' is part 
 
   hint: isTTY, destroy(), on/once of the data/end/error events, and `for await (const chunk of process.stdin)` are the supported stdin surface (or read everything at once: readFileSync(0, "utf8") from node:fs)
 
-node-fallback-fence.ts:17:13 - error SC2020: 'Buffer<ArrayBufferLike>.reverse' is part of the standard library types but has no scriptc lowering yet
+node-fallback-fence.ts:17:13 - error JSR2020: 'Buffer<ArrayBufferLike>.reverse' is part of the standard library types but has no js-rust lowering yet
 
   16 | process.stdin.setEncoding("utf8"); // stays fenced: chunks are bytes
   17 | const buf = Buffer.from("x", "utf8").reverse(); // from and fill lower; reverse fences
@@ -16,7 +16,7 @@ node-fallback-fence.ts:17:13 - error SC2020: 'Buffer<ArrayBufferLike>.reverse' i
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-node-fallback-fence.ts:30:28 - error SC2020: 'timers/promises.setInterval with 3 arguments' is part of the standard library types but has no scriptc lowering yet
+node-fallback-fence.ts:30:28 - error JSR2020: 'timers/promises.setInterval with 3 arguments' is part of the standard library types but has no js-rust lowering yet
 
   29 | const raw = readFileSync("/etc/hosts").toString(tty ? "hex" : "latin1"); // runtime BufferEncoding selection lowers too
   30 | const intervalWithSignal = promiseInterval(1, "tick", {}); // AbortSignal options stay fenced
@@ -25,7 +25,7 @@ node-fallback-fence.ts:30:28 - error SC2020: 'timers/promises.setInterval with 3
 
   hint: the lowered form is setInterval(delay, value) with an explicit yielded value; AbortSignal options are not supported yet
 
-node-fallback-fence.ts:33:28 - error SC2020: 'deflateSync of 'string' data' is part of the standard library types but has no scriptc lowering yet
+node-fallback-fence.ts:33:28 - error JSR2020: 'deflateSync of 'string' data' is part of the standard library types but has no js-rust lowering yet
 
   32 | import { deflateSync, gzipSync } from "node:zlib";
   33 | const packed = deflateSync("data"); // string data: the wrap-it-first hint
@@ -34,7 +34,7 @@ node-fallback-fence.ts:33:28 - error SC2020: 'deflateSync of 'string' data' is p
 
   hint: zlib works on Buffers: deflateSync(Buffer.from(s, "utf8"))
 
-node-fallback-fence.ts:34:25 - error SC2020: 'gzipSync of 'string' data' is part of the standard library types but has no scriptc lowering yet
+node-fallback-fence.ts:34:25 - error JSR2020: 'gzipSync of 'string' data' is part of the standard library types but has no js-rust lowering yet
 
   33 | const packed = deflateSync("data"); // string data: the wrap-it-first hint
   34 | const zipped = gzipSync("data"); // gzip lowers too, over Buffers: same hint

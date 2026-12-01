@@ -17,44 +17,44 @@ An AST traversal starting at the package subpaths actually imported by the origi
 
 The `/hooks` distinction matters: the consumer already deliberately imports `createWizard` there, with comments about the root export in this installed version. Do not replace that real import graph with a root-only package assumption.
 
-Evidence: [structured probe](/tmp/scriptc-dependency-compliance-20260913/reddev-probe.json), [current compiler resolution/eligibility](/tmp/scriptc-dependency-compliance-20260913/npm-eligibility.json). The full resolved paths, import sites, declaration locations, builtin edges, and hashes are retained in [reddev-causes.json](/tmp/scriptc-dependency-compliance-20260913/reddev-causes.json).
+Evidence: [structured probe](/tmp/js-rust-dependency-compliance-20260913/reddev-probe.json), [current compiler resolution/eligibility](/tmp/js-rust-dependency-compliance-20260913/npm-eligibility.json). The full resolved paths, import sites, declaration locations, builtin edges, and hashes are retained in [reddev-causes.json](/tmp/js-rust-dependency-compliance-20260913/reddev-causes.json).
 
 ## What the retained diagnostics actually say
 
 | Baseline category | Count | Interpretation |
 | --- | ---: | --- |
-| `SC2013` | 19 | npm package implementation/admission requires engine under this attempted path; not missing `.d.ts` |
-| `SC2020` | 177 | Already-typed APIs or call forms lack native lowering |
-| `SC2011` with literal `any` | 21 | Every site is a Bun `with { type: "text" / "file" }` asset import |
-| Other `SC2011` | 5 | Typed `Provider`, `FullUpgradePlan`, array/union representations lack admission |
-| `SC2004` | 294 | Propagated declaration blockers; not 294 separate root causes |
+| `JSR2013` | 19 | npm package implementation/admission requires engine under this attempted path; not missing `.d.ts` |
+| `JSR2020` | 177 | Already-typed APIs or call forms lack native lowering |
+| `JSR2011` with literal `any` | 21 | Every site is a Bun `with { type: "text" / "file" }` asset import |
+| Other `JSR2011` | 5 | Typed `Provider`, `FullUpgradePlan`, array/union representations lack admission |
+| `JSR2004` | 294 | Propagated declaration blockers; not 294 separate root causes |
 | Remaining diagnostics | 257 | Unsupported syntax/calling conventions, import reference transport, structural/union conversions, and related checks |
 
 Default and `npmStatic: auto` attempts recorded identical 773 diagnostics and zero loaded npm runtime modules. The current compiler's resolver/eligibility check accepts the three dependency specifiers, but that check does not establish that their inference/preflight/lowering succeeds. The old result does not retain enough package-status detail to name an exact fallback cause; a fresh focused admission investigation is compiler work.
 
 Examples of typed native API blockers include `Bun.spawn` (33 diagnostics), `Bun.write` (29), `BunFile.text` (18), `Bun.which` (15), subprocess `.stdout`/`.exited`, `spawnSync` options, `process.stdout.columns`, and `.splice` with three arguments. The diagnostic phrase “typed by @types/node” also appears for Bun declarations; the actual installed Bun surface is present. Adding TS annotations does not implement those runtime operations. Some calling-convention diagnostics may already be obsolete after later compiler commits; this audit did not rebuild the full entry.
 
-Baseline sources: [red-dev default](/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__default/build.json), [red-dev auto](/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__auto/build.json), [admission checkpoint](/tmp/scriptc-redcode-identity-20260913/.red/checkpoints/2026-09-13-native-consumer-builds/admission.json).
+Baseline sources: [red-dev default](/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__default/build.json), [red-dev auto](/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__auto/build.json), [admission checkpoint](/tmp/js-rust-redcode-identity-20260913/.red/checkpoints/2026-09-13-native-consumer-builds/admission.json).
 
 ## Asset types and one real consumer configuration issue
 
 The original [shims.d.ts](/home/cyber/Work/reddb.io/red-dev/src/shims.d.ts) already declares string values for `.sh`, `.conf`, `.kdl`, `.png`, `.ttf`, and `.embedded`. Those declarations cover **20 of the 21** literal-any asset diagnostics. Its tsconfig includes the shim file. A bounded virtual TS probe confirms the font and shell imports are `string` with those original shims, and become `any` without them.
 
-Current [program.ts](/tmp/scriptc-redcode-identity-20260913/packages/compiler/src/frontend/program.ts:452) constructs entry/ambient/runtime roots without adopting the project's tsconfig-included declaration roots. This points to compiler declaration adoption, followed by actual text/file resource lowering. Asking the consumer to add declarations it already has would not address that boundary. Correct types alone also cannot embed bytes or supply the runtime file paths expected from Bun's file loader.
+Current [program.ts](/tmp/js-rust-redcode-identity-20260913/packages/compiler/src/frontend/program.ts:452) constructs entry/ambient/runtime roots without adopting the project's tsconfig-included declaration roots. This points to compiler declaration adoption, followed by actual text/file resource lowering. Asking the consumer to add declarations it already has would not address that boundary. Correct types alone also cannot embed bytes or supply the runtime file paths expected from Bun's file loader.
 
 The remaining `starship.toml` import explicitly requests **text contents**. Bun's generic `*.toml` declaration returns `any`, and the local shims do not specialize that text contract. With a working Bun type directive and the local shims, the virtual probe has no type diagnostics but this binding remains `any`. The project needs an accurate string contract at that asset boundary, and the compiler must honor the explicit loader attribute; blindly changing all parsed TOML values to string would be incorrect.
 
-There is also a reproducible consumer setup mismatch: [tsconfig.json](/home/cyber/Work/reddb.io/red-dev/tsconfig.json) requests `types: ["bun-types"]`, while this pnpm install directly exposes `@types/bun@1.3.14` and keeps `bun-types@1.3.14` behind it. TypeScript resolution of `bun-types` from the consumer fails with TS2688. Using `types: ["bun"]` **only in the in-memory probe** resolves the installed public dependency and removes that options error. The consumer should align its type directive with its declared dependency or directly declare/install `bun-types` if intentional. No change was made. Scriptc already separately resolves `bun`, so this setup issue does not explain its entire historical native refusal.
+There is also a reproducible consumer setup mismatch: [tsconfig.json](/home/cyber/Work/reddb.io/red-dev/tsconfig.json) requests `types: ["bun-types"]`, while this pnpm install directly exposes `@types/bun@1.3.14` and keeps `bun-types@1.3.14` behind it. TypeScript resolution of `bun-types` from the consumer fails with TS2688. Using `types: ["bun"]` **only in the in-memory probe** resolves the installed public dependency and removes that options error. The consumer should align its type directive with its declared dependency or directly declare/install `bun-types` if intentional. No change was made. js-rust already separately resolves `bun`, so this setup issue does not explain its entire historical native refusal.
 
 ## Why standalone Redwall reports three missing modules
 
 [scripts/redwall-bin-main.ts](/home/cyber/Work/reddb.io/red-dev/scripts/redwall-bin-main.ts:22) is a staging template. Its imports `./redwall-render.ts`, `./redwall-font.ts`, and `./themes.ts` are supposed to resolve **after** [build-redwall-bin.sh](/home/cyber/Work/reddb.io/red-dev/scripts/build-redwall-bin.sh) copies it to `.red/tmp/redwall-build/src/main.ts`. Those siblings do not exist under `scripts/`; the staging tree is absent too. The entry imports `REDWALL_SUBSET_BYTES`, an export generated by that script; original `src/redwall-font.ts` exports only `REDWALL_SUBSET`.
 
-Therefore the three retained `SC0001` errors are a **consumer preparation/entrypoint prerequisite**, not missing npm declarations or evidence that the compiler failed to resolve existing files. The standalone template itself only imports `node:fs` plus the missing relative sources; cli-args-parser/tuiuiu are not its immediate dependencies.
+Therefore the three retained `JSR0001` errors are a **consumer preparation/entrypoint prerequisite**, not missing npm declarations or evidence that the compiler failed to resolve existing files. The standalone template itself only imports `node:fs` plus the missing relative sources; cli-args-parser/tuiuiu are not its immediate dependencies.
 
-The consumer must provide the intended prepared source graph and assets, or maintain a canonical entry whose imports resolve from its actual location. The existing preparation script was not run: it also replaces brand code, stubs type modules, substitutes typed arrays/arithmetic, changes PNG compression from `{ level: 9 }` to the default, and invokes `scriptc ... --dynamic` without explicitly pinning Rust. That script is more than ordinary source staging and cannot establish unchanged-source Rust native parity or an equivalent-source performance comparison. The compiler roadmap should remove those compatibility rewrites while keeping resource packaging reproducible.
+The consumer must provide the intended prepared source graph and assets, or maintain a canonical entry whose imports resolve from its actual location. The existing preparation script was not run: it also replaces brand code, stubs type modules, substitutes typed arrays/arithmetic, changes PNG compression from `{ level: 9 }` to the default, and invokes `js-rust ... --dynamic` without explicitly pinning Rust. That script is more than ordinary source staging and cannot establish unchanged-source Rust native parity or an equivalent-source performance comparison. The compiler roadmap should remove those compatibility rewrites while keeping resource packaging reproducible.
 
-Evidence: [Redwall refusal](/tmp/scriptc-all-binary-admission-20260913/red-dev__redwall__default/build.json), [retained input inventory](/tmp/scriptc-all-binary-admission-20260913/redwall-existing-inputs.json). Missing paths were rechecked during this audit. The existing vendor binary and old performance comments were not tested or accepted as fresh metrics.
+Evidence: [Redwall refusal](/tmp/js-rust-all-binary-admission-20260913/red-dev__redwall__default/build.json), [retained input inventory](/tmp/js-rust-all-binary-admission-20260913/redwall-existing-inputs.json). Missing paths were rechecked during this audit. The existing vendor binary and old performance comments were not tested or accepted as fresh metrics.
 
 ## Responsibility and next actions
 

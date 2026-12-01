@@ -1,7 +1,7 @@
 // @rust-only
 // @target bun
 // @no-engine
-const executable = process.env.SCRIPTC_NODE_ORACLE ?? "node";
+const executable = process.env.JS_RUST_NODE_ORACLE ?? "node";
 function command(source: string): string[] { return [executable, "-e", source]; }
 
 const child = Bun.spawn(command('process.stdout.write("hello 😀")'));

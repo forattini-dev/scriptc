@@ -145,7 +145,7 @@ function integerRange(
 }
 
 function fence(value: string): string {
-  return `runtime::throw_error_code(${value}.to_string(), "SC2020")`;
+  return `runtime::throw_error_code(${value}.to_string(), "JSR2020")`;
 }
 
 function bindings(

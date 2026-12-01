@@ -3,7 +3,7 @@
  * vitest's --shard is FILE-granular, and this suite's wall time is dominated
  * by a few monster files (differential.test.ts iterates the whole corpus
  * sequentially in one worker), so a naive file shard leaves one shard nearly
- * as slow as the whole suite. CI therefore sets SCRIPTC_TEST_SHARD="i/n"
+ * as slow as the whole suite. CI therefore sets JS_RUST_TEST_SHARD="i/n"
  * alongside --shard=i/n, and every harness that globs a big case list runs
  * it through shardSelect below: small files distribute by file, monster
  * files split by case.
@@ -27,14 +27,14 @@ export interface ShardSpec {
  * variable is unset or empty; malformed values throw — a typo silently
  * running everything (or nothing) would defeat the matrix. */
 export function parseShardSpec(
-  raw: string | undefined = process.env["SCRIPTC_TEST_SHARD"],
+  raw: string | undefined = process.env["JS_RUST_TEST_SHARD"],
 ): ShardSpec | undefined {
   if (raw === undefined || raw === "") return undefined;
   const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(raw);
-  if (!m) throw new Error(`SCRIPTC_TEST_SHARD must look like "2/3", got "${raw}"`);
+  if (!m) throw new Error(`JS_RUST_TEST_SHARD must look like "2/3", got "${raw}"`);
   const index = Number(m[1]);
   const count = Number(m[2]);
-  if (index > count) throw new Error(`SCRIPTC_TEST_SHARD index out of range: "${raw}"`);
+  if (index > count) throw new Error(`JS_RUST_TEST_SHARD index out of range: "${raw}"`);
   return { index, count };
 }
 

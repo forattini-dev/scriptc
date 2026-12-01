@@ -1,6 +1,6 @@
 // raffel's testing mock-proxy-server intercepts CONNECT tunnels with
 // `createSecureContext({ key, cert })` and `new TLSSocket(socket, { isServer: true, secureContext })`.
-// Server-side TLS is not ported natively: those calls throw SC1031 when they
+// Server-side TLS is not ported natively: those calls throw JSR1031 when they
 // run (`node main.ts intercept`); loading the module and client paths work.
 import { TLSSocket, connect as tlsConnect, createSecureContext } from 'node:tls';
 import { connect as netConnect } from 'node:net';

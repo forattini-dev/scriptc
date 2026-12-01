@@ -63,4 +63,4 @@ corpo principal de `toRgba` reduziu chamadas estáticas fptosi.sat de 45 para
 
 O gate completo plain/sanitized permanece separado e não está aprovado por
 esses testes focados. A missão continua aberta.
-Evidências: `/tmp/scriptc-integer-byte-stores-20260909/`.
+Evidências: `/tmp/js-rust-integer-byte-stores-20260909/`.

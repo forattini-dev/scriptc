@@ -20,5 +20,5 @@ test("file stdio preserves non-UTF8 bytes and a nonzero exit code", async () => 
 });
 
 test("file stdio rejects a failed spawn rather than reporting a successful empty run", async () => {
-  await expect(runFileStdio(join(tmpdir(), "scriptc-file-stdio-missing", "no-executable"), [])).rejects.toMatchObject({ code: "ENOENT" });
+  await expect(runFileStdio(join(tmpdir(), "js-rust-file-stdio-missing", "no-executable"), [])).rejects.toMatchObject({ code: "ENOENT" });
 });

@@ -1,4 +1,4 @@
-//! The first native subset of the existing scriptc IR v13 wire contract.
+//! The first native subset of the existing js-rust IR v13 wire contract.
 use serde::Serialize;
 pub(crate) mod bigint;
 mod child_process;
@@ -1307,9 +1307,9 @@ pub fn validate(module: &Module) -> Result<(), String> {
             validate_function(function, &functions, module)
                 .err()
                 .inspect(|error| {
-                    if std::env::var_os("SCRIPTC_TRACE_VALIDATION").is_some() {
+                    if std::env::var_os("JS_RUST_TRACE_VALIDATION").is_some() {
                         eprintln!(
-                            "scriptc: IR validation failed in {}: {error}",
+                            "js-rust: IR validation failed in {}: {error}",
                             function.name
                         );
                     }
@@ -1993,8 +1993,8 @@ fn validate_function(
                         ("undefined", Type::Undefined) | ("null", Type::Null)
                     )
                 {
-                    if std::env::var_os("SCRIPTC_TRACE_VALIDATION").is_some() {
-                        eprintln!("scriptc: invalid boxed unit {unit:?} as {type:?} at {loc:?}", type = r#type);
+                    if std::env::var_os("JS_RUST_TRACE_VALIDATION").is_some() {
+                        eprintln!("js-rust: invalid boxed unit {unit:?} as {type:?} at {loc:?}", type = r#type);
                     }
                     return Err("invalid native boxed unit".into());
                 }
@@ -3504,9 +3504,9 @@ fn validate_function(
                 };
                 let want = target.captures.as_deref().unwrap_or(&[]);
                 if *r#type != expected || captures.len() != want.len() {
-                    if std::env::var_os("SCRIPTC_TRACE_CLOSURES").is_some() {
+                    if std::env::var_os("JS_RUST_TRACE_CLOSURES").is_some() {
                         eprintln!(
-                            "scriptc: closure {fn_name} typed {:?}, function {:?}, captures {} vs {}",
+                            "js-rust: closure {fn_name} typed {:?}, function {:?}, captures {} vs {}",
                             r#type,
                             expected,
                             captures.len(),
@@ -4381,7 +4381,7 @@ fn validate_function(
                         expr(arg, locals, initialized, functions, module)?;
                     }
                     return if args.len() == 1
-                        && matches!(r#type, Type::Record { shape_id } if module.records.get(*shape_id).is_some_and(|record| !record.tuple && record.index_value.is_none() && record.fields.iter().any(|field| field.name == "\0scriptc.call" && (field.r#type == args[0].ty() || matches!(args[0].ty(), Type::Classval { .. })))))
+                        && matches!(r#type, Type::Record { shape_id } if module.records.get(*shape_id).is_some_and(|record| !record.tuple && record.index_value.is_none() && record.fields.iter().any(|field| field.name == "\0js-rust.call" && (field.r#type == args[0].ty() || matches!(args[0].ty(), Type::Classval { .. })))))
                         && matches!(args[0].ty(), Type::Func { .. } | Type::Classval { .. })
                     {
                         Ok(())
@@ -9603,10 +9603,10 @@ mod tests {
         module.records.push(Record {
             id: 0,
             fields: vec![Field {
-                name: "\0scriptc.call".into(),
+                name: "\0js-rust.call".into(),
                 r#type: function_type.clone(),
             }],
-            declared_order: vec!["\0scriptc.call".into()],
+            declared_order: vec!["\0js-rust.call".into()],
             tuple: false,
             index_value: None,
         });
@@ -11817,7 +11817,7 @@ mod tests {
             .unwrap()
             .partition;
         let work = tempfile::Builder::new()
-            .prefix("scriptc_dataview_")
+            .prefix("js_rust_dataview_")
             .tempdir()
             .unwrap();
         let binary = crate::compile(&rust, &partition, work.path(), true, false).unwrap();

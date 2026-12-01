@@ -38,12 +38,12 @@
     "3243-native-byte-record-views.ts"
   ],
   "differentialLogs": [
-    "/tmp/scriptc-keyed-related-final-20260913.log",
-    "/tmp/scriptc-keyed-final-retest-20260913.log"
+    "/tmp/js-rust-keyed-related-final-20260913.log",
+    "/tmp/js-rust-keyed-final-retest-20260913.log"
   ],
   "diagnostics": {
     "passed": 121,
-    "log": "/tmp/scriptc-keyed-diagnostics-20260913.log"
+    "log": "/tmp/js-rust-keyed-diagnostics-20260913.log"
   },
   "nativeRecordContracts": 22,
   "backendGuards": 21,

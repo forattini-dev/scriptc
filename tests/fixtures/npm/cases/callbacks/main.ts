@@ -34,7 +34,7 @@ try {
   console.log("caught outside");
 }
 
-// A scriptc Error thrown inside the callback arrives in the package as a
+// A js-rust Error thrown inside the callback arrives in the package as a
 // real engine Error (instanceof Error, name, message, String(e) — all
 // exactly what Node's own Error gives the package).
 const described: string = describeError(() => {

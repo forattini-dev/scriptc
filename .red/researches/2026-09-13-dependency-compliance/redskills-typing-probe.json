@@ -123,10 +123,10 @@
       "yamlBindingType": "{ load(input: string): unknown; }"
     }
   ],
-  "scriptc": {
+  "js-rust": {
     "diagnostics": [
       {
-        "code": "SC0001",
+        "code": "JSR0001",
         "message": "Could not find a declaration file for module 'js-yaml'. '/home/cyber/Work/reddb.io/red-skills/node_modules/.pnpm/js-yaml@4.3.0/node_modules/js-yaml/dist/js-yaml.mjs' implicitly has an 'any' type.\n  Try `npm i --save-dev @types/js-yaml` if it exists or add a new declaration (.d.ts) file containing `declare module 'js-yaml';`",
         "loc": {
           "file": "/home/cyber/Work/reddb.io/red-skills/apps/dev/src/core/toon-version.ts",

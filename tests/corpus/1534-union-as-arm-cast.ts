@@ -28,5 +28,5 @@ console.log(extracted + "!");
 const back: string | null | undefined = extracted;
 console.log(back === "v");
 
-// The trap is catchable where the assertion lies (scriptc throws the
+// The trap is catchable where the assertion lies (js-rust throws the
 // TypeError divergence 38 documents; this corpus keeps to sound paths).

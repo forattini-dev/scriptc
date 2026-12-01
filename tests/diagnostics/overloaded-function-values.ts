@@ -1,6 +1,6 @@
 // Immutable aliases of overloaded DECLARATIONS project back onto the one
 // implementation and resolve each call per site. The structural overload
-// below remains SC2007: it has no declaration implementation to project.
+// below remains JSR2007: it has no declaration implementation to project.
 
 function pick(x: "a"): string;
 function pick(x: "b"): number;

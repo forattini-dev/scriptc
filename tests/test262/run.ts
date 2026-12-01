@@ -16,19 +16,19 @@ async function main(): Promise<void> {
     keep: { type: "boolean" }, list: { type: "boolean" }, help: { type: "boolean" },
   } });
   if (values.help) {
-    console.log(`Static scriptc Test262 profile (dynamic engine disabled)
+    console.log(`Static js-rust Test262 profile (dynamic engine disabled)
   pnpm test:test262                         run the vendored regression profile
   pnpm test:test262 --root PATH             survey a complete pinned snapshot
   --filter TEXT                            select test paths containing TEXT
   --limit N                                first N selected test files
   --workers N                              concurrent compiles (default 2)
-  --backend default|llvm|c                  default uses scriptc's normal selection
+  --backend default|llvm|c                  default uses js-rust's normal selection
   --report PATH                            JSON report (default under node_modules/.cache)
   --journal PATH                           append each result as JSONL during the run
   --compile-timeout MS --runtime-timeout MS bound each compiler/program process
   --list                                   list variants and exclusions without compiling
   --keep                                   retain generated sources and native artifacts
-SCRIPTC_SAN=1 enables sanitizers; SCRIPTC_TEST_SHARD=i/n partitions variants.
+JS_RUST_SAN=1 enables sanitizers; JS_RUST_TEST_SHARD=i/n partitions variants.
 Only synchronous strict scripts in the documented adapted profile can pass.
 All other variants remain visible as exclusions; negative errors never count as passes.`);
     return;
@@ -41,7 +41,7 @@ All other variants remain visible as exclusions; negative errors never count as 
   }
   if (!["default", "c", "llvm"].includes(values.backend!)) throw new Error("invalid backend");
   const backend = values.backend as "default" | "c" | "llvm";
-  const workers = positive(values.workers ?? process.env.SCRIPTC_TEST_WORKERS, 2, "workers");
+  const workers = positive(values.workers ?? process.env.JS_RUST_TEST_WORKERS, 2, "workers");
   const limit = positive(values.limit, Number.MAX_SAFE_INTEGER, "limit");
   const compileTimeoutMs = positive(values["compile-timeout"], 120_000, "compile-timeout");
   const runtimeTimeoutMs = positive(values["runtime-timeout"], 10_000, "runtime-timeout");
@@ -65,12 +65,12 @@ All other variants remain visible as exclusions; negative errors never count as 
     for (const item of shard) console.log(`${item.id}\t${item.exclusion ?? "run"}`);
     return;
   }
-  const cache = join(directory, "../../node_modules/.cache/scriptc-test262");
-  if (process.env.SCRIPTC_CACHE_DIR === undefined) {
-    process.env.SCRIPTC_CACHE_DIR = join(cache, "cas");
-    mkdirSync(process.env.SCRIPTC_CACHE_DIR, { recursive: true, mode: 0o700 });
+  const cache = join(directory, "../../node_modules/.cache/js-rust-test262");
+  if (process.env.JS_RUST_CACHE_DIR === undefined) {
+    process.env.JS_RUST_CACHE_DIR = join(cache, "cas");
+    mkdirSync(process.env.JS_RUST_CACHE_DIR, { recursive: true, mode: 0o700 });
   }
-  process.env.SCRIPTC_TEST_STABLE_TOOLCHAIN ??= "1";
+  process.env.JS_RUST_TEST_STABLE_TOOLCHAIN ??= "1";
   const results: (Outcome & { id: string; path: string; variant: string; features: string[] })[] = [];
   const journalPath = values.journal ? resolve(values.journal) : undefined;
   if (journalPath) {
@@ -85,7 +85,7 @@ All other variants remain visible as exclusions; negative errors never count as 
       const outcome = item.exclusion
         ? { status: "excluded", reason: item.exclusion }
         : await runSource(item.source, {
-          backend, sanitize: process.env.SCRIPTC_SAN === "1", compileTimeoutMs, runtimeTimeoutMs, keep: values.keep,
+          backend, sanitize: process.env.JS_RUST_SAN === "1", compileTimeoutMs, runtimeTimeoutMs, keep: values.keep,
         });
       const result = { id: item.id, path: item.path, variant: item.variant, features: item.features, ...outcome };
       if (journalPath) appendFileSync(journalPath, `${JSON.stringify(result)}\n`);
@@ -97,17 +97,17 @@ All other variants remain visible as exclusions; negative errors never count as 
   const unexpected = results.filter((r) => r.status !== "excluded" &&
     (values.root ? r.status !== "pass" : !matchesExpectation(r.id, r)));
   const report = {
-    schema: "scriptc.test262.v1",
+    schema: "js-rust.test262.v1",
     revision: pin.commit, snapshotSha256: pin.snapshotSha256,
     profile: "static-strict-scalar-adapter-v1",
     harnessSha256: sha256(readFileSync(join(directory, "harness.ts"))),
-    dynamic: false, requestedBackend: backend, sanitize: process.env.SCRIPTC_SAN === "1",
+    dynamic: false, requestedBackend: backend, sanitize: process.env.JS_RUST_SAN === "1",
     host: `${process.platform}-${process.arch}`, node: process.version,
     compilerVersion: JSON.parse(readFileSync(join(directory, "../../packages/compiler/package.json"), "utf8")).version,
     scope: values.root ? "survey" : "regression-profile",
     upstreamTestFiles: pin.testFiles, availableTestFiles: allPaths.length,
     selectedTestFiles: selected.length, selectedVariants: cases.length,
-    shard: process.env.SCRIPTC_TEST_SHARD ?? null, shardVariants: shard.length,
+    shard: process.env.JS_RUST_TEST_SHARD ?? null, shardVariants: shard.length,
     unexpectedResults: unexpected.length,
     ...summarize(results), results,
   };
@@ -119,7 +119,7 @@ All other variants remain visible as exclusions; negative errors never count as 
   // Exclusions are visible but not failures. An all-excluded local selection
   // must not turn green; an empty distributed shard is legitimate.
   if (unexpected.length ||
-    (!process.env.SCRIPTC_TEST_SHARD && !results.some((r) => r.status === "pass"))) process.exitCode = 1;
+    (!process.env.JS_RUST_TEST_SHARD && !results.some((r) => r.status === "pass"))) process.exitCode = 1;
 }
 
 main().catch((error) => {

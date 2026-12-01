@@ -1,6 +1,6 @@
 # Node compatibility ledger
 
-This workspace package owns scriptc's Node.js parity system. The static column inventories shared frontend lowering and C runtime support; it does not establish admission by every backend. Consult the compiler surface manifest for backend recognition and validate the actual argument shapes. The dynamic column describes the C/LLVM quickjs-ng runtime, not the Rust V8 or Boa engines. Generated artifacts expose this scope as `implementationScope`.
+This workspace package owns js-rust's Node.js parity system. The static column inventories shared frontend lowering and C runtime support; it does not establish admission by every backend. Consult the compiler surface manifest for backend recognition and validate the actual argument shapes. The dynamic column describes the C/LLVM quickjs-ng runtime, not the Rust V8 or Boa engines. Generated artifacts expose this scope as `implementationScope`.
 
 - `node-v24.json` pins the Node release tag, commit, and canonical docs/source inputs.
 - `static-support.json` overlays dedicated compiler paths and their internal test evidence on the compiler's generated surface manifest.

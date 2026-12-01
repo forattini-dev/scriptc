@@ -2,7 +2,7 @@
 // `const moduleName = 'node:net'`) in a module-level `Promise<any>` and
 // destructures members later. The namespace crosses the Promise as a real
 // object: ported members are callable values; members without a native value
-// form throw SC1031 when called (`node main.ts connect`).
+// form throw JSR1031 when called (`node main.ts connect`).
 let netModulePromise: Promise<any> | null = null;
 let pathModulePromise: Promise<any> | null = null;
 

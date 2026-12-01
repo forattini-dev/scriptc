@@ -73,7 +73,7 @@ export class ProjectDeclarations {
     const types = stringList(parsed.options["types"]);
     const typeRoots = stringList(parsed.options["typeRoots"]);
     if (types !== undefined || typeRoots !== undefined) {
-      const probe = resolve(dirname(config), `.scriptc-types-probe-${randomUUID()}.ts`);
+      const probe = resolve(dirname(config), `.js-rust-types-probe-${randomUUID()}.ts`);
       this.host.addVirtualFile(probe, "");
       const program = ts.createProgram([probe], {
         noLib: true, ...(types === undefined ? {} : { types }),

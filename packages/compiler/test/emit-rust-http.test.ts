@@ -24,7 +24,7 @@ test.each([
   "2805-http-server-option-evaluation-order.ts",
 ])("Rust HTTP corpus matches Node: %s", async (fixtureName) => {
   const fixture = resolve("tests/corpus", fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-http-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-http-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, fixtureName.replace(/\.[^.]+$/, "")),
@@ -39,7 +39,7 @@ test.each([
 
   const node = await execFileAsync(nodeOracleExecutable(), [fixture]);
   const rust = await execFileAsync(result.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);

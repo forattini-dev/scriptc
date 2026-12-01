@@ -9,7 +9,7 @@ const manifest = JSON.parse(readFileSync(join(pkg, "native-checker/manifest.json
 const patch = join(pkg, "native-checker", manifest.patch);
 const hash = data => createHash("sha256").update(data).digest("hex");
 const patchHash = hash(readFileSync(patch));
-const cache = join(pkg, "node_modules/.cache/scriptc-tsgo", `${manifest.commit}-${patchHash.slice(0, 16)}`, `${process.platform}-${process.arch}`);
+const cache = join(pkg, "node_modules/.cache/js-rust-tsgo", `${manifest.commit}-${patchHash.slice(0, 16)}`, `${process.platform}-${process.arch}`);
 const output = join(cache, process.platform === "win32" ? "tsgo.exe" : "tsgo");
 const receipt = join(cache, "build.json");
 const packaged = join(pkg, "native-checker/bin", `${process.platform}-${process.arch}`, `${manifest.commit}-${patchHash.slice(0, 16)}`);
@@ -34,7 +34,7 @@ if (existsSync(output) && existsSync(receipt)) {
   }
 }
 mkdirSync(cache, { recursive: true });
-const source = process.env.SCRIPTC_TSGO_SOURCE ? resolve(process.env.SCRIPTC_TSGO_SOURCE) : join(dirname(cache), "source");
+const source = process.env.JS_RUST_TSGO_SOURCE ? resolve(process.env.JS_RUST_TSGO_SOURCE) : join(dirname(cache), "source");
 if (!existsSync(join(source, ".git"))) {
   run("git", ["clone", "--filter=blob:none", "--no-checkout", manifest.repository, source], { stdio: "inherit" });
   run("git", ["sparse-checkout", "init", "--cone"], { cwd: source });
@@ -55,9 +55,9 @@ const original = run("git", ["show", "HEAD:internal/api/proto.go"], { cwd: sourc
 if (readFileSync(join(source, "internal/api/proto.go"), "utf8").replaceAll("\r\n", "\n") !== original.replace("tuple := t.AsTupleType()", "tuple := t.TargetTupleType()")) {
   throw new Error("Native checker tuple patch differs from the reviewed source change");
 }
-const go = process.env.SCRIPTC_GO_BIN || "go";
+const go = process.env.JS_RUST_GO_BIN || "go";
 try { run(go, ["version"]); }
-catch { throw new Error("Building the patched TypeScript checker needs Go 1.26+; install Go or set SCRIPTC_GO_BIN to its executable"); }
+catch { throw new Error("Building the patched TypeScript checker needs Go 1.26+; install Go or set JS_RUST_GO_BIN to its executable"); }
 run(go, ["build", "-tags", "noembed", "-trimpath", "-o", output, "./cmd/tsgo"], {
   cwd: source, stdio: "inherit", env: { ...process.env, GOMAXPROCS: "2", GOFLAGS: "-p=2" },
 });

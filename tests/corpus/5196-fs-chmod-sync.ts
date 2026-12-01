@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { chmodSync, rmSync, statSync, writeFileSync } from "node:fs";
 
-const path = `.scriptc-chmod-${process.pid}.txt`;
+const path = `.js-rust-chmod-${process.pid}.txt`;
 writeFileSync(path, "native", "utf8");
 chmodSync(path, 0o600);
 console.log((statSync(path).mode & 0o200) !== 0);

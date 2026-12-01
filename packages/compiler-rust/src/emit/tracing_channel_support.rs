@@ -1,7 +1,7 @@
 // `diagnostics_channel.tracingChannel(name)` (pino's `asJson` tracing): the
 // five `tracing:<name>:<event>` channels, `hasSubscribers`, `traceSync`, and
 // handler-object `subscribe`/`unsubscribe`. Async tracing (`tracePromise`,
-// `traceCallback`) throws SC1031 until it is ported.
+// `traceCallback`) throws JSR1031 until it is ported.
 const NATIVE_TRACE_EVENTS: [&str; 5] = ["start", "end", "asyncStart", "asyncEnd", "error"];
 
 fn native_diagnostics_publish(handle: f64, message: NativeValue) {
@@ -76,10 +76,10 @@ fn native_tracing_channel_call(handle: f64, method: u8, args: Vec<NativeValue>) 
         }
         1 | 2 => runtime::throw_error_code(
             format!(
-                "scriptc: TracingChannel#{} is not ported",
+                "js-rust: TracingChannel#{} is not ported",
                 if method == 1 { "tracePromise" } else { "traceCallback" }
             ),
-            "SC1031",
+            "JSR1031",
         ),
         // subscribe(handlers) / unsubscribe(handlers): one subscriber per event.
         3 | 4 => {

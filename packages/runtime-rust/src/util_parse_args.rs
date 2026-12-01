@@ -204,7 +204,7 @@ fn pa_validate_option<T: ParseArgsValue>(name: &str, desc: &T) {
             for index in 0..length {
                 let item = default
                     .parse_args_array_get(index)
-                    .expect("scriptc: parseArgs default array changed length");
+                    .expect("js-rust: parseArgs default array changed length");
                 if !pa_default_value_ok(&item, string_type) {
                     pa_throw_type(
                         &format!("{base}.default[{index}]"),
@@ -461,13 +461,13 @@ pub fn util_parse_args<T: ParseArgsValue>(config: T) -> T {
 
     let length = args
         .parse_args_array_len()
-        .expect("scriptc: parseArgs args changed kind");
+        .expect("js-rust: parseArgs args changed kind");
     let mut scan_after_terminator = false;
     let mut index = 0;
     while index < length {
         let argument = args
             .parse_args_array_get(index)
-            .expect("scriptc: parseArgs args changed length");
+            .expect("js-rust: parseArgs args changed length");
         if scan_after_terminator {
             index += 1;
             continue;
@@ -514,7 +514,7 @@ pub fn util_parse_args<T: ParseArgsValue>(config: T) -> T {
     while index < length {
         let argument = args
             .parse_args_array_get(index)
-            .expect("scriptc: parseArgs args changed length");
+            .expect("js-rust: parseArgs args changed length");
         if after_terminator {
             if !allow_positionals {
                 pa_unexpected(&argument);
@@ -718,7 +718,7 @@ pub fn util_parse_args<T: ParseArgsValue>(config: T) -> T {
                     } else if index + 1 < length {
                         let value = args
                             .parse_args_array_get(index + 1)
-                            .expect("scriptc: parseArgs args changed length");
+                            .expect("js-rust: parseArgs args changed length");
                         if !matches!(
                             value.parse_args_kind(),
                             ParseArgsKind::Undefined | ParseArgsKind::Null

@@ -1,13 +1,13 @@
 #[test]
 fn child_environment_explicit_pairs_do_not_inherit_arbitrary_parent_writes() {
-    let name = string("SCRIPTC_CHILD_ENV_PARENT_ONLY");
+    let name = string("JS_RUST_CHILD_ENV_PARENT_ONLY");
     let original = process_env_get(&name);
     process_env_set(&name, &string("not-in-the-child"));
     let mut command = std::process::Command::new("unused");
     child_configure_environment(
         &mut command,
         Some(&array_new(vec![
-            string("SCRIPTC_CHILD_ENV_EXPLICIT"),
+            string("JS_RUST_CHILD_ENV_EXPLICIT"),
             string("yes"),
         ])),
     );
@@ -15,12 +15,12 @@ fn child_environment_explicit_pairs_do_not_inherit_arbitrary_parent_writes() {
     let env = command.get_envs().collect::<Vec<_>>();
     assert!(
         env.iter()
-            .any(|(key, value)| *key == "SCRIPTC_CHILD_ENV_EXPLICIT"
+            .any(|(key, value)| *key == "JS_RUST_CHILD_ENV_EXPLICIT"
                 && value == &Some(std::ffi::OsStr::new("yes")))
     );
     assert!(
         !env.iter()
-            .any(|(key, _)| *key == "SCRIPTC_CHILD_ENV_PARENT_ONLY")
+            .any(|(key, _)| *key == "JS_RUST_CHILD_ENV_PARENT_ONLY")
     );
 }
 
@@ -57,17 +57,17 @@ fn child_environment_windows_fills_required_keys_but_respects_case_insensitive_o
 #[cfg(windows)]
 #[test]
 fn child_environment_replacement_keeps_node_startable_on_windows() {
-    let executable = std::env::var_os("SCRIPTC_NODE_ORACLE").unwrap_or_else(|| "node".into());
+    let executable = std::env::var_os("JS_RUST_NODE_ORACLE").unwrap_or_else(|| "node".into());
     let mut command = std::process::Command::new(executable);
     child_configure_environment(
         &mut command,
         Some(&array_new(vec![
-            string("SCRIPTC_CHILD_ENV_EXPLICIT"),
+            string("JS_RUST_CHILD_ENV_EXPLICIT"),
             string("yes"),
         ])),
     );
     let output = command.args([
-        "-e", "process.stdout.write(process.env.SCRIPTC_CHILD_ENV_EXPLICIT + ' ' + (typeof process.env.SystemRoot === 'string'))",
+        "-e", "process.stdout.write(process.env.JS_RUST_CHILD_ENV_EXPLICIT + ' ' + (typeof process.env.SystemRoot === 'string'))",
     ]).output().expect("spawn Node with an explicit environment");
     assert!(
         output.status.success(),

@@ -14,7 +14,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_zlib_create_inflate"),
             }],
-            "An Inflate object whose `_handle` is Node's zlib binding handle (init/writeSync/reset/close); stream methods throw SC1031",
+            "An Inflate object whose `_handle` is Node's zlib binding handle (init/writeSync/reset/close); stream methods throw JSR1031",
             &["tests/corpus/rust-native-zlib-handle/main.cjs"],
         ),
         Api::native(
@@ -27,7 +27,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_zlib_create_inflate_raw"),
             }],
-            "An InflateRaw object whose `_handle` is Node's zlib binding handle in INFLATERAW mode; options and stream methods throw SC1031",
+            "An InflateRaw object whose `_handle` is Node's zlib binding handle in INFLATERAW mode; options and stream methods throw JSR1031",
             &["tests/corpus/rust-native-zlib-handle/raw.cjs"],
         ),
         Api::native(
@@ -40,7 +40,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_zlib_create_deflate_raw"),
             }],
-            "A DeflateRaw object whose `_handle` is Node's zlib binding handle in DEFLATERAW mode; options and stream methods throw SC1031",
+            "A DeflateRaw object whose `_handle` is Node's zlib binding handle in DEFLATERAW mode; options and stream methods throw JSR1031",
             &["tests/corpus/rust-native-zlib-handle/raw.cjs"],
         ),
         Api::native(
@@ -53,7 +53,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::NativeHelper("native_zlib_create_deflate"),
             }],
-            "A Deflate object whose `_handle` is Node's zlib binding handle (init/writeSync/reset/close); stream methods throw SC1031",
+            "A Deflate object whose `_handle` is Node's zlib binding handle (init/writeSync/reset/close); stream methods throw JSR1031",
             &["tests/corpus/rust-native-zlib-handle/main.cjs"],
         ),
         Api::native(
@@ -119,7 +119,7 @@ pub(super) fn apis() -> Vec<Api> {
     ];
     // Streaming gzip, brotli and zstd codecs are not ported. undici's fetch
     // builds them only when a response is compressed, so the module loads and
-    // the constructor throws SC1031 when reached.
+    // the constructor throws JSR1031 when reached.
     entries.extend(
         [
             (
@@ -170,7 +170,7 @@ pub(super) fn apis() -> Vec<Api> {
                     result: Type::Dyn,
                     implementation: Implementation::NativeHelper(helper),
                 }],
-                "Explicit refusal: streaming gzip/brotli/zstd codecs throw SC1031",
+                "Explicit refusal: streaming gzip/brotli/zstd codecs throw JSR1031",
                 &["tests/corpus/rust-native-zlib-stream-refusals/main.cjs"],
             )
         }),

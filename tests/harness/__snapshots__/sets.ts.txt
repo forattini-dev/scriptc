@@ -1,4 +1,4 @@
-sets.ts:12:7 - error SC2009: values of type 'Set<boolean>' cannot be compiled: the Set shape is supported, but elements are limited to numbers, strings, records, callbacks, symbols, and supported handles — 'boolean' is outside that domain
+sets.ts:12:7 - error JSR2009: values of type 'Set<boolean>' cannot be compiled: the Set shape is supported, but elements are limited to numbers, strings, records, callbacks, symbols, and supported handles — 'boolean' is outside that domain
 
   11 | // element type.
   12 | const byFlag = new Set<boolean>();
@@ -7,14 +7,14 @@ sets.ts:12:7 - error SC2009: values of type 'Set<boolean>' cannot be compiled: t
 
   hint: the outer shape is supported — the named component is the blocker; restate it inside the compilable set (number, string, boolean, arrays, Maps, Sets, RegExp, functions, classes, records, unions of those, and 'unknown')
 
-sets.ts:12:16 - error SC1090: Set elements of type 'boolean' (Set elements must be string or number, or a record/callback/symbol/server handle stored under reference identity) is not supported yet
+sets.ts:12:16 - error JSR1090: Set elements of type 'boolean' (Set elements must be string or number, or a record/callback/symbol/server handle stored under reference identity) is not supported yet
 
   11 | // element type.
   12 | const byFlag = new Set<boolean>();
      |                ^~~~~~~~~~~~~~~~~~
   13 | 
 
-sets.ts:19:17 - error SC2009: values of type 'Set<boolean>' cannot be compiled: the Set shape is supported, but elements are limited to numbers, strings, records, callbacks, symbols, and supported handles — 'boolean' is outside that domain
+sets.ts:19:17 - error JSR2009: values of type 'Set<boolean>' cannot be compiled: the Set shape is supported, but elements are limited to numbers, strings, records, callbacks, symbols, and supported handles — 'boolean' is outside that domain
 
   18 | // Set-typed slots elsewhere report the ordinary unsupported-type diagnostic.
   19 | function useBad(s: Set<boolean>): number {
@@ -23,7 +23,7 @@ sets.ts:19:17 - error SC2009: values of type 'Set<boolean>' cannot be compiled: 
 
   hint: the outer shape is supported — the named component is the blocker; restate it inside the compilable set (number, string, boolean, arrays, Maps, Sets, RegExp, functions, classes, records, unions of those, and 'unknown')
 
-sets.ts:24:10 - error SC2009: values of type 'Set<string> | undefined' cannot be compiled: the union shape is supported, but 'Set<string>' arms have no home in a compiled union yet (no runtime narrowing test exists against sibling arms)
+sets.ts:24:10 - error JSR2009: values of type 'Set<string> | undefined' cannot be compiled: the union shape is supported, but 'Set<string>' arms have no home in a compiled union yet (no runtime narrowing test exists against sibling arms)
 
   23 | // Sets as union arms have no narrowing test — rejected like Map arms.
   24 | function maybeSet(cond: boolean): Set<string> | undefined {
@@ -32,7 +32,7 @@ sets.ts:24:10 - error SC2009: values of type 'Set<string> | undefined' cannot be
 
   hint: the outer shape is supported — the named component is the blocker; restate it inside the compilable set (number, string, boolean, arrays, Maps, Sets, RegExp, functions, classes, records, unions of those, and 'unknown')
 
-sets.ts:29:7 - error SC2009: values of type 'Set<string>[]' cannot be compiled: the array shape is supported, but 'Set<string>' elements have no array representation yet
+sets.ts:29:7 - error JSR2009: values of type 'Set<string>[]' cannot be compiled: the array shape is supported, but 'Set<string>' elements have no array representation yet
 
   28 | // Sets as array elements: ScrArr has no set element kind.
   29 | const rows: Set<string>[] = [];
@@ -41,21 +41,21 @@ sets.ts:29:7 - error SC2009: values of type 'Set<string>[]' cannot be compiled: 
 
   hint: the outer shape is supported — the named component is the blocker; restate it inside the compilable set (number, string, boolean, arrays, Maps, Sets, RegExp, functions, classes, records, unions of those, and 'unknown')
 
-sets.ts:34:28 - error SC1090: JSON.stringify of 'Set<string>' values (only number, string, boolean, records, arrays, unions of those, and 'unknown' stringify) are not supported yet
+sets.ts:34:28 - error JSR1090: JSON.stringify of 'Set<string>' values (only number, string, boolean, records, arrays, unions of those, and 'unknown' stringify) are not supported yet
 
   33 | const s = new Set<string>();
   34 | console.log(JSON.stringify(s));
      |                            ^
   35 | 
 
-sets.ts:37:15 - error SC1090: Set methods as values (call 'add' directly) are not supported yet
+sets.ts:37:15 - error JSR1090: Set methods as values (call 'add' directly) are not supported yet
 
   36 | // Set methods have no bound-value form — call them directly.
   37 | const adder = s.add;
      |               ^~~~~
   38 | 
 
-sets.ts:41:1 - error SC2004: uses of 'useBad' inherit the blocker on its declaration
+sets.ts:41:1 - error JSR2004: uses of 'useBad' inherit the blocker on its declaration
 
   40 | // them relevant; these references are what makes them count.
   41 | useBad(new Set<boolean>());
@@ -64,7 +64,7 @@ sets.ts:41:1 - error SC2004: uses of 'useBad' inherit the blocker on its declara
 
   hint: the declaration of 'useBad' did not compile — fix the diagnostic reported there and these sites clear with it
 
-sets.ts:42:1 - error SC2004: uses of 'maybeSet' inherit the blocker on its declaration
+sets.ts:42:1 - error JSR2004: uses of 'maybeSet' inherit the blocker on its declaration
 
   41 | useBad(new Set<boolean>());
   42 | maybeSet(true);

@@ -99,7 +99,7 @@ function nativeExportValue(L: Lowerer, name: string, symbol: ts.Symbol, site: ts
   const resolved = L.globalsBySymbol.has(symbol) ? symbol : L.defaultSnapshotSymbolOf(symbol) ??
     (symbol.flags & ts.SymbolFlags.Alias ? L.checker.getAliasedSymbol(symbol) : symbol);
   if (!(resolved.flags & ts.SymbolFlags.Value) && !L.globalsBySymbol.has(resolved)) return null;
-  const refuse = (detail: string): never => L.unsupported("SC1090", site,
+  const refuse = (detail: string): never => L.unsupported("JSR1090", site,
     `native import() export '${name}' ${detail}`);
   const marshal = (value: IrExpr): IrExpr => value.type.kind === "jsval" ? value : {
     kind: "jsMarshal", type: JSVAL, loc,

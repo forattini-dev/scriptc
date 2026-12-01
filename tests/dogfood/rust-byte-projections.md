@@ -41,7 +41,7 @@ indireta. Não se emitem todas as combinações possíveis de inputs.
 
 ## Evidências
 
-Diretório: `/tmp/scriptc-palette-regions-20260909/`.
+Diretório: `/tmp/js-rust-palette-regions-20260909/`.
 `before/` preserva os arquivos anteriores ao passo. `runtime.log`,
 `final-build.log`, `fallback-tests.log`, `final-differential.log` e
 `sanitized.log` registram a validação. A sonda instrumentada de paleta é apenas

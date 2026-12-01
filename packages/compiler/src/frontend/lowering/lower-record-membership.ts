@@ -20,7 +20,7 @@ import type { Lowerer } from "./lowerer.js";
     const helper = `%${operation}.${lowerer.arrHofHelpers.size}`;
     lowerer.arrHofHelpers.set(key, helper);
     const shape = lowerer.shapes.get(shapeId);
-    if (!shape) throw new Error(`scriptc: unknown membership record '${shapeId}'`);
+    if (!shape) throw new Error(`js-rust: unknown membership record '${shapeId}'`);
     const recT: IrType = { kind: "record", shapeId };
     const rRef: IrExpr = { kind: "varRef", localId: "r.0", type: recT, loc };
     const kRef: IrExpr = { kind: "varRef", localId: "k.0", type: STRING, loc };
@@ -115,7 +115,7 @@ export function lowerTypedRecordIn(lowerer: Lowerer, receiver: IrExpr, key: IrEx
     const r = varRef("r.0", receiver.type, loc), k = varRef("k.0", STRING, loc);
     const body: IrStmt[] = union.arms.map((arm, tag) => {
       const value = lowerTypedRecordIn(lowerer, { kind: "unionNarrow", unionId: union.id, tag, value: r, type: arm, loc }, k, loc);
-      if (!value) throw new Error("scriptc: admitted membership arm lost its record shape");
+      if (!value) throw new Error("js-rust: admitted membership arm lost its record shape");
       return { kind: "if", cond: { kind: "unionIsTag", unionId: union.id, tag, negated: false, value: r, type: BOOL, loc }, then: [{ kind: "return", value, loc }], else_: null, loc };
     });
     body.push({ kind: "return", value: { kind: "boolLit", value: false, type: BOOL, loc }, loc });

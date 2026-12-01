@@ -30,10 +30,10 @@ function checkRecordReadReceivers(value: unknown, seen = new Set<object>()): voi
 }
 
 test("inline static record assertions reshape reads to the asserted representation", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inline-record-assertion-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inline-record-assertion-"));
   dirs.push(dir);
   const entry = join(dir, "main.ts");
-  const outDir = join(dir, ".scriptc");
+  const outDir = join(dir, ".js-rust");
   const outPath = join(outDir, "main.ir.json");
   await writeFile(
     entry,

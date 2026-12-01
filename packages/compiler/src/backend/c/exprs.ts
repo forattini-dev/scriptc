@@ -1324,7 +1324,7 @@ function emitControlExpr(
                   })();
             emitter.line(`case ${sourceTag}: ${name} = ${wrapped}; break;`);
           });
-          emitter.line(`default: scr_trap("scriptc: internal error: invalid nullish union tag\\n");`);
+          emitter.line(`default: scr_trap("js-rust: internal error: invalid nullish union tag\\n");`);
           emitter.indent--;
           emitter.line(`}`);
           emitter.releaseValue(l.name, e.left.type);
@@ -2282,15 +2282,15 @@ function emitCallExpr(
         // LIBRARY mode: every ffiCall is a profile-declared host-callback
         // channel (the library lane loads no native-FFI manifest). The
         // dispatch fetches the slot's registered pointer — or delivers the
-        // channel's unregistered-call trap through the funnel (SC4025) —
+        // channel's unregistered-call trap through the funnel (JSR4025) —
         // then brackets only the typed indirect call, opaque context first.
         // The bracket makes callback-time ABI re-entry a deterministic
-        // SC4026 trap before an inner entry can mutate runtime state.
+        // JSR4026 trap before an inner entry can mutate runtime state.
         // Marshalling matches the native ffiCall's value classes exactly:
         // buffers are borrowed (ptr, len) for the call's duration, the
         // u8/u32/i32 plumbing classes ride JS's ToUint32/ToInt32, and a
         // scalar return converts to f64 exactly. The host cannot raise a
-        // scriptc exception, so no pending check follows.
+        // js-rust exception, so no pending check follows.
         const libCb = emitter.mod.lib?.callbacks?.find((c) => c.name === e.import);
         if (libCb !== undefined) {
           const cbArgs = e.args.map((arg) => emitter.emitExpr(arg));
@@ -2355,7 +2355,7 @@ function emitCallExpr(
             : "int32_t";
           const trapLit = cStringLiteral(Buffer.from(libCb.unregisteredTrap, "utf8"));
           // Materialize the pointer and context before the callback-active
-          // bracket. This keeps the existing SC4025 fetch path outside the
+          // bracket. This keeps the existing JSR4025 fetch path outside the
           // bracket and avoids C argument evaluation-order ambiguity.
           const fn = `sc_t${emitter.tempCounter++}`;
           emitter.line(`${retC} (*${fn})(${natTypes.join(", ")}) = (${retC} (*)(${natTypes.join(", ")}))scr_library_cb_require(${libCb.slot}, ${trapLit});`);
@@ -3018,7 +3018,7 @@ function emitDynamicExpr(
           const value = isRefCounted(e.type) ? retainCallC(e.type, read) : read;
           emitter.line(`case ${i}: ${name} = ${value}; break;`);
         });
-        emitter.line(`default: scr_trap("scriptc: internal error: invalid union tag\\n");`);
+        emitter.line(`default: scr_trap("js-rust: internal error: invalid union tag\\n");`);
         emitter.indent--;
         emitter.line(`}`);
         if (isRefCounted(e.type)) emitter.currentFrame().push({ name, type: e.type });
@@ -3111,7 +3111,7 @@ function emitDynamicExpr(
           const helper = emitter.recordKeyGetHelper(arm.shapeId, e.type, literal !== null && !!shape.indexValue);
           emitter.line(`case ${i}: ${name} = ${helper}((${cType(arm).trim()})scr_union_peek(${u.name}), ${k.name}); break;`);
         });
-        emitter.line(`default: scr_trap("scriptc: internal error: invalid union tag\\n");`);
+        emitter.line(`default: scr_trap("js-rust: internal error: invalid union tag\\n");`);
         emitter.indent--;
         emitter.line(`}`);
         if (isRefCounted(e.type)) emitter.currentFrame().push({ name, type: e.type });
@@ -4034,7 +4034,7 @@ function emitJsInteropExpr(
             return emitter.fallibleTemp(e.type, `scr_jsval_from_url(${v.name})`);
           case "promise": {
             // A STATIC promise crossing IN: a real engine thenable
-            // settled when the scriptc promise settles (the async-
+            // settled when the js-rust promise settles (the async-
             // callback return bridge). from_promise takes ownership of a
             // +1 — retain past the borrowed frame temp.
             const tag = islandPromisePayloadTag(e.value.type.inner);

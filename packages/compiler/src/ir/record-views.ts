@@ -18,10 +18,10 @@ export function recordViewPairs(source: IrType, target: IrType, records: Readonl
       continue;
     }
     const shape = type.kind === "record" ? records.get(type.shapeId) : undefined;
-    if (!shape || shape.tuple || shape.indexValue || shape.fields.some(f => f.name === "\0scriptc.call") || !nativeRecordShapeSupported(shape, unions, id => records.get(id))) return null;
+    if (!shape || shape.tuple || shape.indexValue || shape.fields.some(f => f.name === "\0js-rust.call") || !nativeRecordShapeSupported(shape, unions, id => records.get(id))) return null;
     const choices = targets.flatMap((type, to) => {
       const next = type.kind === "record" ? records.get(type.shapeId) : undefined;
-      return next && !next.tuple && !next.indexValue && !next.fields.some(field => field.name === "\0scriptc.call") && nativeRecordShapeSupported(next, unions, id => records.get(id)) && next.fields.every(field => {
+      return next && !next.tuple && !next.indexValue && !next.fields.some(field => field.name === "\0js-rust.call") && nativeRecordShapeSupported(next, unions, id => records.get(id)) && next.fields.every(field => {
         const old = shape.fields.find(old => old.name === field.name);
         return old ? equivalentRecordType(old.type, field.type, records, unions) : optional(field.type);
       }) ? [to] : [];

@@ -21,7 +21,7 @@ Rust, C and LLVM match Node for the strengthened program.
 
 ## Nested Rust factory admission
 
-An older admission test still expected SC1100 for a JS factory method taking
+An older admission test still expected JSR1100 for a JS factory method taking
 `Record<string, { count: number }>`. The pre-change compiler dist already
 accepted this signature. Before updating that expectation, new Rust-only
 corpus 3145 verified native execution without an engine: outer and inner
@@ -31,14 +31,14 @@ inner object, and recapturing an independent dictionary all match Node.
 Two exploratory probes exercised separate unsupported operations. Passing an
 unannotated evolving JS object into 2470's typed parameter introduces a real
 shared-record extraction that C/LLVM still reject. Compound assignment on a
-computed nested receiver in the new factory produces SC1090; the identity
+computed nested receiver in the new factory produces JSR1090; the identity
 fixture uses ordinary assignment to isolate the factory boundary. These
 limitations were not removed or silently admitted by this change. No consumer
 repository was edited.
 
 ## Evidence
 
-Directory: `/tmp/scriptc-shared-exit-20260909/`.
+Directory: `/tmp/js-rust-shared-exit-20260909/`.
 
 - `direction-red-valid.log`: three incorrect direction refusals reproduced.
 - `boxed-red.log`: hidden record extraction in a boxing thunk was not refused.

@@ -28,10 +28,10 @@
 #endif
 
 #if !defined(__x86_64__) && !defined(__aarch64__)
-#error "scriptc's musl runtime currently supports x86_64 and AArch64 only"
+#error "js-rust's musl runtime currently supports x86_64 and AArch64 only"
 #endif
 
-/* The scriptc runtime uses arc4random_buf as its infallible CSPRNG contract.
+/* The js-rust runtime uses arc4random_buf as its infallible CSPRNG contract.
  * Linux getrandom has the same kernel source and needs neither mutable state
  * nor an fd. Retry interrupts and short reads; any other failure enters the
  * runtime trap funnel rather than returning predictable or partially
@@ -47,7 +47,7 @@ void arc4random_buf(void *buf, size_t n) {
       continue;
     }
     if (got < 0 && errno == EINTR) continue;
-    scr_trap("scriptc: getrandom failed\n");
+    scr_trap("js-rust: getrandom failed\n");
   }
 }
 
@@ -56,7 +56,7 @@ void arc4random_buf(void *buf, size_t n) {
 #ifndef SCR_LIB
 
 /* musl exposes the POSIX ucontext types but intentionally omits these legacy
- * functions. scriptc's async/generator fibers need only user-space register
+ * functions. js-rust's async/generator fibers need only user-space register
  * swaps; they never use a context to mutate the process signal mask. These are
  * libucontext's fast (non-POSIX-signal-mask) implementations, emitted under
  * the standard symbol names that musl leaves unresolved. */

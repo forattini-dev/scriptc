@@ -13,7 +13,7 @@ const execFileAsync = promisify(execFile);
 test("Rust imports a computed file URL beside the native executable", async () => {
   const fixtures = resolve("tests/fixtures/island-modules");
   const entry = join(fixtures, "computed-import.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-computed-import-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-computed-import-"));
   const result = await compile(entry, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -33,7 +33,7 @@ test("Rust imports a computed file URL beside the native executable", async () =
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entry], { env }),
     execFileAsync(result.binaryPath, [pathToFileURL(result.binaryPath).href], {
-      env: { ...env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

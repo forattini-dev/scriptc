@@ -1,5 +1,5 @@
 // console.log(process.argv) — the string[] report shape. argv[0]/argv[1]
-// VALUES differ between Node and scriptc (documented divergence; length
+// VALUES differ between Node and js-rust (documented divergence; length
 // and positions match), so the fixture normalizes the two entries through
 // argv's own mutability (ONE interned array, like Node) before printing
 // the array itself.

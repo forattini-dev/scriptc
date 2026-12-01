@@ -6,7 +6,7 @@ Registrar o estado verificado do fork após duas semanas de trabalho concorrente
 
 ## Cobertura do levantamento
 
-- Claude Code: três sessões registradas para o scriptc, duas nas últimas duas semanas. O último trabalho substantivo dessa via foi 02–03/09 (PRs #12 a #21).
+- Claude Code: três sessões registradas para o js-rust, duas nas últimas duas semanas. O último trabalho substantivo dessa via foi 02–03/09 (PRs #12 a #21).
 - Codex: uma thread longa de 26 a 29/09, com 37 turnos, 47 prompts e 524 alterações de arquivo.
 - Lacuna de registro: o período de 09 a 25/09 não aparece no histórico de nenhuma das duas ferramentas. Esse trabalho chegou por outra via, provavelmente Workers do daemon `redskilled`. O git é o único registro confiável do período.
 - Git: 166 commits entre 15 e 29/09, com atividade em todos os dias.
@@ -35,13 +35,13 @@ Aberto: a Onda 6 do plano de libcall parity nunca rodou. Os critérios de regene
 
 1. Zerar os 23 erros de clippy. Enquanto o gate declarado do runtime está vermelho, nenhum outro sinal é confiável.
 2. Executar a Onda 6: corpus diferencial das 52 libcalls, uma família por commit. IPC precisa de fixtures parent e worker; aleatoriedade de crypto testa invariantes e não bytes específicos; toda callback precisa de prova de disparo único. O objetivo declarado é encontrar bugs nas implementações, não apenas produzir verde.
-3. Rodar o gate completo, que são as duas lanes locais plain e sanitizada. O harness de Vercel Sandbox foi removido do fork em 30/09 por não haver credenciais nem intenção de usá-lo; as lanes locais são o único gate completo. Elas são longas nesta máquina, então isole `TMPDIR` e `SCRIPTC_CACHE_DIR` e não as rode sob `pnpm limit`.
+3. Rodar o gate completo, que são as duas lanes locais plain e sanitizada. O harness de Vercel Sandbox foi removido do fork em 30/09 por não haver credenciais nem intenção de usá-lo; as lanes locais são o único gate completo. Elas são longas nesta máquina, então isole `TMPDIR` e `JS_RUST_CACHE_DIR` e não as rode sob `pnpm limit`.
 4. Retomar o dogfooding nos alvos restantes, `red-dev` e `red-skills`, agora que redcode compila.
 
 ## Pegadinhas operacionais desta máquina
 
 - Os wrappers de shell para `pnpm` e `cargo` são quebrados; use os binários reais sob `~/.local/share/mise/installs` e `~/.cargo/bin`.
 - O host roda Node 26, enquanto o oráculo primário do repo é o Node 24.15.0. Rodar suítes sob o Node errado produz vermelhos falsos de versão.
-- `/tmp` é varrido durante builds longos e o cache de objetos de teste é global entre worktrees. Isole `TMPDIR` e `SCRIPTC_CACHE_DIR` por worktree.
+- `/tmp` é varrido durante builds longos e o cache de objetos de teste é global entre worktrees. Isole `TMPDIR` e `JS_RUST_CACHE_DIR` por worktree.
 - Não rode gates longos sob `pnpm limit` ou `systemd-run`: o limite de 3 GiB provoca OOM-kill de `rustc`.
 - Nunca canalize logs de suíte por `grep`: o block-buffering faz uma execução viva parecer morta.

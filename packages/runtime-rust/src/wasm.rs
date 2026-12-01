@@ -626,8 +626,8 @@ pub fn wasm_instantiate(
         .any(|import| matches!(import.kind, WasmImportKind::Memory(_) | WasmImportKind::Table(_)))
     {
         throw_error_code(
-            "scriptc: WebAssembly modules that import a memory or table are not ported".into(),
-            "SC1031",
+            "js-rust: WebAssembly modules that import a memory or table are not ported".into(),
+            "JSR1031",
         );
     }
     let mut globals = imported_globals;
@@ -713,7 +713,7 @@ pub fn wasm_call(instance: &JsWasmInstance, function: usize, args: Vec<WasmValue
 pub fn wasm_memory_buffer(instance: &JsWasmInstance) -> JsBytes<u8> {
     let (memory, cached) = instance.with(|data| (data.memory.clone(), data.buffer.clone()));
     let Some(memory) = memory else {
-        throw_type_error("scriptc: this WebAssembly instance has no memory".into());
+        throw_type_error("js-rust: this WebAssembly instance has no memory".into());
     };
     let length = memory.borrow().len();
     if let Some(cached) = cached

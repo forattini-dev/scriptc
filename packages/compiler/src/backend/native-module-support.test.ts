@@ -29,7 +29,7 @@ test("checked Promise payload views validate in IR and remain explicit Rust-only
   expect(emitRustModule(module)).toContain("runtime::promise_view_map");
   for (const backend of ["c", "llvm"] as const) {
     expect(nativeModuleBackendDiagnostics(module, backend)).toContainEqual(expect.objectContaining({
-      code: "SC3001", message: expect.stringContaining("checked-native Promise payload views"),
+      code: "JSR3001", message: expect.stringContaining("checked-native Promise payload views"),
     }));
   }
 });
@@ -45,7 +45,7 @@ test("function arity metadata emits natively in Rust and stays fenced in C/LLVM"
   expect(rustEngineRequirement(module)).toBeNull();
   expect(emitRustModule(module)).toContain("sc_dyn_function_with_length(");
   for (const backend of ["c", "llvm"] as const) {
-    expect(nativeModuleBackendDiagnostics(module, backend)).toContainEqual(expect.objectContaining({ code: "SC3001", message: expect.stringContaining("function arity metadata") }));
+    expect(nativeModuleBackendDiagnostics(module, backend)).toContainEqual(expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("function arity metadata") }));
   }
   expect(() => emitModule(module)).toThrow("function arity metadata");
   expect(() => emitLlvmModule(module)).toThrow("function arity metadata");
@@ -56,7 +56,7 @@ test("C and LLVM refuse module evaluation cache metadata rather than ignoring it
   expect(nativeModuleBackendDiagnostics(mod, "rust")).toEqual([]);
   for (const backend of ["c", "llvm"] as const) {
     expect(nativeModuleBackendDiagnostics(mod, backend)).toEqual([{
-      code: "SC3001", loc,
+      code: "JSR3001", loc,
       message: `the ${backend} backend does not support native local module imports yet; use --backend rust`,
     }]);
   }

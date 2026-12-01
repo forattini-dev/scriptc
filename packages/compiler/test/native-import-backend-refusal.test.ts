@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { analyze, compile } from "../src/index.js";
 
 function fixture(run: (entry: string, directory: string) => void | Promise<void>) {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-native-import-backend-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-native-import-backend-"));
   const entry = join(directory, "main.ts");
   writeFileSync(entry, `
     async function main(): Promise<void> {
@@ -26,7 +26,7 @@ test.each(["c", "llvm"] as const)("%s coverage reports native import refusal wit
     expect(coverage.preflightFailed).toBe(false);
     expect(coverage.backend).toBe(backend);
     expect(coverage.diagnostics).toEqual([expect.objectContaining({
-      code: "SC3001",
+      code: "JSR3001",
       message: `the ${backend} backend does not support native local module imports yet; use --backend rust`,
     })]);
     for (const diagnostic of coverage.diagnostics) {
@@ -42,7 +42,7 @@ test.each(["c", "llvm"] as const)("%s compilation returns native import diagnost
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.diagnostics).toEqual([expect.objectContaining({
-      code: "SC3001",
+      code: "JSR3001",
       message: `the ${backend} backend does not support native local module imports yet; use --backend rust`,
     })]);
     expect(existsSync(outDir)).toBe(false);

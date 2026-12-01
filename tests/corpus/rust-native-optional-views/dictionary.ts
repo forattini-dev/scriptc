@@ -6,7 +6,7 @@ function inspect(options: { env?: Environment }): void {
   env["EXTRA"] = "shared";
 }
 
-const optional = process.env["SCRIPTC_OPTIONAL_VIEW_TEST"];
+const optional = process.env["JS_RUST_OPTIONAL_VIEW_TEST"];
 const env = {
   DEBIAN_FRONTEND: "noninteractive",
   NODE_ENV: optional,

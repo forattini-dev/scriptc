@@ -79,7 +79,7 @@ pub static CONFIGURATION_TABLE: [Config; 10] = {
             16,
             128,
             128,
-            if cfg!(feature = "scriptc-node-level6") {
+            if cfg!(feature = "js-rust-node-level6") {
                 slow::deflate_slow
             } else {
                 medium::deflate_medium

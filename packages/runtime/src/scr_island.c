@@ -14,7 +14,7 @@
  *   engine callback (host function, finalizer). Single-threaded by design;
  *   there is no engine TLS, so migrating between ucontext fibers is safe
  *   BECAUSE every entry re-anchors the engine's stack-overflow check.
- * - Fiber safety: scriptc runs user code on fixed-size ucontext fibers
+ * - Fiber safety: js-rust runs user code on fixed-size ucontext fibers
  *   (scr_async.c; 256KB, 1MB under ASan). The engine checks stack overflow
  *   against a stack top
  *   captured at runtime creation, so isl_entry() calls JS_UpdateStackTop on
@@ -330,7 +330,7 @@ static void isl_rejection_tracker(JSContext *ctx, JSValueConst promise,
   }
   IslRejection *r = malloc(sizeof *r);
   if (!r) {
-    fprintf(stderr, "scriptc: out of memory\n");
+    fprintf(stderr, "js-rust: out of memory\n");
     abort();
   }
   r->promise = JS_DupValue(ctx, promise);
@@ -469,7 +469,7 @@ static void isl_cells_teardown(void);
 
 static void isl_teardown_at_exit(void) {
   if (!isl_rt) return;
-  /* Promise-bridge wraps whose scriptc promise never settled still hold
+  /* Promise-bridge wraps whose js-rust promise never settled still hold
    * the capability's settle functions (their waiter fibers are abandoned
    * — never unwound): freed like the fetch transfers below so the
    * counting allocator returns to zero. */
@@ -522,7 +522,7 @@ static void isl_teardown_at_exit(void) {
   if (isl_live_allocs != 0) {
     fflush(stdout);
     fprintf(stderr,
-            "scriptc ISLAND AUDIT FAILED: %ld engine allocation(s) live "
+            "js-rust ISLAND AUDIT FAILED: %ld engine allocation(s) live "
             "after teardown\n",
             isl_live_allocs);
     _Exit(99);
@@ -533,19 +533,19 @@ static void isl_teardown_at_exit(void) {
 static void isl_init(void) {
   isl_rt = JS_NewRuntime2(&isl_mf, NULL);
   if (!isl_rt) {
-    fprintf(stderr, "scriptc: island engine runtime allocation failed\n");
+    fprintf(stderr, "js-rust: island engine runtime allocation failed\n");
     abort();
   }
   JS_SetMaxStackSize(isl_rt, ISL_STACK_BUDGET);
   isl_ctx = JS_NewContext(isl_rt);
   if (!isl_ctx) {
-    fprintf(stderr, "scriptc: island engine context allocation failed\n");
+    fprintf(stderr, "js-rust: island engine context allocation failed\n");
     abort();
   }
   JSValue arr = JS_Eval(isl_ctx, isl_prelude, sizeof isl_prelude - 1,
                         "<scr-prelude>", JS_EVAL_TYPE_GLOBAL);
   if (JS_IsException(arr)) {
-    fprintf(stderr, "scriptc: island prelude failed to evaluate\n");
+    fprintf(stderr, "js-rust: island prelude failed to evaluate\n");
     abort();
   }
   for (uint32_t i = 0; i < ISL_H_COUNT; i++) {
@@ -589,7 +589,7 @@ static void isl_init(void) {
   atexit(isl_teardown_at_exit);
 }
 
-/* Nesting depth of host-function callbacks (scriptc closures invoked BY
+/* Nesting depth of host-function callbacks (js-rust closures invoked BY
  * the engine): while inside one, island entries from the SAME stack must
  * NOT re-anchor the stack top or resize the budget — moving them
  * mid-execution would misplace the engine's overflow check for the frames
@@ -735,7 +735,7 @@ static void isl_io_poll(double max_wait_ms) {
 }
 
 /* ── exception bridging ───────────────────────────────────────────────
- * Engine exception → catchable scriptc value through the pending cell
+ * Engine exception → catchable js-rust value through the pending cell
  * (scr_exception.c), so static try/catch works across the boundary.
  * Engine ERROR instances cross as real ScrError objects (name/message
  * extracted; the builtin vtable is picked by name, so `e instanceof
@@ -766,7 +766,7 @@ static ScrStr *isl_prop_str(JSValueConst obj, const char *prop, const char *fall
   return s;
 }
 
-/* Engine VALUE → pending scriptc exception. Borrows `exc`. The one
+/* Engine VALUE → pending js-rust exception. Borrows `exc`. The one
  * conversion both bridge directions' reasons ride: thrown engine
  * exceptions (below) and rejected engine promises crossing through the
  * promise bridge (isl_bridge_settle). */
@@ -798,7 +798,7 @@ static void isl_bridge_exception(void) {
 }
 
 /* Exported for the island timer bridge (scr_web.c): a throwing engine
- * timer callback becomes the pending scriptc exception, so the loop's
+ * timer callback becomes the pending js-rust exception, so the loop's
  * uncaught path reports it exactly like a static timer callback's throw. */
 void scr_island_bridge_exception(void) { isl_bridge_exception(); }
 
@@ -808,7 +808,7 @@ void scr_island_bridge_exception(void) { isl_bridge_exception(); }
  * operation surface below. */
 
 /* Engine value → f64 (ToNumber). Borrows v. False = the conversion threw;
- * the exception is already bridged into the scriptc pending cell. */
+ * the exception is already bridged into the js-rust pending cell. */
 static bool isl_js_to_f64(JSValueConst v, double *out) {
   if (JS_ToFloat64(isl_ctx, out, v)) {
     isl_bridge_exception();
@@ -836,7 +836,7 @@ static ScrStr *isl_js_to_str(JSValueConst v) {
 
 /* ── eval (the __island_eval intrinsic) ───────────────────────────────
  * Evaluate UTF-8 source in the island's global scope and return
- * String(result) as a scriptc string (+1). Borrows code. On an island
+ * String(result) as a js-rust string (+1). Borrows code. On an island
  * exception: bridges it (catchable via the pending cell) and returns NULL —
  * callers are compiler-emitted pending checks, like the fs.* surface. */
 ScrStr *scr_island_eval(ScrStr *code) {
@@ -920,7 +920,7 @@ long scr_jsval_live_count(void) { return isl_live_jsvals; }
 static ScrJsval *isl_cell_new(JSValue v) {
   ScrJsval *c = malloc(sizeof *c);
   if (!c) {
-    fprintf(stderr, "scriptc: out of memory\n");
+    fprintf(stderr, "js-rust: out of memory\n");
     abort();
   }
   c->rc = 1;
@@ -1710,11 +1710,11 @@ ScrJsval *scr_jsval_construct(ScrJsval *f, int argc, ScrJsval **argv) {
 }
 
 /* ── closures entering the island (host functions) ────────────────────
- * A scriptc closure wraps as an engine function: arguments arrive as
+ * A js-rust closure wraps as an engine function: arguments arrive as
  * BORROWED cells (padded with undefined / surplus dropped — JS call
  * semantics), the compiled adapter calls the closure through its real
  * ABI, and the +1 result value (or undefined for void) returns to the
- * engine. A scriptc exception thrown by the closure REVERSE-bridges:
+ * engine. A js-rust exception thrown by the closure REVERSE-bridges:
  * the pending cell's payload becomes the engine's thrown value (strings
  * stay strings, so a round trip through both bridges is the identity).
  * The wrapper OWNS one reference on the closure; the engine finalizer
@@ -1755,7 +1755,7 @@ static void isl_register_hostfn_class(void) {
   isl_register_bridge_class();
 }
 
-/* Pending scriptc exception → engine VALUE (reverse bridge); clears the
+/* Pending js-rust exception → engine VALUE (reverse bridge); clears the
  * cell. Shared by the host-call throw path and the promise bridge's
  * rejection path. */
 static JSValue isl_pending_to_value(JSContext *ctx) {
@@ -1775,7 +1775,7 @@ static JSValue isl_pending_to_value(JSContext *ctx) {
   }
   case SCR_EXC_OBJ:
     if (scr_error_is(cell->payload)) {
-      /* A scriptc Error crossing in: a real engine Error with the same
+      /* A js-rust Error crossing in: a real engine Error with the same
        * name/message, so package code can read e.message and String(e).
        * The BUILTIN names construct through the engine's own constructor
        * (mirroring the forward bridge, which picks the builtin vtable by
@@ -1824,7 +1824,7 @@ static JSValue isl_pending_to_value(JSContext *ctx) {
   return v;
 }
 
-/* Pending scriptc exception → engine thrown value (reverse bridge). */
+/* Pending js-rust exception → engine thrown value (reverse bridge). */
 static JSValue isl_throw_pending(JSContext *ctx) {
   return JS_Throw(ctx, isl_pending_to_value(ctx));
 }
@@ -1834,7 +1834,7 @@ static JSValue isl_hostfn_invoke(JSContext *ctx, JSValueConst this_val, int argc
   (void)this_val;
   (void)magic;
   IslHostFn *b = JS_GetOpaque(func_data[0], isl_hostfn_class_id);
-  if (!b) return JS_ThrowTypeError(ctx, "detached scriptc host function");
+  if (!b) return JS_ThrowTypeError(ctx, "detached js-rust host function");
   ScrJsval *cells[ISL_HOSTFN_MAX_ARITY];
   int ncells;
   if (b->arity < 0) {
@@ -1921,13 +1921,13 @@ ScrJsval *scr_jsval_from_closure(ScrClosure *c, int arity,
   /* Negative arity = the island-rest shape; the CELL count is the leading
    * declared params + the one rest-array slot. */
   if ((arity < 0 ? -arity : arity) > ISL_HOSTFN_MAX_ARITY) {
-    fprintf(stderr, "scriptc: island callback arity %d exceeds %d\n", arity,
+    fprintf(stderr, "js-rust: island callback arity %d exceeds %d\n", arity,
             ISL_HOSTFN_MAX_ARITY);
     abort(); /* the frontend fences this; reaching here is a compiler bug */
   }
   IslHostFn *b = malloc(sizeof *b);
   if (!b) {
-    fprintf(stderr, "scriptc: out of memory\n");
+    fprintf(stderr, "js-rust: out of memory\n");
     abort();
   }
   b->c = scr_closure_retain(c);
@@ -1957,7 +1957,7 @@ ScrJsval *scr_jsval_from_closure(ScrClosure *c, int arity,
  * opaque box owns ONE reference on the whole ScrDyn FUNC node (closure
  * and descriptor ride inside); the engine finalizer releases it — at
  * teardown that runs before the RC audit, the isl_hostfn story. A
- * scriptc exception thrown inside reverse-bridges to an engine throw;
+ * js-rust exception thrown inside reverse-bridges to an engine throw;
  * the receiver (`this`) is deliberately not forwarded (the typed
  * host-function stance — dyn thunks read the ambient receiver, which no
  * engine call site binds). Each crossing mints a FRESH engine function:
@@ -1981,7 +1981,7 @@ static JSValue isl_dynfn_invoke(JSContext *ctx, JSValueConst this_val, int argc,
   (void)this_val;
   (void)magic;
   ScrDyn *box = JS_GetOpaque(func_data[0], isl_dynfn_class_id);
-  if (!box) return JS_ThrowTypeError(ctx, "detached scriptc function");
+  if (!box) return JS_ThrowTypeError(ctx, "detached js-rust function");
   ScrDyn *stack_args[8];
   ScrDyn **dargs = argc <= 8 ? stack_args : malloc((size_t)argc * sizeof *dargs);
   for (int i = 0; i < argc; i++) dargs[i] = isl_dyn_from_value(argv[i]);
@@ -2030,10 +2030,10 @@ static JSValue isl_dynfn_new(const ScrDyn *d) {
 bool scr_jsval_is_undefined(ScrJsval *v) { return JS_IsUndefined(v->v); }
 
 /* ── the promise bridge (async callbacks' thenable) ───────────────────
- * A typed callback with an async body returns a scriptc promise; the
+ * A typed callback with an async body returns a js-rust promise; the
  * package expects a real thenable. scr_jsval_from_promise mints an
  * engine promise capability and spawns a WAITER fiber that awaits the
- * scriptc promise — the settle notification the promise machinery
+ * js-rust promise — the settle notification the promise machinery
  * already has — then settles the capability: fulfillment marshals per the
  * payload tag, rejection reverse-bridges the reason (the same conversion
  * host-call throws use, so Errors arrive as engine Errors). The await
@@ -2050,7 +2050,7 @@ bool scr_jsval_is_undefined(ScrJsval *v) { return JS_IsUndefined(v->v); }
 
 typedef struct IslPromWrap {
   struct IslPromWrap *next;
-  ScrPromise *p; /* the wrapped scriptc promise, +1 (moved in) */
+  ScrPromise *p; /* the wrapped js-rust promise, +1 (moved in) */
   JSValue resolve, reject;
   int payload; /* SCR_ISLP_* */
 } IslPromWrap;
@@ -2156,7 +2156,7 @@ ScrJsval *scr_jsval_from_promise(ScrPromise *p, int payload) {
   }
   IslPromWrap *w = malloc(sizeof *w);
   if (!w) {
-    fprintf(stderr, "scriptc: out of memory\n");
+    fprintf(stderr, "js-rust: out of memory\n");
     abort();
   }
   w->p = p;
@@ -2269,7 +2269,7 @@ ScrPromise *scr_jsval_bridge_promise(ScrJsval *v, int payload) {
   isl_entry();
   IslBridge *b = malloc(sizeof *b);
   if (!b) {
-    fprintf(stderr, "scriptc: out of memory\n");
+    fprintf(stderr, "js-rust: out of memory\n");
     abort();
   }
   ScrPromise *p = scr_promise_new();
@@ -2414,7 +2414,7 @@ ScrJsval *scr_jsval_rest_from_dyn(ScrDyn *const *args, size_t from, size_t argc)
  * child_process (throwing stubs), module (createRequire over the embedded
  * tables), url (fileURLToPath/pathToFileURL). The process shim bridges REAL
  * argv/env/stdout/stderr/exit
- * through host functions, argv in the same ["scriptc", argv[0], ...]
+ * through host functions, argv in the same ["js-rust", argv[0], ...]
  * shape as the static world's process.argv. */
 
 /* mingw-w64 ships a unistd.h too (getcwd, isatty — scr_lib.c leans on the
@@ -2451,7 +2451,7 @@ static char *isl_module_normalize(JSContext *ctx, const char *base,
   if (!target) {
     JS_ThrowReferenceError(ctx,
                            "cannot resolve module '%s' from '%s' "
-                           "(scriptc embeds npm code at build time)",
+                           "(js-rust embeds npm code at build time)",
                            name, base);
     return NULL;
   }
@@ -2610,9 +2610,9 @@ static JSValue isl_host_argv(JSContext *ctx, JSValueConst this_val, int argc,
   (void)this_val;
   (void)argc;
   (void)argv;
-  /* The static world's shape exactly: ["scriptc", argv[0], argv[1], ...]. */
+  /* The static world's shape exactly: ["js-rust", argv[0], argv[1], ...]. */
   JSValue arr = JS_NewArray(ctx);
-  JS_SetPropertyUint32(ctx, arr, 0, JS_NewString(ctx, "scriptc"));
+  JS_SetPropertyUint32(ctx, arr, 0, JS_NewString(ctx, "js-rust"));
   int n = scr_lib_arg_count();
   for (int i = 0; i < n; i++) {
     JS_SetPropertyUint32(ctx, arr, (uint32_t)(i + 1), JS_NewString(ctx, scr_lib_arg(i)));
@@ -3477,7 +3477,7 @@ static void isl_modules_boot(void) {
   JSValue fn = JS_Eval(isl_ctx, isl_modules_bootstrap, sizeof isl_modules_bootstrap - 1,
                        "<scr-modules>", JS_EVAL_TYPE_GLOBAL);
   if (JS_IsException(fn)) {
-    fprintf(stderr, "scriptc: island module bootstrap failed to evaluate\n");
+    fprintf(stderr, "js-rust: island module bootstrap failed to evaluate\n");
     abort();
   }
   JSValue host = JS_NewObject(isl_ctx);
@@ -3525,7 +3525,7 @@ static void isl_modules_boot(void) {
   JS_FreeValue(isl_ctx, host);
   JS_FreeValue(isl_ctx, fn);
   if (JS_IsException(isl_cjs_import)) {
-    fprintf(stderr, "scriptc: island module bootstrap failed to run\n");
+    fprintf(stderr, "js-rust: island module bootstrap failed to run\n");
     abort();
   }
   isl_booted = true;
@@ -3962,7 +3962,7 @@ static const char isl_url_src[] =
     "        const m = hasScheme.test(b) && b.match(/^([A-Za-z][A-Za-z0-9+.-]*:)(\\/\\/[^\\/?#]*)?([^?#]*)/);\n"
     "        if (!m) throw new TypeError('Invalid base URL');\n"
     "        if (s.startsWith('//')) {\n"
-    "          throw new TypeError('protocol-relative URLs are not supported in the scriptc island yet');\n"
+    "          throw new TypeError('protocol-relative URLs are not supported in the js-rust island yet');\n"
     "        }\n"
     "        let path = s.startsWith('/') ? s : (m[3] || '/').replace(/[^\\/]*$/, '') + s;\n"
     "        const out = [];\n"
@@ -4067,7 +4067,7 @@ static void isl_install_url_class(void) {
     JSValue installer = JS_Eval(isl_ctx, isl_url_src, sizeof isl_url_src - 1,
                                 "<scr-url>", JS_EVAL_TYPE_GLOBAL);
     if (JS_IsException(installer)) {
-      fprintf(stderr, "scriptc: island URL prelude failed to evaluate\n");
+      fprintf(stderr, "js-rust: island URL prelude failed to evaluate\n");
       abort(); /* fixed source; failing to parse is a build defect */
     }
     JSValue parse = JS_NewCFunction(isl_ctx, isl_url_parse_host, "__scr_url_parse", 1);
@@ -4075,7 +4075,7 @@ static void isl_install_url_class(void) {
     JS_FreeValue(isl_ctx, parse);
     JS_FreeValue(isl_ctx, installer);
     if (JS_IsException(r)) {
-      fprintf(stderr, "scriptc: island URL prelude failed to install\n");
+      fprintf(stderr, "js-rust: island URL prelude failed to install\n");
       abort();
     }
     JS_FreeValue(isl_ctx, r);

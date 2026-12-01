@@ -16,7 +16,7 @@ const helperTarget = precompiledRuntimePackTarget();
 const persistentExecutable = helperTarget === null || platformLinkerSupportsPersistentCache(process.env, helperTarget);
 
 test("bootstrap serves version and help without loading the compiler graph", async () => {
-  const preloadDir = await mkdtemp(join(tmpdir(), "scriptc-bootstrap-preload-"));
+  const preloadDir = await mkdtemp(join(tmpdir(), "js-rust-bootstrap-preload-"));
   const preload = join(preloadDir, "preload.mjs");
   try {
     await writeFile(preload, [
@@ -30,7 +30,7 @@ test("bootstrap serves version and help without loading the compiler graph", asy
     const version = await execFileAsync(process.execPath, ["--import", preload, bootstrap, "--version"]);
     expect(version.stdout.trim()).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
     const help = await execFileAsync(process.execPath, ["--import", preload, bootstrap, "--help"]);
-    expect(help.stdout).toContain("scriptc build <file.ts|.js>");
+    expect(help.stdout).toContain("js-rust build <file.ts|.js>");
     expect(help.stdout).toContain("default: rust");
   } finally {
     await rm(preloadDir, { recursive: true, force: true }).catch(() => undefined);
@@ -41,10 +41,10 @@ test.each([
   { name: "external driver", runtimePack: "0" },
   ...(runtimePackHost ? [{ name: "runtime pack", runtimePack: "1" }] : []),
 ])("explicit LLVM $name builds use the routed cache and source edits fall through", async ({ runtimePack }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-bootstrap-cache-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-bootstrap-cache-"));
   const cacheRoot = join(dir, "cache");
   const entry = join(dir, "main.ts");
-  const outDir = join(dir, ".scriptc");
+  const outDir = join(dir, ".js-rust");
   const outPath = join(outDir, process.platform === "win32" ? "main.exe" : "main");
   const preload = join(dir, "reject-full-compiler.mjs");
   // Whole-executable replay is proven for the external driver and the Apple
@@ -52,10 +52,10 @@ test.each([
   // frontend until their transitive linker inputs have a complete proof.
   const env = {
     ...process.env,
-    SCRIPTC_CACHE_DIR: cacheRoot,
-    SCRIPTC_TIMING: "1",
-    SCRIPTC_RUNTIME_PACK: runtimePack,
-    SCRIPTC_LEGACY_C_PIPELINE: "1",
+    JS_RUST_CACHE_DIR: cacheRoot,
+    JS_RUST_TIMING: "1",
+    JS_RUST_RUNTIME_PACK: runtimePack,
+    JS_RUST_LEGACY_C_PIPELINE: "1",
   };
   const build = (rejectFullCompiler = false): Promise<{ stderr: string }> =>
     execFileAsync(process.execPath, [
@@ -83,8 +83,8 @@ test.each([
         "",
       ].join("\n")),
     ]);
-    expect((await build()).stderr).toContain("scriptc lowering");
-    expect((await build()).stderr).not.toContain("scriptc lowering");
+    expect((await build()).stderr).toContain("js-rust lowering");
+    expect((await build()).stderr).not.toContain("js-rust lowering");
     expect((await execFileAsync(outPath)).stdout).toBe("one\n");
 
     // A routed cache hit preserves outputs from earlier invocations.
@@ -103,20 +103,20 @@ test.each([
       rm(join(cacheRoot, "early-exe-route"), { recursive: true, force: true }),
       rm(join(cacheRoot, "early-exe-implementation"), { recursive: true, force: true }),
     ]);
-    expect((await build()).stderr).not.toContain("scriptc lowering");
+    expect((await build()).stderr).not.toContain("js-rust lowering");
     if (persistentExecutable) {
       await expect(build(true)).resolves.toMatchObject({ stderr: "" });
     } else {
       // This target intentionally lacks a persistent native dependency proof.
       // It must enter the full compiler to relink, even on a frontend hit.
       await expect(build(true)).rejects.toMatchObject({ stderr: expect.stringContaining("compiler graph loaded") });
-      expect((await build()).stderr).not.toContain("scriptc lowering");
+      expect((await build()).stderr).not.toContain("js-rust lowering");
       expect((await execFileAsync(outPath)).stdout).toBe("one\n");
     }
 
     await writeFile(entry, 'console.log("two");\n');
-    expect((await build()).stderr).toContain("scriptc lowering");
-    expect((await build()).stderr).not.toContain("scriptc lowering");
+    expect((await build()).stderr).toContain("js-rust lowering");
+    expect((await build()).stderr).not.toContain("js-rust lowering");
     expect((await execFileAsync(outPath)).stdout).toBe("two\n");
     expect(await readFile(join(outDir, "main.ll"), "utf8")).toContain("two");
   } finally {
@@ -125,7 +125,7 @@ test.each([
 }, 300_000);
 
 test.each(["default", "rust"])("installed CLI builds Rust with %s selection", async (selection) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cli-rust-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cli-rust-"));
   const entry = join(dir, "main.ts");
   const outPath = join(dir, process.platform === "win32" ? "program.exe" : "program");
   try {
@@ -155,17 +155,17 @@ registerHooks({ load(url, context, nextLoad) {
 test.skipIf(!runtimePackHost)(
   "bootstrap cache hits retain the legacy C executable warning",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-bootstrap-legacy-warning-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-bootstrap-legacy-warning-"));
     const cacheRoot = join(dir, "cache");
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "program");
     const env = {
       ...process.env,
-      SCRIPTC_CACHE_DIR: cacheRoot,
-      SCRIPTC_CC: "clang",
-      SCRIPTC_TIMING: "1",
+      JS_RUST_CACHE_DIR: cacheRoot,
+      JS_RUST_CC: "clang",
+      JS_RUST_TIMING: "1",
     };
-    delete env.SCRIPTC_NO_CACHE;
+    delete env.JS_RUST_NO_CACHE;
     const build = () => execFileAsync(
       process.execPath,
       [bootstrap, "build", entry, "--backend", "llvm", "-o", outPath],
@@ -175,11 +175,11 @@ test.skipIf(!runtimePackHost)(
       await writeFile(entry, 'console.log("legacy warning");\n');
       const first = await build();
       expect(first.stderr).toContain("deprecated legacy C executable path");
-      expect(first.stderr).toContain("scriptc lowering");
+      expect(first.stderr).toContain("js-rust lowering");
 
       const cached = await build();
       expect(cached.stderr).toContain("deprecated legacy C executable path");
-      expect(cached.stderr).not.toContain("scriptc lowering");
+      expect(cached.stderr).not.toContain("js-rust lowering");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

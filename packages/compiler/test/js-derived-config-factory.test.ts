@@ -11,7 +11,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
   ["3417-js-config-factory-tdz.mjs", "ReferenceError Cannot access 'factory' before initialization\nlate\n"],
 ])(`Rust ${optimization} preserves module-level factory calls and initialization order: %s`, async (fixture, stdout) => {
   const entry = resolve("tests/corpus", fixture);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-derived-config-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-derived-config-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -26,7 +26,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);

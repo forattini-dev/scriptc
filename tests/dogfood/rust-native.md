@@ -28,7 +28,7 @@ The same original sidecar compiled with Bun 1.4.1 (`bun build --compile
 were 4,376,232 bytes for Rust and 81,368,544 bytes for Bun. This establishes
 an executable-size reduction, without a CPU/RSS/throughput claim.
 
-Run from the scriptc repository after building the compiler:
+Run from the js-rust repository after building the compiler:
 
 ```sh
 pnpm build
@@ -100,7 +100,7 @@ unknown indexed records, mixed spreads, proven non-null filter predicates,
 and fixed compression levels. Corpus 3001-3003 passes all three backends.
 Compiler/CLI builds, admission tests and lint pass. Corpus 3004-3008 now also passes all three backends. The cold LLVM
 timeout passed on retry; a real level-1 compression-byte mismatch led to
-an explicit SC2020 refusal for fixed levels 1-8, until their compatibility
+an explicit JSR2020 refusal for fixed levels 1-8, until their compatibility
 is implemented. This slice admits only -1, 0 and 9. Fourteen admission
 tests cover retained filter, array-length and compression-level fences.
 
@@ -112,7 +112,7 @@ pnpm limit -- bun /tmp/native-redwall/fixture.ts
 pnpm limit -- node scripts/native-acceptance.mjs \
   --entry /tmp/native-redwall/main.ts --target bun \
   --out /tmp/native-redwall/native --consumer-root ../red-dev --cwd ../red-dev \
-  --binary-env SCRIPTC_NATIVE_REDWALL_BINARY -- \
+  --binary-env JS_RUST_NATIVE_REDWALL_BINARY -- \
   bun test --timeout 300000 --preload /tmp/native-redwall/preload.ts src/redwall-render.test.ts
 pnpm limit -- bun build --compile --minify /tmp/native-redwall/main.ts --outfile /tmp/native-redwall/bun-program
 pnpm limit -- node scripts/native-benchmark.mjs \

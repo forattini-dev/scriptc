@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 
-const child = spawn("echo scriptc-shell", {
+const child = spawn("echo js-rust-shell", {
   shell: true,
   stdio: ["inherit", "pipe", "pipe"],
 });

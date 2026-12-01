@@ -4,7 +4,7 @@ pub fn atomics_wait(bytes: &JsBytes<i32>, index: f64, expected: f64, timeout_ms:
     }
     if !timeout_ms.is_finite() || !(0.0..=60_000.0).contains(&timeout_ms) {
         throw_range_error(
-            "scriptc: native Atomics.wait timeout must be finite and between 0 and 60000 ms"
+            "js-rust: native Atomics.wait timeout must be finite and between 0 and 60000 ms"
                 .to_owned(),
         );
     }
@@ -145,7 +145,7 @@ fn data_view_width(kind: &str) -> usize {
         "u16" | "i16" => 2,
         "u32" | "i32" | "f32" => 4,
         "u64" | "i64" | "f64" => 8,
-        _ => panic!("scriptc: invalid DataView numeric kind"),
+        _ => panic!("js-rust: invalid DataView numeric kind"),
     }
 }
 
@@ -195,7 +195,7 @@ pub fn data_view_set(
         "u8" | "i8" | "u16" | "i16" | "u32" | "i32" => u64::from(to_uint32(value)),
         "f32" => u64::from((value as f32).to_bits()),
         "f64" => value.to_bits(),
-        _ => panic!("scriptc: invalid DataView setter kind"),
+        _ => panic!("js-rust: invalid DataView setter kind"),
     };
     bytes_write_unsigned(bytes, offset, width, little_endian, bits);
 }
@@ -528,7 +528,7 @@ fn string_decoder_step(encoding: &JsString, pending: f64, chunk: &JsBytes<u8>) -
                 string_decoder_pack(&combined[complete..]),
             )
         }
-        other => panic!("scriptc: invalid canonical StringDecoder encoding '{other}'"),
+        other => panic!("js-rust: invalid canonical StringDecoder encoding '{other}'"),
     }
 }
 
@@ -548,7 +548,7 @@ pub fn string_decoder_end(encoding: &JsString, pending: f64) -> JsString {
         "utf16le" => decode_bytes(&pending, "utf16le"),
         "latin1" | "ascii" | "hex" => empty_string(),
         "utf8" | "utf-8" => decode_bytes(&pending, "utf8"),
-        other => panic!("scriptc: invalid canonical StringDecoder encoding '{other}'"),
+        other => panic!("js-rust: invalid canonical StringDecoder encoding '{other}'"),
     }
 }
 
@@ -770,7 +770,7 @@ pub fn buffer_byte_length_string(value: &JsString, encoding: &JsString) -> f64 {
             ((length * 3) >> 2) as f64
         }
         "utf8" | "utf-8" => value.len() as f64,
-        other => panic!("scriptc: invalid canonical Buffer encoding '{other}'"),
+        other => panic!("js-rust: invalid canonical Buffer encoding '{other}'"),
     }
 }
 
@@ -784,7 +784,7 @@ fn bytes_num_width(kind: &str) -> usize {
         "u16be" | "u16le" | "i16be" | "i16le" => 2,
         "u32be" | "u32le" | "i32be" | "i32le" | "f32be" | "f32le" => 4,
         "f64be" | "f64le" => 8,
-        _ => panic!("scriptc: invalid bytes numeric kind"),
+        _ => panic!("js-rust: invalid bytes numeric kind"),
     }
 }
 
@@ -1001,7 +1001,7 @@ fn bytes_num_var_kind(kind: &str) -> (bool, bool) {
         "ule" => (false, true),
         "ibe" => (true, false),
         "ile" => (true, true),
-        _ => panic!("scriptc: invalid variable-width bytes numeric kind"),
+        _ => panic!("js-rust: invalid variable-width bytes numeric kind"),
     }
 }
 

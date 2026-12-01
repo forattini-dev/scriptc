@@ -1,4 +1,4 @@
-//! Source-checker identities are adapted to owned scriptc value layouts.
+//! Source-checker identities are adapted to owned js-rust value layouts.
 use super::*;
 
 impl Lowerer<'_> {
@@ -807,10 +807,10 @@ impl Lowerer<'_> {
             return Ok(Type::Dyn);
         }
         Err({
-            if std::env::var_os("SCRIPTC_TRACE_UNREPRESENTED").is_some() {
+            if std::env::var_os("JS_RUST_TRACE_UNREPRESENTED").is_some() {
                 let checked = self.checker.get_type_at_location(node);
                 eprintln!(
-                    "scriptc: unrepresented {:?} type {}",
+                    "js-rust: unrepresented {:?} type {}",
                     node.kind(),
                     self.checker.type_to_string(checked)
                 );

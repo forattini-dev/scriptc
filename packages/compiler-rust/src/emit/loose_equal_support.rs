@@ -48,7 +48,7 @@ fn native_value_abstract_eq(left: &NativeValue, right: &NativeValue) -> bool {
             if native_value_abstract_primitive(left) != native_value_abstract_primitive(right) =>
         {
             runtime::throw_type_error(
-                "scriptc: abstract equality object ToPrimitive is not ported".into(),
+                "js-rust: abstract equality object ToPrimitive is not ported".into(),
             )
         }
         _ => false,

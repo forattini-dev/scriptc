@@ -21,7 +21,7 @@ import { type WidthLift } from "./lowerer.js";
    * ref-arm identity is preserved across the re-tag). Arms map by
    * canonical type (typeEquals): every non-unit source arm must exist in
    * the destination, or the pair isn't mappable (null — the caller keeps
-   * the SC2003 fence). A stranded UNIT arm (undefined/null with no
+   * the JSR2003 fence). A stranded UNIT arm (undefined/null with no
    * destination arm) is different: it means tsc's picture at the site was
    * NARROWER than the IR type — control-flow narrowing to a sub-union, or
    * a non-null assertion, both of which erase at lowering — so the arm is
@@ -65,7 +65,7 @@ import { type WidthLift } from "./lowerer.js";
    * like stranded units (divergence 38's trust-the-checker stance): sound
    * narrowing never reaches them, a lying cast throws a catchable
    * TypeError instead of smuggling an unrepresentable arm. Null when the
-   * site type isn't a genuine sub-union of the source (the SC2003 fence
+   * site type isn't a genuine sub-union of the source (the JSR2003 fence
    * stays). */
   export function narrowedRetagHelper(lowerer: Lowerer, node: ts.Node, fromId: string, toId: string, loc: SrcLoc): string | null {
     const from = lowerer.unions.get(fromId);
@@ -306,7 +306,7 @@ import { type WidthLift } from "./lowerer.js";
     // satisfies the all-paths-return rule and keeps a corrupted tag loud.
     body.push({
       kind: "throw",
-      value: { kind: "strLit", value: "scriptc: internal error: invalid union tag", type: STRING, loc },
+      value: { kind: "strLit", value: "js-rust: internal error: invalid union tag", type: STRING, loc },
       loc,
     });
     lowerer.liftedFns.push({

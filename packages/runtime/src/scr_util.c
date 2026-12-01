@@ -59,7 +59,7 @@ static char *pa_path(const char *prefix, const char *name, size_t name_len,
   size_t pn = strlen(prefix), sn = strlen(suffix);
   char *out = malloc(pn + name_len + sn + 1);
   if (!out) {
-    fputs("scriptc: out of memory\n", stderr);
+    fputs("js-rust: out of memory\n", stderr);
     abort();
   }
   memcpy(out, prefix, pn);
@@ -877,7 +877,7 @@ ScrDyn *scr_util_parse_args(const ScrDyn *config) {
         const ScrDyn *desc = pa_find_short(options, short_name, &name);
         char *raw_bytes = malloc(short_name->len + 1);
         if (!raw_bytes) {
-          fputs("scriptc: out of memory\n", stderr);
+          fputs("js-rust: out of memory\n", stderr);
           abort();
         }
         raw_bytes[0] = '-';

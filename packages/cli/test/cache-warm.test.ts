@@ -11,10 +11,10 @@ const bootstrap = join(repoRoot, "packages/cli/dist/bootstrap.js");
 const runtimePackageRoot = join(repoRoot, "packages/runtime");
 
 test("cache warm accepts focused profiles and rejects unknown ones", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cli-cache-warm-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cli-cache-warm-"));
   const cacheRoot = join(dir, "cache");
   try {
-    const env = { ...process.env, SCRIPTC_CACHE_DIR: cacheRoot };
+    const env = { ...process.env, JS_RUST_CACHE_DIR: cacheRoot };
     const warmed = await execFileAsync(
       process.execPath,
       [bootstrap, "cache", "warm", "runtime"],

@@ -50,7 +50,7 @@ fn loop_deadline(delay_ms: f64) -> LoopDeadline {
         if watched.load(Ordering::Relaxed) {
             return;
         }
-        eprintln!("scriptc: an event-loop test wedged past its deadline; aborting the run");
+        eprintln!("js-rust: an event-loop test wedged past its deadline; aborting the run");
         std::process::abort();
     });
     LoopDeadline { id, finished }

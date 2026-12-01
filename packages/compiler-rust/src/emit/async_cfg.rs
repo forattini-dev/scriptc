@@ -1244,7 +1244,7 @@ fn restore(stage: &Stage<'_>, output: &mut String) {
         } else {
             ""
         };
-        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{index}.as_ref().expect(\"scriptc: cleared async capture\").clone());", local.id));
+        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{index}.as_ref().expect(\"js-rust: cleared async capture\").clone());", local.id));
     }
 }
 
@@ -1466,7 +1466,7 @@ pub(super) fn definitions(
             output.push_str(&format!("self.c{index} = None;"));
         }
         output.push_str("} }\n");
-        output.push_str(&format!("fn native_async_cfg_resume_{function_index}_{stage_index}(frame: runtime::Gc<{name}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"scriptc: cleared async target\").clone());"));
+        output.push_str(&format!("fn native_async_cfg_resume_{function_index}_{stage_index}(frame: runtime::Gc<{name}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"js-rust: cleared async target\").clone());"));
         restore(stage, output);
         output.push_str("let driver = frame.with(|frame| frame.driver.clone());");
         output.push_str("let guard = target.clone(); native_async_segment(&guard, move || match outcome { Err(reason) => {");

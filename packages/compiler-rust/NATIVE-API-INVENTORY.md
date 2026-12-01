@@ -1,6 +1,6 @@
 # Native API inventory
 
-The Rust-native compiler exposes its implementation-owned API manifest through `scriptc builtins`. To cross-reference it with the pinned Node.js documentation census and the existing redDB target snapshot, build the native compiler and run:
+The Rust-native compiler exposes its implementation-owned API manifest through `js-rust builtins`. To cross-reference it with the pinned Node.js documentation census and the existing redDB target snapshot, build the native compiler and run:
 
 ```sh
 python packages/compiler-rust/tools/native-api-inventory.py --out /path/to/new-report.json

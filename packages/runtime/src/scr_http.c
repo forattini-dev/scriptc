@@ -58,7 +58,7 @@
 #define SCR_HTTP_DEFAULT_MAX_HEADER_SIZE (16 * 1024)
 
 static void scr_http_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 

@@ -54,7 +54,7 @@ export function emitNativeUnionCheck(
   const input = context.nextTemporary();
   const arms = union.arms.map((arm, tag) => {
     const names = alternatives[tag];
-    if (names === undefined) throw new Error("scriptc: missing native union tag plan");
+    if (names === undefined) throw new Error("js-rust: missing native union tag plan");
     const target = `${result}::${context.unionVariant(tag)}`;
     if (context.isUnit(arm)) return `${dyn}::${names[0]} => ${target}`;
     const patterns = arm.kind === "func"

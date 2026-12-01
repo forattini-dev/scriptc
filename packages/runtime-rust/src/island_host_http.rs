@@ -416,7 +416,7 @@ fn island_host_http_start(
     if secure {
         return Err(boa_engine::JsNativeError::error()
             .with_message(
-                "node:https requests are not supported in the scriptc Rust island yet (node:http is)",
+                "node:https requests are not supported in the js-rust Rust island yet (node:http is)",
             )
             .into());
     }

@@ -1,6 +1,6 @@
 // Recker's DNS toolkit builds `new Resolver()` from node:dns for a custom
 // server. The Resolver class is not ported natively: constructing it throws
-// SC1031 when it runs (`node main.ts custom`); the default dns.promises path
+// JSR1031 when it runs (`node main.ts custom`); the default dns.promises path
 // keeps working.
 import { promises as dnsPromises, Resolver } from 'node:dns';
 

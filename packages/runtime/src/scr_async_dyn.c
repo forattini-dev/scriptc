@@ -24,7 +24,7 @@
 #endif
 
 static void scr_ad_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -478,7 +478,7 @@ void scr_process_on_warning(ScrDyn *fn) {
     scr_warn_cap = scr_warn_cap ? scr_warn_cap * 2 : 4;
     scr_warn_listeners = realloc(scr_warn_listeners, scr_warn_cap * sizeof *scr_warn_listeners);
     if (!scr_warn_listeners) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
   }

@@ -5,12 +5,12 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const root = mkdtempSync(join(tmpdir(), "scriptc-which-"));
+const root = mkdtempSync(join(tmpdir(), "js-rust-which-"));
 const first = join(root, "first"), second = join(root, "second");
 mkdirSync(first); mkdirSync(second);
 const windows = process.platform === "win32";
 const suffix = windows ? ".cmd" : "";
-const command = "scriptc-which-fixture";
+const command = "js-rust-which-fixture";
 const executable = join(first, command + suffix);
 writeFileSync(executable, "fixture, never executed\n");
 writeFileSync(join(second, command + suffix), "second\n");
@@ -23,7 +23,7 @@ try {
   console.log("ordered", Bun.which(command, { PATH: first + separator + second }) === executable);
   console.log("skip missing", Bun.which(command, { PATH: join(root, "missing") + separator + second }) === join(second, command + suffix));
   console.log("empty segments", Bun.which(command, { PATH: separator + first + separator }) === executable);
-  console.log("missing", Bun.which("scriptc-no-such-command", { PATH: first }) === null);
+  console.log("missing", Bun.which("js-rust-no-such-command", { PATH: first }) === null);
   console.log("empty path", Bun.which(command, { PATH: "" }) === null);
   console.log("empty command", Bun.which("", { PATH: first }) === null);
   console.log("absolute", Bun.which(executable, { PATH: "" }) === executable);
@@ -44,14 +44,14 @@ try {
   const options: { PATH?: string; cwd?: string } = { PATH: first };
   console.log("stored options", Bun.which(command, options) === executable);
   const missingOptions: { PATH?: string; cwd?: string } | undefined = undefined;
-  console.log("undefined options", Bun.which("scriptc-no-such-command", missingOptions) === null);
-  console.log("explicit undefined", Bun.which("scriptc-no-such-command", undefined) === null);
+  console.log("undefined options", Bun.which("js-rust-no-such-command", missingOptions) === null);
+  console.log("explicit undefined", Bun.which("js-rust-no-such-command", undefined) === null);
   console.log("default PATH", Bun.which(windows ? "cmd" : "sh") !== null);
   const locate = Bun.which;
   console.log("function value", locate(command, { PATH: first }) === executable);
-  console.log("function omitted options", locate("scriptc-no-such-command") === null);
+  console.log("function omitted options", locate("js-rust-no-such-command") === null);
   const choose = (override?: (name: string) => string | null) => override ?? Bun.which;
-  console.log("nullish function", choose()("scriptc-no-such-command") === null);
+  console.log("nullish function", choose()("js-rust-no-such-command") === null);
   console.log("user function", choose(name => name)("custom") === "custom");
   let calls = "";
   function source(): string { calls += "command,"; return command; }

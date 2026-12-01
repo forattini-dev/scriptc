@@ -11,7 +11,7 @@ const entry = resolve("packages/compiler/test/fixtures/bun-island/src/main.ts");
  * unsupported Bun members remain explicit traps. A Node target rejects
  * packages importing bun:* modules. */
 test("--target bun exposes SQLite and traps unsupported FFI members (rust)", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-bun-island-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-bun-island-"));
   const result = await compile(entry, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -23,7 +23,7 @@ test("--target bun exposes SQLite and traps unsupported FFI members (rust)", asy
   expect(result.ok, result.ok ? "" : result.diagnostics.map((d) => `${d.code} ${d.message}`).join("; ")).toBe(true);
   if (!result.ok) return;
   const run = await new Promise<{ stdout: string; stderr: string; code: number }>((done) => {
-    execFile(result.binaryPath, { encoding: "utf8", env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }, (error, stdout, stderr) => {
+    execFile(result.binaryPath, { encoding: "utf8", env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }, (error, stdout, stderr) => {
       done({ stdout, stderr, code: error && typeof error.code === "number" ? error.code : 0 });
     });
   });
@@ -37,7 +37,7 @@ test("--target bun exposes SQLite and traps unsupported FFI members (rust)", asy
 
 test("a Node target cannot embed a package that links against bun:*", () => {
   const { coverage } = analyze(entry, { dynamic: true, target: "node24" });
-  expect(coverage.diagnostics.some((d) => d.code === "SC2030" && d.message.includes("bun:sqlite"))).toBe(true);
+  expect(coverage.diagnostics.some((d) => d.code === "JSR2030" && d.message.includes("bun:sqlite"))).toBe(true);
 });
 
 test("the bun target lists the trapped modules in the island inventory", () => {

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../src/index.js";
 
 test.each(["c", "llvm", "rust"] as const)("%s retains String conversions over ordinary dynamic values", async backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-string-constructor-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-string-constructor-"));
   const entry = join(dir, "main.ts");
   try {
     writeFileSync(entry, `function text(value: unknown): string { return String(value); }

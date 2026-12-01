@@ -77,26 +77,26 @@
       "compileAttemptMilliseconds": 139225.909825,
       "applicationPerformanceMeasured": false,
       "remainingByCode": {
-        "SC0004": 2,
-        "SC1031": 16,
-        "SC1052": 2,
-        "SC1071": 8,
-        "SC1090": 1306,
-        "SC1100": 6,
-        "SC1101": 28,
-        "SC1120": 5,
-        "SC2001": 20,
-        "SC2002": 7,
-        "SC2003": 9,
-        "SC2004": 288,
-        "SC2005": 2,
-        "SC2006": 1,
-        "SC2008": 29,
-        "SC2009": 449,
-        "SC2011": 158,
-        "SC2012": 1,
-        "SC2013": 643,
-        "SC2020": 120
+        "JSR0004": 2,
+        "JSR1031": 16,
+        "JSR1052": 2,
+        "JSR1071": 8,
+        "JSR1090": 1306,
+        "JSR1100": 6,
+        "JSR1101": 28,
+        "JSR1120": 5,
+        "JSR2001": 20,
+        "JSR2002": 7,
+        "JSR2003": 9,
+        "JSR2004": 288,
+        "JSR2005": 2,
+        "JSR2006": 1,
+        "JSR2008": 29,
+        "JSR2009": 449,
+        "JSR2011": 158,
+        "JSR2012": 1,
+        "JSR2013": 643,
+        "JSR2020": 120
       },
       "evidenceSha256": {
         "build.json": "2245c8afc061ab3eaa301a52fe6b5645f450939bce7f6d731864f4e45ad84386",
@@ -107,7 +107,7 @@
         "uncaptured-source-verification.json": "4f03edeabd51bd8c1f67bb095a0da87da5051219f3fa323cfd201935541cdb5f"
       }
     },
-    "evidenceDirectory": "/tmp/scriptc-redcode-keyed-methods-20260913a"
+    "evidenceDirectory": "/tmp/js-rust-redcode-keyed-methods-20260913a"
   },
   "rpcSidecar": {
     "entry": "/home/cyber/Work/reddb.io/redcode/packages/rpc-sidecar/src/cli.ts",
@@ -127,7 +127,7 @@
     "binaryBytes": 4359544,
     "binaryMiB": 4.157585144042969,
     "binarySha256": "f9f9305472c9ed7466424cd896ef24a4bc492d7b0a23d947335932ca6d2f5712",
-    "artifactPath": "/tmp/scriptc-redcode-sidecar-keyed-release-20260913/program",
+    "artifactPath": "/tmp/js-rust-redcode-sidecar-keyed-release-20260913/program",
     "releaseBaselineBytes": 4358904,
     "releaseBytesDelta": 640,
     "originalIntegrationTests": {
@@ -148,7 +148,7 @@
     },
     "testHost": "Bun 1.3.14",
     "applicationPerformanceMeasured": false,
-    "evidenceDirectory": "/tmp/scriptc-redcode-sidecar-keyed-release-20260913",
+    "evidenceDirectory": "/tmp/js-rust-redcode-sidecar-keyed-release-20260913",
     "evidenceSha256": {
       "build.json": "1bd6abaa9a343c9e6720b4bc560a9cc043ab011c1ffe4174fe4d6004b753ac53",
       "runner.json": "8c01c2b9a684fcc243bdc086ecea2267d51a5c46af4be3ff7927ab18f4d6cca5",

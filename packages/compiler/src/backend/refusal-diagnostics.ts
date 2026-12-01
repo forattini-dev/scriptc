@@ -10,7 +10,7 @@ import type { CUnsupportedError } from "./c/unsupported.js";
  * harness's histogram. */
 export function llvmRefusalDiag(err: LlvmUnsupportedError, entryPath: string): ScrDiagnostic {
   return {
-    code: "SC3001",
+    code: "JSR3001",
     message: err.message,
     loc: err.loc ?? { file: entryPath, start: 0, end: 0 },
   };
@@ -18,18 +18,18 @@ export function llvmRefusalDiag(err: LlvmUnsupportedError, entryPath: string): S
 
 /** A named C coverage refusal, rather than an internal compiler error. */
 export function cRefusalDiag(err: CUnsupportedError, entryPath: string): ScrDiagnostic {
-  return { code: "SC3001", message: err.message, loc: err.loc ?? { file: entryPath, start: 0, end: 0 } };
+  return { code: "JSR3001", message: err.message, loc: err.loc ?? { file: entryPath, start: 0, end: 0 } };
 }
 
 function rustRefusalDiag(err: RustUnsupportedError, entryPath: string): ScrDiagnostic {
   return {
-    code: "SC3001",
+    code: "JSR3001",
     message: err.message,
     loc: err.loc ?? { file: entryPath, start: 0, end: 0 },
   };
 }
 
-/** Every refusal one emission collected (SCRIPTC_RUST_REFUSALS=all), the
+/** Every refusal one emission collected (JS_RUST_RUST_REFUSALS=all), the
  * first one alone otherwise; identical (message, location) pairs once. */
 export function rustRefusalDiags(err: RustUnsupportedError, entryPath: string): ScrDiagnostic[] {
   const seen = new Set<string>();
@@ -45,7 +45,7 @@ export function rustRefusalDiags(err: RustUnsupportedError, entryPath: string): 
 }
 
 /** A valid IR surface the explicitly-selected code generator cannot host.
- * SC3001 is backend coverage (as with an LLVM tier refusal), not a target
+ * JSR3001 is backend coverage (as with an LLVM tier refusal), not a target
  * capability gap: wasm32-wasi's production LLVM lane still accepts it. */
 export function backendRefusalDiag(
   backend: "c" | "llvm" | "rust",
@@ -54,7 +54,7 @@ export function backendRefusalDiag(
   loc: SrcLoc,
 ): ScrDiagnostic {
   return {
-    code: "SC3001",
+    code: "JSR3001",
     message: `${backend} backend does not support ${surface} for ${target}${backend === "rust" ? "" : "; use --backend llvm"}`,
     loc,
   };
@@ -66,7 +66,7 @@ export function backendRefusalDiag(
  * binary that traps later. */
 export function targetRefusalDiag(target: string, surface: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC3002",
+    code: "JSR3002",
     message: `${target} target does not support ${surface}`,
     loc,
   };

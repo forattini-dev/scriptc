@@ -19,9 +19,9 @@ export function lowerRecordElementCompound(L: Lowerer, expr: ts.BinaryExpression
   const target = expr.left as ts.ElementAccessExpression;
   const loc = locOf(expr);
   const receiver = L.lowerExpr(target.expression);
-  if (!typeEquals(receiver.type, type)) L.unsupported("SC1090", target, "record compound assignment through an unrepresented receiver");
+  if (!typeEquals(receiver.type, type)) L.unsupported("JSR1090", target, "record compound assignment through an unrepresented receiver");
   const key = lowerRecordPropertyKey(L, L.lowerExpr(target.argumentExpression), target.argumentExpression);
-  if (key.type.kind !== "string") L.unsupported("SC1090", target.argumentExpression, "record compound assignment with a non-string property key");
+  if (key.type.kind !== "string") L.unsupported("JSR1090", target.argumentExpression, "record compound assignment with a non-string property key");
   const receiverLocal = L.declareHiddenLocal("%compoundRecord", type);
   const keyLocal = L.declareHiddenLocal("%compoundKey", STRING);
   const receiverRef = varRef(receiverLocal.id, type, loc);
@@ -37,7 +37,7 @@ export function lowerRecordElementCompound(L: Lowerer, expr: ts.BinaryExpression
     computed = { kind: "strConcat", left: L.ensureString(oldRef, target), right: L.ensureString(rhs, expr.right), type: STRING, loc };
   } else {
     const left = lowerOptionalNumber(L, oldRef, loc), right = lowerOptionalNumber(L, rhs, loc);
-    if (scalar.kind !== "f64" || left.type.kind !== "f64" || right.type.kind !== "f64") L.unsupported("SC1043", expr);
+    if (scalar.kind !== "f64" || left.type.kind !== "f64" || right.type.kind !== "f64") L.unsupported("JSR1043", expr);
     computed = { kind: "bin", op, left, right, type: F64, loc };
   }
   const resultLocal = L.declareHiddenLocal("%compoundResult", computed.type);

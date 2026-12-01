@@ -37,7 +37,7 @@ export class RecursiveNativeChecks {
     }
     while (this.pending) {
       const entry = this.checks[this.emitted++];
-      if (entry === undefined) throw new Error("scriptc: missing recursive check");
+      if (entry === undefined) throw new Error("js-rust: missing recursive check");
       this.context.line(`fn ${entry.name}(value: ${this.context.dynTypeName()}, path: &str) -> ${this.context.rustType(entry.type, entry.loc)} { ${check(entry.type, "value", entry.loc, "path")} }`);
     }
   }

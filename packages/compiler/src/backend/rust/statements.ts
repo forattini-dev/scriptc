@@ -568,7 +568,7 @@ class RustStatementEmitter {
       if (isSharedRecord(shape)) return `${index === 0 ? "if" : "else if"} ${key}.as_ref() == "${this.context.rustString(field.name)}" { ${object}.set_${mangleField(field.name)}(${checked}); }`;
       return `${index === 0 ? "if" : "else if"} ${key}.as_ref() == "${this.context.rustString(field.name)}" { ${object}.with_mut(|record| record.${mangleField(field.name)} = ${stored}); }`;
     });
-    const overflow = `${object}.with(|record| record.${RUST_RECORD_OVERFLOW}.as_ref().expect("scriptc: cleared live record overflow").clone())`;
+    const overflow = `${object}.with(|record| record.${RUST_RECORD_OVERFLOW}.as_ref().expect("js-rust: cleared live record overflow").clone())`;
     const setOverflow = isSharedRecord(shape) ? `${object}.set_key(${key}, ${value});`
       : `let overflow = ${overflow}; runtime::map_set_by(&overflow, ${key}, ${value}, |left, right| left.as_ref() == right.as_ref());`;
     const dispatch = declared.length === 0
@@ -607,7 +607,7 @@ class RustStatementEmitter {
     if (this.context.refusesSourceStackWrite(stmt.className, stmt.field)) {
       // A capability fallback can remain in IR although its branch is
       // unreachable. Refuse only an executed write, preserving its effects.
-      this.context.line(`{ let _target = ${this.context.emitExpr(stmt.obj)}; let _value = ${this.context.emitExpr(stmt.value)}; runtime::throw_error_code("scriptc SC1031: native Error stack writes are not implemented".to_owned(), "SC1031"); }`);
+      this.context.line(`{ let _target = ${this.context.emitExpr(stmt.obj)}; let _value = ${this.context.emitExpr(stmt.value)}; runtime::throw_error_code("js-rust JSR1031: native Error stack writes are not implemented".to_owned(), "JSR1031"); }`);
       return;
     }
     if (RUNTIME_ERROR_CLASSES.has(stmt.className) && (stmt.field === "name" || stmt.field === "message")) {
@@ -818,13 +818,13 @@ class RustStatementEmitter {
           : `break '${target.continueBlock}`},`);
       }
     }
-    this.context.line("runtime::Completion::Break(_) | runtime::Completion::Continue(_) => unreachable!(\"scriptc invariant: unknown completion target\"),");
+    this.context.line("runtime::Completion::Break(_) | runtime::Completion::Continue(_) => unreachable!(\"js-rust invariant: unknown completion target\"),");
     this.context.popIndent();
     this.context.line("}");
   }
 
   private emitRuntimeFence(stmt: Extract<IrStmt, { kind: "runtimeFence" }>): void {
-    if (stmt.code === "SC9002") {
+    if (stmt.code === "JSR9002") {
       this.context.line(`panic!("${this.context.rustString(`${stmt.code}: ${stmt.message}`)}");`);
     } else {
       this.context.line(`runtime::throw_error_code("${this.context.rustString(stmt.message)}".to_owned(), "${this.context.rustString(stmt.code)}");`);

@@ -498,7 +498,7 @@ const ISLAND_HOST_MEMBERS: [IslandHostMember; 73] = [
 /// matters because most of these call runtime primitives that signal by
 /// unwinding — `path_resolve`, `url_new`, the fs and zlib bridges — and
 /// an unwind escaping one of them would cross boa's frames on its way
-/// out. Inside the boundary a scriptc `throw` becomes the catchable
+/// out. Inside the boundary a js-rust `throw` becomes the catchable
 /// engine exception the shared island JavaScript is written against.
 pub(crate) fn island_host_object(context: &mut Context) -> boa_engine::JsObject {
     let mut host = ObjectInitializer::new(context);

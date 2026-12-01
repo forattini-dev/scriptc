@@ -1,13 +1,13 @@
 'use strict';
 // ssh2-sftp-client uploads with `fs.createReadStream(lPath, opts.readStreamOptions)`.
 // The one-argument chunk snapshot is ported for `for await`; the options
-// overload (Node's Readable state machine) throws SC1031 when it runs
+// overload (Node's Readable state machine) throws JSR1031 when it runs
 // (`node main.cjs options`).
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const file = path.join(os.tmpdir(), `scriptc-read-stream-${process.pid}.txt`);
+const file = path.join(os.tmpdir(), `js-rust-read-stream-${process.pid}.txt`);
 fs.writeFileSync(file, 'alpha beta gamma');
 async function readAll() {
   let text = '';

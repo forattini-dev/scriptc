@@ -23,7 +23,7 @@ function hasZig(): boolean {
 
 for (const target of ["host", "wasi"] as const) {
   test.skipIf(target === "wasi" && !hasZig())(`stable island allocator on ${target}`, async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-island-alloc-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-island-alloc-"));
     try {
       const bin = join(dir, target === "wasi" ? "probe.wasm" : "probe");
       await execFileAsync(target === "wasi" ? "zig" : "clang", [

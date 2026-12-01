@@ -104,7 +104,7 @@ thread_local! {
 fn island_module_text(stored: &'static [u8], raw: usize) -> &'static str {
     if raw == 0 {
         return std::str::from_utf8(stored)
-            .expect("scriptc: embedded module text is not valid UTF-8");
+            .expect("js-rust: embedded module text is not valid UTF-8");
     }
     let slot = stored.as_ptr() as usize;
     if let Some(text) = ISLAND_MODULE_TEXT.with(|cache| cache.borrow().get(&slot).copied()) {
@@ -115,14 +115,14 @@ fn island_module_text(stored: &'static [u8], raw: usize) -> &'static str {
     let mut inflated = Vec::with_capacity(raw);
     let status = flate2::Decompress::new(false)
         .decompress_vec(stored, &mut inflated, flate2::FlushDecompress::Finish)
-        .expect("scriptc: embedded module inflate failed");
+        .expect("js-rust: embedded module inflate failed");
     assert!(
         status == flate2::Status::StreamEnd && inflated.len() == raw,
-        "scriptc: embedded module inflated to {} bytes, expected {raw}",
+        "js-rust: embedded module inflated to {} bytes, expected {raw}",
         inflated.len(),
     );
     let text: &'static str = String::from_utf8(inflated)
-        .expect("scriptc: embedded module text is not valid UTF-8")
+        .expect("js-rust: embedded module text is not valid UTF-8")
         .leak();
     ISLAND_MODULE_TEXT.with(|cache| cache.borrow_mut().insert(slot, text));
     text

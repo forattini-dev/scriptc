@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile, deserializeModule, validateModule } from "../../index.js";
 
 async function lower(source: string) {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-fresh-map-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-fresh-map-"));
   try {
     const entry = join(dir, "main.ts"), output = join(dir, "main.ir.json");
     await writeFile(entry, source);

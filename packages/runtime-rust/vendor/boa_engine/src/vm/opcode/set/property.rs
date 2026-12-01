@@ -62,7 +62,7 @@ fn set_by_name(
 
     let name: PropertyKey = ic.name.clone().into();
 
-    // scriptc: see get/property.rs — a setter that redefines its own
+    // js-rust: see get/property.rs — a setter that redefines its own
     // property mid-call moves the object to another shape; the slot
     // recorded describes the shape before the call.
     let shape_before = object.borrow().shape().to_addr_usize();

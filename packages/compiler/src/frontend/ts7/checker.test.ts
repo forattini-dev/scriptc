@@ -8,7 +8,7 @@ import { CheckerFacade, constituentTypes } from "./checker.js";
 import { Ts7Host } from "./program-adapter.js";
 
 test("materialized declarations retain source identity across symbols and signatures", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-checker-declarations-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-checker-declarations-"));
   const entry = join(dir, "main.ts");
   writeFileSync(entry, `
     interface Merged { value: number }
@@ -46,7 +46,7 @@ test("materialized declarations retain source identity across symbols and signat
 });
 
 test("empty tuple references retain their union arms and instantiated element types", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-empty-tuple-reference-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-empty-tuple-reference-"));
   const entry = join(dir, "main.ts");
   writeFileSync(entry, `
     type Empty = readonly [];
@@ -106,7 +106,7 @@ test("assignability caches true and false by ordered pair and retries failed que
 });
 
 test("real TS7 assignability preserves literals, optional fields, variance and private members", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-checker-assignability-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-checker-assignability-"));
   const entry = join(dir, "main.ts");
   writeFileSync(entry, `
     type Wide = { kind: "left" | "right"; value: number };

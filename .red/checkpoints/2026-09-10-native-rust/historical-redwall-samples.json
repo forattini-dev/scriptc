@@ -2,7 +2,7 @@
   "schema": 1,
   "createdAt": "2026-09-10T04:51:01.163Z",
   "spec": {
-    "path": "/tmp/scriptc-final-redwall-20260910a/bun-spec.json",
+    "path": "/tmp/js-rust-final-redwall-20260910a/bun-spec.json",
     "sha256": "cdb36301e9458a36b4217f366c17c6e71eccad5b4043834d1b7abeaa8d2bba95",
     "bytes": 860
   },
@@ -26,17 +26,17 @@
   "warmup": 1,
   "inputs": [
     {
-      "path": "/tmp/scriptc-byte-writes-20260909/input.json",
+      "path": "/tmp/js-rust-byte-writes-20260909/input.json",
       "sha256": "fbdea659709622d9c35146be5e4326fcea7c08df3f098b8606f4737ec6c3cce2",
       "bytes": 849
     },
     {
-      "path": "/tmp/scriptc-redwall-borrowed-reads-20260909/art.png",
+      "path": "/tmp/js-rust-redwall-borrowed-reads-20260909/art.png",
       "sha256": "05bfd40b726f055ccea9b9627433f425d6f45b21497832c94046687af62cddbf",
       "bytes": 52123
     },
     {
-      "path": "/tmp/scriptc-redwall-borrowed-reads-20260909/font.ttf",
+      "path": "/tmp/js-rust-redwall-borrowed-reads-20260909/font.ttf",
       "sha256": "38a7991ab543f48520284a3e8f69678830873dcfa5e4c303a1912ae66c4e6ee6",
       "bytes": 6860
     }
@@ -45,20 +45,20 @@
     {
       "name": "rust-final",
       "command": [
-        "/tmp/scriptc-final-redwall-20260910a/redwall/program",
-        "/tmp/scriptc-byte-writes-20260909/input.json"
+        "/tmp/js-rust-final-redwall-20260910a/redwall/program",
+        "/tmp/js-rust-byte-writes-20260909/input.json"
       ],
-      "cwd": "/tmp/scriptc-byte-writes-20260909",
+      "cwd": "/tmp/js-rust-byte-writes-20260909",
       "artifacts": [
-        "/tmp/scriptc-byte-writes-20260909/output.png"
+        "/tmp/js-rust-byte-writes-20260909/output.png"
       ],
       "executable": {
-        "path": "/tmp/scriptc-final-redwall-20260910a/redwall/program",
+        "path": "/tmp/js-rust-final-redwall-20260910a/redwall/program",
         "sha256": "08be688f4d3838370aa1bb4c2a6d3b577db69ad488871d3fbb3078bc6f760a9d",
         "bytes": 4072624
       },
       "acceptance": {
-        "path": "/tmp/scriptc-final-redwall-20260910a/redwall/acceptance.json",
+        "path": "/tmp/js-rust-final-redwall-20260910a/redwall/acceptance.json",
         "sha256": "2edf08e0e8c9ddac0883e2ce47f30f87407a5f90b8df860bedcf20f1cde69bb6",
         "bytes": 22208,
         "compiler": {
@@ -80,15 +80,15 @@
     {
       "name": "bun",
       "command": [
-        "/tmp/scriptc-final-redwall-20260910a/bun-program",
-        "/tmp/scriptc-byte-writes-20260909/input.json"
+        "/tmp/js-rust-final-redwall-20260910a/bun-program",
+        "/tmp/js-rust-byte-writes-20260909/input.json"
       ],
-      "cwd": "/tmp/scriptc-byte-writes-20260909",
+      "cwd": "/tmp/js-rust-byte-writes-20260909",
       "artifacts": [
-        "/tmp/scriptc-byte-writes-20260909/output.png"
+        "/tmp/js-rust-byte-writes-20260909/output.png"
       ],
       "executable": {
-        "path": "/tmp/scriptc-final-redwall-20260910a/bun-program",
+        "path": "/tmp/js-rust-final-redwall-20260910a/bun-program",
         "sha256": "55b8f30c03970d449dc7141b996b9ba082040f0b150d974b9661c2f6b2ef887a",
         "bytes": 81413600
       },

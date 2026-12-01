@@ -60,7 +60,7 @@ Nenhuma build completa do Redcode foi demonstrada neste ciclo.
   existente de outras condições do teste. A política de produção foi preservada
   e seu contrato ganhou uma verificação explícita para LD_LIBRARY_PATH.
 - O frontend já reconhece bigint em todos os backends. C/LLVM o recusam na
-  admissão nativa. A expectativa SC2001 era obsoleta; a recusa SC2020 do método
+  admissão nativa. A expectativa JSR2001 era obsoleta; a recusa JSR2020 do método
   Buffer.readBigUInt64BE continua obrigatória, verificada nos três backends.
 - O helper local foi reconstruído a partir destes fontes com LLVM 22.1.8;
   seu comando version confirmou protocolo 1 e pacote 0.0.36-rust.0. O binário
@@ -68,7 +68,7 @@ Nenhuma build completa do Redcode foi demonstrada neste ciclo.
 - O Sandbox foi consultado novamente: a sessão Vercel está expirada e o
   preflight terminou por timeout. O gate local usa o fallback documentado.
 
-Logs desta execução: `/tmp/scriptc-core-*.log`. Gates e etapas ainda em execução
+Logs desta execução: `/tmp/js-rust-core-*.log`. Gates e etapas ainda em execução
 não são aprovação de publicação nem evidência de conclusão do plano.
 
 ### Primeiro checkpoint: infraestrutura de validação
@@ -101,17 +101,17 @@ não são aprovação de publicação nem evidência de conclusão do plano.
 O SIGBUS se repetiu no contrato isolado, mas não ao compilar o mesmo Rust para
 `/tmp`. A investigação encontrou `/home` cheio (19 MiB disponíveis), enquanto
 `/tmp` estava em outra partição com 17 GiB livres. A execução instrumentada
-também retornou ENOSPC. Os temporários em `~/.cache/scriptc-test-tmp` ocupavam
+também retornou ENOSPC. Os temporários em `~/.cache/js-rust-test-tmp` ocupavam
 185 GiB. Remover os dois diretórios descartáveis `consolidation-20260910g` e
 `consolidation-20260910h` liberou aproximadamente 42 GiB; o contrato original
 passou então com seus oito fixtures, sem alteração de emissão ou de linker.
-Logs: `/tmp/scriptc-core-process-{recheck,strace,after-space}.log`.
+Logs: `/tmp/js-rust-core-process-{recheck,strace,after-space}.log`.
 
 A pedido do mantenedor, foram limpos também os caches Cargo de registry,
 target e runtime Rust em `/home`, além de `/opt/cargo-target` (já quase vazio).
 A limpeza adicional liberou 3,26 GiB em `/home`, preservando fontes,
 configurações, credenciais e toolchains. O runtime terá rebuild frio na próxima
-validação. Registro: `/tmp/scriptc-cargo-cleanup-20260913.json`.
+validação. Registro: `/tmp/js-rust-cargo-cleanup-20260913.json`.
 
 As correções deste checkpoint não mudam a emissão Rust nem o runtime das
 aplicações. A etapa 1 permanece aberta enquanto os gates não terminarem verdes.
@@ -131,7 +131,7 @@ As sondagens descartáveis de atribuição npm agora executam a fase de tipos se
 
 ### Quarto checkpoint: declarações de workspaces e análise completa do Redcode
 
-O checkpoint d108b1a9 corrige raízes de declaração configuradas que npm-static ocultava do checker. O Redcode original passou a concluir a análise: compile() retornou em 155,15 s com 3.087 diagnósticos, sem SC0001 e sem binário. Pico de 7,00 GiB; a meta de 6 GiB e os gates completos continuam abertos. Os erros de lowering e dependências agora têm uma captura terminal para triagem. Ver [causa, regressões e medições](type-attribution-probes.md#redcode-original-após-a-correção-das-raízes).
+O checkpoint d108b1a9 corrige raízes de declaração configuradas que npm-static ocultava do checker. O Redcode original passou a concluir a análise: compile() retornou em 155,15 s com 3.087 diagnósticos, sem JSR0001 e sem binário. Pico de 7,00 GiB; a meta de 6 GiB e os gates completos continuam abertos. Os erros de lowering e dependências agora têm uma captura terminal para triagem. Ver [causa, regressões e medições](type-attribution-probes.md#redcode-original-após-a-correção-das-raízes).
 
 ### Quinto checkpoint: conversões de erro no backend Rust
 

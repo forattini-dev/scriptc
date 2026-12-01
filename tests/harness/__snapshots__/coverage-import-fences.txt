@@ -1,7 +1,7 @@
-scriptc coverage tests/fixtures/node-types/import-fences.ts
+js-rust coverage tests/fixtures/node-types/import-fences.ts
 
   statements analyzed   4
   compile statically    3  (75%)
 
   blockers:
-      ×2  the 'inspector' module (it drives the V8 inspector protocol — debugger, profiler, heap access — and a compiled binary embeds no V8 engine to inspect)  SC1010
+      ×2  the 'inspector' module (it drives the V8 inspector protocol — debugger, profiler, heap access — and a compiled binary embeds no V8 engine to inspect)  JSR1010

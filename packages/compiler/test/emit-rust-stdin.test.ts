@@ -36,7 +36,7 @@ function runWithClosedStdin(file: string, args: string[], env = process.env): Pr
 
 test("Rust stdin listeners and for-await observe a closed pipe like Node", async () => {
   const fixture = resolve("tests/corpus/1447-stdin-closed-events.ts");
-  const outDir = await mkdtemp(join(tmpdir(), "scriptc-rust-stdin-"));
+  const outDir = await mkdtemp(join(tmpdir(), "js-rust-rust-stdin-"));
   const result = await compile(fixture, {
     outDir,
     outPath: join(outDir, "stdin-closed-events"),
@@ -47,7 +47,7 @@ test("Rust stdin listeners and for-await observe a closed pipe like Node", async
   if (!result.ok) return;
   const [node, rust] = await Promise.all([
     runWithClosedStdin(nodeOracleExecutable(), [fixture]),
-    runWithClosedStdin(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+    runWithClosedStdin(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
   ]);
   expect(rust).toEqual(node);
 }, 120_000);

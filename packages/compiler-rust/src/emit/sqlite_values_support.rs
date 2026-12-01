@@ -15,7 +15,7 @@ fn native_sqlite_option_bool(options: &NativeValue, key: &str, default: bool) ->
 fn native_node_sqlite_open(filename: runtime::JsString, options: NativeValue) -> f64 {
     let read_only = native_sqlite_option_bool(&options, "readOnly", false);
     if !native_sqlite_option_bool(&options, "open", true) {
-        runtime::throw_error_code("node:sqlite open:false is not ported yet".into(), "SC1031");
+        runtime::throw_error_code("node:sqlite open:false is not ported yet".into(), "JSR1031");
     }
     let id = runtime::sqlite_open(filename.as_ref(), if read_only { 1.0 } else { 6.0 });
     match native_sqlite_option(&options, "timeout") {
@@ -328,7 +328,7 @@ fn native_better_sqlite_call(owner: NativeValue, method: u8, args: Vec<NativeVal
                 NativeValue::String(name) => name.to_utf8_lossy().to_owned(),
                 _ => "member".to_owned(),
             };
-            runtime::throw_error_code(format!("scriptc: better-sqlite3 {name} is not ported"), "SC1031")
+            runtime::throw_error_code(format!("js-rust: better-sqlite3 {name} is not ported"), "JSR1031")
         }
     }
 }

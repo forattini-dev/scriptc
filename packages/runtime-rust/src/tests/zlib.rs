@@ -32,7 +32,7 @@ fn wrapped_zlib_results_are_node_buffers() {
     assert!(!bytes_is_buffer(&input));
 }
 
-/// A gzip stream Node produced: the header bytes scriptc writes, and the
+/// A gzip stream Node produced: the header bytes js-rust writes, and the
 /// payload every gzip decoder agrees on.
 #[test]
 fn gzip_matches_node_framing() {

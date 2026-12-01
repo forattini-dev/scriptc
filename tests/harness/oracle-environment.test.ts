@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compatTargetList } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compatTargetList } from "@js-rust/compiler";
 import {
   nodeOracleExecutable,
   oracleCacheKeyBase,
@@ -19,7 +19,7 @@ test("Node oracle defaults to the test host executable", () => {
 test("Node oracle can differ from the test host executable", () => {
   expect(
     nodeOracleExecutable(
-      { SCRIPTC_NODE_ORACLE: "/opt/node24/bin/node" },
+      { JS_RUST_NODE_ORACLE: "/opt/node24/bin/node" },
       "/opt/node26/bin/node",
     ),
   ).toBe("/opt/node24/bin/node");
@@ -27,16 +27,16 @@ test("Node oracle can differ from the test host executable", () => {
 
 test("empty Node oracle override keeps the test host executable", () => {
   expect(
-    nodeOracleExecutable({ SCRIPTC_NODE_ORACLE: "" }, "/opt/node-host/bin/node"),
+    nodeOracleExecutable({ JS_RUST_NODE_ORACLE: "" }, "/opt/node-host/bin/node"),
   ).toBe("/opt/node-host/bin/node");
 });
 
 test("oracle environment fingerprint covers arbitrary output-affecting variables", () => {
-  const base = oracleEnvironmentFingerprint({ NODE_ENV: "development", SCRIPTC_NEVER: "no" });
+  const base = oracleEnvironmentFingerprint({ NODE_ENV: "development", JS_RUST_NEVER: "no" });
 
-  expect(oracleEnvironmentFingerprint({ NODE_ENV: "production", SCRIPTC_NEVER: "no" })).not.toBe(base);
-  expect(oracleEnvironmentFingerprint({ NODE_ENV: "development", SCRIPTC_NEVER: "yes" })).not.toBe(base);
-  expect(oracleEnvironmentFingerprint({ NODE_ENV: "development", SCRIPTC_NEVER: "no", EXTRA: "value" })).not.toBe(base);
+  expect(oracleEnvironmentFingerprint({ NODE_ENV: "production", JS_RUST_NEVER: "no" })).not.toBe(base);
+  expect(oracleEnvironmentFingerprint({ NODE_ENV: "development", JS_RUST_NEVER: "yes" })).not.toBe(base);
+  expect(oracleEnvironmentFingerprint({ NODE_ENV: "development", JS_RUST_NEVER: "no", EXTRA: "value" })).not.toBe(base);
 });
 
 test("oracle environment fingerprint is independent of insertion order", () => {
@@ -69,11 +69,11 @@ test("oracle cache key invalidates when corpus output-affecting variables change
   };
   const base = oracleCacheKeyBase({
     ...inputs,
-    environment: { NODE_ENV: "development", SCRIPTC_NEVER: "no" },
+    environment: { NODE_ENV: "development", JS_RUST_NEVER: "no" },
   });
 
-  expect(oracleCacheKeyBase({ ...inputs, environment: { NODE_ENV: "production", SCRIPTC_NEVER: "no" } })).not.toBe(base);
-  expect(oracleCacheKeyBase({ ...inputs, environment: { NODE_ENV: "development", SCRIPTC_NEVER: "yes" } })).not.toBe(base);
+  expect(oracleCacheKeyBase({ ...inputs, environment: { NODE_ENV: "production", JS_RUST_NEVER: "no" } })).not.toBe(base);
+  expect(oracleCacheKeyBase({ ...inputs, environment: { NODE_ENV: "development", JS_RUST_NEVER: "yes" } })).not.toBe(base);
 });
 
 test("oracle cache key invalidates when the transform-types hook changes", () => {
@@ -149,7 +149,7 @@ test("the differential oracle is the matrix primary, not the host", () => {
   // divergence on purpose.
   expect(
     primaryOracleExecutable(NODE_COMPAT_MATRIX, {
-      SCRIPTC_NODE_ORACLE: "/opt/node26/bin/node",
+      JS_RUST_NODE_ORACLE: "/opt/node26/bin/node",
     }),
   ).toBe("/opt/node26/bin/node");
 });

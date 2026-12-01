@@ -5,7 +5,7 @@
 // and the wrapper's dyn result adapts BACK into the typed handler slot
 // through the dynCheck function boundary. The exact-signature unwrap
 // keeps identity: the same closure crosses out and back. (Wrong-target
-// extractions are scriptc-specific throws — pinned in the dyncheck
+// extractions are js-rust-specific throws — pinned in the dyncheck
 // harness, not here: Node's `as` never checks.)
 import { createServer, get, IncomingMessage, ServerResponse } from "node:http";
 

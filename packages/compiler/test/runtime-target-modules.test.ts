@@ -13,12 +13,12 @@ test("bun:sqlite traps at use under --target bun", () => {
   // sites are the trap's (a static build fences the value instead).
   const { coverage } = analyze(fixture, { target: "bun", dynamic: true });
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics.filter((d) => d.code === "SC1010")).toEqual([]);
+  expect(coverage.diagnostics.filter((d) => d.code === "JSR1010")).toEqual([]);
   expect((coverage.runtimeFences ?? []).map((d) => d.message).join("\n")).toContain("bun:sqlite");
 });
 
 test.each(["node24", "node26"] as const)("bun:sqlite is fenced at the import under --target %s", (target) => {
   const { coverage } = analyze(fixture, { target });
-  const fence = coverage.diagnostics.find((d) => d.code === "SC1010");
+  const fence = coverage.diagnostics.find((d) => d.code === "JSR1010");
   expect(fence?.message).toContain("'bun:sqlite' module (a Bun runtime module — compile with --target bun");
 });

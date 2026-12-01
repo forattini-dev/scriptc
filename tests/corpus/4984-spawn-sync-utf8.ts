@@ -10,7 +10,7 @@ console.log(result.status ?? 1);
 console.log(result.stdout ?? "missing");
 console.log(result.stderr ?? "missing");
 
-const missing = spawnSync("scriptc-no-such-executable-4984", [], { encoding: "utf8" });
+const missing = spawnSync("js-rust-no-such-executable-4984", [], { encoding: "utf8" });
 console.log(missing.status === null);
 console.log(missing.stdout === null);
 console.log(missing.error !== undefined);

@@ -324,7 +324,7 @@ impl Lowerer<'_> {
         }))
     }
 
-    /// A typed aggregate console argument: evaluate it, then throw SC1031
+    /// A typed aggregate console argument: evaluate it, then throw JSR1031
     /// (Node's util.inspect object formatting has no native port).
     fn unported_console_aggregate(&mut self, value: Expr, node: Node) -> Expr {
         let loc = self.loc(node);
@@ -395,7 +395,7 @@ impl Lowerer<'_> {
             }
             // `console.log('[TIMING] Stored for x:', timings)` (Recker's
             // timing connector): Node's util.inspect object formatting is not
-            // ported, so the call evaluates its value and throws SC1031.
+            // ported, so the call evaluates its value and throws JSR1031.
             _ if self.dynamic_erasure_reason(&value.ty()).is_none() => {
                 return Ok(self.unported_console_aggregate(value, node));
             }

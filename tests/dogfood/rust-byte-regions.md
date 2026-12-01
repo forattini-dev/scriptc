@@ -37,7 +37,7 @@ still 3.84x Bun. All 12 executions matched.
 This is a screening result, not completion of the performance objective.
 
 Artifact: `7e8486a81d3a30c862810c59df7f9436a697051f3f68709b0465058d7dccc707`.
-Evidence: `/tmp/scriptc-byte-regions-20260909/` and
+Evidence: `/tmp/js-rust-byte-regions-20260909/` and
 `.red/tmp/native-byte-regions-checkpoint-20260909/`. The diagnostic IR-capture
 test was removed from the package tests and retained with its result. The
 full gate remains unaccepted; no consumer source or installed binary changed.

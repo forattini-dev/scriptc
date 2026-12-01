@@ -10,7 +10,7 @@ import { compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 const require = createRequire(import.meta.url);
 
 test("Rust adopts installed Node declarations without a tsconfig and preserves type-only imports", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-node-types-no-config-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-node-types-no-config-"));
   try {
     await mkdir(join(dir, "node_modules", "@types"), { recursive: true });
     await symlink(dirname(require.resolve("@types/node/package.json")), join(dir, "node_modules", "@types", "node"), process.platform === "win32" ? "junction" : "dir");
@@ -36,7 +36,7 @@ console.log("installed Node types without a tsconfig");
     expect(result.runtimeFences).toEqual([]);
     const [node, rust] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code).toBe(0);
     expect(node.signal).toBe(null);
@@ -52,13 +52,13 @@ console.log("installed Node types without a tsconfig");
     });
     expect(invalid.ok).toBe(false);
     if (!invalid.ok) expect(invalid.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC0001", message: expect.stringContaining("not assignable") }),
+      expect.objectContaining({ code: "JSR0001", message: expect.stringContaining("not assignable") }),
     ]);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
 test("ancestor Node declarations do not replace an unconfigured isolated program's fallback surface", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-node-types-ancestor-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-node-types-ancestor-"));
   try {
     await mkdir(join(dir, "node_modules", "@types"), { recursive: true });
     await symlink(dirname(require.resolve("@types/node/package.json")), join(dir, "node_modules", "@types", "node"), process.platform === "win32" ? "junction" : "dir");
@@ -66,7 +66,7 @@ test("ancestor Node declarations do not replace an unconfigured isolated program
     await mkdir(isolated);
     const entry = join(isolated, "main.mts");
     // This implemented Node property is missing from the adopted upstream
-    // declarations, but belongs to scriptc's documented fallback surface.
+    // declarations, but belongs to js-rust's documented fallback surface.
     await writeFile(entry, 'import { StringDecoder } from "node:string_decoder"; console.log(new StringDecoder("utf8").encoding);');
     const result = await compile(entry, {
       backend: "rust", allowEngine: false, optimization: "dev", outDir: isolated, outPath: join(isolated, "program"),
@@ -76,7 +76,7 @@ test("ancestor Node declarations do not replace an unconfigured isolated program
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     const [node, rust] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code).toBe(0);
     expect(node.signal).toBe(null);

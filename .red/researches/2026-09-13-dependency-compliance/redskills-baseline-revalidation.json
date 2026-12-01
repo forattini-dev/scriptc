@@ -6,12 +6,12 @@
       "id": "red-skills/benchmark-code-understanding",
       "diagnosticOccurrences": 17,
       "diagnosticCounts": {
-        "SC2013": 6,
-        "SC1090": 7,
-        "SC2004": 2,
-        "SC2020": 2
+        "JSR2013": 6,
+        "JSR1090": 7,
+        "JSR2004": 2,
+        "JSR2020": 2
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__benchmark-code-understanding__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__benchmark-code-understanding__default",
       "recordedSourceCount": 6,
       "currentDiskMismatches": []
     },
@@ -19,16 +19,16 @@
       "id": "red-skills/benchmark-memory",
       "diagnosticOccurrences": 245,
       "diagnosticCounts": {
-        "SC2013": 61,
-        "SC2009": 17,
-        "SC1090": 75,
-        "SC2020": 22,
-        "SC2004": 51,
-        "SC2002": 14,
-        "SC1120": 1,
-        "SC0004": 4
+        "JSR2013": 61,
+        "JSR2009": 17,
+        "JSR1090": 75,
+        "JSR2020": 22,
+        "JSR2004": 51,
+        "JSR2002": 14,
+        "JSR1120": 1,
+        "JSR0004": 4
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__benchmark-memory__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__benchmark-memory__default",
       "recordedSourceCount": 97,
       "currentDiskMismatches": []
     },
@@ -36,12 +36,12 @@
       "id": "red-skills/brain-mcp",
       "diagnosticOccurrences": 37,
       "diagnosticCounts": {
-        "SC2013": 26,
-        "SC1090": 9,
-        "SC2002": 1,
-        "SC2004": 1
+        "JSR2013": 26,
+        "JSR1090": 9,
+        "JSR2002": 1,
+        "JSR2004": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__brain-mcp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__brain-mcp__default",
       "recordedSourceCount": 20,
       "currentDiskMismatches": []
     },
@@ -49,14 +49,14 @@
       "id": "red-skills/brain",
       "diagnosticOccurrences": 89,
       "diagnosticCounts": {
-        "SC2013": 17,
-        "SC1090": 33,
-        "SC2009": 19,
-        "SC1063": 13,
-        "SC2004": 4,
-        "SC2020": 3
+        "JSR2013": 17,
+        "JSR1090": 33,
+        "JSR2009": 19,
+        "JSR1063": 13,
+        "JSR2004": 4,
+        "JSR2020": 3
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__brain__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__brain__default",
       "recordedSourceCount": 27,
       "currentDiskMismatches": []
     },
@@ -64,21 +64,21 @@
       "id": "red-skills/castle-mcp",
       "diagnosticOccurrences": 234,
       "diagnosticCounts": {
-        "SC2013": 124,
-        "SC2009": 9,
-        "SC2020": 10,
-        "SC1090": 65,
-        "SC2012": 1,
-        "SC2004": 14,
-        "SC1101": 3,
-        "SC1100": 2,
-        "SC2003": 1,
-        "SC2002": 2,
-        "SC1031": 1,
-        "SC1120": 1,
-        "SC2008": 1
+        "JSR2013": 124,
+        "JSR2009": 9,
+        "JSR2020": 10,
+        "JSR1090": 65,
+        "JSR2012": 1,
+        "JSR2004": 14,
+        "JSR1101": 3,
+        "JSR1100": 2,
+        "JSR2003": 1,
+        "JSR2002": 2,
+        "JSR1031": 1,
+        "JSR1120": 1,
+        "JSR2008": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__castle-mcp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__castle-mcp__default",
       "recordedSourceCount": 417,
       "currentDiskMismatches": []
     },
@@ -86,14 +86,14 @@
       "id": "red-skills/code-nav",
       "diagnosticOccurrences": 22,
       "diagnosticCounts": {
-        "SC2009": 3,
-        "SC2013": 10,
-        "SC2004": 4,
-        "SC1090": 3,
-        "SC1031": 1,
-        "SC2020": 1
+        "JSR2009": 3,
+        "JSR2013": 10,
+        "JSR2004": 4,
+        "JSR1090": 3,
+        "JSR1031": 1,
+        "JSR2020": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__code-nav__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__code-nav__default",
       "recordedSourceCount": 5,
       "currentDiskMismatches": []
     },
@@ -101,9 +101,9 @@
       "id": "red-skills/dev",
       "diagnosticOccurrences": 1,
       "diagnosticCounts": {
-        "SC0001": 1
+        "JSR0001": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__dev__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__dev__default",
       "recordedSourceCount": 456,
       "currentDiskMismatches": []
     },
@@ -111,9 +111,9 @@
       "id": "red-skills/herdr",
       "diagnosticOccurrences": 2,
       "diagnosticCounts": {
-        "SC1090": 2
+        "JSR1090": 2
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__herdr__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__herdr__default",
       "recordedSourceCount": 23,
       "currentDiskMismatches": []
     },
@@ -121,16 +121,16 @@
       "id": "red-skills/memory-mcp",
       "diagnosticOccurrences": 649,
       "diagnosticCounts": {
-        "SC2013": 339,
-        "SC2009": 176,
-        "SC2011": 11,
-        "SC1090": 106,
-        "SC2002": 3,
-        "SC2020": 7,
-        "SC2004": 6,
-        "SC2003": 1
+        "JSR2013": 339,
+        "JSR2009": 176,
+        "JSR2011": 11,
+        "JSR1090": 106,
+        "JSR2002": 3,
+        "JSR2020": 7,
+        "JSR2004": 6,
+        "JSR2003": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__memory-mcp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__memory-mcp__default",
       "recordedSourceCount": 162,
       "currentDiskMismatches": []
     },
@@ -138,10 +138,10 @@
       "id": "red-skills/memory",
       "diagnosticOccurrences": 56,
       "diagnosticCounts": {
-        "SC1014": 1,
-        "SC1016": 55
+        "JSR1014": 1,
+        "JSR1016": 55
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__memory__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__memory__default",
       "recordedSourceCount": 211,
       "currentDiskMismatches": []
     },
@@ -149,15 +149,15 @@
       "id": "red-skills/opencode-host",
       "diagnosticOccurrences": 23,
       "diagnosticCounts": {
-        "SC2013": 6,
-        "SC2002": 1,
-        "SC2004": 6,
-        "SC1090": 6,
-        "SC1031": 1,
-        "SC2009": 2,
-        "SC2020": 1
+        "JSR2013": 6,
+        "JSR2002": 1,
+        "JSR2004": 6,
+        "JSR1090": 6,
+        "JSR1031": 1,
+        "JSR2009": 2,
+        "JSR2020": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__opencode-host__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__opencode-host__default",
       "recordedSourceCount": 11,
       "currentDiskMismatches": []
     },
@@ -165,13 +165,13 @@
       "id": "red-skills/redskilled",
       "diagnosticOccurrences": 53,
       "diagnosticCounts": {
-        "SC2013": 29,
-        "SC1090": 13,
-        "SC2004": 9,
-        "SC2011": 1,
-        "SC1031": 1
+        "JSR2013": 29,
+        "JSR1090": 13,
+        "JSR2004": 9,
+        "JSR2011": 1,
+        "JSR1031": 1
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__redskilled__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__redskilled__default",
       "recordedSourceCount": 53,
       "currentDiskMismatches": []
     },
@@ -179,16 +179,16 @@
       "id": "red-skills/rsp",
       "diagnosticOccurrences": 331,
       "diagnosticCounts": {
-        "SC2013": 63,
-        "SC1090": 128,
-        "SC2004": 90,
-        "SC2009": 10,
-        "SC2020": 31,
-        "SC2011": 3,
-        "SC1101": 2,
-        "SC1100": 4
+        "JSR2013": 63,
+        "JSR1090": 128,
+        "JSR2004": 90,
+        "JSR2009": 10,
+        "JSR2020": 31,
+        "JSR2011": 3,
+        "JSR1101": 2,
+        "JSR1100": 4
       },
-      "baselineDirectory": "/tmp/scriptc-all-binary-admission-20260913/red-skills__rsp__default",
+      "baselineDirectory": "/tmp/js-rust-all-binary-admission-20260913/red-skills__rsp__default",
       "recordedSourceCount": 150,
       "currentDiskMismatches": []
     }

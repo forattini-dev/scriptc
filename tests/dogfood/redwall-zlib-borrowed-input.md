@@ -89,7 +89,7 @@ compensar desperdícios do nosso runtime.
 
 ## Evidências reproduzíveis
 
-- Diretório: `/tmp/scriptc-zlib-borrow-20260909/`.
+- Diretório: `/tmp/js-rust-zlib-borrow-20260909/`.
 - `measurements/benchmark.json`: 60 amostras, fingerprints, condições e dispersão.
 - `benchmark-png.mjs`, `png-spec.json`: harness específico que preserva hashes
   exatos por candidato e compara chunks/pixels entre codecs; o gate geral de
@@ -98,6 +98,6 @@ compensar desperdícios do nosso runtime.
 - `validation.json`, `red.log`, `integrated-runtime.log`, `clippy.log`,
   `differential.log`, `sanitized.log`: testes e fingerprints.
 - Comparação de fontes e builds C/LLVM:
-  `/tmp/scriptc-redwall-c-llvm-20260909/report.md`.
+  `/tmp/js-rust-redwall-c-llvm-20260909/report.md`.
 
 Atualização posterior: a regressão 2003 foi corrigida e passou nos diferenciais focados; o gate completo será repetido. Veja `tests/dogfood/native-undefined-probe.md`. Os números acima continuam referentes ao binário do checkpoint de compressão.

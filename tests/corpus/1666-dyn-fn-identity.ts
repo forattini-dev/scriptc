@@ -5,7 +5,7 @@
 // wraps in a per-target shim that validates arguments and results. This
 // file exercises VALID casts only — under Node `as` is a no-op and
 // behavior is identical, so the differential harness applies (mismatch
-// throws are covered scriptc-only in tests/harness/dyncheck.test.ts,
+// throws are covered js-rust-only in tests/harness/dyncheck.test.ts,
 // exactly the JSON dynCheck split).
 
 function add(a: number, b: number): number {

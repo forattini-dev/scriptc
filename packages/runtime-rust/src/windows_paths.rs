@@ -242,13 +242,13 @@ pub fn path_win32_join(parts: &JsArray<JsString>) -> JsString {
     } else {
         normalize_windows_path(&joined)
     };
-    JsString::from(String::from_utf8(result).expect("scriptc: Windows path must remain UTF-8"))
+    JsString::from(String::from_utf8(result).expect("js-rust: Windows path must remain UTF-8"))
 }
 
 pub fn path_win32_normalize(path: &JsString) -> JsString {
     JsString::from(
         String::from_utf8(normalize_windows_path(path.as_bytes()))
-            .expect("scriptc: normalized Windows path must remain UTF-8"),
+            .expect("js-rust: normalized Windows path must remain UTF-8"),
     )
 }
 
@@ -354,7 +354,7 @@ fn resolve_windows_path(
                     && cwd.first().is_some_and(|byte| windows_path_separator(*byte)));
             if fast {
                 return JsString::from(
-                    String::from_utf8(cwd).expect("scriptc: Windows cwd must remain UTF-8"),
+                    String::from_utf8(cwd).expect("js-rust: Windows cwd must remain UTF-8"),
                 );
             }
             cwd
@@ -411,7 +411,7 @@ fn resolve_windows_path(
     if result.is_empty() {
         result.push(b'.');
     }
-    JsString::from(String::from_utf8(result).expect("scriptc: resolved Windows path must remain UTF-8"))
+    JsString::from(String::from_utf8(result).expect("js-rust: resolved Windows path must remain UTF-8"))
 }
 
 pub fn path_win32_resolve(parts: &JsArray<JsString>) -> JsString {
@@ -542,7 +542,7 @@ fn relative_windows_path(
     if to_end > to_start {
         result.extend_from_slice(&resolved_to.as_bytes()[to_start as usize..to_end as usize]);
     }
-    JsString::from(String::from_utf8(result).expect("scriptc: relative Windows path must remain UTF-8"))
+    JsString::from(String::from_utf8(result).expect("js-rust: relative Windows path must remain UTF-8"))
 }
 
 pub fn path_win32_relative(from: &JsString, to: &JsString) -> JsString {

@@ -10,7 +10,7 @@ than silently selecting another backend. Rust WASI support is not added.
 Once those tests reached the compiler, the WASI sysroot rejected realpath,
 chmod and DT_SOCK references in the shared C runtime. Target guards now
 keep those references out of WASI builds. Unsupported static realpath and
-permission-changing calls receive SC3002; dynamic runtime calls fail instead
+permission-changing calls receive JSR3002; dynamic runtime calls fail instead
 of pretending success. Executable metadata uses the guest argv[0] spelling
 because WASI exposes no host executable path. Platforms without DT_SOCK
 retain the existing directory-entry fallback. Linux's preprocessed
@@ -27,7 +27,7 @@ QuickJS's js_free_rt during teardown. A temporary allocation ledger found
 that the size reported for live allocations increased before free/realloc.
 The accounting guard remained enabled throughout the investigation.
 
-A standalone WASI C reproduction, without scriptc or QuickJS, observed a
+A standalone WASI C reproduction, without js-rust or QuickJS, observed a
 9-byte malloc request whose usable size changed from 12 to 24 after a
 neighboring allocation. Zig 0.13's wasi-libc emmalloc attempt_allocate
 explicitly expands the previous used region to align the next allocation.
@@ -61,9 +61,9 @@ module-link diagnostic patches.
   plain/sanitized repository validation and the updated workspace build
   remain separate requirements.
 
-Evidence: `/tmp/scriptc-wasi-portability-20260910/` holds target-guard
+Evidence: `/tmp/js-rust-wasi-portability-20260910/` holds target-guard
 baselines, snapshots and preprocessed-source identity. The final allocator
-investigation is in `/tmp/scriptc-wasi-teardown-20260910/`:
+investigation is in `/tmp/js-rust-wasi-teardown-20260910/`:
 `malloc-drift.c`, `malloc-drift.log`, `diagnostic.log`, `ledger.log`,
 `host-preprocessing.json`, `green.log`, `final-wasi.log` and
 `allocator-final.log`. In final-wasi.log the complete WASI file passed;

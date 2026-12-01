@@ -1,7 +1,7 @@
 // node:http / node:https client requests reached as dynamic values. The
 // runtime owns the connection, request serialization and response parsing;
 // this file maps the ClientRequest and IncomingMessage JavaScript surfaces
-// onto it. Options and events that are not ported throw SC1031 instead of
+// onto it. Options and events that are not ported throw JSR1031 instead of
 // being ignored.
 
 fn native_http_object(entries: Vec<(runtime::JsString, NativeValue)>) -> NativeValue {
@@ -14,7 +14,7 @@ fn native_http_object(entries: Vec<(runtime::JsString, NativeValue)>) -> NativeV
 }
 
 fn native_http_not_ported(what: String) -> ! {
-    runtime::throw_error_code(format!("scriptc: {what} is not ported"), "SC1031")
+    runtime::throw_error_code(format!("js-rust: {what} is not ported"), "JSR1031")
 }
 
 fn native_http_listener(listener: &NativeValue) {

@@ -1,6 +1,6 @@
 // A require cycle: Node hands B the PARTIAL exports of A mid-init, a
 // partially-initialized-module observation the export-global model cannot
-// represent — cycles keep the named SC1016 fence.
+// represent — cycles keep the named JSR1016 fence.
 'use strict';
 
 console.log('main: start');

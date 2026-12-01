@@ -32,7 +32,7 @@ import { lowerFamilyCall } from "./lower-families.js";
           !concreteShape.fields.some((f) => f.name === access.name.text)
         ) {
           if (call.arguments.some((a) => ts.isSpreadElement(a))) {
-            L.unsupported("SC1090", call, "spread arguments in calls through absent generic record fields");
+            L.unsupported("JSR1090", call, "spread arguments in calls through absent generic record fields");
           }
           const receiver = L.lowerExpr(access.expression);
           const callee: IrExpr = {

@@ -576,14 +576,14 @@ export class RustDefinitionEmitter {
         for (const field of fields) {
           const stored = `self.${mangleField(field.name)}`;
           const value = this.context.isEdgeValue(field.type)
-            ? `${stored}.as_ref().expect("scriptc: cleared live JSON record field")`
+            ? `${stored}.as_ref().expect("js-rust: cleared live JSON record field")`
             : `&${stored}`;
           this.context.line(shape.tuple
             ? `writer.element(&mut first, ${Number(field.name)}, ${value});`
             : `writer.property(&mut first, ${rustJsStringRef(field.name, text => this.context.rustString(text))}, ${value});`);
         }
         if (shape.indexValue !== undefined) {
-          this.context.line(`runtime::json_write_map_properties(writer, &mut first, self.${RUST_RECORD_OVERFLOW}.as_ref().expect("scriptc: cleared live record overflow"));`);
+          this.context.line(`runtime::json_write_map_properties(writer, &mut first, self.${RUST_RECORD_OVERFLOW}.as_ref().expect("js-rust: cleared live record overflow"));`);
         }
         this.context.line(shape.tuple ? "writer.end_array();" : "writer.end_object();");
         this.context.popIndent();
@@ -828,7 +828,7 @@ export class RustDefinitionEmitter {
     this.context.line(`${name}::Builtin(error) => runtime::error_cause::<${dyn}>(error).unwrap_or(${dyn}::Undefined),`);
     for (const root of roots) {
       const causeField = this.context.classFieldName(root.def.name, "%cause");
-      this.context.line(`${name}::${this.context.errorValueVariant(root)}(value) => value.with(|object| object.${causeField}.as_ref().expect("scriptc: cleared live Error cause").clone()),`);
+      this.context.line(`${name}::${this.context.errorValueVariant(root)}(value) => value.with(|object| object.${causeField}.as_ref().expect("js-rust: cleared live Error cause").clone()),`);
     }
     this.context.popIndent();
     this.context.line("}");
@@ -871,7 +871,7 @@ export class RustDefinitionEmitter {
       const typeName = `runtime::Gc<${this.context.classStructName(root.def.name)}>`;
       this.context.line(`if runtime::caught_is::<${typeName}>(caught) { return ${name}::${this.context.errorValueVariant(root)}(runtime::caught_narrow::<${typeName}>(caught)); }`);
     }
-    this.context.line("unreachable!(\"scriptc invariant: caught value is not an Error\")");
+    this.context.line("unreachable!(\"js-rust invariant: caught value is not an Error\")");
     this.context.popIndent();
     this.context.line("}");
     this.context.line(`fn sc_caught_is_error_class(caught: &runtime::Caught, target: &str) -> bool {`);
@@ -1120,7 +1120,7 @@ export class RustDefinitionEmitter {
     } else {
       emitRustSyncModuleBody(fn, this.context);
       if (fn.returnType.kind !== "void") {
-        this.context.line(`unreachable!("scriptc invariant: function '${this.context.rustString(fn.name)}' fell through")`);
+        this.context.line(`unreachable!("js-rust invariant: function '${this.context.rustString(fn.name)}' fell through")`);
       }
     }
     this.context.setCurrentFunction(null);

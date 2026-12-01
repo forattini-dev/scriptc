@@ -9,7 +9,7 @@ import { nativeArrayCheckSupported, nativeRecordCheckSupported, nativeTupleCheck
 import type { IrFunction } from "./functions.js";
 export type { IrFunction } from "./functions.js";
 import { InternalCompilerError } from "../errors.js";
-/* scriptc IR — the only interface between frontend and backends.
+/* js-rust IR — the only interface between frontend and backends.
  *
  * Design rules (see docs/ir.md for node-by-node semantics):
  * - Plain JSON-safe discriminated unions: no classes, no parent pointers,
@@ -1006,7 +1006,7 @@ export interface IrFfiImport {
 
 /** One export-map entry, resolved: the external ccc symbol, the IR
  * function it wraps, and the marshalling class of each parameter and the
- * return (already validated against the function's IR types — SC4003 ran
+ * return (already validated against the function's IR types — JSR4003 ran
  * before this landed on the module). */
 export interface IrLibExport {
   symbol: string;
@@ -1020,7 +1020,7 @@ export interface IrLibExport {
   /** The exact sink-message bytes this wrapper passes to the inbound-bytes
    * marshalling helper's trap — present exactly when a parameter is
    * bytes-classed. Already the assembled structured trap-teaching form
-   * (library/trap-teaching.ts): 0x01, teaching text, 0x1F, SC4012, 0x1F,
+   * (library/trap-teaching.ts): 0x01, teaching text, 0x1F, JSR4012, 0x1F,
    * this export's C symbol, and the profile's remediation behind one more
    * 0x1F when supplied. Assembled ONCE at export resolution so both
    * backends emit identical bytes by construction. */
@@ -1029,7 +1029,7 @@ export interface IrLibExport {
    * (ask 4): present exactly when a parameter is i64/u64-classed, passed
    * to the scr_library_i64_in/u64_in helpers, which trap when the inbound
    * value cannot ride f64 exactly (|v| past 2^53−1). Same assembled
-   * structured form and the same SC4012 code — one host-contract story. */
+   * structured form and the same JSR4012 code — one host-contract story. */
   inboundIntTrap?: string;
 }
 
@@ -1037,7 +1037,7 @@ export interface IrLibExport {
  * baseline human line as field 0) and/or remediation (the optional fourth
  * field) for one runtime detected-trap code. At least one of the two is
  * present, or the row is not emitted. Text is profile-validated free of
- * the encoding's reserved bytes (SC4001). */
+ * the encoding's reserved bytes (JSR4001). */
 export interface IrLibTrapOverlay {
   code: string;
   teaching?: string;
@@ -1060,8 +1060,8 @@ export interface IrLibCallback {
   params: ("f64" | "bool" | "string" | "bytes" | "u8" | "u32" | "i32")[];
   returns: "f64" | "bool" | "u8" | "u32" | "i32" | "void";
   /** The unregistered-call trap text (a DETECTED trap: plain bytes the
-   * library funnel classifies SC4025 and assembles with the current
-   * entry's symbol — unlike the SC4012 wrapper traps, the entry is only
+   * library funnel classifies JSR4025 and assembles with the current
+   * entry's symbol — unlike the JSR4012 wrapper traps, the entry is only
    * known at runtime). Built once at export resolution so both backends
    * emit identical constants by construction. */
   unregisteredTrap: string;
@@ -1087,7 +1087,7 @@ export interface IrLibSection {
    * -DSCR_THREAD_INSTANCES: one full instance per embedder thread. */
   threadInstances: boolean;
   /** The host-callback registration symbol; present exactly when
-   * `callbacks` is (the profile pairs them — SC4001 otherwise). Both
+   * `callbacks` is (the profile pairs them — JSR4001 otherwise). Both
    * fields stay ABSENT on callback-free profiles so their serialized IR
    * and emitted TU are unchanged byte-for-byte. */
   callbackRegisterSymbol?: string;
@@ -1095,7 +1095,7 @@ export interface IrLibSection {
   callbacks?: IrLibCallback[];
   exports: IrLibExport[];
   /** Profile-declared teaching/remediation overlays for the runtime
-   * detected-trap code family (SC4013–SC4019, diagnostics registry): both
+   * detected-trap code family (JSR4013–JSR4019, diagnostics registry): both
    * backends emit these as the program TU's overlay table
    * (scr_library_trap_overlays — flat code/teaching/remediation triples)
    * that the library trap funnel consults when it assembles a detected
@@ -1505,7 +1505,7 @@ export type IrStmt =
    * throws a catchable Error whose message names the construct and whose
    * `code` carries the SC diagnostic code; unwinds exactly like `throw`.
    * TypeScript sources produce it only as the tsc-unreachable fallthrough
-   * trap (appendImplicitUndefinedReturn's SC9002) — their construct fences
+   * trap (appendImplicitUndefinedReturn's JSR9002) — their construct fences
    * stay compile errors. */
   | { kind: "runtimeFence"; code: string; message: string; loc: SrcLoc }
   /** Rethrow of a catch binding (`throw e` where e is the binding):
@@ -1541,7 +1541,7 @@ export type IrStmt =
 
 /* ── expressions ───────────────────────────────────────────────────────── */
 
-/** The complete array method/property surface (mirrors ambient/scriptc.d.ts).
+/** The complete array method/property surface (mirrors ambient/js-rust.d.ts).
  * `map`/`filter`/`forEach` are NOT here: the frontend desugars them to
  * synthetic loop functions over existing nodes (see docs/ir.md). */
 /** `slice` is JS-exact shallow copy (ToIntegerOrInfinity indices, negatives
@@ -1600,7 +1600,7 @@ export const MAY_THROW_ARR_METHODS: ReadonlySet<IrArrIntrinsicMethod> = new Set(
   "withUndefined",
 ]);
 
-/** The Map method/property surface (mirrors ambient/scriptc.d.ts) plus the
+/** The Map method/property surface (mirrors ambient/js-rust.d.ts) plus the
  * iteration primitives behind the forEach desugar. `forEach` itself is NOT
  * here — like array map/filter/forEach it desugars in the frontend to a
  * synthetic loop function whose body walks the dense entries array with
@@ -1646,7 +1646,7 @@ export type IrSetIntrinsicMethod =
    * the array is owned (+1), string elements retained into it. */
   | "toArray";
 
-/** The complete string method/property surface (mirrors ambient/scriptc.d.ts).
+/** The complete string method/property surface (mirrors ambient/js-rust.d.ts).
  * toLowerCase/toUpperCase are the one lre-backed pair (ECMA Default Case
  * Conversion via libunicode's tables — scr_regex.c): their presence sets
  * the regex LINK flag like a regex literal does (moduleUsesRegex).
@@ -1919,7 +1919,7 @@ export type IrRegexIntrinsicMethod =
   | "replaceAll"
   | "split";
 
-/** The complete standard-library surface (mirrors ambient/scriptc.d.ts: the
+/** The complete standard-library surface (mirrors ambient/js-rust.d.ts: the
  * `process` and `JSON` globals and `declare module "node:fs"`). A closed
  * union — every member has a signature in the validator's LIB_FN_SIGS and a
  * scr_* implementation in the runtime (scr_lib.c / scr_json.c). fs.*
@@ -2201,7 +2201,7 @@ export type IrLibFn =
   | "math.trunc"
   | "math.ceil"
   /** The remaining statically declared Math numeric surface. Unary and
-   * binary arities mirror ambient/scriptc.d.ts. Backends preserve the
+   * binary arities mirror ambient/js-rust.d.ts. Backends preserve the
    * ECMAScript IEEE edge rules for sign and pow; the other operations map
    * to their corresponding correctly-rounded platform math functions. */
   | "math.sign"
@@ -3401,7 +3401,7 @@ export type IrLibFn =
   /** The fs argument-validation ladders (checked-dynamic lane): each Chk
    * replicates its API's Node-order validation over dyn values (Node's
    * exact typed errors — ERR_INVALID_ARG_TYPE/VALUE, ERR_OUT_OF_RANGE),
-   * and a full pass meets the trailing compiler-rendered SC2020 fence
+   * and a full pass meets the trailing compiler-rendered JSR2020 fence
    * string — so the ALWAYS-THROW forms take the error.nodeThrow
    * polymorphic-result carve-out. mkdtempSyncChk and the lchmod sync/
    * promise pair run the REAL operation on a validated pass instead
@@ -3880,7 +3880,7 @@ export type IrLibFn =
   | "record.setOwn"
   | "record.cloneOwn"
   /** Guard the currently supported ordinary-object slice of binding rest.
-   * Borrows the source; throws a named SC1031 refusal for representations
+   * Borrows the source; throws a named JSR1031 refusal for representations
    * whose own enumerable properties are not faithfully modeled. */
   | "dyn.objectRestCheck"
   /** Guard the ordinary data-object source slice of class Object.assign. */
@@ -3933,7 +3933,7 @@ export type IrLibFn =
   /** structuredClone over the checked-dynamic tree (scr_json.c): the JSON-safe subset plus
    * bytes (a fresh copy — a Buffer clones as a plain Uint8Array, like
    * Node), deep. Functions and handle kinds throw the spec's catchable
-   * DataCloneError; CYCLES throw the scriptc fence (the checked-dynamic tree cannot
+   * DataCloneError; CYCLES throw the js-rust fence (the checked-dynamic tree cannot
    * represent them — Node clones cycles; documented divergence). The
    * options dyn value validates with Node's exact errors (dictionary
    * conversion, the transfer-sequence member; any non-empty transfer
@@ -4741,7 +4741,7 @@ export type IrLibFn =
   | "cp.spawnOpts"
   /** Atomics.wait(int32Array, idx, expected, timeoutMs) → "not-equal"
    * when the element differs from `expected`, else a real nanosleep for
-   * the timeout and "timed-out" (scr_lib.c). scriptc has no threads —
+   * the timeout and "timed-out" (scr_lib.c). js-rust has no threads —
    * no other agent can ever notify, so for every compilable program this
    * IS the spec's behavior, and "ok" is unreachable; the frontend
    * REQUIRES the timeout argument (an infinite wait here is a certain
@@ -4841,7 +4841,7 @@ export type IrExpr =
   | { kind: "strConcat"; left: IrExpr; right: IrExpr; type: IrType; loc: SrcLoc }
   | { kind: "strEq"; negated: boolean; left: IrExpr; right: IrExpr; type: IrType; loc: SrcLoc }
   /** String ordering. Ordinary source comparisons omit `utf16` and retain
-   * scriptc's documented code-point order; the default Array sort comparator
+   * js-rust's documented code-point order; the default Array sort comparator
    * sets it to request ECMAScript's UTF-16 code-unit order. */
   | { kind: "strCmp"; op: IrStrCmpOp; left: IrExpr; right: IrExpr; utf16?: boolean; type: IrType; loc: SrcLoc }
   /** f64|bool → string, JS-exact (Number::toString / "true"/"false").
@@ -5107,7 +5107,7 @@ export type IrExpr =
    * borrowed (native code may inspect but never retain string/bytes
    * pointers); scalar results return by value. The import's ABI signature
    * lives once on IrModule.ffiImports and the validator checks this call
-   * against it. Native code is outside scriptc's exception protocol: it
+   * against it. Native code is outside js-rust's exception protocol: it
    * must return normally and must not retain or mutate borrowed storage. */
   | { kind: "ffiCall"; import: string; args: IrExpr[]; type: IrType; loc: SrcLoc }
   /** Closure creation: a function value over `fnName` (a module function),
@@ -5697,7 +5697,7 @@ export type IrExpr =
    * exist). MAY THROW:
    * backends' may-throw analyses must treat it like a `throw` statement.
    * The dyn operand is borrowed; the result is owned (+1). This is
-   * scriptc-specific behavior — JS `as` never checks (SEMANTICS.md
+   * js-rust-specific behavior — JS `as` never checks (SEMANTICS.md
    * documents it as the headline divergence: a lying cast throws instead of
    * corrupting memory). */
   | { kind: "dynCheck"; value: IrExpr; type: IrType; loc: SrcLoc }
@@ -6089,7 +6089,7 @@ export function isIslandCallbackParamType(
  * through the type-directed serializer + engine parse (the jsMarshal
  * composite path — commander's option-argument collectors return arrays
  * this way), and a Promise of the by-value kinds wraps as an engine
- * promise settled when the scriptc promise settles (async callbacks —
+ * promise settled when the js-rust promise settles (async callbacks —
  * the `.action(async ...)` case). Null for anything else (Promise of
  * composites: still fenced). */
 export function islandCallbackRet(
@@ -6447,7 +6447,7 @@ export function canMarshalIntoIsland(
  * package-API shape `result.headers` : `Record<string, string> |
  * undefined` is the motivating case. */
 /** The static-promise→engine bridge's payload domain: the fulfillment
- * types a scriptc promise may deliver INTO the island as a real engine
+ * types a js-rust promise may deliver INTO the island as a real engine
  * thenable (scr_jsval_from_promise — the async-callback return bridge,
  * reused by promise VALUES crossing at jsvalIn edges and the island
  * Promise.all arm). Null = outside the domain (the boundary fence). */
@@ -7487,7 +7487,7 @@ export function moduleUsesTlsCa(mod: IrModule): boolean {
  * loop-hooked unit never join a library link) is safe exactly because this
  * refusal ran first. */
 
-/** libCall families a v1 library artifact refuses, with the surface name the SC4005
+/** libCall families a v1 library artifact refuses, with the surface name the JSR4005
  * teaching uses. Prefix match over IrLibFn spellings. */
 const LIB_MODE_REFUSED_PREFIXES: readonly [string, string][] = [
   // fs.exists is the one CALLBACK-async fs op with a real implementation:
@@ -7640,7 +7640,7 @@ export function moduleLibAsyncSurface(mod: IrModule): { surface: string; loc: Sr
  * clock, environment, filesystem, machine identity) — a static fact of
  * the graph, proven at compile time, never a runtime hope. Network,
  * timers, scheduling, and child processes are already impossible here:
- * the SC4005 async_free gate refused them before any library artifact
+ * the JSR4005 async_free gate refused them before any library artifact
  * emitted. The scan is CONSERVATIVE by design: an ambient family reached
  * anywhere in the graph demotes the attestation even when a finer
  * analysis might prove the specific call pure (e.g. date formatting of a
@@ -8024,7 +8024,7 @@ export const MAY_THROW_LIB_FNS: ReadonlySet<IrLibFn> = new Set([
   // throws — the callback's own throw surfaces at drain, uncaught).
   "timers.queueMicrotaskDyn",
   // structuredClone: option validation throws Node's TypeErrors,
-  // functions/handles the spec's DataCloneError, cycles the scriptc
+  // functions/handles the spec's DataCloneError, cycles the js-rust
   // fence; the zero-argument form always throws ERR_MISSING_ARGS. The
   // DOMException clone shares the option validation.
   "dyn.structuredClone",

@@ -17,16 +17,16 @@ export interface WindowsJobReceipt {
 let discoveredPython: string | undefined;
 export function windowsJobInvocation(command: string, args: string[], cache: string) {
   if (process.platform !== "win32") return { command, args, reportFile: undefined, verifyExit: (code: number): WindowsJobReceipt | undefined => { void code; return undefined; } };
-  let python = process.env["SCRIPTC_RUST_WINDOWS_JOB_PYTHON"] ?? discoveredPython;
+  let python = process.env["JS_RUST_RUST_WINDOWS_JOB_PYTHON"] ?? discoveredPython;
   if (!python) {
     try {
       python = execFileSync("mise", ["which", "python"], { encoding: "utf8", timeout: 10_000, stdio: ["ignore", "pipe", "ignore"] }).trim();
       discoveredPython = python;
     } catch {
-      throw new Error("Windows Rust differential execution requires Python 3; set SCRIPTC_RUST_WINDOWS_JOB_PYTHON to its executable");
+      throw new Error("Windows Rust differential execution requires Python 3; set JS_RUST_RUST_WINDOWS_JOB_PYTHON to its executable");
     }
   }
-  const limit = Number(process.env["SCRIPTC_RUST_JOB_PROCESS_LIMIT"] ?? "32");
+  const limit = Number(process.env["JS_RUST_RUST_JOB_PROCESS_LIMIT"] ?? "32");
   if (!Number.isInteger(limit) || limit < 1 || limit > 128) throw new Error("Windows job process limit must be 1 through 128");
   const directory = join(cache, "windows-jobs");
   mkdirSync(directory, { recursive: true });

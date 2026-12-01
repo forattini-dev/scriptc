@@ -11,14 +11,14 @@ const testDir = import.meta.dirname;
 // The scheduling probe uses POSIX threads; the library harness also covers
 // the actual emitted C/LLVM archives without formatter instrumentation.
 test.skipIf(process.platform === "win32")("thread instances submit complete console lines", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-console-threads-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-console-threads-"));
   try {
     const bin = join(dir, "probe");
     await execFileAsync("clang", [
       "-std=c11", "-O1", "-Wall", "-Wextra", "-pthread",
       "-DSCR_LIB", "-DSCR_THREAD_INSTANCES",
       ...(process.platform === "linux" ? ["-D_GNU_SOURCE"] : []),
-      ...(process.env["SCRIPTC_SAN"] === "1" ? ["-fsanitize=address,undefined"] : []),
+      ...(process.env["JS_RUST_SAN"] === "1" ? ["-fsanitize=address,undefined"] : []),
       "-o", bin, join(testDir, "test_console.c"),
       join(testDir, "../src/scr_number.c"), "-lm",
     ]);

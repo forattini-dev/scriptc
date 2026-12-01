@@ -2,12 +2,12 @@
 /// <reference types="node" />
 
 async function runtimeEnvironment(): Promise<Record<string, string>> {
-  return { SCRIPTC_CHILD_ENV: "native" };
+  return { JS_RUST_CHILD_ENV: "native" };
 }
 
 async function main(): Promise<void> {
-  if (process.env.SCRIPTC_RUN_BUN_ENV === "1") {
-    const child = Bun.spawn(["missing-scriptc-test-command"], {
+  if (process.env.JS_RUST_RUN_BUN_ENV === "1") {
+    const child = Bun.spawn(["missing-js-rust-test-command"], {
       stdin: "ignore",
       stdout: "ignore",
       stderr: "ignore",

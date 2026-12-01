@@ -164,7 +164,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             .collect::<Vec<_>>();
         if targets.is_empty() {
             writeln!(output, "type {name} = NativeFunctionForward;").unwrap();
-            writeln!(output, "fn properties_{name}(function: &runtime::Gc<{name}>) -> runtime::Gc<NativeRecordData> {{ function.with(|target| match target {{ {name}::Forward {{ properties, .. }} => properties.as_ref().expect(\"scriptc: cleared function properties\").clone(), }}) }}").unwrap();
+            writeln!(output, "fn properties_{name}(function: &runtime::Gc<{name}>) -> runtime::Gc<NativeRecordData> {{ function.with(|target| match target {{ {name}::Forward {{ properties, .. }} => properties.as_ref().expect(\"js-rust: cleared function properties\").clone(), }}) }}").unwrap();
             let arguments = params
                 .iter()
                 .enumerate()
@@ -195,7 +195,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             };
             let boxed_args = boxed_args.drain(..).collect::<Vec<_>>().join(", ");
             let call = format!(
-                "{{ let mut args = vec![{boxed_args}]; {extend} native_value_call_with_this(original.expect(\"scriptc: cleared function adapter\"), receiver, args, \"function adapter\") }}"
+                "{{ let mut args = vec![{boxed_args}]; {extend} native_value_call_with_this(original.expect(\"js-rust: cleared function adapter\"), receiver, args, \"function adapter\") }}"
             );
             let forward_result = if **ret == Type::Void {
                 format!("{{ {call}; }}")
@@ -210,7 +210,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             .all(|(_, function)| function.captures.is_none())
         {
             writeln!(output, "type {name} = NativeFunctionStatic;").unwrap();
-            writeln!(output, "fn properties_{name}(function: &runtime::Gc<{name}>) -> runtime::Gc<NativeRecordData> {{ function.with(|target| match target {{ {name}::Forward {{ properties, .. }} | {name}::Target {{ properties, .. }} => properties.as_ref().expect(\"scriptc: cleared function properties\").clone(), }}) }}").unwrap();
+            writeln!(output, "fn properties_{name}(function: &runtime::Gc<{name}>) -> runtime::Gc<NativeRecordData> {{ function.with(|target| match target {{ {name}::Forward {{ properties, .. }} | {name}::Target {{ properties, .. }} => properties.as_ref().expect(\"js-rust: cleared function properties\").clone(), }}) }}").unwrap();
             let arguments = params
                 .iter()
                 .enumerate()
@@ -241,7 +241,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             };
             let boxed_args = boxed_args.drain(..).collect::<Vec<_>>().join(", ");
             let forward_call = format!(
-                "{{ let mut args = vec![{boxed_args}]; {extend} native_value_call_with_this(original.expect(\"scriptc: cleared function adapter\"), receiver, args, \"function adapter\") }}"
+                "{{ let mut args = vec![{boxed_args}]; {extend} native_value_call_with_this(original.expect(\"js-rust: cleared function adapter\"), receiver, args, \"function adapter\") }}"
             );
             let forward_result = if **ret == Type::Void {
                 format!("{{ {forward_call}; }}")
@@ -364,14 +364,14 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
         }
         output.push_str("} } }\n");
         writeln!(output, "fn properties_{name}(function: &runtime::Gc<{name}>) -> runtime::Gc<NativeRecordData> {{ function.with(|target| match target {{").unwrap();
-        writeln!(output, "{name}::Forward {{ properties, .. }} => properties.as_ref().expect(\"scriptc: cleared function properties\").clone(),").unwrap();
+        writeln!(output, "{name}::Forward {{ properties, .. }} => properties.as_ref().expect(\"js-rust: cleared function properties\").clone(),").unwrap();
         if !static_targets.is_empty() {
-            writeln!(output, "{name}::Static {{ properties, .. }} => properties.as_ref().expect(\"scriptc: cleared function properties\").clone(),").unwrap();
+            writeln!(output, "{name}::Static {{ properties, .. }} => properties.as_ref().expect(\"js-rust: cleared function properties\").clone(),").unwrap();
         }
         if targets.is_empty() {
             writeln!(
                 output,
-                "{name}::Unreachable => unreachable!(\"scriptc: unallocated function properties\"),"
+                "{name}::Unreachable => unreachable!(\"js-rust: unallocated function properties\"),"
             )
             .unwrap();
         }
@@ -379,7 +379,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             .iter()
             .filter(|(_, function)| function.captures.is_some())
         {
-            writeln!(output, "{name}::F{index} {{ properties, .. }} => properties.as_ref().expect(\"scriptc: cleared function properties\").clone(),").unwrap();
+            writeln!(output, "{name}::F{index} {{ properties, .. }} => properties.as_ref().expect(\"js-rust: cleared function properties\").clone(),").unwrap();
         }
         output.push_str("}) }\n");
         let arguments = params
@@ -414,7 +414,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             };
             let boxed_args = boxed_args.drain(..).collect::<Vec<_>>().join(", ");
             let call = format!(
-                "{{ let mut args = vec![{boxed_args}]; {extend} native_value_call_with_this(original.expect(\"scriptc: cleared function adapter\"), receiver, args, \"function adapter\") }}"
+                "{{ let mut args = vec![{boxed_args}]; {extend} native_value_call_with_this(original.expect(\"js-rust: cleared function adapter\"), receiver, args, \"function adapter\") }}"
             );
             let result = if **ret == Type::Void {
                 format!("{{ {call}; }}")
@@ -424,7 +424,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
             writeln!(output, "{name}::Forward {{ original, .. }} => {result},").unwrap();
         }
         if targets.is_empty() {
-            output.push_str("Self::Unreachable => unreachable!(\"scriptc: signature without an allocated function\"),\n".replace("Self::", &format!("{name}::")).as_str());
+            output.push_str("Self::Unreachable => unreachable!(\"js-rust: signature without an allocated function\"),\n".replace("Self::", &format!("{name}::")).as_str());
         }
         if !static_targets.is_empty() {
             writeln!(output, "{name}::Static {{ target, .. }} => match target {{").unwrap();
@@ -472,7 +472,7 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
                 .chain(
                     captures
                         .iter()
-                        .map(|c| format!("{c}.expect(\"scriptc: cleared function capture\")")),
+                        .map(|c| format!("{c}.expect(\"js-rust: cleared function capture\")")),
                 )
                 .chain((0..params.len()).map(|i| {
                     if classes::lazy_constructor_capture(

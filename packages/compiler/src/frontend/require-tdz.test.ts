@@ -20,7 +20,7 @@ test.each([
   ["a member after chained data exports", "exports.first = exports.second = void 0; exports.answer = serialize;"],
   ["a member after a builtin fallback read", "const ownKeys = Object.getOwnPropertyNames || (() => []); exports.answer = serialize;"],
 ])("storing a hoisted function in %s defers its require reads", (_name, prefix) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-require-tdz-store-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-require-tdz-store-"));
   try {
     writeFileSync(join(directory, "helper.cjs"), "exports.format = value => String(value);\n");
     const entry = join(directory, "main.cjs");
@@ -41,7 +41,7 @@ test.each([
   ["an inherited setter", "Object.defineProperty(Object.prototype, 'answer', { set: fn => fn('early') }); exports.answer = serialize;"],
   ["a mutated descriptor builtin", "Object.defineProperty = () => { exports.__proto__ = { set answer(fn) { fn('early'); } }; }; Object.defineProperty(exports, '__esModule', { value: true }); exports.answer = serialize;"],
 ])("a hoisted member export retains TDZ refusal with %s", (_name, prefix) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-require-tdz-store-risk-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-require-tdz-store-risk-"));
   try {
     writeFileSync(join(directory, "helper.cjs"), "exports.format = value => String(value);\n");
     const entry = join(directory, "main.cjs");
@@ -50,7 +50,7 @@ test.each([
     try {
       const oracle = execFileSync(process.execPath, ["-e", "try { require(process.argv[1]); } catch (error) { console.log(error.name); }", entry], { encoding: "utf8" });
       expect(oracle).toBe("ReferenceError\n");
-      expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "SC1013", message: expect.stringContaining("binding 'format'") }));
+      expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "JSR1013", message: expect.stringContaining("binding 'format'") }));
     }
     finally { load.dispose(); }
   } finally { rmSync(directory, { recursive: true, force: true }); }
@@ -65,7 +65,7 @@ test.each([
   ["a self-require call", "const self = require('./main.cjs'); self('early');"],
   ["a getter evaluated by assignment", "Object.defineProperty(module, 'exports', { set: serialize });"],
 ])("CommonJS prefix admission retains TDZ refusal for %s", (_name, beforeRequire) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-require-tdz-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-require-tdz-"));
   try {
     writeFileSync(join(directory, "helper.cjs"), "exports.format = value => String(value);\n");
     const entry = join(directory, "main.cjs");
@@ -73,26 +73,26 @@ test.each([
     const load = loadProgram(entry);
     try {
       expect(checkPreflight(load)).toContainEqual(expect.objectContaining({
-        code: "SC1013", message: expect.stringContaining("binding 'format'"),
+        code: "JSR1013", message: expect.stringContaining("binding 'format'"),
       }));
     } finally { load.dispose(); }
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 test("an arrow export does not broaden the hoisted-function prefix exception", () => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-require-tdz-arrow-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-require-tdz-arrow-"));
   try {
     writeFileSync(join(directory, "helper.cjs"), "exports.format = value => String(value);\n");
     const entry = join(directory, "main.cjs");
     writeFileSync(entry, "module.exports = value => format(value);\nconst { format } = require('./helper.cjs');\n");
     const load = loadProgram(entry);
-    try { expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "SC1013" })); }
+    try { expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "JSR1013" })); }
     finally { load.dispose(); }
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 test("CommonJS cycles cannot expose a hoisted export before its require completes", () => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-require-tdz-cycle-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-require-tdz-cycle-"));
   try {
     const pkg = join(directory, "node_modules", "early-export");
     mkdirSync(pkg, { recursive: true });
@@ -104,7 +104,7 @@ test("CommonJS cycles cannot expose a hoisted export before its require complete
     writeFileSync(entry, "const serialize = require('early-export');\nconsole.log(serialize('later'));\n");
     const load = loadProgram(entry, { npmStatic: ["early-export"] });
     try {
-      expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "SC1016" }));
+      expect(checkPreflight(load)).toContainEqual(expect.objectContaining({ code: "JSR1016" }));
     } finally { load.dispose(); }
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });

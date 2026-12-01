@@ -71,7 +71,7 @@
         "ArrayBuffer stores a JSValue and raw pointer.",
         "Construction and lifetimes are coupled to JavaScriptCore."
       ],
-      "application": "Keep scriptc owning typed storage; distinguish element length from byte length, capture owners across effects, and validate with engine-free differential binaries."
+      "application": "Keep js-rust owning typed storage; distinguish element length from byte length, capture owners across effects, and validate with engine-free differential binaries."
     }
   ],
   "codeImported": false,

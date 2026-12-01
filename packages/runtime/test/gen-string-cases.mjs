@@ -9,12 +9,12 @@
 // hex of String(result), which the C side reproduces via scr_f64_to_str
 // (itself fuzz-verified against Node) or "true"/"false".
 //
-// Divergence handling: scriptc stores well-formed UTF-8 and replaces the
+// Divergence handling: js-rust stores well-formed UTF-8 and replaces the
 // lone surrogates JS produces (charAt on half an astral pair, slice
 // boundaries splitting a pair) with U+FFFD. Buffer.from(str, "utf8")
 // performs exactly that replacement, so hex-encoding the JS result through
 // Buffer *is* the documented post-processing — the divergence cases are in
-// this file with the scriptc-expected bytes, not skipped. test_string.c
+// this file with the js-rust-expected bytes, not skipped. test_string.c
 // additionally asserts a few of them by hand for explicitness.
 import { stdout } from "node:process";
 
@@ -123,7 +123,7 @@ for (const s of strings) {
       emit("slice", s, `${num(a)},${num(b)}`, hex(s.slice(a, b)));
 
   // needles: derived substrings (only well-formed ones — a needle with a
-  // lone surrogate cannot exist as a scriptc string) plus fixed probes
+  // lone surrogate cannot exist as a js-rust string) plus fixed probes
   const needles = [
     ...new Set(
       [

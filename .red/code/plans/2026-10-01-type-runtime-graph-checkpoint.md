@@ -1,6 +1,6 @@
 # Separação entre tipos e execução no compilador
 
-O compilador agora restringe a admissão estrutural de runtime aos arquivos alcançados por arestas executáveis, mantendo o universo de tipos do checker. O witness original que falhava com SC1010 passa sem engine. A validação final passou 64 testes focados e 18 testes de execução no harness oficial. Os gates amplos continuam vermelhos: ambos encontram uma recusa Rust em um spread de record com await. Estas alterações permanecem locais, sem commit ou push pelo agente.
+O compilador agora restringe a admissão estrutural de runtime aos arquivos alcançados por arestas executáveis, mantendo o universo de tipos do checker. O witness original que falhava com JSR1010 passa sem engine. A validação final passou 64 testes focados e 18 testes de execução no harness oficial. Os gates amplos continuam vermelhos: ambos encontram uma recusa Rust em um spread de record com await. Estas alterações permanecem locais, sem commit ou push pelo agente.
 
 Atualização posterior em 2026-10-01: a recusa de spread com await foi corrigida no [checkpoint de suspensão em objetos ordenados](2026-10-01-async-ordered-record-checkpoint.md), com a regressão original e o novo corpus passando contra Node. Novas tentativas dos gates completos estão em execução. Os resultados abaixo preservam o estado medido ao concluir a etapa do grafo, não o resultado dessas tentativas novas.
 
@@ -8,11 +8,11 @@ Este passo continua o [levantamento TS para Rust estável](../../researches/2026
 
 ## Causa e implementação
 
-O loader já reconhecia import type como uma aresta apagada, mas o preflight percorria todos os arquivos de implementação presentes no programa do checker. Um módulo necessário apenas para obter uma interface podia trazer imports e recusas de runtime que Node nunca executava. O [witness anterior](../../tmp/ts-rust-stable-audit-20260930/results/typegraph-before/probe.json) registra SC1010 na dependência ambient; a [análise final do mesmo witness](../../tmp/ts-rust-stable-audit-20260930/results/typegraph-original-final/probe.json) não tem diagnósticos.
+O loader já reconhecia import type como uma aresta apagada, mas o preflight percorria todos os arquivos de implementação presentes no programa do checker. Um módulo necessário apenas para obter uma interface podia trazer imports e recusas de runtime que Node nunca executava. O [witness anterior](../../tmp/ts-rust-stable-audit-20260930/results/typegraph-before/probe.json) registra JSR1010 na dependência ambient; a [análise final do mesmo witness](../../tmp/ts-rust-stable-audit-20260930/results/typegraph-original-final/probe.json) não tem diagnósticos.
 
 [runtime-source-files.ts](../../../packages/compiler/src/frontend/runtime-source-files.ts) calcula a alcançabilidade a partir da entrada. Arestas estáticas usam a mesma resolução de orderedImportsOf; chamadas literais de import, require CommonJS, bindings canônicos de createRequire e targets selecionados de fork também entram na admissão. Imports dinâmicos e filhos não viram dependências de inicialização do processo principal. A identidade de cada arquivo encerra ciclos e a ordem original do checker mantém os diagnósticos determinísticos.
 
-[program.ts](../../../packages/compiler/src/frontend/program.ts) aplica essa seleção depois da verificação de tipos, antes das recusas estruturais. Os testes mantêm erros reais de atribuição tanto no importador quanto dentro de um módulo apagado. A seleção não transforma uma dependência necessária para o checker em opcional nem suprime SC0001.
+[program.ts](../../../packages/compiler/src/frontend/program.ts) aplica essa seleção depois da verificação de tipos, antes das recusas estruturais. Os testes mantêm erros reais de atribuição tanto no importador quanto dentro de um módulo apagado. A seleção não transforma uma dependência necessária para o checker em opcional nem suprime JSR0001.
 
 ## Imports inline e diferenças entre oráculos
 
@@ -34,7 +34,7 @@ O [build](../../tmp/ts-rust-stable-audit-20260930/typegraph-build-final.log), o 
 
 ## Renderer original e dependência do consumidor
 
-A [análise final do renderer original](../../tmp/ts-rust-stable-audit-20260930/results/typegraph-renderer-final/probe.json) perdeu a recusa SC1010 de runtime, mas conserva SC0001: o checker não encontra tuiuiu.js/red-dev em red-dev/src/ui.ts. Não se afirma que o renderer inteiro compilou ou que seus PNGs passaram neste passo.
+A [análise final do renderer original](../../tmp/ts-rust-stable-audit-20260930/results/typegraph-renderer-final/probe.json) perdeu a recusa JSR1010 de runtime, mas conserva JSR0001: o checker não encontra tuiuiu.js/red-dev em red-dev/src/ui.ts. Não se afirma que o renderer inteiro compilou ou que seus PNGs passaram neste passo.
 
 Há um problema concreto a resolver no consumidor antes dessa qualificação: red-dev não tem node_modules instalado e declara tuiuiu.js no commit 10c311d3bd73f7f6f74c45ddde204907e021bdbe; o package.json desse commit, inspecionado com git show no checkout irmão, não exporta o subpath red-dev. Portanto, simplesmente instalar a dependência declarada não estabelece que esse import ficará válido. A worktree de tuiuiu.js tem WIP alheio, que foi preservado. Nenhum consumidor, pacote irmão, daemon, serviço ou provisionamento foi alterado.
 

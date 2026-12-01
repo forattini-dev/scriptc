@@ -34,7 +34,7 @@ test("optional views retain ambiguity and nominal-storage fences", () => {
   records.set("other", { id: "other", fields: [{ name: "width", type: number }, { name: "depth", type: union("optional") }] });
   unions.set("ambiguous", { id: "ambiguous", arms: [record("view"), record("other")] });
   expect(recordViewPairs(record("base"), union("ambiguous"), records, unions)).toBe(null);
-  records.get("view")!.fields[1]!.name = "\0scriptc.call";
+  records.get("view")!.fields[1]!.name = "\0js-rust.call";
   expect(recordViewPairs(record("base"), record("view"), records, unions)).toBe(null);
   records.get("view")!.fields[1]!.name = "height";
   records.get("view")!.tuple = true;

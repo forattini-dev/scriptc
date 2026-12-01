@@ -29,7 +29,7 @@ fn td_u32(offset: usize) -> u32 {
     u32::from_le_bytes(
         TEXT_DECODER_DATA[offset..offset + 4]
             .try_into()
-            .expect("scriptc: truncated TextDecoder oracle"),
+            .expect("js-rust: truncated TextDecoder oracle"),
     )
 }
 
@@ -104,7 +104,7 @@ fn td_x_user_defined(input: &[u8]) -> JsString {
                 } else {
                     0xf780 + u32::from(*byte - 0x80)
                 })
-                .expect("scriptc: invalid x-user-defined code point")
+                .expect("js-rust: invalid x-user-defined code point")
             })
             .collect::<String>(),
     )
@@ -665,7 +665,7 @@ pub fn text_decode_legacy(bytes: &JsBytes<u8>, encoding: f64) -> JsString {
         33 => td_iso_2022_jp(&input),
         34 => td_shift_jis(&input),
         35 => td_euc_kr(&input),
-        _ => unreachable!("scriptc: invalid static TextDecoder encoding"),
+        _ => unreachable!("js-rust: invalid static TextDecoder encoding"),
     }
 }
 
@@ -702,7 +702,7 @@ thread_local! {
 pub fn text_decoder_new() -> f64 {
     let id = TEXT_DECODER_NEXT_ID.with(|next| {
         let id = next.get();
-        next.set(id.checked_add(1).expect("scriptc: exhausted TextDecoder handles"));
+        next.set(id.checked_add(1).expect("js-rust: exhausted TextDecoder handles"));
         id
     });
     TEXT_DECODERS.with(|decoders| {
@@ -713,7 +713,7 @@ pub fn text_decoder_new() -> f64 {
 
 fn text_decoder_id(handle: f64) -> usize {
     if !handle.is_finite() || handle.fract() != 0.0 || handle < 1.0 {
-        panic!("scriptc: invalid TextDecoder handle");
+        panic!("js-rust: invalid TextDecoder handle");
     }
     handle as usize
 }
@@ -729,7 +729,7 @@ pub fn text_decode_stream(
         let mut decoders = decoders.borrow_mut();
         let decoder = decoders
             .get_mut(&id)
-            .unwrap_or_else(|| panic!("scriptc: unknown TextDecoder handle"));
+            .unwrap_or_else(|| panic!("js-rust: unknown TextDecoder handle"));
         decoder.pending.extend_from_slice(&td_input(bytes));
 
         if !decoder.bom_decided {

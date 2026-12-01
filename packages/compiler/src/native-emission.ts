@@ -76,7 +76,7 @@ export async function compileExecutableNative(
   onArtifactReady?: NonNullable<Parameters<typeof compileExternalC>[0]["onArtifactReady"]>,
 ): Promise<void> {
   const programIsObject = /\.(?:o|obj)$/.test(cPath);
-  const runtimePackTarget = programIsObject && !sanitize && process.env["SCRIPTC_RUNTIME_PACK"] !== "0"
+  const runtimePackTarget = programIsObject && !sanitize && process.env["JS_RUST_RUNTIME_PACK"] !== "0"
     ? nativeCodegenTarget()
     : null;
   if (runtimePackTarget !== null) {
@@ -110,18 +110,18 @@ export async function compileExecutableNative(
       ? splitLlvmProgram(await readFile(cPath, "utf8"))
       : null);
   const objectLinkDir = programIsObject
-    ? await mkdtemp(join(tmpdir(), "scriptc-object-link-"))
+    ? await mkdtemp(join(tmpdir(), "js-rust-object-link-"))
     : null;
   const linkDriverSource = objectLinkDir === null
     ? cPath
     : join(objectLinkDir, "driver.c");
-  if (objectLinkDir !== null) await writeFile(linkDriverSource, "/* scriptc object link driver */\n");
+  if (objectLinkDir !== null) await writeFile(linkDriverSource, "/* js-rust object link driver */\n");
   try {
     assertLegacyCExecutablePipelineEnabled();
     await compileExternalC({
       cPath: linkDriverSource,
       outPath,
-      cacheIdentity: "scriptc-generated-v1",
+      cacheIdentity: "js-rust-generated-v1",
       ...(features.optimization === "dev" ? { optimization: "dev" as const } : {}),
       ...(effectiveProgramSplit === null
         ? {}
@@ -211,12 +211,12 @@ export function usesPrecompiledRuntimePack(
 ): boolean {
   if (
     backend !== "llvm" || opts.sanitize === true ||
-    process.env["SCRIPTC_RUNTIME_PACK"] === "0" ||
-    process.env["SCRIPTC_FETCH_CURL"] === "1" || legacyCExecutablePathRequested()
+    process.env["JS_RUST_RUNTIME_PACK"] === "0" ||
+    process.env["JS_RUST_FETCH_CURL"] === "1" || legacyCExecutablePathRequested()
   ) return false;
   return nativeCodegenTarget() !== null;
 }
 
 export function runtimePackDiagnostic(error: RuntimePackError, entryPath: string): ScrDiagnostic {
-  return nativeCodegenDiag(error.code === "unsupported" ? "SC3002" : "SC3005", error.message, entryPath);
+  return nativeCodegenDiag(error.code === "unsupported" ? "JSR3002" : "JSR3005", error.message, entryPath);
 }

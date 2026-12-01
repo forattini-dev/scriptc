@@ -32,7 +32,7 @@ fn native_promise_plain(value: &NativeValue) {
     }
     let then = native_value_get(value.clone(), "then".into());
     if native_value_test(&then, "function") {
-        runtime::throw_type_error("scriptc: native thenable assimilation is not ported".into());
+        runtime::throw_type_error("js-rust: native thenable assimilation is not ported".into());
     }
 }
 fn native_promise_then(
@@ -41,7 +41,7 @@ fn native_promise_then(
 ) -> runtime::JsPromise<NativeValue> {
     if args.len() > 2 {
         runtime::throw_type_error(
-            "scriptc: native Promise.then extra arguments are not ported".into(),
+            "js-rust: native Promise.then extra arguments are not ported".into(),
         );
     }
     let callback = args.first().cloned().unwrap_or(NativeValue::Undefined);
@@ -107,7 +107,7 @@ fn native_promise_finally(
 ) -> runtime::JsPromise<NativeValue> {
     if args.len() > 1 {
         runtime::throw_type_error(
-            "scriptc: native Promise.finally extra arguments are not ported".into(),
+            "js-rust: native Promise.finally extra arguments are not ported".into(),
         );
     }
     let callback = args.first().cloned().unwrap_or(NativeValue::Undefined);

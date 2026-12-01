@@ -11,7 +11,7 @@ test("parity and actual engine profile are both required for native or engine pa
 
 test("refusals, missing tools, parity mismatches and unavailable oracles stay distinct", () => {
   const failed = { state: "failed", errors: [] };
-  expect(classifyProgram("a", failed, [{ phase: "build", ok: false, diagnostics: [{ code: "SC3001" }] }]).failureKind).toBe("rust-refusal");
+  expect(classifyProgram("a", failed, [{ phase: "build", ok: false, diagnostics: [{ code: "JSR3001" }] }]).failureKind).toBe("rust-refusal");
   expect(classifyProgram("a", { ...failed, errors: [{ message: "spawn rustc ENOENT" }] }).failureKind).toBe("environment-tool-missing");
   expect(classifyProgram("a", failed, [{ phase: "execution", stdoutEqual: false }]).failureKind).toBe("stdout-mismatch");
   expect(classifyProgram("a", { ...failed, errors: [{ message: "expected ENOENT but got ENOSYS" }] },
@@ -43,7 +43,7 @@ test("process containment intervention cannot count as successful parity", () =>
 
 test("a successful retry uses the latest build profile and preserves the flaky verdict", () => {
   const result = makeMatrix(["a"], [{ event: "result", program: "a", state: "passed", diagnostic: { retryCount: 1, flaky: true } }], [
-    { program: "a", phase: "build", ok: false, diagnostics: [{ code: "SC3001" }] },
+    { program: "a", phase: "build", ok: false, diagnostics: [{ code: "JSR3001" }] },
     { program: "a", phase: "build", ok: true, execution: { engine: "none", externalFfi: false } },
   ]);
   expect(result.complete).toBe(true);

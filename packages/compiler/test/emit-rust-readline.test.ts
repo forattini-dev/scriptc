@@ -24,7 +24,7 @@ function runWithClosedStdin(file: string, args: string[], env?: NodeJS.ProcessEn
 
 test("Rust readline closes on stdin EOF like Node", async () => {
   const fixture = resolve("tests/corpus/1475-readline-closed-stdin.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-readline-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-readline-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -41,7 +41,7 @@ test("Rust readline closes on stdin EOF like Node", async () => {
     runWithClosedStdin(nodeOracleExecutable(), [fixture]),
     runWithClosedStdin(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

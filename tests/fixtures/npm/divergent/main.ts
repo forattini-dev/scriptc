@@ -1,9 +1,9 @@
 // @dynamic
-// The typed-callback boundary DIVERGENCE (scriptc-only, asserted by
+// The typed-callback boundary DIVERGENCE (js-rust-only, asserted by
 // npm.test.ts — never differential): a package passing an argument the
 // callback's declared type refuses converts to a TypeError thrown back
 // into the island BEFORE the body runs — trust-but-verify, like every
-// dyn→static edge. Node would run the body with the lie; scriptc refuses
+// dyn→static edge. Node would run the body with the lie; js-rust refuses
 // to corrupt a number with a string (SEMANTICS.md).
 import { catching } from "typedcb";
 

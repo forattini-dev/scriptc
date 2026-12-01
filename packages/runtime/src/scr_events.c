@@ -39,7 +39,7 @@
 #endif
 
 static void scr_events_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -165,7 +165,7 @@ void scr_signal_on(double signum, ScrClosure *cb /*moves*/, bool once) {
   scr_closure_release(cb);
   /* The compiler rejects this capability before linking. This guard keeps
    * the optional events unit honest if hand-authored IR reaches it. */
-  scr_trap("scriptc: internal error: OS signal surface reached on WASI\n");
+  scr_trap("js-rust: internal error: OS signal surface reached on WASI\n");
   return;
 #else
   int sig = (int)signum;
@@ -227,7 +227,7 @@ void scr_signal_off(double signum, ScrClosure *cb /*borrowed*/) {
 #ifdef __wasi__
   (void)signum;
   (void)cb;
-  scr_trap("scriptc: internal error: OS signal surface reached on WASI\n");
+  scr_trap("js-rust: internal error: OS signal surface reached on WASI\n");
   return;
 #else
   int sig = (int)signum;

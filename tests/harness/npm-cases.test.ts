@@ -7,7 +7,7 @@ import { npmOracleFlags } from "./npm-cases.js";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 test.each([true, false])("npm deprecation opt-in retains ordinary warnings and stderr: %s", (optIn) => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-npm-oracle-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-npm-oracle-"));
   try {
     const entry = join(dir, "main.cjs");
     writeFileSync(entry, `${optIn ? "// @no-deprecation" : "// @no-warnings"}

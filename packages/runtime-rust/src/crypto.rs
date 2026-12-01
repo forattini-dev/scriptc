@@ -1,5 +1,5 @@
 fn crypto_random_fill(bytes: &mut [u8]) {
-    getrandom::fill(bytes).expect("scriptc: operating-system random source failed");
+    getrandom::fill(bytes).expect("js-rust: operating-system random source failed");
 }
 
 fn crypto_random_size(size: f64) -> usize {
@@ -765,7 +765,7 @@ pub fn crypto_rsa_pkcs1_sha256(
     data: &JsBytes<u8>,
 ) -> JsBytes<u8> {
     if algorithm.to_utf8_lossy() != "RSASSA-PKCS1-v1_5" {
-        throw_error("scriptc: unsupported Web Crypto signing algorithm".to_owned());
+        throw_error("js-rust: unsupported Web Crypto signing algorithm".to_owned());
     }
     let key = crypto_with_bytes(key, <[u8]>::to_vec);
     let data = crypto_with_bytes(data, <[u8]>::to_vec);

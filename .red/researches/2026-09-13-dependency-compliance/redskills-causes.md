@@ -1,6 +1,6 @@
 # Red-skills: dependency typings versus native Rust refusal
 
-The evidence does not support missing TypeScript/typings as the main explanation. In 13 original entry attempts, the sole missing-declaration diagnostic is js-yaml, for which the consumer already supplies the minimum declaration. Scriptc fails to include it.
+The evidence does not support missing TypeScript/typings as the main explanation. In 13 original entry attempts, the sole missing-declaration diagnostic is js-yaml, for which the consumer already supplies the minimum declaration. js-rust fails to include it.
 
 ## Provenance and scope
 
@@ -14,19 +14,19 @@ The evidence does not support missing TypeScript/typings as the main explanation
 
 | Evidence | Finding | Ownership / next action |
 |---|---|---|
-| 1 SC0001 in dev | js-yaml 4.3.0 ships JS/no bundled declarations; @types/js-yaml not installed. Existing consumer `apps/dev/src/types/js-yaml.d.ts` already types `load(string): unknown` and is included by its tsconfig. Scriptc drops that root. | Fix scriptc ambient root adoption. Do not prescribe an any-only declaration or a consumer rewrite. |
-| 681 SC2013, 12 packages | Every representative original import resolves own declaration files or TS source; npm static admission was OFF. | Configure/probe native package selection and then diagnose implementations. These are not missing-typing errors. |
-| 77 SC2020 | Typed stdlib/Node APIs without scriptc lowering, including `process.hrtime.bigint`. | Compiler/runtime work. |
-| memory CLI: 55 SC1016 + 1 SC1014 | Eager circular module initialization plus package re-export. | Compiler module semantics; optional consumer cycle refactor is a separate choice. |
-| Herdr: 2 SC1090 | .mjs source reaches Error cause unsupported checks. | Add compiler semantics; source being JS is not the recorded refusal. Further lowering still untested. |
-| memory-mcp registry: 1 SC2011 | Explicit `MemoryOperationDefinition<any, any>[]` erases heterogeneous operation correlations. | Consumer contract tightening candidate; typed Zod support is an independent compiler blocker. No proof annotation alone solves it. |
+| 1 JSR0001 in dev | js-yaml 4.3.0 ships JS/no bundled declarations; @types/js-yaml not installed. Existing consumer `apps/dev/src/types/js-yaml.d.ts` already types `load(string): unknown` and is included by its tsconfig. js-rust drops that root. | Fix js-rust ambient root adoption. Do not prescribe an any-only declaration or a consumer rewrite. |
+| 681 JSR2013, 12 packages | Every representative original import resolves own declaration files or TS source; npm static admission was OFF. | Configure/probe native package selection and then diagnose implementations. These are not missing-typing errors. |
+| 77 JSR2020 | Typed stdlib/Node APIs without js-rust lowering, including `process.hrtime.bigint`. | Compiler/runtime work. |
+| memory CLI: 55 JSR1016 + 1 JSR1014 | Eager circular module initialization plus package re-export. | Compiler module semantics; optional consumer cycle refactor is a separate choice. |
+| Herdr: 2 JSR1090 | .mjs source reaches Error cause unsupported checks. | Add compiler semantics; source being JS is not the recorded refusal. Further lowering still untested. |
+| memory-mcp registry: 1 JSR2011 | Explicit `MemoryOperationDefinition<any, any>[]` erases heterogeneous operation correlations. | Consumer contract tightening candidate; typed Zod support is an independent compiler blocker. No proof annotation alone solves it. |
 | rsp ChildProcess path | Unannotated `let child` followed by typed spawn assignments is boxed as unknown by compiler. | Compiler flow inference gap; explicit appropriate local type is a possible consumer simplification, not a missing npm declaration. |
 
 ## Packages actually named by dependency admission diagnostics
 
-These 12 rows are causal samples from SC2013, not the complete transitive dependency list. Root audit owns that inventory.
+These 12 rows are causal samples from JSR2013, not the complete transitive dependency list. Root audit owns that inventory.
 
-| Package | Version | Declaration/source for exact representative importer | SC2013 occurrences |
+| Package | Version | Declaration/source for exact representative importer | JSR2013 occurrences |
 |---|---|---|---:|
 | `@reddb-io/toon` | 0.3.0 | `index.d.ts` | 63 |
 | `@reddb-io/build-info` | 3.3.6 | `index.d.mts` | 33 |
@@ -51,20 +51,20 @@ TypeScript flow inspection also confirms `rsp` infers `child` as `ChildProcessBy
 
 ## Minimum typing is not “no unknown”
 
-`unknown` is a safe, intentional boundary requiring validation. There are 222 historical diagnostic messages containing that word, including 172 SC2009 shape errors on schema-bearing types. A Zod schema `ZodType<Input, ZodTypeDef, unknown>` is concretely typed. Treating all these as missing typings would misdiagnose compiler limitations. Likewise 9 of 11 messages containing `any` merely use it in generic explanation text. The other two are the ignored js-yaml declaration and the explicit operation registry erasure.
+`unknown` is a safe, intentional boundary requiring validation. There are 222 historical diagnostic messages containing that word, including 172 JSR2009 shape errors on schema-bearing types. A Zod schema `ZodType<Input, ZodTypeDef, unknown>` is concretely typed. Treating all these as missing typings would misdiagnose compiler limitations. Likewise 9 of 11 messages containing `any` merely use it in generic explanation text. The other two are the ignored js-yaml declaration and the explicit operation registry erasure.
 
 The gray-matter declaration exposes `data: { [key: string]: any }`, so validating frontmatter into a domain schema is a sensible consumer boundary. This audit did not demonstrate that this declaration causes a specific native refusal; its package currently stops at admission.
 
 ## Reproducible read-only probes
 
-From `/tmp/scriptc-redcode-identity-20260913`:
+From `/tmp/js-rust-redcode-identity-20260913`:
 
 ```bash
-TMPDIR=/tmp SCRIPTC_LIMIT_CPU=100% pnpm limit -- pnpm exec tsx /tmp/scriptc-dependency-compliance-20260913/redskills-typing-probe.mjs
-node /tmp/scriptc-dependency-compliance-20260913/redskills-package-probe.mjs
-TMPDIR=/tmp SCRIPTC_LIMIT_CPU=100% pnpm limit -- node /tmp/scriptc-dependency-compliance-20260913/redskills-flow-probe.mjs
+TMPDIR=/tmp JS_RUST_LIMIT_CPU=100% pnpm limit -- pnpm exec tsx /tmp/js-rust-dependency-compliance-20260913/redskills-typing-probe.mjs
+node /tmp/js-rust-dependency-compliance-20260913/redskills-package-probe.mjs
+TMPDIR=/tmp JS_RUST_LIMIT_CPU=100% pnpm limit -- node /tmp/js-rust-dependency-compliance-20260913/redskills-flow-probe.mjs
 ```
 
-The exact original `toon-version.ts` importer under consumer TypeScript options gives TS7016 and `yaml: any` if rooted alone. Adding its already-existing ambient declaration to program roots gives zero importer semantic diagnostics and `yaml: { load(input: string): unknown; }`. Scriptc `loadProgram` omits that declaration and reproduces SC0001. No source bytes were changed.
+The exact original `toon-version.ts` importer under consumer TypeScript options gives TS7016 and `yaml: any` if rooted alone. Adding its already-existing ambient declaration to program roots gives zero importer semantic diagnostics and `yaml: { load(input: string): unknown; }`. js-rust `loadProgram` omits that declaration and reproduces JSR0001. No source bytes were changed.
 
 See `redskills-causes.json` for per-program counts, complete package metadata, exact original importer paths and evidence filenames.

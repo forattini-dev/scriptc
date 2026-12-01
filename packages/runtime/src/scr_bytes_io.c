@@ -17,7 +17,7 @@
 #endif
 
 static void scr_bytes_io_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 static bool scr_fs_encoding_eq_ci(const ScrStr *raw, const char *name) {
@@ -273,7 +273,7 @@ double scr_fs_to_unix_timestamp(const ScrDyn *t) {
  * Each fs.*Chk libCall replicates its API's Node-order validation over
  * dyn values and throws Node's exact typed errors; when every validation
  * passes, the honest tail runs — the real operation where one exists
- * (mkdtempSync, lchmodSync on macOS), the compiler-rendered SC2020 fence
+ * (mkdtempSync, lchmodSync on macOS), the compiler-rendered JSR2020 fence
  * otherwise (scr_throw_lowering_fence). All arguments borrowed. */
 
 static bool scr_fs_dyn_absent(const ScrDyn *v) {
@@ -405,9 +405,9 @@ ScrDyn *scr_fs_exists_async(const ScrDyn *path, const ScrDyn *cb) {
   }
 #ifdef SCR_LIB
   /* Library links exclude the event-loop unit, and the compile-time scan
-   * refuses the fs.exists surface (SC4005's family) — this arm exists
+   * refuses the fs.exists surface (JSR4005's family) — this arm exists
    * only so the TU links without scr_async. Unreachable by construction. */
-  scr_trap("scriptc: internal error: fs.exists async fire reached in a library build — please report this");
+  scr_trap("js-rust: internal error: fs.exists async fire reached in a library build — please report this");
   return NULL;
 #else
   ScrClosure *clo = scr_closure_new((void *)scr_fs_exists_fire, 2);
@@ -756,7 +756,7 @@ ScrStr *scr_asset_file(ScrStr *content_b64, ScrStr *name) {
   if (file_name_len == 0 || (file_name_len == 1 && file_name[0] == '.') ||
     (file_name_len == 2 && file_name[0] == '.' && file_name[1] == '.')) {
     free(content);
-    scr_trap("scriptc: asset extraction failed: invalid asset name\n");
+    scr_trap("js-rust: asset extraction failed: invalid asset name\n");
   }
   static char *asset_dir; /* the process's scratch dir, once */
   if (asset_dir == NULL) {
@@ -766,9 +766,9 @@ ScrStr *scr_asset_file(ScrStr *content_b64, ScrStr *name) {
     size_t dir_len = strlen(tmp) + 32;
     asset_dir = malloc(dir_len);
     if (asset_dir == NULL) scr_bytes_io_oom();
-    snprintf(asset_dir, dir_len, "%s/scriptc-assets-%u", tmp, scr_asset_pid_cast(scr_asset_getpid()));
+    snprintf(asset_dir, dir_len, "%s/js-rust-assets-%u", tmp, scr_asset_pid_cast(scr_asset_getpid()));
     if (scr_asset_mkdir(asset_dir) != 0 && errno != EEXIST) {
-      scr_trap("scriptc: asset extraction failed: cannot create the scratch directory\n");
+      scr_trap("js-rust: asset extraction failed: cannot create the scratch directory\n");
     }
   }
   size_t path_len = strlen(asset_dir) + 1 + 16 + 1 + file_name_len;
@@ -779,7 +779,7 @@ ScrStr *scr_asset_file(ScrStr *content_b64, ScrStr *name) {
     (unsigned long long)hash, (int)file_name_len, file_name);
   FILE *f = fopen(path, "wb");
   if (!f || fwrite(content, 1, content_len, f) != content_len) {
-    scr_trap("scriptc: asset extraction failed: cannot write the asset file\n");
+    scr_trap("js-rust: asset extraction failed: cannot write the asset file\n");
   }
   fclose(f);
   free(content);

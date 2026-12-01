@@ -359,7 +359,7 @@ export function expandoWritableTarget(
   if (key === null) return null;
   if (typeof key === "string" && READONLY_FN_MEMBERS.has(key)) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       access,
       `assigning the read-only function member '${key}' (strict-mode JS — every module — throws TypeError here)`,
     );
@@ -392,7 +392,7 @@ export function expandoMemberRead(
   ) {
     const name = typeof key === "string" ? key : key.name;
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       access,
       `reading the function member '${name}' above its first assignment (JS answers undefined there, which the member's type cannot hold — move the read below the assignment)`,
     );

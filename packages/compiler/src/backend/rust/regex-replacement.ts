@@ -25,7 +25,7 @@ export function emitRegexReplacement(expr: RustLibCallExpr, context: RustLibCall
       let result = sc_dyn_call(&${callback}, &args, "replacement");
       match &result {
         ${dyn}::Undefined | ${dyn}::Null | ${dyn}::String(_) | ${dyn}::Boolean(_) | ${dyn}::Number(_) | ${dyn}::BigInt(_) | ${dyn}::Symbol(_) => sc_dyn_string_coerce_js(&result),
-        _ => runtime::throw_type_error("scriptc: object string conversion requires native ToPrimitive support".into()),
+        _ => runtime::throw_type_error("js-rust: object string conversion requires native ToPrimitive support".into()),
       }
     }) }`;
 }

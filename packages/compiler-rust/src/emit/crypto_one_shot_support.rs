@@ -1,6 +1,6 @@
 // node:crypto members ssh2 evaluates while loading: one-shot sign/verify
 // (Ed25519 and RSA-SHA256 PEM keys), randomFillSync and the algorithm lists.
-// Session-time members that are not ported yet throw SC1031 when called.
+// Session-time members that are not ported yet throw JSR1031 when called.
 fn native_crypto_payload(value: NativeValue, name: &str) -> Vec<u8> {
     match value {
         NativeValue::String(text) => text.as_bytes().to_vec(),
@@ -21,8 +21,8 @@ fn native_crypto_one_shot_key(value: NativeValue) -> runtime::JsString {
     let (key, passphrase) = native_crypto_sign_key(value);
     if passphrase.is_some() {
         runtime::throw_error_code(
-            "scriptc: crypto.sign/verify with an encrypted key is not ported".into(),
-            "SC1031",
+            "js-rust: crypto.sign/verify with an encrypted key is not ported".into(),
+            "JSR1031",
         );
     }
     key
@@ -87,14 +87,14 @@ fn native_crypto_random_fill_sync(buffer: NativeValue, offset: NativeValue, size
 fn native_crypto_get_random_values(view: NativeValue) -> NativeValue {
     let Some(bytes) = native_value_bytes(&view) else {
         runtime::throw_error_code(
-            "scriptc: crypto.getRandomValues over views other than Uint8Array is not ported".into(),
-            "SC1031",
+            "js-rust: crypto.getRandomValues over views other than Uint8Array is not ported".into(),
+            "JSR1031",
         )
     };
     if runtime::bytes_len(&bytes) > 65536.0 {
         runtime::throw_error_code(
-            "scriptc: crypto.getRandomValues quota errors are not ported".into(),
-            "SC1031",
+            "js-rust: crypto.getRandomValues quota errors are not ported".into(),
+            "JSR1031",
         );
     }
     runtime::crypto_random_fill_rest(&bytes, 0.0);
@@ -120,7 +120,7 @@ fn native_crypto_get_curves() -> NativeValue {
 }
 
 fn native_crypto_refused(name: &str) -> ! {
-    runtime::throw_error_code(format!("scriptc: crypto.{name} is not ported"), "SC1031")
+    runtime::throw_error_code(format!("js-rust: crypto.{name} is not ported"), "JSR1031")
 }
 
 fn native_crypto_create_hmac(_algorithm: NativeValue, _key: NativeValue, _options: NativeValue) -> NativeValue {

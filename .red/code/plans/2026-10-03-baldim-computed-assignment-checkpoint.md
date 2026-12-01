@@ -1,6 +1,6 @@
 # Baldim e atribuições computadas no compilador Rust
 
-Em 3 de outubro de 2026, scriptc passou a compilar os padrões de atribuição computada usados pelos enums e pelo contexto do Smithy sem engine JavaScript ou FFI externa. O build do AWS SDK original caiu de 1.080 para 1.055 diagnósticos, removendo 25 ocorrências dessa família. O Baldim/S3 ainda não gera binário: seu consumidor original mantém seis diagnósticos externos, e o SDK isolado continua demonstrando lacunas transitivas que esse resumo não enumera.
+Em 3 de outubro de 2026, js-rust passou a compilar os padrões de atribuição computada usados pelos enums e pelo contexto do Smithy sem engine JavaScript ou FFI externa. O build do AWS SDK original caiu de 1.080 para 1.055 diagnósticos, removendo 25 ocorrências dessa família. O Baldim/S3 ainda não gera binário: seu consumidor original mantém seis diagnósticos externos, e o SDK isolado continua demonstrando lacunas transitivas que esse resumo não enumera.
 
 Este checkpoint continua [a etapa CommonJS e factories](./2026-10-03-baldim-cjs-factory-checkpoint.md). Não altera o roadmap para nightly, não modifica fontes npm e não amplia classificações públicas de APIs Node.
 
@@ -14,11 +14,11 @@ O helper Rust em `dynamic-key-write.ts` adia a conversão da chave até depois d
 
 A ordem vem de [Assignment Evaluation](https://tc39.es/ecma262/multipage/ecmascript-language-expressions.html#sec-assignment-operators-runtime-semantics-evaluation), [EvaluatePropertyAccessWithExpressionKey](https://tc39.es/ecma262/multipage/ecmascript-language-expressions.html#sec-evaluate-property-access-with-expression-key) e [PutValue](https://tc39.es/ecma262/multipage/ecmascript-data-types-and-values.html#sec-putvalue). Os dois Node executados localmente são a evidência comportamental dos corpus; a especificação não substitui essa execução.
 
-Não foi implementada a família inteira de atribuições JavaScript. Chaves-objeto sobre receivers válidos e symbol sobre arrays/exóticos mantêm recusas explícitas de execução. Records estáticos, setters, campos de classes e outras representações não admitidas por esse helper mantêm seus caminhos e limites anteriores. C e LLVM recusam a nova ABI com SC3001 em vez de um erro interno. Essa etapa não transforma nenhum desses limites em suporte presumido.
+Não foi implementada a família inteira de atribuições JavaScript. Chaves-objeto sobre receivers válidos e symbol sobre arrays/exóticos mantêm recusas explícitas de execução. Records estáticos, setters, campos de classes e outras representações não admitidas por esse helper mantêm seus caminhos e limites anteriores. C e LLVM recusam a nova ABI com JSR3001 em vez de um erro interno. Essa etapa não transforma nenhum desses limites em suporte presumido.
 
 ## Evidência diferencial e regressões
 
-Os seis corpus novos são `3418-js-computed-assignment-context.mjs`, `3419-js-computed-assignment-order.mjs`, `3420-js-computed-assignment-array.mjs`, `3421-js-computed-assignment-keys.mjs`, `3422-js-computed-assignment-null-keys.mjs` e `3423-ts-unknown-computed-assignment.ts`. O primeiro reproduziu SC1090 antes da implementação, inclusive no enum reverse mapping e em `getSmithyContext`.
+Os seis corpus novos são `3418-js-computed-assignment-context.mjs`, `3419-js-computed-assignment-order.mjs`, `3420-js-computed-assignment-array.mjs`, `3421-js-computed-assignment-keys.mjs`, `3422-js-computed-assignment-null-keys.mjs` e `3423-ts-unknown-computed-assignment.ts`. O primeiro reproduziu JSR1090 antes da implementação, inclusive no enum reverse mapping e em `getSmithyContext`.
 
 Os testes cobrem identidade do objeto armazenado/retornado, inicialização lazy do contexto, cadeias de atribuição, efeitos únicos de receiver/chave/RHS, mudança da variável do receiver ou da chave durante o RHS, exceções na avaliação da chave e do RHS, crescimento e truncamento de arrays, holes, chaves string/number/boolean/null/undefined/bigint/symbol e erros nullish. Cada corpus positivo roda em Rust dev e release com auditoria do heap, engine none, externalFfi false e runtimeFences vazias; stdout, stderr e status de saída são comparados byte a byte contra Node.
 
@@ -32,14 +32,14 @@ Os probes mantêm as fontes e imports npm originais, credenciais fictícias e ne
 
 | Probe de build | Antes | Depois | Report final |
 | --- | --- | --- | --- |
-| AWS S3Client isolado | 1.080 SC3003 | 1.055 SC3003 | `aws-computed-assignment-final-20261003/probe.json` |
+| AWS S3Client isolado | 1.080 JSR3003 | 1.055 JSR3003 | `aws-computed-assignment-final-20261003/probe.json` |
 | Baldim adapter S3 original | 6 diagnósticos | 6 diagnósticos | `s3-client-computed-assignment-final-20261003/probe.json` |
 
-No AWS, a família textual de atribuição a não variáveis caiu de 38 para 13 ocorrências: desapareceram as 25 atribuições computadas, incluindo `FieldPosition`, os dois enums `HEADER_VALUE_TYPE`, `getSmithyContext`, `signingKeyCache` e `traitsCache`. A família original SC1090 caiu de 404 para 379; as 321 SC2004 não mudaram. Ocorrências não são APIs independentes e essa redução não mede um percentual de compatibilidade do SDK.
+No AWS, a família textual de atribuição a não variáveis caiu de 38 para 13 ocorrências: desapareceram as 25 atribuições computadas, incluindo `FieldPosition`, os dois enums `HEADER_VALUE_TYPE`, `getSmithyContext`, `signingKeyCache` e `traitsCache`. A família original JSR1090 caiu de 404 para 379; as 321 JSR2004 não mudaram. Ocorrências não são APIs independentes e essa redução não mede um percentual de compatibilidade do SDK.
 
 Os SHA-256 das 30 fontes reportadas pelo probe AWS e das 706 reportadas pelo Baldim permaneceram iguais aos respectivos baselines da etapa anterior. O build AWS final levou 68.797 ms e teve RSS máximo de 554.360 KiB; o Baldim levou 96.414 ms e teve RSS máximo de 658.368 KiB. Esses tempos incluem a contenção da máquina durante testes e não são benchmarks de performance do compilador.
 
-Os seis bloqueios do Baldim continuam sendo quatro SC2013 dos imports pino/recker, um SC2011 do agregado unknown impresso pelo consumidor e um SC1090 de `client.destroy`. Não existe novo binário S3, inicialização/destruição nativa qualificada ou prova de CRUD. Redwall e redskilled não foram reconstruídos nesta etapa.
+Os seis bloqueios do Baldim continuam sendo quatro JSR2013 dos imports pino/recker, um JSR2011 do agregado unknown impresso pelo consumidor e um JSR1090 de `client.destroy`. Não existe novo binário S3, inicialização/destruição nativa qualificada ou prova de CRUD. Redwall e redskilled não foram reconstruídos nesta etapa.
 
 ## Validação do workspace e bloqueios de entrega
 
@@ -49,7 +49,7 @@ O comando `pnpm manifest` encontrou EPERM no socket de IPC do executável tsx. O
 
 O gate global de tamanho de arquivos continua vermelho: reportou 33 arquivos acima dos limites ou ceilings legados, inclusive arquivos já em WIP antes desta etapa. Os dois novos helpers têm 43 e 26 linhas; os pontos de integração adicionam o routing e o contrato de IR necessários. Os ceilings foram mantidos; a redução dessa dívida permanece pendente.
 
-Os dois gates completos foram tentados novamente com um worker e `--bail=1`, nas lanes plain e SCRIPTC_SAN=1. Ambos pararam após quatro testes passarem, no teste `new nested runtime headers invalidate complete and output-local artifacts`, em `native-toolchain.test.ts:228`, ao executar o binário C temporário `project/first`: spawnSync EPERM. As 415 suítes não foram completadas e não há green geral nem condição de shipping comprovada. Os contratos de teste foram mantidos.
+Os dois gates completos foram tentados novamente com um worker e `--bail=1`, nas lanes plain e JS_RUST_SAN=1. Ambos pararam após quatro testes passarem, no teste `new nested runtime headers invalidate complete and output-local artifacts`, em `native-toolchain.test.ts:228`, ao executar o binário C temporário `project/first`: spawnSync EPERM. As 415 suítes não foram completadas e não há green geral nem condição de shipping comprovada. Os contratos de teste foram mantidos.
 
 `/tmp` estava cheio: um tmpfs de 4 GiB em RAM, com cerca de 11 MiB livres. Os temporários desta etapa foram redirecionados para `.red/tmp/` no disco do projeto. Uma primeira escolha dentro de `node_modules/.cache` fez fixtures temporários serem classificados como npm, pulando checks de preflight e causando nove falhas TDZ; o caminho foi corrigido, os dez testes TDZ passaram isolados e as duas rodadas finais completas de 61 testes passaram depois disso. O erro intermediário não foi tratado como regressão resolvida por uma mudança no compilador.
 

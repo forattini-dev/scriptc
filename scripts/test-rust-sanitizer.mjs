@@ -3,9 +3,9 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const pin = process.env.SCRIPTC_RUST_SAN_TOOLCHAIN ?? "";
+const pin = process.env.JS_RUST_RUST_SAN_TOOLCHAIN ?? "";
 if (!/^nightly-\d{4}-\d{2}-\d{2}$/.test(pin)) {
-  console.error("Rust ASan gate requires SCRIPTC_RUST_SAN_TOOLCHAIN=nightly-YYYY-MM-DD naming an installed toolchain; no tests were run.");
+  console.error("Rust ASan gate requires JS_RUST_RUST_SAN_TOOLCHAIN=nightly-YYYY-MM-DD naming an installed toolchain; no tests were run.");
   process.exitCode = 1;
 } else {
   const root = fileURLToPath(new URL("../", import.meta.url));
@@ -25,7 +25,7 @@ if (!/^nightly-\d{4}-\d{2}-\d{2}$/.test(pin)) {
     ], {
       cwd: root,
       stdio: "inherit",
-      env: { ...process.env, SCRIPTC_SAN: "1", SCRIPTC_RUST_SAN: "1" },
+      env: { ...process.env, JS_RUST_SAN: "1", JS_RUST_RUST_SAN: "1" },
     });
     child.on("error", error => { console.error(error.message); process.exitCode = 1; });
     child.on("exit", (exitCode, exitSignal) => {

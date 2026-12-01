@@ -85,7 +85,7 @@ async function runWithTcpAndDelayedUdp(
 
 test("Rust waits on TCP and UDP descriptors together: 2811-net-dgram-unified-poll.ts", async () => {
   const fixture = resolve("tests/corpus/2811-net-dgram-unified-poll.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-io-poll-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-io-poll-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "net-dgram-unified-poll"),
@@ -101,7 +101,7 @@ test("Rust waits on TCP and UDP descriptors together: 2811-net-dgram-unified-pol
   const node = await runWithTcpAndDelayedUdp(nodeOracleExecutable(), [fixture], process.env);
   const rust = await runWithTcpAndDelayedUdp(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   expect(node.stdout).toBe("ready\nunified true\n");
   expect(rust.stdout).toBe(node.stdout);

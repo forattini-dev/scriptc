@@ -7,7 +7,7 @@ import { emitCModule } from "../src/backend/c/c-emitter.js";
 import { emitLlvmModule } from "../src/backend/llvm/emitter.js";
 
 test("bounded integer arithmetic emits integer operations and leaves uncertain numbers alone", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-integer-bits-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-integer-bits-"));
   try {
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "main.ir.json");

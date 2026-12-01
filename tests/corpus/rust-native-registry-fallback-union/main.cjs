@@ -5,7 +5,7 @@ class FakeFinalizationRegistry {
   register (target, held) { console.log('fake register', typeof target, held.name); }
   unregister () { return false; }
 }
-const useFake = process.env.SCRIPTC_FAKE_REGISTRY === '1';
+const useFake = process.env.JS_RUST_FAKE_REGISTRY === '1';
 const FinalizationRegistry = useFake ? FakeFinalizationRegistry : global.FinalizationRegistry || FakeFinalizationRegistry;
 const registry = new FinalizationRegistry((worker) => { console.log('collected', worker.name); });
 function track (stream, worker) {

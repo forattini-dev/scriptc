@@ -6,203 +6,203 @@
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC0001": 1
+        "JSR0001": 1
       },
       "diagnosticOccurrences": 1,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__dev__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__dev__default/build.json"
     },
     {
       "program": "red-skills/castle-mcp",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 124,
-        "SC2009": 9,
-        "SC2020": 10,
-        "SC1090": 65,
-        "SC2012": 1,
-        "SC2004": 14,
-        "SC1101": 3,
-        "SC1100": 2,
-        "SC2003": 1,
-        "SC2002": 2,
-        "SC1031": 1,
-        "SC1120": 1,
-        "SC2008": 1
+        "JSR2013": 124,
+        "JSR2009": 9,
+        "JSR2020": 10,
+        "JSR1090": 65,
+        "JSR2012": 1,
+        "JSR2004": 14,
+        "JSR1101": 3,
+        "JSR1100": 2,
+        "JSR2003": 1,
+        "JSR2002": 2,
+        "JSR1031": 1,
+        "JSR1120": 1,
+        "JSR2008": 1
       },
       "diagnosticOccurrences": 234,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__castle-mcp__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__castle-mcp__default/build.json"
     },
     {
       "program": "red-skills/code-nav",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2009": 3,
-        "SC2013": 10,
-        "SC2004": 4,
-        "SC1090": 3,
-        "SC1031": 1,
-        "SC2020": 1
+        "JSR2009": 3,
+        "JSR2013": 10,
+        "JSR2004": 4,
+        "JSR1090": 3,
+        "JSR1031": 1,
+        "JSR2020": 1
       },
       "diagnosticOccurrences": 22,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__code-nav__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__code-nav__default/build.json"
     },
     {
       "program": "red-skills/memory",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC1014": 1,
-        "SC1016": 55
+        "JSR1014": 1,
+        "JSR1016": 55
       },
       "diagnosticOccurrences": 56,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__memory__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__memory__default/build.json"
     },
     {
       "program": "red-skills/memory-mcp",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 339,
-        "SC2009": 176,
-        "SC2011": 11,
-        "SC1090": 106,
-        "SC2002": 3,
-        "SC2020": 7,
-        "SC2004": 6,
-        "SC2003": 1
+        "JSR2013": 339,
+        "JSR2009": 176,
+        "JSR2011": 11,
+        "JSR1090": 106,
+        "JSR2002": 3,
+        "JSR2020": 7,
+        "JSR2004": 6,
+        "JSR2003": 1
       },
       "diagnosticOccurrences": 649,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__memory-mcp__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__memory-mcp__default/build.json"
     },
     {
       "program": "red-skills/brain",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 17,
-        "SC1090": 33,
-        "SC2009": 19,
-        "SC1063": 13,
-        "SC2004": 4,
-        "SC2020": 3
+        "JSR2013": 17,
+        "JSR1090": 33,
+        "JSR2009": 19,
+        "JSR1063": 13,
+        "JSR2004": 4,
+        "JSR2020": 3
       },
       "diagnosticOccurrences": 89,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__brain__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__brain__default/build.json"
     },
     {
       "program": "red-skills/brain-mcp",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 26,
-        "SC1090": 9,
-        "SC2002": 1,
-        "SC2004": 1
+        "JSR2013": 26,
+        "JSR1090": 9,
+        "JSR2002": 1,
+        "JSR2004": 1
       },
       "diagnosticOccurrences": 37,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__brain-mcp__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__brain-mcp__default/build.json"
     },
     {
       "program": "red-skills/rsp",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 63,
-        "SC1090": 128,
-        "SC2004": 90,
-        "SC2009": 10,
-        "SC2020": 31,
-        "SC2011": 3,
-        "SC1101": 2,
-        "SC1100": 4
+        "JSR2013": 63,
+        "JSR1090": 128,
+        "JSR2004": 90,
+        "JSR2009": 10,
+        "JSR2020": 31,
+        "JSR2011": 3,
+        "JSR1101": 2,
+        "JSR1100": 4
       },
       "diagnosticOccurrences": 331,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__rsp__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__rsp__default/build.json"
     },
     {
       "program": "red-skills/redskilled",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 29,
-        "SC1090": 13,
-        "SC2004": 9,
-        "SC2011": 1,
-        "SC1031": 1
+        "JSR2013": 29,
+        "JSR1090": 13,
+        "JSR2004": 9,
+        "JSR2011": 1,
+        "JSR1031": 1
       },
       "diagnosticOccurrences": 53,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__redskilled__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__redskilled__default/build.json"
     },
     {
       "program": "red-skills/herdr",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC1090": 2
+        "JSR1090": 2
       },
       "diagnosticOccurrences": 2,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__herdr__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__herdr__default/build.json"
     },
     {
       "program": "red-skills/benchmark-memory",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 61,
-        "SC2009": 17,
-        "SC1090": 75,
-        "SC2020": 22,
-        "SC2004": 51,
-        "SC2002": 14,
-        "SC1120": 1,
-        "SC0004": 4
+        "JSR2013": 61,
+        "JSR2009": 17,
+        "JSR1090": 75,
+        "JSR2020": 22,
+        "JSR2004": 51,
+        "JSR2002": 14,
+        "JSR1120": 1,
+        "JSR0004": 4
       },
       "diagnosticOccurrences": 245,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__benchmark-memory__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__benchmark-memory__default/build.json"
     },
     {
       "program": "red-skills/benchmark-code-understanding",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 6,
-        "SC1090": 7,
-        "SC2004": 2,
-        "SC2020": 2
+        "JSR2013": 6,
+        "JSR1090": 7,
+        "JSR2004": 2,
+        "JSR2020": 2
       },
       "diagnosticOccurrences": 17,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__benchmark-code-understanding__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__benchmark-code-understanding__default/build.json"
     },
     {
       "program": "red-skills/opencode-host",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2013": 6,
-        "SC2002": 1,
-        "SC2004": 6,
-        "SC1090": 6,
-        "SC1031": 1,
-        "SC2009": 2,
-        "SC2020": 1
+        "JSR2013": 6,
+        "JSR2002": 1,
+        "JSR2004": 6,
+        "JSR1090": 6,
+        "JSR1031": 1,
+        "JSR2009": 2,
+        "JSR2020": 1
       },
       "diagnosticOccurrences": 23,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-skills__opencode-host__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-skills__opencode-host__default/build.json"
     },
     {
       "program": "redcode/lildax",
@@ -211,7 +211,7 @@
       "counts": {},
       "diagnosticOccurrences": 0,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/redcode__lildax__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/redcode__lildax__default/build.json"
     },
     {
       "program": "redcode/rpc-sidecar",
@@ -220,66 +220,66 @@
       "counts": {},
       "diagnosticOccurrences": 0,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/redcode__rpc-sidecar__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/redcode__rpc-sidecar__default/build.json"
     },
     {
       "program": "red-dev/red-dev",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC2009": 6,
-        "SC2020": 177,
-        "SC2013": 19,
-        "SC2011": 26,
-        "SC1090": 235,
-        "SC2004": 294,
-        "SC2002": 3,
-        "SC2003": 1,
-        "SC2012": 8,
-        "SC1120": 2,
-        "SC1043": 1,
-        "SC1070": 1
+        "JSR2009": 6,
+        "JSR2020": 177,
+        "JSR2013": 19,
+        "JSR2011": 26,
+        "JSR1090": 235,
+        "JSR2004": 294,
+        "JSR2002": 3,
+        "JSR2003": 1,
+        "JSR2012": 8,
+        "JSR1120": 2,
+        "JSR1043": 1,
+        "JSR1070": 1
       },
       "diagnosticOccurrences": 773,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-dev__red-dev__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-dev__red-dev__default/build.json"
     },
     {
       "program": "red-dev/redwall",
       "compilerCommit": "f1087c892c9fb38ad41c712417284be98dadfe7d",
       "status": "diagnostic-refusal",
       "counts": {
-        "SC0001": 3
+        "JSR0001": 3
       },
       "diagnosticOccurrences": 3,
       "npmStatic": "OFF",
-      "evidence": "/tmp/scriptc-all-binary-admission-20260913/red-dev__redwall__default/build.json"
+      "evidence": "/tmp/js-rust-all-binary-admission-20260913/red-dev__redwall__default/build.json"
     },
     {
       "program": "redcode/redcode",
       "compilerCommit": "5e0830c24a73a2122b6ecec430c4d31b810de215",
       "status": "refused",
       "counts": {
-        "SC2011": 158,
-        "SC1090": 1303,
-        "SC2008": 29,
-        "SC2009": 449,
-        "SC2013": 643,
-        "SC2006": 1,
-        "SC2005": 2,
-        "SC2001": 20,
-        "SC2020": 119,
-        "SC1100": 6,
-        "SC2004": 288,
-        "SC1101": 23,
-        "SC1031": 16,
-        "SC2003": 9,
-        "SC1071": 8,
-        "SC0004": 2,
-        "SC2002": 6,
-        "SC2012": 1,
-        "SC1120": 5,
-        "SC1052": 2
+        "JSR2011": 158,
+        "JSR1090": 1303,
+        "JSR2008": 29,
+        "JSR2009": 449,
+        "JSR2013": 643,
+        "JSR2006": 1,
+        "JSR2005": 2,
+        "JSR2001": 20,
+        "JSR2020": 119,
+        "JSR1100": 6,
+        "JSR2004": 288,
+        "JSR1101": 23,
+        "JSR1031": 16,
+        "JSR2003": 9,
+        "JSR1071": 8,
+        "JSR0004": 2,
+        "JSR2002": 6,
+        "JSR2012": 1,
+        "JSR1120": 5,
+        "JSR1052": 2
       },
       "diagnosticOccurrences": 3090,
       "npmStatic": [
@@ -318,36 +318,36 @@
         "domelementtype",
         "@reddb-io/redcode-tui"
       ],
-      "evidence": "/tmp/scriptc-redcode-native-proxy-20260913a/build.json"
+      "evidence": "/tmp/js-rust-redcode-native-proxy-20260913a/build.json"
     }
   ],
   "totalOccurrences": 5625,
   "countsByCode": {
-    "SC0001": 4,
-    "SC2013": 1343,
-    "SC2009": 691,
-    "SC2020": 373,
-    "SC1090": 1985,
-    "SC2012": 10,
-    "SC2004": 769,
-    "SC1101": 28,
-    "SC1100": 12,
-    "SC2003": 12,
-    "SC2002": 30,
-    "SC1031": 20,
-    "SC1120": 9,
-    "SC2008": 30,
-    "SC1014": 1,
-    "SC1016": 55,
-    "SC2011": 199,
-    "SC1063": 13,
-    "SC0004": 6,
-    "SC1043": 1,
-    "SC1070": 1,
-    "SC2006": 1,
-    "SC2005": 2,
-    "SC2001": 20,
-    "SC1071": 8,
-    "SC1052": 2
+    "JSR0001": 4,
+    "JSR2013": 1343,
+    "JSR2009": 691,
+    "JSR2020": 373,
+    "JSR1090": 1985,
+    "JSR2012": 10,
+    "JSR2004": 769,
+    "JSR1101": 28,
+    "JSR1100": 12,
+    "JSR2003": 12,
+    "JSR2002": 30,
+    "JSR1031": 20,
+    "JSR1120": 9,
+    "JSR2008": 30,
+    "JSR1014": 1,
+    "JSR1016": 55,
+    "JSR2011": 199,
+    "JSR1063": 13,
+    "JSR0004": 6,
+    "JSR1043": 1,
+    "JSR1070": 1,
+    "JSR2006": 1,
+    "JSR2005": 2,
+    "JSR2001": 20,
+    "JSR1071": 8,
+    "JSR1052": 2
   }
 }

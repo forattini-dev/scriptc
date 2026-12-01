@@ -148,7 +148,7 @@ export class RustDynamicEmitter {
     this.context.line(`impl runtime::HeapValue for ${name} {`);
     this.context.pushIndent();
     this.context.line("fn trace_value(&self, tracer: &mut runtime::Tracer<'_>) { runtime::Trace::trace(self, tracer); }");
-    this.context.line(`fn promise_resolution_error(&self) -> Option<&'static str> { if matches!(self, Self::Proxy(..)) { Some("scriptc: Promise thenable assimilation on native Proxy objects is not supported yet") } else { None } }`);
+    this.context.line(`fn promise_resolution_error(&self) -> Option<&'static str> { if matches!(self, Self::Proxy(..)) { Some("js-rust: Promise thenable assimilation on native Proxy objects is not supported yet") } else { None } }`);
     this.context.popIndent();
     this.context.line("}");
     this.context.line(`impl runtime::ArrayElement for ${name} {`);
@@ -156,7 +156,7 @@ export class RustDynamicEmitter {
     this.context.line("fn trace_element(&self, tracer: &mut runtime::Tracer<'_>) { runtime::Trace::trace(self, tracer); }");
     this.context.popIndent();
     this.context.line("}");
-    this.context.line(`fn sc_dyn_effect_reflection<T>(operation: &str) -> T { runtime::throw_error(format!("scriptc: {} on native kernel references is not supported yet", operation)) }`);
+    this.context.line(`fn sc_dyn_effect_reflection<T>(operation: &str) -> T { runtime::throw_error(format!("js-rust: {} on native kernel references is not supported yet", operation)) }`);
     emitRustDynamicProxy(this.context);
     emitRustDynamicKeyWrite(this.context);
     emitRustQuerystringDynImpl(name, this.context);
@@ -198,7 +198,7 @@ export class RustDynamicEmitter {
     this.context.line(`${name}::Promise(..) => { writer.begin_object(); writer.end_object(); },`);
     this.context.line(`${name}::NetServer(..) => { writer.begin_object(); writer.end_object(); },`);
     this.context.line(`${name}::NetSocket(..) => { writer.begin_object(); writer.end_object(); },`);
-    this.context.line(`${name}::Child(..) => runtime::throw_type_error("scriptc: ChildProcess JSON serialization is not ported".into()),`);
+    this.context.line(`${name}::Child(..) => runtime::throw_type_error("js-rust: ChildProcess JSON serialization is not ported".into()),`);
     this.context.line(`${name}::AbortController(..) | ${name}::AbortSignal(..) | ${name}::HttpRequest(..) | ${name}::HttpHeaders(..) | ${name}::FetchBody(..) | ${name}::FetchReader(..) | ${name}::WebStream(..) | ${name}::WebController(..) | ${name}::WebReader(..) | ${name}::HttpResponse(..) | ${name}::HttpAgent(..) => { writer.begin_object(); writer.end_object(); },`);
     if (usesEmbeddedModules) {
       this.context.line(`${name}::Island(value) => runtime::JsonValue::write_json(&runtime::island_json_node(value), writer),`);
@@ -284,9 +284,9 @@ export class RustDynamicEmitter {
     this.context.line(`fn parse_args_string(&self) -> Option<runtime::JsString> { if let ${name}::String(value) = self { Some(value.clone()) } else { None } }`);
     this.context.line(`fn parse_args_array_len(&self) -> Option<usize> { if let ${name}::Array(value) = self { Some(runtime::array_len(value) as usize) } else { None } }`);
     this.context.line(`fn parse_args_array_get(&self, index: usize) -> Option<Self> { if let ${name}::Array(value) = self { (index < runtime::array_len(value) as usize).then(|| runtime::array_get(value, index as f64)) } else { None } }`);
-    this.context.line(`fn parse_args_array_push(&self, item: Self) { let ${name}::Array(value) = self else { unreachable!("scriptc: parseArgs push target is not an array") }; runtime::array_push(value, item); }`);
+    this.context.line(`fn parse_args_array_push(&self, item: Self) { let ${name}::Array(value) = self else { unreachable!("js-rust: parseArgs push target is not an array") }; runtime::array_push(value, item); }`);
     this.context.line(`fn parse_args_object_entries(&self) -> Option<Vec<(runtime::JsString, Self)>> { if let ${name}::Object(value) = self { Some(runtime::map_string_entries_js_order(value)) } else { None } }`);
-    this.context.line(`fn parse_args_object_set(&self, key: runtime::JsString, field: Self) { let ${name}::Object(value) = self else { unreachable!("scriptc: parseArgs set target is not an object") }; runtime::map_set_by(value, key, field, |left, right| left.as_ref() == right.as_ref()); }`);
+    this.context.line(`fn parse_args_object_set(&self, key: runtime::JsString, field: Self) { let ${name}::Object(value) = self else { unreachable!("js-rust: parseArgs set target is not an object") }; runtime::map_set_by(value, key, field, |left, right| left.as_ref() == right.as_ref()); }`);
     this.context.line(`fn parse_args_undefined() -> Self { ${name}::Undefined }`);
     this.context.line(`fn parse_args_null_value() -> Self { ${name}::Null }`);
     this.context.line(`fn parse_args_number_value(value: f64) -> Self { ${name}::Number(value) }`);
@@ -424,7 +424,7 @@ export class RustDynamicEmitter {
     this.context.line(`${name}::Promise(..) => Ok(runtime::JsonNode::Object(Vec::new())),`);
     this.context.line(`${name}::NetServer(..) => Ok(runtime::JsonNode::Object(Vec::new())),`);
     this.context.line(`${name}::NetSocket(..) => Ok(runtime::JsonNode::Object(Vec::new())),`);
-    this.context.line(`${name}::Child(..) => runtime::throw_type_error("scriptc: ChildProcess JSON serialization is not ported".into()),`);
+    this.context.line(`${name}::Child(..) => runtime::throw_type_error("js-rust: ChildProcess JSON serialization is not ported".into()),`);
     this.context.line(`${name}::AbortController(..) | ${name}::AbortSignal(..) | ${name}::HttpRequest(..) | ${name}::HttpHeaders(..) | ${name}::FetchBody(..) | ${name}::FetchReader(..) | ${name}::WebStream(..) | ${name}::WebController(..) | ${name}::WebReader(..) | ${name}::HttpResponse(..) | ${name}::HttpAgent(..) => Ok(runtime::JsonNode::Object(Vec::new())),`);
     this.context.line(`${name}::ArrayIterator(..) => Ok(runtime::JsonNode::Object(Vec::new())),`);
     this.context.line(`${name}::Array(value) => {`);
@@ -570,7 +570,7 @@ export class RustDynamicEmitter {
     this.context.line(`${name}::Promise(handle) if key.as_ref() == "child" => runtime::promise_handle_own_get::<runtime::JsChild>(handle, "child").map(${name}::Child).unwrap_or(${name}::Undefined),`);
     this.context.line(`${name}::Effect(..) => sc_dyn_effect_reflection("property access"),`);
     this.context.line(`${name}::Number(..) => match key.to_utf8_lossy() { "toString" => ${name}::NativeMethod(ScDynNativeMethod::NumberToString), "toFixed" => ${name}::NativeMethod(ScDynNativeMethod::NumberToFixed), _ => ${name}::Undefined, },`);
-    this.context.line(`${name}::Symbol(value) => match key.to_utf8_lossy() { "description" => runtime::symbol_description(value).map(${name}::String).unwrap_or(${name}::Undefined), "toString" | "valueOf" | "constructor" => runtime::throw_error("scriptc: native Symbol prototype property access is not supported yet".to_owned()), _ => ${name}::Undefined, },`);
+    this.context.line(`${name}::Symbol(value) => match key.to_utf8_lossy() { "description" => runtime::symbol_description(value).map(${name}::String).unwrap_or(${name}::Undefined), "toString" | "valueOf" | "constructor" => runtime::throw_error("js-rust: native Symbol prototype property access is not supported yet".to_owned()), _ => ${name}::Undefined, },`);
     this.context.line(`${name}::Regex(regex) => match key.to_utf8_lossy() { "source" => ${name}::String(runtime::regex_source(regex)), "flags" => ${name}::String(runtime::regex_flags(regex)), "lastIndex" => ${name}::Number(runtime::regex_last_index(regex)), _ => ${name}::Undefined, },`);
     this.context.line(`${name}::Url(url) => match key.to_utf8_lossy() { "href" => ${name}::String(runtime::url_href(url)), "protocol" => ${name}::String(runtime::url_protocol(url)), "host" => ${name}::String(runtime::url_host(url)), "hostname" => ${name}::String(runtime::url_hostname(url)), "pathname" => ${name}::String(runtime::url_pathname(url)), "port" => ${name}::String(runtime::url_port(url)), "origin" => ${name}::String(runtime::url_origin(url)), "hash" => ${name}::String(runtime::url_hash(url)), "username" => ${name}::String(runtime::url_username(url)), "password" => ${name}::String(runtime::url_password(url)), _ => ${name}::Undefined, },`);
     this.context.line(`${name}::Array(array) => {`);
@@ -678,7 +678,7 @@ export class RustDynamicEmitter {
     this.context.pushIndent();
     this.context.line(`if key.as_ref() == "length" {`);
     this.context.pushIndent();
-    this.context.line(`let length = match &field { ${name}::Undefined | ${name}::Null | ${name}::Number(..) | ${name}::BigInt(..) | ${name}::Boolean(..) | ${name}::String(..) | ${name}::Symbol(..) => sc_dyn_to_number(&field), _ => runtime::throw_error("scriptc: native array length coercion from objects is not supported yet".to_owned()), };`);
+    this.context.line(`let length = match &field { ${name}::Undefined | ${name}::Null | ${name}::Number(..) | ${name}::BigInt(..) | ${name}::Boolean(..) | ${name}::String(..) | ${name}::Symbol(..) => sc_dyn_to_number(&field), _ => runtime::throw_error("js-rust: native array length coercion from objects is not supported yet".to_owned()), };`);
     this.context.line(`runtime::array_set_length(array, length);`);
     this.context.popIndent();
     this.context.line(`} else if let Some(index) = sc_dyn_key_index(&key) { runtime::array_set(array, index as f64, field); } else { runtime::array_property_set(array, key, field); }`);
@@ -996,7 +996,7 @@ export class RustDynamicEmitter {
     this.context.line(`${name}::Promise(..) => sc_dyn_native_prototype("Promise"),`);
     this.context.line(`${name}::NetServer(..) => sc_dyn_native_prototype("Server"),`);
     this.context.line(`${name}::NetSocket(..) => sc_dyn_native_prototype("Socket"),`);
-    this.context.line(`${name}::Child(..) => runtime::throw_type_error("scriptc: ChildProcess prototype reflection is not ported".into()),`);
+    this.context.line(`${name}::Child(..) => runtime::throw_type_error("js-rust: ChildProcess prototype reflection is not ported".into()),`);
     this.context.line(`${name}::AbortController(..) => sc_dyn_native_prototype("AbortController"),`);
     this.context.line(`${name}::AbortSignal(..) => sc_dyn_native_prototype("AbortSignal"),`);
     this.context.line(`${name}::HttpRequest(..) => sc_dyn_native_prototype("IncomingMessage"),`);
@@ -1008,7 +1008,7 @@ export class RustDynamicEmitter {
     this.context.line(`${name}::HttpAgent(..) => sc_dyn_native_prototype("Agent"),`);
     this.context.line(`${name}::Effect(value) => if runtime::effect_reference_typeof(value) == "function" { sc_dyn_native_prototype("Function") } else { sc_dyn_native_prototype("Object") },`);
     this.context.line(`${name}::Proxy(..) => sc_dyn_proxy_unsupported("Object.getPrototypeOf"),`);
-    if (usesEmbeddedModules) this.context.line(`${name}::Island(..) => runtime::throw_error("scriptc: Object.getPrototypeOf on embedded JavaScript values is not supported in the native object path".to_owned()),`);
+    if (usesEmbeddedModules) this.context.line(`${name}::Island(..) => runtime::throw_error("js-rust: Object.getPrototypeOf on embedded JavaScript values is not supported in the native object path".to_owned()),`);
     this.context.popIndent();
     this.context.line("}");
     this.context.popIndent();

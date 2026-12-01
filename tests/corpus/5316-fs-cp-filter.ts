@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
-const root = `.scriptc-cp-filter-${process.pid}`;
+const root = `.js-rust-cp-filter-${process.pid}`;
 rmSync(root, { recursive: true, force: true });
 mkdirSync(`${root}/from/nested`, { recursive: true });
 writeFileSync(`${root}/from/keep.txt`, "keep");

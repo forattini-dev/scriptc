@@ -25,7 +25,7 @@ export function emitRustDynamicBufferFrom(
           _ => return false,
         }
       }
-      runtime::throw_error("scriptc: Buffer.from prototype lookup beyond 128 levels is not supported yet".to_owned())
+      runtime::throw_error("js-rust: Buffer.from prototype lookup beyond 128 levels is not supported yet".to_owned())
     }
     fn sc_buffer_array_like(sc_value: &${dyn}, sc_length: f64) -> runtime::JsBytes<u8> {
       if sc_length.is_nan() || sc_length <= 0.0 { return runtime::buffer_alloc(0.0); }
@@ -38,7 +38,7 @@ export function emitRustDynamicBufferFrom(
       sc_bytes
     }
     fn sc_buffer_from(sc_value: &${dyn}, sc_encoding: &runtime::JsString, sc_depth: usize) -> runtime::JsBytes<u8> {
-      if sc_depth > 128 { runtime::throw_error("scriptc: Buffer.from valueOf conversion beyond 128 levels is not supported yet".to_owned()); }
+      if sc_depth > 128 { runtime::throw_error("js-rust: Buffer.from valueOf conversion beyond 128 levels is not supported yet".to_owned()); }
       let sc_key = runtime::string("valueOf");
       let sc_has_value_of = sc_buffer_has_value_of(sc_value);
       if sc_has_value_of && sc_dyn_is_truthy(&sc_dyn_key_get(sc_value, &sc_key, false)) {

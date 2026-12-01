@@ -1,7 +1,7 @@
 // RC stress for optional record fields: loops that create and drop records
 // with optional string fields, flip fields between the value arm and
 // undefined, and shuffle records (and their absent fields) through arrays of
-// numbers derived from them. Under SCRIPTC_SAN=1 this is a leak/double-free test
+// numbers derived from them. Under JS_RUST_SAN=1 this is a leak/double-free test
 // for the interned immortal undefined instances and the wrapped value arms.
 type Entry = { key: string; note?: string; hits?: number };
 

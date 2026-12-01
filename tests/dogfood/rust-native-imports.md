@@ -38,7 +38,7 @@ sites do not force an otherwise static executable to use the native loader.
 | 3050 | Ambiguous wildcard names omitted; type-only declarations do not hide runtime bindings |
 
 These programs select the Rust differential lane. C and direct LLVM explicitly
-return SC3001 for this new native module IR; their existing embedded-engine
+return JSR3001 for this new native module IR; their existing embedded-engine
 import route remains separate. Every new corpus entry uses `// @no-engine`,
 enforced during compilation and checked against the successful execution
 profile. API tests also prohibit the engine and execute an actual Rust binary,
@@ -66,7 +66,7 @@ JSON imports retain their separate route.
 
 Runtime `export *` follows the compiled ESM graph. Wildcards targeting
 CommonJS, embedded modules or dependencies outside that graph remain explicit
-SC1090 boundaries. The full namespace still refuses any export whose native
+JSR1090 boundaries. The full namespace still refuses any export whose native
 reference or function representation is unsupported, even if the application
 only reads another export from that namespace.
 
@@ -108,7 +108,7 @@ runtime module/name pairs. Following the checker's final alias would otherwise
 select the type-only source's value or drop a real export hidden by an
 interface. Each reachable indirect export is validated independently: an
 earlier star or explicit root export cannot hide a conflicting named binding
-in a dependent module. Such invalid named re-exports receive SC1090, including
+in a dependent module. Such invalid named re-exports receive JSR1090, including
 when the original TS diagnostic was suppressed.
 
 Local aliases are followed one hop at a time, stopping at registered snapshot
@@ -135,9 +135,9 @@ Reproduce the focused commands from the repository root, using the resource
 limiter and a private persistent cache:
 
 ```bash
-export SCRIPTC_LIMIT_CPU=100%
-export SCRIPTC_CACHE_DIR=/home/cyber/.cache/scriptc-rust-native-gate
-export CARGO_TARGET_DIR=/home/cyber/.cache/scriptc/cargo-target
+export JS_RUST_LIMIT_CPU=100%
+export JS_RUST_CACHE_DIR=/home/cyber/.cache/js-rust-rust-native-gate
+export CARGO_TARGET_DIR=/home/cyber/.cache/js-rust/cargo-target
 
 pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
   packages/compiler/test/native-import-*.test.ts \
@@ -151,7 +151,7 @@ pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
   tests/harness/differential.test.ts tests/harness/llvm-differential.test.ts \
   -t '205[0-2]-|2606-|265[0279]-|266[0-3]-|2893-' --maxWorkers=1
 
-SCRIPTC_SAN=1 pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
+JS_RUST_SAN=1 pnpm limit -- env -u LD_LIBRARY_PATH pnpm exec vitest run \
   tests/harness/differential.test.ts tests/harness/llvm-differential.test.ts \
   -t '2050-|2652-|2660-|2661-|2663-|2893-dynamic-json' --maxWorkers=1
 
@@ -165,16 +165,16 @@ pnpm limit -- pnpm lint
 
 The cache paths above identify this workstation; other hosts should use their
 own private directories. Local evidence is retained in
-`/tmp/scriptc-native-import-api-checkpoint.log`,
-`/tmp/scriptc-native-import-corpus-checkpoint.log`,
-`/tmp/scriptc-native-import-legacy-plain.log`,
-`/tmp/scriptc-native-import-legacy-sanitized.log`,
-`/tmp/scriptc-native-namespace-order-full.log` and
-`/tmp/scriptc-native-namespace-order-clippy.log`. Build, lint and new baseline
-checks are recorded in `/tmp/scriptc-native-import-build-checkpoint.log`,
-`/tmp/scriptc-native-import-lint-checkpoint.log` and
-`/tmp/scriptc-native-import-baselines-check.log`. The wildcard mismatch probe
-is `/tmp/scriptc-native-import-star-probe.json`. These local artifacts are
+`/tmp/js-rust-native-import-api-checkpoint.log`,
+`/tmp/js-rust-native-import-corpus-checkpoint.log`,
+`/tmp/js-rust-native-import-legacy-plain.log`,
+`/tmp/js-rust-native-import-legacy-sanitized.log`,
+`/tmp/js-rust-native-namespace-order-full.log` and
+`/tmp/js-rust-native-namespace-order-clippy.log`. Build, lint and new baseline
+checks are recorded in `/tmp/js-rust-native-import-build-checkpoint.log`,
+`/tmp/js-rust-native-import-lint-checkpoint.log` and
+`/tmp/js-rust-native-import-baselines-check.log`. The wildcard mismatch probe
+is `/tmp/js-rust-native-import-star-probe.json`. These local artifacts are
 not portable release proof.
 
 ## Wildcard checkpoint validation
@@ -207,12 +207,12 @@ image remains unconfigured and neither checkout has `.env.local`; no fresh
 full local fallback was completed. Release readiness and original-consumer
 acceptance therefore remain pending.
 
-Evidence: `/tmp/scriptc-native-star-api-final.log`,
-`/tmp/scriptc-native-star-corpus-final.log`,
-`/tmp/scriptc-native-star-build-checkpoint.log`,
-`/tmp/scriptc-native-star-lint-checkpoint.log`,
-`/tmp/scriptc-native-star-baselines.log` and
-`/tmp/scriptc-native-export-final-review.json`. The last file independently
+Evidence: `/tmp/js-rust-native-star-api-final.log`,
+`/tmp/js-rust-native-star-corpus-final.log`,
+`/tmp/js-rust-native-star-build-checkpoint.log`,
+`/tmp/js-rust-native-star-lint-checkpoint.log`,
+`/tmp/js-rust-native-star-baselines.log` and
+`/tmp/js-rust-native-export-final-review.json`. The last file independently
 confirms Node linking failures and native refusals for invalid named
 re-exports hidden behind a previously visited star or explicit root export.
 The [RSP survey](./rsp-native.md#runtime-star-re-export-resolution) records the
@@ -259,18 +259,18 @@ gate passes all 183 tests and all-target Clippy with
 errors and the same 3,114 warnings. Only the new 3051 preflight/order baseline
 was added, preserving every prior entry.
 
-Evidence: `/tmp/scriptc-native-async-api-final.log`,
-`/tmp/scriptc-native-async-runtime-final.log`,
-`/tmp/scriptc-native-async-clippy-final.log`,
-`/tmp/scriptc-native-async-build.log`, `/tmp/scriptc-native-async-lint.log` and
-`/tmp/scriptc-native-async-baseline-final.log`. These are local checkpoint
+Evidence: `/tmp/js-rust-native-async-api-final.log`,
+`/tmp/js-rust-native-async-runtime-final.log`,
+`/tmp/js-rust-native-async-clippy-final.log`,
+`/tmp/js-rust-native-async-build.log`, `/tmp/js-rust-native-async-lint.log` and
+`/tmp/js-rust-native-async-baseline-final.log`. These are local checkpoint
 artifacts. The full plain/sanitized gate and original-consumer acceptance
 remain pending; no C/LLVM superiority or release readiness is established.
 
 The differential selection validates thirteen programs: native imports
 3041–3051 plus existing async-ordering (1021) and dynamic-rejection (2566)
-regressions. Twelve passed in `/tmp/scriptc-native-async-corpus.log`; the new
-3051 witness then passed in `/tmp/scriptc-native-async-corpus-final.log` after
+regressions. Twelve passed in `/tmp/js-rust-native-async-corpus.log`; the new
+3051 witness then passed in `/tmp/js-rust-native-async-corpus-final.log` after
 the dynamic-await view correction. The twelve normal-exit programs match
 Node stdout, stderr and exit status; 3045 retains the documented exit-13
 stderr limitation. The final 3051 coverage reports `engine: none` and
@@ -327,17 +327,17 @@ limitation. Heap audit is enabled, including the abandoned record cycle.
 Only the new 3052 preflight/order baseline was added; all previous entries
 are preserved.
 
-Local evidence: `/tmp/scriptc-index-record-corpus-final.log`,
-`/tmp/scriptc-index-record-api-final.log` and
-`/tmp/scriptc-index-record-baseline.log`. The earlier failing identity witness
-is `/tmp/scriptc-index-record-before.log`; the independent export admission
-refusal is `/tmp/scriptc-index-record-export-before.log`.
+Local evidence: `/tmp/js-rust-index-record-corpus-final.log`,
+`/tmp/js-rust-index-record-api-final.log` and
+`/tmp/js-rust-index-record-baseline.log`. The earlier failing identity witness
+is `/tmp/js-rust-index-record-before.log`; the independent export admission
+refusal is `/tmp/js-rust-index-record-export-before.log`.
 The Rust runtime source is unchanged, so the prior 183 Cargo tests and Clippy
 result remain historical evidence rather than a new runtime gate.
 
 Workspace build and lint pass, including generated-file and source-ceiling
 checks. Lint retains 3,114 warnings and zero errors. Logs are
-`/tmp/scriptc-index-record-build.log` and `/tmp/scriptc-index-record-lint.log`.
+`/tmp/js-rust-index-record-build.log` and `/tmp/js-rust-index-record-lint.log`.
 These focused results do not replace the pending full plain/sanitized gate,
 original-consumer acceptance or measured C/LLVM comparison.
 
@@ -388,7 +388,7 @@ and async record callbacks, mutation across await and differently shaped
 compatible arguments. Both require the engine to be absent and run under
 the Rust heap audit with Node output/error/exit parity.
 
-The original failing witness is `/tmp/scriptc-declared-record-before.log`:
+The original failing witness is `/tmp/js-rust-declared-record-before.log`:
 Rust printed `identity false false` and retained the old field value.
 Original-consumer survey results and remaining telemetry barriers are in
 [rsp-native.md](./rsp-native.md#shared-declared-field-record-callbacks).
@@ -404,15 +404,15 @@ source is unchanged; no fresh Cargo test/Clippy gate is claimed.
 
 Workspace build and lint pass (zero errors, 3,114 existing warnings), including
 generated files and source ceilings. Only the two new preflight/order
-baselines were added. Logs: `/tmp/scriptc-shared-record-api-verified.log`,
-`/tmp/scriptc-shared-record-corpus-final.log`,
-`/tmp/scriptc-shared-record-sanitized.log`,
-`/tmp/scriptc-shared-record-build-final.log`,
-`/tmp/scriptc-shared-record-lint-final.log` and
-`/tmp/scriptc-shared-record-baseline.log`.
+baselines were added. Logs: `/tmp/js-rust-shared-record-api-verified.log`,
+`/tmp/js-rust-shared-record-corpus-final.log`,
+`/tmp/js-rust-shared-record-sanitized.log`,
+`/tmp/js-rust-shared-record-build-final.log`,
+`/tmp/js-rust-shared-record-lint-final.log` and
+`/tmp/js-rust-shared-record-baseline.log`.
 
 These are focused local results. The Sandbox attempt stops before tests
-because `SCRIPTC_SANDBOX_IMAGE` is absent
-(`/tmp/scriptc-shared-record-sandbox.log`); a fresh full local fallback has
+because `JS_RUST_SANDBOX_IMAGE` is absent
+(`/tmp/js-rust-shared-record-sandbox.log`); a fresh full local fallback has
 not completed. The full gate remains pending/red. No release certification,
 complete consumer acceptance or performance superiority is established.

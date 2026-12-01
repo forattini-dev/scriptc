@@ -1,6 +1,6 @@
 /* Outbound native FFI is an integration lane rather than a corpus case:
  * Node has no equivalent static-link surface to differential-run. The same
- * TypeScript and native archive run through BOTH scriptc backends, and the
+ * TypeScript and native archive run through BOTH js-rust backends, and the
  * result bytes must match. The fixture covers every value ABI class,
  * integer coercion, embedded-NUL/UTF-8 string spans, byte spans, format-2
  * raw/context callbacks, format-3 callback cstring/span copies (lossy UTF-8,
@@ -12,15 +12,15 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compile, loadFfiProfile } from "@scriptc/compiler";
+import { compile, loadFfiProfile } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureRoot = join(repoRoot, "tests/ffi");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 const flavor = sanitize ? "san" : "plain";
 const cacheRoot = join(
   repoRoot,
-  "node_modules/.cache/scriptc-tests/ffi",
+  "node_modules/.cache/js-rust-tests/ffi",
   flavor,
 );
 
@@ -152,7 +152,7 @@ describe.each(["c", "llvm"] as const)("outbound native FFI, %s backend", (backen
     }
     const run = spawnSync(result.binaryPath, [], { encoding: "utf8" });
     expect(run.status).not.toBe(0);
-    expect(run.stderr).toContain("scriptc: native callback passed a NULL cstring");
+    expect(run.stderr).toContain("js-rust: native callback passed a NULL cstring");
   });
 
   test("a throw from marshalled delivery follows timer-style uncaught behavior and drains safely", async () => {
@@ -296,13 +296,13 @@ test("manifest validation is strict and source-facing", () => {
   const result = loadFfiProfile(path);
   expect(result.ok).toBe(false);
   if (!result.ok) {
-    expect(result.diagnostics[0]?.code).toBe("SC5001");
+    expect(result.diagnostics[0]?.code).toBe("JSR5001");
     expect(result.diagnostics[0]?.message).toContain("not a C identifier");
   }
 });
 
 test("manifest parsing and cache identity use one byte snapshot", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-ffi-snapshot-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-ffi-snapshot-"));
   const path = join(dir, "profile.json");
   try {
     const first = Buffer.from(JSON.stringify({
@@ -340,7 +340,7 @@ test("manifest validation reports a missing native link input", () => {
   const result = loadFfiProfile(path);
   expect(result.ok).toBe(false);
   if (!result.ok) {
-    expect(result.diagnostics[0]?.code).toBe("SC5001");
+    expect(result.diagnostics[0]?.code).toBe("JSR5001");
     expect(result.diagnostics[0]?.message).toContain("cannot be read");
   }
 });
@@ -604,7 +604,7 @@ test.each([
   const result = loadFfiProfile(path);
   expect(result.ok).toBe(false);
   if (!result.ok) {
-    expect(result.diagnostics[0]?.code).toBe("SC5001");
+    expect(result.diagnostics[0]?.code).toBe("JSR5001");
     expect(result.diagnostics[0]?.message).toContain(message);
   }
 });
@@ -618,7 +618,7 @@ test.each([
       "console.log(nativeScale('21'));",
       "",
     ].join("\n"),
-    code: "SC5003",
+    code: "JSR5003",
     message: "parameter 1",
   },
   {
@@ -630,7 +630,7 @@ test.each([
       "console.log(stored);",
       "",
     ].join("\n"),
-    code: "SC5003",
+    code: "JSR5003",
     message: "direct, non-generic calls only",
   },
   {
@@ -641,7 +641,7 @@ test.each([
       "console.log(nativeScale(21));",
       "",
     ].join("\n"),
-    code: "SC5002",
+    code: "JSR5002",
     message: "signature-only",
   },
   {
@@ -652,7 +652,7 @@ test.each([
       "console.log('ok');",
       "",
     ].join("\n"),
-    code: "SC5003",
+    code: "JSR5003",
     message: "parameter 1",
   },
   {
@@ -662,7 +662,7 @@ test.each([
       "console.log('ok');",
       "",
     ].join("\n"),
-    code: "SC5002",
+    code: "JSR5002",
     message: "signature-only",
   },
   {
@@ -673,7 +673,7 @@ test.each([
       "console.log('ok');",
       "",
     ].join("\n"),
-    code: "SC5003",
+    code: "JSR5003",
     message: "parameter 1 is 'never'",
   },
   {
@@ -684,7 +684,7 @@ test.each([
       "console.log('ok');",
       "",
     ].join("\n"),
-    code: "SC5003",
+    code: "JSR5003",
     message: "return type is 'never'",
   },
   {
@@ -695,7 +695,7 @@ test.each([
       "console.log('ok');",
       "",
     ].join("\n"),
-    code: "SC5003",
+    code: "JSR5003",
     message: "may supply any number",
   },
 ])("rejects $name", async ({ id, source, code, message }) => {
@@ -786,7 +786,7 @@ test.each([
     });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.diagnostics[0]?.code).toBe("SC5003");
+      expect(result.diagnostics[0]?.code).toBe("JSR5003");
       expect(result.diagnostics[0]?.message).toContain(
         `callback 'visit' parameter 1 is '${type}'`,
       );
@@ -803,7 +803,7 @@ describe.each(["c", "llvm"] as const)("FFI binding identity, %s backend", (backe
     // files below node_modules, where this suite keeps compiler artifacts.
     // Keep the reference input in the OS temp tree and only outputs/cache in
     // node_modules.
-    const sourceDir = mkdtempSync(join(tmpdir(), "scriptc-ffi-shadow-"));
+    const sourceDir = mkdtempSync(join(tmpdir(), "js-rust-ffi-shadow-"));
     const entry = join(sourceDir, "main.ts");
     const profilePath = join(outDir, "profile.json");
     try {
@@ -1007,7 +1007,7 @@ describe.each(["c", "llvm"] as const)("retained FFI release traps, %s backend", 
     const run = spawnSync(result.binaryPath, [], { encoding: "utf8" });
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain(
-      "scriptc: releasing a native callback registration that does not exist",
+      "js-rust: releasing a native callback registration that does not exist",
     );
   });
 });
@@ -1053,7 +1053,7 @@ test("retained callback calls reject function adapters that would change identit
   });
   expect(result.ok).toBe(false);
   if (!result.ok) {
-    expect(result.diagnostics[0]?.code).toBe("SC5003");
+    expect(result.diagnostics[0]?.code).toBe("JSR5003");
     expect(result.diagnostics[0]?.message).toContain("would change its release identity");
   }
 });
@@ -1113,13 +1113,13 @@ test("retained release calls reject an inline function literal", async () => {
   });
   expect(result.ok).toBe(false);
   if (!result.ok) {
-    expect(result.diagnostics[0]?.code).toBe("SC5003");
+    expect(result.diagnostics[0]?.code).toBe("JSR5003");
     expect(result.diagnostics[0]?.message).toContain("cannot be an inline function value");
   }
 });
 
 test.each(sanitize ? ["c", "llvm"] as const : ["rust", "c", "llvm"] as const)(
-  "a missing FFI symbol is an SC5004 diagnostic, not a rejected compile (%s)", async (backend) => {
+  "a missing FFI symbol is an JSR5004 diagnostic, not a rejected compile (%s)", async (backend) => {
   const outDir = join(cacheRoot, `missing-symbol-${backend}`);
   mkdirSync(outDir, { recursive: true });
   const entry = join(outDir, "main.ts");
@@ -1159,7 +1159,7 @@ test.each(sanitize ? ["c", "llvm"] as const : ["rust", "c", "llvm"] as const)(
   expect(result.ok).toBe(false);
   if (!result.ok) {
     expect(result.diagnostics).toHaveLength(1);
-    expect(result.diagnostics[0]?.code).toBe("SC5004");
+    expect(result.diagnostics[0]?.code).toBe("JSR5004");
     expect(result.diagnostics[0]?.message).toContain(missingSymbol);
     expect(result.diagnostics[0]?.message).toContain("could not link the generated program");
     expect(result.diagnostics[0]?.loc.file).toBe(profilePath);

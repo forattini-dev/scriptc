@@ -6,7 +6,7 @@ import { analyze } from "../src/index.js";
 import { Ts7Host } from "../src/frontend/ts7/program-adapter.js";
 
 test("npm surface attribution releases the previous checker before probing candidates", () => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-npm-lifecycle-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-npm-lifecycle-"));
   const live = new Set<Ts7Host>();
   let peak = 0;
   const createProgram = Ts7Host.prototype.createProgram;

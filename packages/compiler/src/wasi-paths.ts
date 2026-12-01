@@ -3,7 +3,7 @@ import { posix, win32 } from "node:path";
 
 export type HostPathFlavor = "posix" | "win32";
 
-/** Translate a host path into the namespace exposed by scriptc's WASI
+/** Translate a host path into the namespace exposed by js-rust's WASI
  * runner. The caller's working tree is guest `/`; the host temp directory
  * is guest `/tmp`. Paths outside both capabilities have no guest spelling. */
 export function wasiGuestPath(

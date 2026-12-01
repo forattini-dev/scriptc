@@ -24,7 +24,7 @@ async function reach(lockPath: string): Promise<"spawned" | "joined"> {
 }
 
 async function main(): Promise<void> {
-  const lockPath = join(tmpdir(), `scriptc-lock-${process.pid}.lock`);
+  const lockPath = join(tmpdir(), `js-rust-lock-${process.pid}.lock`);
   await rm(lockPath, { force: true });
   const holder = await tryAcquireExclusiveLock(lockPath);
   console.log("holder", holder !== null);

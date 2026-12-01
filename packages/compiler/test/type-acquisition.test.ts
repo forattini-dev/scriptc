@@ -36,6 +36,6 @@ test("async analysis reports acquisition failures as diagnostics", async () => {
   const root = fixture();
   const result = await analyzeAsync(join(root, "main.ts"), { typeAcquisition: { mode: "offline", cacheDir: join(root, "empty-cache") } });
   expect(result.coverage.preflightFailed).toBe(true);
-  expect(result.coverage.diagnostics.map(d => d.code)).toEqual(["SC4030"]);
+  expect(result.coverage.diagnostics.map(d => d.code)).toEqual(["JSR4030"]);
   expect(result.coverage.diagnostics[0]?.message).toContain("lock miss");
 });

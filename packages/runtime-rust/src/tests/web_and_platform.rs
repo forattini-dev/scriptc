@@ -410,9 +410,9 @@
 
     #[test]
     fn string_case_conversion_handles_ascii() {
-        let value = string("ScriptC 42");
-        assert_eq!(string_to_lower_case(&value).as_ref(), "scriptc 42");
-        assert_eq!(string_to_upper_case(&value).as_ref(), "SCRIPTC 42");
+        let value = string("JsRust 42");
+        assert_eq!(string_to_lower_case(&value).as_ref(), "js-rust 42");
+        assert_eq!(string_to_upper_case(&value).as_ref(), "JS_RUST 42");
         assert!(string_includes(&value, &string("iptC"), 0.0));
         assert!(!string_includes(&value, &string("iptc"), 0.0));
     }
@@ -911,7 +911,7 @@
     fn append_creates_empty_files_and_keeps_existing_content_and_permissions() {
         let suffix = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let path = std::env::temp_dir().join(format!("scriptc-append-{}-{suffix}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("js-rust-append-{}-{suffix}", std::process::id()));
         let name = JsString::from(path.to_string_lossy().as_ref());
         fs_append_file_mode(&name, &string(""), 0o600 as f64, false);
         assert_eq!(std::fs::read(&path).unwrap(), b"");
@@ -941,13 +941,13 @@
         })).expect_err("unsupported path must fail before opening a lossy spelling");
         let caught = caught_from_panic(payload);
         assert_eq!(caught_error_name(&caught).as_ref(), "TypeError");
-        assert_eq!(caught_error_message(&caught).as_ref(), "scriptc: lone UTF-16 append paths are not ported");
+        assert_eq!(caught_error_message(&caught).as_ref(), "js-rust: lone UTF-16 append paths are not ported");
     }
 
     #[cfg(windows)]
     #[test]
     fn append_mode_sets_readonly_only_on_creation() {
-        let prefix = format!("{}\\scriptc-append-readonly-", std::env::temp_dir().display());
+        let prefix = format!("{}\\js-rust-append-readonly-", std::env::temp_dir().display());
         let directory = fs_mkdtemp(&string(&prefix));
         let readonly = string(&format!("{directory}\\readonly"));
         let existing = string(&format!("{directory}\\existing"));
@@ -967,7 +967,7 @@
     #[test]
     fn read_whole_utf8_keeps_bom_and_replaces_malformed_bytes() {
         let suffix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let path = std::env::temp_dir().join(format!("scriptc-read-{}-{suffix}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("js-rust-read-{}-{suffix}", std::process::id()));
         std::fs::write(&path, [0xef, 0xbb, 0xbf, b'A', 0, 0xff, 0xc0, 0xaf, 0xe2, 0x82, b'B']).unwrap();
         let name = string(path.to_string_lossy().as_ref());
         let plain = fs_read_file(&name);
@@ -985,7 +985,7 @@
             .expect_err("lone UTF-16 path must not be read under a replacement spelling");
         let caught = caught_from_panic(payload);
         assert_eq!(caught_error_name(&caught).as_ref(), "TypeError");
-        assert_eq!(caught_error_message(&caught).as_ref(), "scriptc: lone UTF-16 read paths are not ported");
+        assert_eq!(caught_error_message(&caught).as_ref(), "js-rust: lone UTF-16 read paths are not ported");
     }
 
     #[test]
@@ -996,7 +996,7 @@
             .expect("the test clock must follow the Unix epoch")
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "scriptc-runtime-file-handle-{}-{suffix}",
+            "js-rust-runtime-file-handle-{}-{suffix}",
             std::process::id()
         ));
         std::fs::write(&path, b"handle").expect("the FileHandle fixture must be writable");
@@ -1034,7 +1034,7 @@
             .expect("the test clock must follow the Unix epoch")
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "scriptc-runtime-file-handle-data-{}-{suffix}",
+            "js-rust-runtime-file-handle-data-{}-{suffix}",
             std::process::id()
         ));
         std::fs::write(&path, b"abcdef").expect("the FileHandle fixture must be writable");
@@ -1097,7 +1097,7 @@
 
     #[test]
     fn process_environment_overlay_updates_reads_and_inherited_children() {
-        let name = string("SCRIPTC_RUNTIME_ENV_OVERLAY_TEST");
+        let name = string("JS_RUST_RUNTIME_ENV_OVERLAY_TEST");
         let value = string("written");
         process_env_unset(&name);
         assert_eq!(process_env_get(&name), None);
@@ -1111,7 +1111,7 @@
         #[cfg(unix)]
         {
             let mut command = std::process::Command::new("sh");
-            command.args(["-c", "printf %s \"$SCRIPTC_RUNTIME_ENV_OVERLAY_TEST\""]);
+            command.args(["-c", "printf %s \"$JS_RUST_RUNTIME_ENV_OVERLAY_TEST\""]);
             process_env_apply(&mut command);
             let output = command.output().expect("the environment child must run");
             assert_eq!(output.stdout, b"written");
@@ -1132,7 +1132,7 @@
             .expect("the test clock must follow the Unix epoch")
             .as_nanos();
         let dir = std::env::temp_dir().join(format!(
-            "scriptc-runtime-rename-{}-{suffix}",
+            "js-rust-runtime-rename-{}-{suffix}",
             std::process::id()
         ));
         std::fs::create_dir(&dir).expect("the rename fixture directory must be creatable");

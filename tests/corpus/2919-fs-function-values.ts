@@ -22,7 +22,7 @@ import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 const cjsFs = require("node:fs") as typeof import("node:fs");
-const root = join(tmpdir(), `scriptc-fs-values-${process.pid}`);
+const root = join(tmpdir(), `js-rust-fs-values-${process.pid}`);
 if (fs.existsSync(root)) fs.rmSync(root, { recursive: true, force: true });
 
 function callPathBool(fn: (path: string) => boolean, path: string): boolean {

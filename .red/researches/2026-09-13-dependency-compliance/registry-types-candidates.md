@@ -16,7 +16,7 @@ Read-only npm registry metadata checked on 2026-09-13T17:01:50.782240+00:00. No 
 
 All expose `types: index.d.ts`. `@types/js-yaml` additionally provides conditional type exports (`index.d.mts` for import, `index.d.ts` default). JSON preserves exact registry URLs, status, description, deprecation value, dependencies, exports, publication/lookup times and tarball integrity metadata.
 
-Installing these is not an automatic native-build fix: scriptc auto-admission currently rejects third-party `@types` as the package declaration source, and native body lowering still needs correct JS inference and runtime semantics. New declarations must match the actual installed versions and consumers must validate dynamic inputs; avoid any-only shims.
+Installing these is not an automatic native-build fix: js-rust auto-admission currently rejects third-party `@types` as the package declaration source, and native body lowering still needs correct JS inference and runtime semantics. New declarations must match the actual installed versions and consumers must validate dynamic inputs; avoid any-only shims.
 
 ## Exact subpath follow-up
 

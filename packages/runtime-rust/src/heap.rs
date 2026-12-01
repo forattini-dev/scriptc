@@ -79,7 +79,7 @@ where
     pub fn new(value: T) -> Self {
         let id = NEXT_NODE_ID.with(|next| {
             let id = next.get();
-            next.set(id.checked_add(1).expect("scriptc: heap id overflow"));
+            next.set(id.checked_add(1).expect("js-rust: heap id overflow"));
             id
         });
         LIVE_NODES.with(|count| count.set(count.get() + 1));
@@ -116,7 +116,7 @@ where
     }
 
     fn rc(&self) -> &Rc<Node<T>> {
-        self.inner.as_ref().expect("scriptc: moved heap handle")
+        self.inner.as_ref().expect("js-rust: moved heap handle")
     }
 }
 

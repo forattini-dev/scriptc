@@ -44,11 +44,11 @@ fn native_is_frozen_value(value: NativeValue) -> bool {
             native_value_array_is_frozen(&value).unwrap_or(false)
         }
         // Class instances cannot be frozen, sealed or made non-extensible
-        // natively (those operations throw SC1031), so they never are.
+        // natively (those operations throw JSR1031), so they never are.
         _ if native_value_is_instance(&value) => false,
         _ => runtime::throw_error_code(
-            "scriptc SC1031: Object.isFrozen requires native object integrity semantics".into(),
-            "SC1031",
+            "js-rust JSR1031: Object.isFrozen requires native object integrity semantics".into(),
+            "JSR1031",
         ),
     }
 }
@@ -70,8 +70,8 @@ fn native_freeze_value(value: NativeValue) -> NativeValue {
         }
         NativeValue::Object(store) | NativeValue::Record(_, store) => store.clone(),
         _ => runtime::throw_error_code(
-            "scriptc SC1031: Object.freeze requires native object integrity semantics".into(),
-            "SC1031",
+            "js-rust JSR1031: Object.freeze requires native object integrity semantics".into(),
+            "JSR1031",
         ),
     };
     let weak = runtime::WeakKey::new(&store);
@@ -353,8 +353,8 @@ fn native_descriptor_flag(value: NativeValue, name: &str) -> Option<bool> {
         NativeValue::Undefined => None,
         NativeValue::Boolean(value) => Some(value),
         _ => runtime::throw_error_code(
-            format!("scriptc SC1031: property descriptor {name} requires a boolean"),
-            "SC1031",
+            format!("js-rust JSR1031: property descriptor {name} requires a boolean"),
+            "JSR1031",
         ),
     }
 }
@@ -368,8 +368,8 @@ fn native_define_ordinary_accessor(
 ) -> NativeValue {
     let NativeValue::String(key) = key else {
         runtime::throw_error_code(
-            "scriptc SC1031: accessor keys require strings".into(),
-            "SC1031",
+            "js-rust JSR1031: accessor keys require strings".into(),
+            "JSR1031",
         )
     };
     if !native_value_is_function(&getter) && !matches!(getter, NativeValue::Undefined) {
@@ -380,8 +380,8 @@ fn native_define_ordinary_accessor(
     }
     let Some(weak) = native_getter_registry_key(&target) else {
         runtime::throw_error_code(
-            "scriptc SC1031: accessor target requires an ordinary object or function".into(),
-            "SC1031",
+            "js-rust JSR1031: accessor target requires an ordinary object or function".into(),
+            "JSR1031",
         );
     };
     let mut registry = runtime::weak_map_get::<NativeGetters>(&weak, &weak).unwrap_or_default();
@@ -454,15 +454,15 @@ fn native_define_ordinary_setter(
     configurable: NativeValue,
 ) -> NativeValue {
     let NativeValue::String(key) = key else {
-        runtime::throw_error_code("scriptc SC1031: setter keys require strings".into(), "SC1031")
+        runtime::throw_error_code("js-rust JSR1031: setter keys require strings".into(), "JSR1031")
     };
     if !native_value_is_function(&setter) && !matches!(setter, NativeValue::Undefined) {
         runtime::throw_type_error("Setter must be a function or undefined".into());
     }
     let Some(weak) = native_getter_registry_key(&target) else {
         runtime::throw_error_code(
-            "scriptc SC1031: setter target requires an ordinary object, function, or class instance".into(),
-            "SC1031",
+            "js-rust JSR1031: setter target requires an ordinary object, function, or class instance".into(),
+            "JSR1031",
         );
     };
     let mut registry = runtime::weak_map_get::<NativeGetters>(&weak, &weak).unwrap_or_default();
@@ -597,8 +597,8 @@ fn native_define_ordinary_getter(
             return native_define_symbol_getter(target, key, getter, enumerable, configurable);
         }
         _ => runtime::throw_error_code(
-            "scriptc SC1031: getter keys require strings or symbols".into(),
-            "SC1031",
+            "js-rust JSR1031: getter keys require strings or symbols".into(),
+            "JSR1031",
         ),
     };
     if !native_value_is_function(&getter) && !matches!(getter, NativeValue::Undefined) {
@@ -606,8 +606,8 @@ fn native_define_ordinary_getter(
     }
     let Some(weak) = native_getter_registry_key(&target) else {
         runtime::throw_error_code(
-            "scriptc SC1031: getter target requires an ordinary object, function, or class instance".into(),
-            "SC1031",
+            "js-rust JSR1031: getter target requires an ordinary object, function, or class instance".into(),
+            "JSR1031",
         );
     };
     if native_function_properties(&target).is_some() {
@@ -762,8 +762,8 @@ fn native_define_symbol_getter(
     }
     let (NativeValue::Object(store) | NativeValue::Record(_, store)) = &target else {
         runtime::throw_error_code(
-            "scriptc SC1031: symbol-keyed getters require an ordinary object".into(),
-            "SC1031",
+            "js-rust JSR1031: symbol-keyed getters require an ordinary object".into(),
+            "JSR1031",
         )
     };
     let store = store.clone();

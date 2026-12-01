@@ -1,12 +1,12 @@
 {
-  "name": "scriptc-monorepo",
+  "name": "js-rust-monorepo",
   "private": true,
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
     "build": "pnpm -r --filter \"./packages/*\" run build",
-    "build:fresh": "rm -rf packages/compiler/dist packages/cli/dist node_modules/.cache/scriptc-tsc && pnpm build",
+    "build:fresh": "rm -rf packages/compiler/dist packages/cli/dist node_modules/.cache/js-rust-tsc && pnpm build",
     "test": "vitest run",
     "test:rust:san": "node scripts/test-rust-sanitizer.mjs",
     "test:ts7": "node scripts/test-ts7.mjs",
@@ -14,8 +14,8 @@
     "test:compiler-rust:ir": "tsx scripts/check-compiler-rust-ir.ts",
     "build:compiler-rust": "rustup run 1.98.0 cargo build --locked --manifest-path packages/compiler-rust/Cargo.toml",
     "test:compiler-rust": "rustup run 1.98.0 cargo test --locked --manifest-path packages/compiler-rust/Cargo.toml -- --test-threads=1",
-    "scriptc:native": "rustup run 1.98.0 cargo run --locked --manifest-path packages/compiler-rust/Cargo.toml --",
-    "scriptc:legacy": "tsx packages/cli/src/main.ts",
+    "js-rust:native": "rustup run 1.98.0 cargo run --locked --manifest-path packages/compiler-rust/Cargo.toml --",
+    "js-rust:legacy": "tsx packages/cli/src/main.ts",
     "test:test262": "tsx tests/test262/run.ts",
     "test:test262:fetch": "node tests/test262/fetch.mjs",
     "test:fetch-conformance": "vitest run tests/harness/fetch-conformance.test.ts",
@@ -39,7 +39,7 @@
     "node-compat": "pnpm --filter @internal/compatibility run update",
     "node-compat:backlog": "pnpm --filter @internal/compatibility run backlog --",
     "node-compat:check": "pnpm --filter @internal/compatibility run check",
-    "scriptc": "tsx packages/cli/src/main.ts"
+    "js-rust": "tsx packages/cli/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

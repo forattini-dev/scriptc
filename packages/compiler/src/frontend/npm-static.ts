@@ -32,7 +32,7 @@
  *     @types twin is hidden whole — the bundler resolution then lands on
  *     the shipped JS, which allowJs + maxNodeModuleJsDepth admit into the
  *     program as checkable source.
- *   - scriptc's own resolver (resolve.ts) mirrors the same answer: for an
+ *   - js-rust's own resolver (resolve.ts) mirrors the same answer: for an
  *     opted-in package the types pass is skipped, the "types" export
  *     condition is dropped, and the @types mangling never runs.
  * Both worlds agreeing, the package's entry (and its internal relative
@@ -198,9 +198,9 @@ function shadowTargetOf(path: string): { pkg: string; viaTypes: boolean } | null
  *      and every "types"/"typings" condition key inside "exports"
  *      (recursively; condition objects nest) — so resolution lands on
  *      runtime source;
- *   2. a package-authored "scriptc" condition is hoisted into the standard
+ *   2. a package-authored "js-rust" condition is hoisted into the standard
  *      import/require conditions understood by the TypeScript resolver. The
- *      runtime resolver already includes "scriptc" in its condition set;
+ *      runtime resolver already includes "js-rust" in its condition set;
  *      this rewrite makes the checker join that same portable source graph;
  *   3. CJS-first: a condition object carrying BOTH "import" and "require"
  *      has its "import" value REWRITTEN to the "require" target. The
@@ -226,7 +226,7 @@ export function npmStaticTransformPkgJson(pkg: Record<string, unknown>): void {
     const obj = v as Record<string, unknown>;
     delete obj["types"];
     delete obj["typings"];
-    const hoistCondition = (condition: "scriptc" | "node"): void => {
+    const hoistCondition = (condition: "js-rust" | "node"): void => {
       if (obj[condition] === undefined) return;
       const entries = Object.entries(obj);
       for (const k of Object.keys(obj)) delete obj[k];
@@ -246,10 +246,10 @@ export function npmStaticTransformPkgJson(pkg: Record<string, unknown>): void {
         }
       }
     };
-    // 0. The package-authored "scriptc" condition HOISTS for the checker.
+    // 0. The package-authored "js-rust" condition HOISTS for the checker.
     //    Only opted-in packages pass through this transform, so ordinary
     //    TypeScript/Node consumers continue to resolve their normal entry.
-    hoistCondition("scriptc");
+    hoistCondition("js-rust");
     // 1. The "node" condition HOISTS: Node's runtime resolution matches it
     //    (yaml's `{ types, node: "./dist/index.js", default: "./browser/
     //    index.js" }` runs the node dist; the browser dist is a DIFFERENT
@@ -355,7 +355,7 @@ export function npmStaticFsShadow(): NpmStaticFsShadow | null {
           if (source !== null) {
             const answer = rewriteBundlerCjsExports(source, path);
             if (answer !== null && typeof answer === "object") {
-              reportNpmStaticOffender(target.pkg, process.env["SCRIPTC_TRACE_FENCE"] ? `${answer.degrade} [${path}]` : answer.degrade);
+              reportNpmStaticOffender(target.pkg, process.env["JS_RUST_TRACE_FENCE"] ? `${answer.degrade} [${path}]` : answer.degrade);
             } else {
               rewritten = path.endsWith(".cjs") ? answer : types.append(path, answer ?? source, target.pkg);
             }

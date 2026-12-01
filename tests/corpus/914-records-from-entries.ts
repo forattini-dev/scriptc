@@ -54,7 +54,7 @@ console.log((remade["list"] as number[]).length, (remade["obj"] as { k: string }
 // A declared-key collision with the RIGHT runtime type write-throughs to
 // the struct slot (the wrong-typed collision throws the catchable
 // TypeError — a documented divergence from Node's no-op `as`, exercised
-// scriptc-only in the dyncheck harness, not here where Node is the
+// js-rust-only in the dyncheck harness, not here where Node is the
 // oracle).
 const okCollision = Object.fromEntries(Object.entries(
   JSON.parse('{"input":"0.5","other":"x"}') as Record<string, unknown>

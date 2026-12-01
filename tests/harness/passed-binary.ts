@@ -6,7 +6,7 @@ import { isAbsolute, relative, resolve } from "node:path";
  * Retain a digest receipt and generated sources; never evict failed cases,
  * production caches, or consumer acceptance artifacts. */
 export function discardPassedBinary(root: string, binary: string, test: string): void {
-  if (process.env["SCRIPTC_TEST_DISCARD_PASSED_BINARIES"] !== "1") return;
+  if (process.env["JS_RUST_TEST_DISCARD_PASSED_BINARIES"] !== "1") return;
   const path = resolve(binary);
   const child = relative(realpathSync(root), realpathSync(path));
   if (!child || child === ".." || child.startsWith("../") || child.startsWith("..\\") || isAbsolute(child)) {
@@ -25,10 +25,10 @@ export function discardPassedBinary(root: string, binary: string, test: string):
       throw new Error(`passed debug companion is outside the corpus scratch directory or is not a regular file: ${companion}`);
     }
     const companionSha = createHash("sha256").update(readFileSync(companion)).digest("hex");
-    writeFileSync(`${companion}.passed.json`, JSON.stringify({ test, binary: companionChild, bytes: companionStat.size, sha256: companionSha, runId: process.env["SCRIPTC_TEST_RUN_ID"], passedAt: new Date().toISOString(), kind: "debug-companion" }, null, 2) + "\n");
+    writeFileSync(`${companion}.passed.json`, JSON.stringify({ test, binary: companionChild, bytes: companionStat.size, sha256: companionSha, runId: process.env["JS_RUST_TEST_RUN_ID"], passedAt: new Date().toISOString(), kind: "debug-companion" }, null, 2) + "\n");
     unlinkSync(companion);
   }
   const sha256 = createHash("sha256").update(readFileSync(path)).digest("hex");
-  writeFileSync(`${path}.passed.json`, JSON.stringify({ test, binary: child, bytes: stat.size, sha256, runId: process.env["SCRIPTC_TEST_RUN_ID"], passedAt: new Date().toISOString() }, null, 2) + "\n");
+  writeFileSync(`${path}.passed.json`, JSON.stringify({ test, binary: child, bytes: stat.size, sha256, runId: process.env["JS_RUST_TEST_RUN_ID"], passedAt: new Date().toISOString() }, null, 2) + "\n");
   unlinkSync(path);
 }

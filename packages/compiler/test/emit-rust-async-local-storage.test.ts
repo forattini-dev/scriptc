@@ -14,7 +14,7 @@ test.each([
   "2214-dc-bind-store.cjs",
 ])("Rust async context matches Node: %s", async (fixtureName) => {
   const fixture = resolve("tests/corpus", fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-async-context-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-async-context-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -30,7 +30,7 @@ test.each([
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust default Set parameters match Node", async () => {
   const fixture = resolve("tests/corpus/1550-param-defaults-func-set.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-default-set-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-default-set-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -27,7 +27,7 @@ test("Rust default Set parameters match Node", async () => {
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

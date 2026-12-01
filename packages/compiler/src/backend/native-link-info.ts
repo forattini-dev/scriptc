@@ -62,7 +62,7 @@ export interface NativeSourceSet {
 }
 
 export interface NativeLinkInfo {
-  schema: "scriptc.native-link-info.v1";
+  schema: "js-rust.native-link-info.v1";
   format: 1;
   compiler_version: string;
   object_abi: {
@@ -88,7 +88,7 @@ export interface NativeLinkInfo {
   };
   runtime_pack: {
     kind: "source";
-    package: "@scriptc/runtime";
+    package: "@js-rust/runtime";
     version: string;
     root: string;
     path_base: "runtime_pack.root";
@@ -123,7 +123,7 @@ function runtimeSourceRecipe(
 ): { sets: NativeSourceSet[]; systemLibraries: string[]; driverFlags: string[] } {
   const dynamic = features.dynamic;
   const executableSectionFlags = executableSectionEliminationFlags(target.platform);
-  const curlFetch = dynamic && features.fetch && env["SCRIPTC_FETCH_CURL"] === "1";
+  const curlFetch = dynamic && features.fetch && env["JS_RUST_FETCH_CURL"] === "1";
   const nativeFetch = features.fetch && !curlFetch;
   const netIsland = dynamic && (features.netIsland || nativeFetch);
   const net = features.net || nativeFetch || netIsland;
@@ -219,7 +219,7 @@ function runtimeSourceRecipe(
     sets.push({
       name: "libregexp",
       output: "archive",
-      suggested_output: "libscriptc-regexp.a",
+      suggested_output: "libjs-rust-regexp.a",
       sources: LRE_SOURCES.map((source) => packagePath("vendor", "quickjs-ng", source)),
       include_directories: ["vendor/quickjs-ng"],
       defines: [],
@@ -234,7 +234,7 @@ function runtimeSourceRecipe(
     sets.push({
       name: "quickjs",
       output: "archive",
-      suggested_output: "libscriptc-quickjs.a",
+      suggested_output: "libjs-rust-quickjs.a",
       sources: QJS_ENGINE_SOURCES.map((source) => packagePath("vendor", "quickjs-ng", source)),
       include_directories: ["vendor/quickjs-ng"],
       defines: ["QUICKJS_NG_BUILD", "_GNU_SOURCE", "NDEBUG"],
@@ -253,7 +253,7 @@ function runtimeSourceRecipe(
     sets.push({
       name: "mbedtls",
       output: "archive",
-      suggested_output: "libscriptc-mbedtls.a",
+      suggested_output: "libjs-rust-mbedtls.a",
       sources: [],
       include_directories: ["vendor/mbedtls/include", "vendor/mbedtls/library"],
       defines: [],
@@ -315,7 +315,7 @@ export async function createNativeLinkInfo(options: {
     .filter((set) => set.output === "archive")
     .map((set) => set.suggested_output);
   return {
-    schema: "scriptc.native-link-info.v1",
+    schema: "js-rust.native-link-info.v1",
     format: 1,
     compiler_version: compilerReleaseVersion(),
     object_abi: {
@@ -341,7 +341,7 @@ export async function createNativeLinkInfo(options: {
     },
     runtime_pack: {
       kind: "source",
-      package: "@scriptc/runtime",
+      package: "@js-rust/runtime",
       version: runtimeVersion,
       root,
       path_base: "runtime_pack.root",

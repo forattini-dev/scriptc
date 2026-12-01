@@ -219,14 +219,14 @@ pub(super) fn definitions(
             output.push_str(&format!("self.c{i} = None;"));
         }
         output.push_str("} }\n");
-        output.push_str(&format!("fn native_linear_resume_{index}_{stage}(frame: runtime::Gc<{name}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"scriptc: cleared target\").clone());"));
+        output.push_str(&format!("fn native_linear_resume_{index}_{stage}(frame: runtime::Gc<{name}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"js-rust: cleared target\").clone());"));
         for (i, local) in plan.live[stage].iter().enumerate() {
             let mutable = if local.mutable && !local.boxed {
                 "mut "
             } else {
                 ""
             };
-            output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"scriptc: cleared capture\").clone());", local.id));
+            output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"js-rust: cleared capture\").clone());", local.id));
         }
         output.push_str(&format!("let guard = target.clone(); runtime::promise_run_segment(&guard, move || match outcome {{ Err(reason) => native_linear_catch_{index}(&target, reason), Ok(value) => {{ let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{"));
         if let Some((_, Some(id))) = suspension(&plan.body[*point]) {

@@ -149,14 +149,14 @@ export function emitSharedRecordDefinition(context: RustDefinitionContext, shape
   context.line(`#[derive(Clone)] struct ${name} { object: ${dyn} }`);
   context.line(`impl PartialEq for ${name} { fn eq(&self, other: &Self) -> bool { self.ptr_eq(other) } }`);
   context.line(`impl ${name} {`);
-  context.line(`fn identity(&self) -> usize { match &self.object { ${dyn}::Object(object) => runtime::map_identity(object), ${dyn}::Proxy(proxy) => proxy.identity(), _ => unreachable!("scriptc: invalid shared record storage") } }`);
+  context.line(`fn identity(&self) -> usize { match &self.object { ${dyn}::Object(object) => runtime::map_identity(object), ${dyn}::Proxy(proxy) => proxy.identity(), _ => unreachable!("js-rust: invalid shared record storage") } }`);
   context.line(`fn ptr_eq(&self, other: &Self) -> bool { match (&self.object, &other.object) { (${dyn}::Object(left), ${dyn}::Object(right)) => runtime::map_ptr_eq(left, right), (${dyn}::Proxy(left), ${dyn}::Proxy(right)) => left.ptr_eq(right), _ => false } }`);
   // Keep ordinary reads on the existing map path. A Proxy read invokes Get
   // once, with the retained proxy itself as receiver, and validates afterward.
-  context.line(`fn get_key(&self, key: &runtime::JsString) -> Option<${dyn}> { match &self.object { ${dyn}::Object(object) => runtime::map_get_by(object, key, |a, b| a == b), ${dyn}::Proxy(..) => Some(sc_dyn_get(&self.object, key, &self.object)), _ => unreachable!("scriptc: invalid shared record storage") } }`);
+  context.line(`fn get_key(&self, key: &runtime::JsString) -> Option<${dyn}> { match &self.object { ${dyn}::Object(object) => runtime::map_get_by(object, key, |a, b| a == b), ${dyn}::Proxy(..) => Some(sc_dyn_get(&self.object, key, &self.object)), _ => unreachable!("js-rust: invalid shared record storage") } }`);
   // Reflection and mutation need additional Proxy internal methods. Refuse
   // explicitly until those contracts exist instead of observing an empty map.
-  context.line(`fn own_object(&self, operation: &str) -> &runtime::JsMap<runtime::JsString, ${dyn}> { match &self.object { ${dyn}::Object(object) => object, ${dyn}::Proxy(..) => sc_dyn_proxy_unsupported(operation), _ => unreachable!("scriptc: invalid shared record storage") } }`);
+  context.line(`fn own_object(&self, operation: &str) -> &runtime::JsMap<runtime::JsString, ${dyn}> { match &self.object { ${dyn}::Object(object) => object, ${dyn}::Proxy(..) => sc_dyn_proxy_unsupported(operation), _ => unreachable!("js-rust: invalid shared record storage") } }`);
   context.line(`fn set_key(&self, key: runtime::JsString, value: ${dyn}) { runtime::map_set_by(self.own_object("Set"), key, value, |a, b| a == b); }`);
   context.line('fn own_keys(&self) -> runtime::JsArray<runtime::JsString> { runtime::map_string_keys_js_order(self.own_object("ownKeys")) }');
   context.line(`fn shallow_copy(&self) -> Self { let source = self.own_object("CopyDataProperties"); let object = runtime::map_new(); let mut index = 0.0; while index < runtime::map_iter_count(source) { if runtime::map_iter_live(source, index) { runtime::map_set_by(&object, runtime::map_iter_key(source, index), runtime::map_iter_value(source, index), |a, b| a == b); } index += 1.0; } Self { object: ${dyn}::Object(object) } }`);
@@ -210,7 +210,7 @@ export function emitSharedRecordDefinition(context: RustDefinitionContext, shape
     const field = fields.get(key);
     if (field === undefined) context.unsupported(`unknown shared record field '${shape.id}.${key}'`);
     const value = context.isEdgeValue(field.type)
-      ? `value.${mangleField(key)}.expect("scriptc: cleared record construction field")`
+      ? `value.${mangleField(key)}.expect("js-rust: cleared record construction field")`
       : `value.${mangleField(key)}`;
     context.line(`runtime::map_set_by(&object, ${rustJsString(key, text => context.rustString(text))}, ${context.emitDynFromValue(field.type, value)}, |a, b| a == b);`);
   }

@@ -9,7 +9,7 @@ import { compile } from "../src/index.js";
 const execFileAsync = promisify(execFile);
 
 test.each(["dev", "release"] as const)("Rust %s executables call manifest-bound native value functions", async (optimization) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ffi-scalar-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ffi-scalar-"));
   const nativeSource = join(dir, "native.c");
   const nativeObject = join(dir, "native.o");
   const nativeArchive = join(dir, "libnative.a");
@@ -403,7 +403,7 @@ test.each(["dev", "release"] as const)("Rust %s executables call manifest-bound 
 });
 
 test("Rust executables marshal retained callbacks from a foreign native thread without starving child events", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ffi-foreign-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ffi-foreign-"));
   const nativeSource = join(dir, "native.c");
   const nativeObject = join(dir, "native.o");
   const nativeArchive = join(dir, "libnative.a");
@@ -507,7 +507,7 @@ test("Rust executables marshal retained callbacks from a foreign native thread w
 });
 
 test("Rust foreign FFI waits do not starve datagram events", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ffi-foreign-dgram-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ffi-foreign-dgram-"));
   const nativeSource = join(dir, "native.c");
   const nativeObject = join(dir, "native.o");
   const nativeArchive = join(dir, "libnative.a");
@@ -629,7 +629,7 @@ test("Rust foreign FFI waits do not starve datagram events", async () => {
 });
 
 test("Rust foreign FFI waits do not starve TCP events", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ffi-foreign-net-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ffi-foreign-net-"));
   const nativeSource = join(dir, "native.c");
   const nativeObject = join(dir, "native.o");
   const nativeArchive = join(dir, "libnative.a");
@@ -755,7 +755,7 @@ test("Rust foreign FFI waits do not starve TCP events", async () => {
 });
 
 test("Rust executables preserve foreign FIFO without starving timers", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ffi-foreign-burst-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ffi-foreign-burst-"));
   const nativeSource = join(dir, "native.c");
   const nativeObject = join(dir, "native.o");
   const nativeArchive = join(dir, "libnative.a");
@@ -856,7 +856,7 @@ test("Rust executables preserve foreign FIFO without starving timers", async () 
 });
 
 test("Rust executables copy every foreign callback ABI value before delivery", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ffi-foreign-values-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ffi-foreign-values-"));
   const nativeSource = join(dir, "native.c");
   const nativeObject = join(dir, "native.o");
   const nativeArchive = join(dir, "libnative.a");

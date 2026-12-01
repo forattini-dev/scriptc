@@ -1,5 +1,5 @@
 // process basics: platform, argv shape/identity/mutation, cwd. The
-// argv[0]/argv[1] VALUES differ between Node and scriptc (documented
+// argv[0]/argv[1] VALUES differ between Node and js-rust (documented
 // divergence — positions and length match), so only shape and identity
 // properties print; cwd itself prints because both sides run in one cwd.
 const platform = process.platform;

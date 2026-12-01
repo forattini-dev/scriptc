@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 test("archive path filtering omits unstaged deletions across stream chunks", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-worktree-files-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-worktree-files-"));
   roots.push(root);
   writeFileSync(join(root, "kept.ts"), "");
   writeFileSync(join(root, "blocking"), "");
@@ -36,7 +36,7 @@ test("archive path filtering omits unstaged deletions across stream chunks", asy
 });
 
 test("workspace reset removes image manifests but retains the dependency cache", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-worktree-reset-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-worktree-reset-"));
   roots.push(root);
   mkdirSync(join(root, "packages", "cli"), { recursive: true });
   mkdirSync(join(root, "node_modules", ".pnpm"), { recursive: true });

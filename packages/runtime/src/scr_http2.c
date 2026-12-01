@@ -60,7 +60,7 @@
 #include <time.h>
 
 static void scr_h2_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 

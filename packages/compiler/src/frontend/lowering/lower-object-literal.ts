@@ -77,7 +77,7 @@ import { declaredReturnType } from "./lower-calls.js";
    * nested literals) and from the literal's own type otherwise — both intern
    * to the same shapeId unless width subtyping is in play (an `as` cast can
    * smuggle a wider/narrower literal past tsc's freshness check), which the
-   * exact-shape checks below reject with SC2002. Fields lower IN SOURCE
+   * exact-shape checks below reject with JSR2002. Fields lower IN SOURCE
    * ORDER: JS evaluates property values in source order. */
 /** A slot whose value can only be a closure family: the family type itself, or a union carrying one family arm
  * (`transformRows: (<A>(rows) => …) | undefined`). lowerExprExpecting joins the family and wraps at the arm's tag. */
@@ -147,7 +147,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
         const cs = conditionalSpreadOf(prop.expression);
         if (cs === "unsupported" || (cs && cs.props.length !== 1)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             prop,
             "conditional spreads beyond `...(c ? { field: v } : {})` (exactly one property against an empty arm — spell other shapes as optional fields)",
           );
@@ -190,7 +190,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           ts.isNumericLiteral(prop.name) || ts.isComputedPropertyName(prop.name)
         )
       ) {
-        lowerer.unsupported("SC1090", prop, "non-identifier property names");
+        lowerer.unsupported("JSR1090", prop, "non-identifier property names");
       }
       // Shorthand methods are closure-valued fields. Their `this` is the
       // literal itself, bound below through a hidden %self local the methods
@@ -381,7 +381,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
         )
       ) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           "object spread of computed sources after effectful members (bind the source to a const before the object literal)",
         );
@@ -400,7 +400,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
     // no record shape can hold a runtime-decided name.
     for (const prop of expr.properties) {
       if (isRuntimeComputedKey(lowerer, prop)) {
-        lowerer.unsupported("SC1090", (prop as ts.PropertyAssignment).name, "computed property keys (compile-time-known keys fold — a pure expression whose checker type is one string or number literal: consts, enum members, quoted keys, templates of those — `{ [MARKER]: v }`; runtime string keys write through an index-signature target; symbol keys stay out)");
+        lowerer.unsupported("JSR1090", (prop as ts.PropertyAssignment).name, "computed property keys (compile-time-known keys fold — a pure expression whose checker type is one string or number literal: consts, enum members, quoted keys, templates of those — `{ [MARKER]: v }`; runtime string keys write through an index-signature target; symbol keys stay out)");
       }
     }
 
@@ -444,7 +444,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
         : undefined;
       if (earlierName !== undefined) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           `object spread after the explicit '${propNameText(lowerer, earlierName)}' property (the later spread may overwrite it; place the spread first to preserve JavaScript evaluation order)`,
         );
@@ -474,7 +474,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           if (!fieldType) {
             if (shape.indexValue) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 prop,
                 "conditional spreads into index-signature keys (overflow entries model presence — write the key in an if statement instead)",
               );
@@ -485,7 +485,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
             (fieldType.kind === "dyn" ? dynUndefinedExpr(locOf(prop)) : null);
           if (!absent) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               `conditional spreads onto the required field '${name}' (the empty arm leaves it undefined — declare the field optional)`,
             );
@@ -618,7 +618,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
             !def.arms.every((a) => a.kind === "record" || isUnitType(a))
           ) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               `object spread of '${lowerer.fmt(srcType)}' sources (only known record shapes spread — ${NARROW_FIRST})`,
             );
@@ -634,7 +634,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           const probedSrc = stableSrc ?? probeLower(lowerer, srcNode);
           if (probedSrc?.type.kind === "dyn") {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               `object spread of a checked-dynamic '${lowerer.fmt(srcType)}' source (${NARROW_FIRST})`,
             );
@@ -645,7 +645,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           fenceAccessorSpreadSource(lowerer, prop, srcShape);
           if (srcShape.indexValue || shape.indexValue) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               "object spread involving index-signature shapes (overflow keys are runtime state — copy the fields you need explicitly)",
             );
@@ -683,7 +683,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
               (!inlineComputed || at < 0 || !droppableStatic(fields[at]!.value))
             ) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 prop,
                 `spread of '${f.name}' over an earlier conditional spread (the desugar keeps one entry per name — restructure so each name has one contributor)`,
               );
@@ -747,7 +747,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
             const elseVal = at >= 0 ? fields[at]!.value : lowerer.wrappedUndefined(targetType, locOf(prop));
             if (!elseVal) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 prop,
                 `object spread of '${lowerer.fmt(srcType)}' sources where '${f.name}' has no earlier contributor (the absent arm leaves the required field unset — spread defaults first: { ...defaults, ...overrides })`,
               );
@@ -773,7 +773,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
         }
         if (srcType?.kind !== "record") {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             prop,
             `object spread of '${srcType ? lowerer.fmt(srcType) : lowerer.checker.typeToString(lowerer.typeOf(srcNode))}' sources (only known record shapes spread — ${NARROW_FIRST})`,
           );
@@ -788,7 +788,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
         // field-by-field desugar cannot enumerate — fenced on either side.
         if (srcShape.indexValue || shape.indexValue) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             prop,
             "object spread involving index-signature shapes (overflow keys are runtime state — copy the fields you need explicitly)",
           );
@@ -855,7 +855,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           if (obj.type.kind === "dyn") {
             if (!canDynCheckTo(f.type, (id) => lowerer.shapes.get(id), (id) => lowerer.unions.get(id))) {
               lowerer.unsupported(
-                "SC1100",
+                "JSR1100",
                 prop,
                 `object spread of a checked-dynamic source whose field '${f.name}' ('${lowerer.fmt(f.type)}') cannot validate out of the checked-dynamic tree (copy the fields explicitly)`,
               );
@@ -892,7 +892,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
             (!inlineComputed || at < 0 || !droppableStatic(fields[at]!.value))
           ) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               `spread of '${f.name}' over an earlier conditional spread (the desugar keeps one entry per name — restructure so each name has one contributor)`,
             );
@@ -952,7 +952,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           // one getter answer where Node keeps the accessor live.
           if (fieldTypes.has(name)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               `a get/set accessor satisfying the data property '${name}' of '${lowerer.fmt(type)}' (the record slot stores a plain value — Node would keep the accessor live through this type)`,
             );
@@ -993,7 +993,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           })();
           if (!pureInit) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               `generic-function-valued properties with computed initializers ('${name}' has no record slot — its evaluation would be dropped; bind the function to a top-level declaration instead)`,
             );
@@ -1058,7 +1058,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           value = lowerMethod();
         }
       } else {
-        lowerer.unsupported("SC1090", prop, `syntax '${ts.SyntaxKind[(prop as ts.Node).kind]}'`);
+        lowerer.unsupported("JSR1090", prop, `syntax '${ts.SyntaxKind[(prop as ts.Node).kind]}'`);
       }
       } catch (err) {
         // A member VALUE a JS file cannot lower (a namespace object in an
@@ -1077,7 +1077,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
           !isJsSourceFile(expr.getSourceFile()) ||
           lowerer.diagSink !== null ||
           lowerer.diags.length <= propDiagsBefore ||
-          lowerer.diags.slice(propDiagsBefore).some((d) => d.code === "SC9001")
+          lowerer.diags.slice(propDiagsBefore).some((d) => d.code === "JSR9001")
         ) {
           throw err;
         }
@@ -1111,7 +1111,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
       // spread's evaluation; splicing it out would drop that).
       if (conditionalNames.has(name)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           `'${name}' after a conditional spread of the same name (the desugar keeps one entry per name — restructure so each name has one contributor)`,
         );
@@ -1175,7 +1175,7 @@ export function lowerObjectLiteral(lowerer: Lowerer, expr: ts.ObjectLiteralExpre
   function rejectThisInObjectAccessor(lowerer: Lowerer, node: ts.Node): void {
     if (node.kind === ts.SyntaxKind.ThisKeyword) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         "references to 'this' in object literal get/set accessors (the accessor lowers as a captured closure with no receiver — read a captured binding instead)",
       );

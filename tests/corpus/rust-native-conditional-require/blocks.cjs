@@ -1,7 +1,7 @@
 var proc = require('node:process');
 const value = require('./data.json');
 console.log('start');
-if (proc.env.SCRIPTC_NATIVE_REQUIRE_SIDE === 'right') {
+if (proc.env.JS_RUST_NATIVE_REQUIRE_SIDE === 'right') {
   const value = require('./right.cjs');
   const alias = value;
   console.log('block', alias === value, value.side === 'right', value.side === 'left');

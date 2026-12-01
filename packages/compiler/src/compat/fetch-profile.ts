@@ -90,7 +90,7 @@ const fixture = compatFixture;
 
 /** Every fetch refusal is fenced with the stdlib code. */
 const { staticEntry, dynamicEntry, unsupportedEntry, outOfScopeEntry } =
-  compatEntries("SC2020");
+  compatEntries("JSR2020");
 
 const constructorUnsupported =
   "the interface constructor has no compiler bridge in either tier";

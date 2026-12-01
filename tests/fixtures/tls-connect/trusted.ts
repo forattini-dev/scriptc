@@ -1,7 +1,7 @@
 import * as tls from 'node:tls';
 import { readFileSync } from 'node:fs';
-const port = Number(process.env.SCRIPTC_TLS_PORT);
-const ca = readFileSync(process.env.SCRIPTC_TLS_CA!, 'utf8');
+const port = Number(process.env.JS_RUST_TLS_PORT);
+const ca = readFileSync(process.env.JS_RUST_TLS_CA!, 'utf8');
 const socket = tls.connect({host: '127.0.0.1', port, servername: 'localhost', ca}, function (this: tls.TLSSocket) {
   console.log('verified', this === socket, socket.authorized);
   socket.write('ping');

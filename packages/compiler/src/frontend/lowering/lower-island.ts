@@ -123,7 +123,7 @@ import {
       const diagsBefore = lowerer.diags.length;
       try {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           node,
           `functions with this signature crossing into dynamically-executed code ` +
             `(a callback passed to a package/'any' API may take 'any' parameters — ` +
@@ -148,7 +148,7 @@ import {
       }
     }
     // A STATIC promise crossing INTO the island: a real engine thenable
-    // settled when the scriptc promise settles (the async-callback return
+    // settled when the js-rust promise settles (the async-callback return
     // bridge, scr_jsval_from_promise) — the loadBuiltinPlugins cache
     // shape and the island Promise.all arm's static entries. Only
     // fulfillments in the bridge's payload domain cross; the rest keep
@@ -175,7 +175,7 @@ import {
       // instant (identity does not cross; Node's would be the same object).
       // Rust backend only.
       if (e.type.kind === "date") return { kind: "jsMarshal", value: e, type: JSVAL, loc: e.loc };
-      lowerer.unsupported("SC1090", node, boundaryIntoIslandMsg(lowerer.fmt(e.type)));
+      lowerer.unsupported("JSR1090", node, boundaryIntoIslandMsg(lowerer.fmt(e.type)));
     }
     return { kind: "jsMarshal", value: e, type: JSVAL, loc: e.loc };
   }
@@ -215,7 +215,7 @@ import {
   }
 
 /** The gate on every ISLAND_SURFACE lowering: under --dynamic the caller
-   * proceeds to engine ops; without it the use site is a per-site SC2012
+   * proceeds to engine ops; without it the use site is a per-site JSR2012
    * (poison-recovered, so every site in the program reports — and the
    * coverage report groups them under "runs with --dynamic"). */
   export function requireDynamicApi(lowerer: Lowerer, feature: string, node: ts.Node): void {
@@ -1111,8 +1111,8 @@ function fetchInventoryReason(
 
 /** Constructor-object operations are distinct from Response instance
  * methods. The inventory marks the former unsupported in both tiers; fence
- * them explicitly so the generic call fallback cannot report SC1090 for
- * Response.json while the other statics report SC2020. */
+ * them explicitly so the generic call fallback cannot report JSR1090 for
+ * Response.json while the other statics report JSR2020. */
 export function fenceUnsupportedFetchConstructorMember(
   lowerer: Lowerer,
   access: StaticResponseAccess,
@@ -1424,7 +1424,7 @@ function fenceFetchObjectMembers(
 /** Object binding syntax reads members without constructing property-access
  * nodes, so the ordinary Response/Headers/ReadableStream chokepoints never
  * see it. Attribute those reads to the same inventory rows before generic
- * dyn/jsval destructuring either reports SC1031 or admits an unsupported
+ * dyn/jsval destructuring either reports JSR1031 or admits an unsupported
  * member in the dynamic tier. */
 export function fenceFetchObjectBinding(
   lowerer: Lowerer,
@@ -1461,7 +1461,7 @@ export function fenceFetchObjectAssignment(
 
 /** Iteration syntax invokes Headers[Symbol.iterator] without constructing
  * an element-access node, so the member chokepoint above never sees it.
- * Keep engine-free builds on the same SC2020 profile row for for-of,
+ * Keep engine-free builds on the same JSR2020 profile row for for-of,
  * array spread, and array destructuring. The dynamic tier uses the
  * engine's iterator protocol and is intentionally allowed. */
 export function fenceStaticHeadersIteration(
@@ -2712,7 +2712,7 @@ export function lowerStaticReadableStreamReaderCall(
    * where Node puts it. Literal specifiers use the build-time embedded
    * graph. A computed string uses the Rust runtime's external file-URL
    * loader; the C/LLVM island keeps its existing non-embedded-key rejection.
-   * Static builds report the per-site SC2012. Null for anything that isn't
+   * Static builds report the per-site JSR2012. Null for anything that isn't
    * `import(...)`. */
 /** The `{ with: { type: "json" } }` attribute bag of a dynamic import, as
    * the attribute VALUE — null when the second argument is not that exact
@@ -2829,7 +2829,7 @@ export { lowerDynamicImportCall } from "./lower-dynamic-import.js";
     }
     if (dep !== null && (dep.fileName.endsWith(".cts") || isCjsJsFile(dep))) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `dynamic import of the program's own CommonJS module '${arg.text}' ` +
           "(its namespace comes from module.exports through Node's CJS lexer, " +
@@ -2839,7 +2839,7 @@ export { lowerDynamicImportCall } from "./lower-dynamic-import.js";
     const builder = dep !== null ? dynNsBuilderOf(lowerer, dep, loc) : null;
     if (builder === null) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `dynamic import of the program's own module '${arg.text}' ` +
           "(this module is not part of the compiled module graph — import it statically)",
@@ -3119,7 +3119,7 @@ export { lowerDynamicImportCall } from "./lower-dynamic-import.js";
         !ts.isMethodDeclaration(prop)
       ) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           "this property form in an island-built object literal (use a spelled or pure const-folded key with a value or method)",
         );
@@ -3127,7 +3127,7 @@ export { lowerDynamicImportCall } from "./lower-dynamic-import.js";
       const propertyName = requestInitLiteralKey(lowerer, prop);
       if (propertyName === null) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           "this property key in an island-built object literal (use a spelled or pure const-folded key)",
         );
@@ -3170,7 +3170,7 @@ export { lowerDynamicImportCall } from "./lower-dynamic-import.js";
    * and arguments marshal in, the engine executes with JS-exact semantics,
    * and the result exits (validated) to the DECLARED static return type,
    * so no jsval leaks into the program's types. tsc has already checked
-   * receiver, arity, and argument types against ambient/scriptc.d.ts; an
+   * receiver, arity, and argument types against ambient/js-rust.d.ts; an
    * ambient member missing from ISLAND_SURFACE returns null into the
    * existing generic rejections. */
   export function lowerIslandMethodCall(lowerer: Lowerer, call: ts.CallExpression,
@@ -3297,7 +3297,7 @@ export { lowerDynamicImportCall } from "./lower-dynamic-import.js";
         const src = lowerer.lowerExpr(argument.expression);
         if (src.type.kind !== "array" || src.type.elem.kind !== "f64") {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             argument,
             `spreading '${lowerer.fmt(src.type)}' into Math.${name} (only a number[] spreads)`,
           );
@@ -3365,7 +3365,7 @@ export { lowerDynamicImportCall } from "./lower-dynamic-import.js";
       own(ISLAND_SURFACE.math.fns, member) !== undefined ||
       own(STATIC_MATH_FNS, member) !== undefined
     ) {
-      lowerer.unsupported("SC1090", expr, `Math methods as values (call '${member}' directly)`);
+      lowerer.unsupported("JSR1090", expr, `Math methods as values (call '${member}' directly)`);
     }
     return null; // declared-but-untabled members fall through generically
   }

@@ -8,7 +8,7 @@ import { analyze, compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 
 async function differentialProgram(file: string, stdout: string, optimization: "dev" | "release") {
   const entry = resolve("tests/corpus", file);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-promisify-zlib-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-promisify-zlib-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -22,7 +22,7 @@ async function differentialProgram(file: string, stdout: string, optimization: "
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);
@@ -51,7 +51,7 @@ test.each(["dev", "release"] as const)("Rust %s promisified deflateRaw UTF-8 enc
 
 test("Rust level 6 raw compression matches Node long-text bytes and retains interoperability", async () => {
   const entry = resolve("tests/fixtures/promisify-zlib/long-text.mts");
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-promisify-zlib-interop-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-promisify-zlib-interop-"));
   try {
     const oracle = primaryOracleExecutable(NODE_COMPAT_MATRIX);
     const node = await runFileStdio(oracle, [entry]);
@@ -66,7 +66,7 @@ test("Rust level 6 raw compression matches Node long-text bytes and retains inte
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code).toBe(0);
     expect(native.signal).toBeNull();
     expect(native.stderr.toString()).toBe("");
@@ -100,10 +100,10 @@ test.each(["dev", "release"] as const)("Rust %s promisified raw zlib rejects opt
 });
 
 test.each([
-  ["unsupported-target.ts", "SC2020", "util.promisify of this target"],
-  ["escaped.ts", "SC1090", "a promisified zlib function as a value"],
-  ["unsupported-option.ts", "SC2020", "promisified deflateRaw options"],
-  ["mutable.ts", "SC2020", "a mutable promisified zlib binding"],
+  ["unsupported-target.ts", "JSR2020", "util.promisify of this target"],
+  ["escaped.ts", "JSR1090", "a promisified zlib function as a value"],
+  ["unsupported-option.ts", "JSR2020", "promisified deflateRaw options"],
+  ["mutable.ts", "JSR2020", "a mutable promisified zlib binding"],
 ] as const)("Rust refuses unqualified promisify shape %s", (file, code, reason) => {
   const { coverage } = analyze(resolve("tests/fixtures/promisify-zlib", file), { backend: "rust", allowEngine: false });
   expect(coverage.preflightFailed).toBe(false);

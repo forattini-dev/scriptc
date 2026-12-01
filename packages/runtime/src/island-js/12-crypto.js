@@ -218,11 +218,11 @@ function makeCrypto(env) {
     queueMicrotask(() => callback(null, derived));
   };
   const die = (name) => function unsupported() {
-    throw new Error("crypto." + name + " is not available in the scriptc island (the embedded runtime carries the hashing/random slice only)");
+    throw new Error("crypto." + name + " is not available in the js-rust island (the embedded runtime carries the hashing/random slice only)");
   };
   class KeyObject {
     constructor() {
-      throw new Error("crypto.KeyObject is not available in the scriptc island (the embedded runtime carries the hashing/random slice only)");
+      throw new Error("crypto.KeyObject is not available in the js-rust island (the embedded runtime carries the hashing/random slice only)");
     }
   }
   const constants = {

@@ -493,8 +493,8 @@ type Env = Map<string, AbsVal>;
  * missing-key value: TOP for an ordinary numeric field, or the declared
  * slot seed for a declared integer field. A killed declared-field fact
  * therefore falls back to the same whole-in-class-range assumption its read
- * had before access-path refinement, preserving SC4023 rather than
- * degrading to a spurious SC4022. */
+ * had before access-path refinement, preserving JSR4023 rather than
+ * degrading to a spurious JSR4022. */
 const PATH_TOP_PREFIX = "%path.top:";
 const PATH_I64_PREFIX = "%path.i64:";
 const PATH_U64_PREFIX = "%path.u64:";

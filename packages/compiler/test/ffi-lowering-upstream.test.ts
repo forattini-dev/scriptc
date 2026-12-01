@@ -25,10 +25,10 @@ function recordsOf(value: unknown, out: IrRecord[] = []): IrRecord[] {
 }
 
 test("manifest-bound call initializers retain ffiCall IR and declaration storage", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-ffi-lowering-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-ffi-lowering-"));
   dirs.push(dir);
   const entry = join(dir, "main.ts");
-  const outDir = join(dir, ".scriptc");
+  const outDir = join(dir, ".js-rust");
   const outPath = join(outDir, "main.ir.json");
   const profilePath = join(dir, "profile.json");
   await writeFile(

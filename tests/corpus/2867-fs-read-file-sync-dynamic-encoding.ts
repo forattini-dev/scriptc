@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A runtime-valued encoding selects both the decoding and the return type.
-const dir = mkdtempSync(join(tmpdir(), "scriptc-2867-"));
+const dir = mkdtempSync(join(tmpdir(), "js-rust-2867-"));
 const file = join(dir, "body.txt");
 
 try {

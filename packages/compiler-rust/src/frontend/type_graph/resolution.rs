@@ -1,11 +1,11 @@
 //! Resolution states and transaction boundaries belong to the owned layout graph.
 use super::*;
 
-/// `SCRIPTC_TRACE_UNIONS=1` reports union arms and recursive layouts that
+/// `JS_RUST_TRACE_UNIONS=1` reports union arms and recursive layouts that
 /// have no native representation.
 pub(in crate::frontend) fn trace_unions() -> bool {
     static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *TRACE.get_or_init(|| std::env::var("SCRIPTC_TRACE_UNIONS").is_ok_and(|value| value == "1"))
+    *TRACE.get_or_init(|| std::env::var("JS_RUST_TRACE_UNIONS").is_ok_and(|value| value == "1"))
 }
 
 #[derive(Clone, Copy)]
@@ -141,7 +141,7 @@ impl Lowerer<'_> {
                         String::new()
                     };
                     eprintln!(
-                        "scriptc: recursive layout without a kind: {name} flags={:?}",
+                        "js-rust: recursive layout without a kind: {name} flags={:?}",
                         self.checker.ty(id).flags
                     );
                 }

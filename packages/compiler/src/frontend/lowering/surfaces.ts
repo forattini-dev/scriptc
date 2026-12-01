@@ -4,7 +4,7 @@ export { STATIC_MATH_PROPS } from "./math-constants.js";
  * dynamic island), the node builtin-module call tables and their fence
  * hints, the string/array/map/set method-name sets, the unsupported-syntax
  * diagnostic tables, and the "which world declared this symbol" predicates
- * (ambient scriptc.d.ts / standard lib / @types/node provenance). */
+ * (ambient js-rust.d.ts / standard lib / @types/node provenance). */
 import * as ts from "../ts7/adapter.js";
 import type { Lowerer } from "./lowerer.js";
 import { UNSUPPORTED } from "../../diagnostics/diagnostic.js";
@@ -16,7 +16,7 @@ import { processModuleMemberAliasOf } from "../process-module.js";
 export const UNSUPPORTED_STMT: Partial<Record<ts.SyntaxKind, { code: keyof typeof UNSUPPORTED; feature?: string }>> = {
   // Top-level ClassDeclarations are supported (collected in run()); one
   // reaching lowerStmt is nested inside a function.
-  [ts.SyntaxKind.ClassDeclaration]: { code: "SC1090", feature: "class declarations inside functions" },
+  [ts.SyntaxKind.ClassDeclaration]: { code: "JSR1090", feature: "class declarations inside functions" },
   // DoStatement / SwitchStatement are supported; handled in lowerStmt.
   // ForOfStatement is supported (arrays); handled in lowerStmt.
   // ThrowStatement / TryStatement are supported (exceptions); handled in
@@ -24,19 +24,19 @@ export const UNSUPPORTED_STMT: Partial<Record<ts.SyntaxKind, { code: keyof typeo
   // ForInStatement is supported (records/index-signature shapes via the
   // Object.keys walk, arrays via index strings, globalThis empty) —
   // handled in lowerStmt via lowerForIn; tuple/class/other receivers keep
-  // named SC1052 fences there.
+  // named JSR1052 fences there.
   // LabeledStatement is supported (labels on loops/switches directly, a
   // labeled block wrapper for everything else) — handled in lowerStmt via
   // lowerLabeled; what remains fenced is labeled jumps naming a loop whose
-  // lowering is a label-free desugar (SC1050 at the jump site).
+  // lowering is a label-free desugar (JSR1050 at the jump site).
   // EnumDeclaration is supported (constant members fold; computed members
   // fence) — handled in lowerStmt via lower-enums.ts.
-  [ts.SyntaxKind.ModuleDeclaration]: { code: "SC1090", feature: "namespaces" },
-  [ts.SyntaxKind.DebuggerStatement]: { code: "SC1090", feature: "debugger statements" },
+  [ts.SyntaxKind.ModuleDeclaration]: { code: "JSR1090", feature: "namespaces" },
+  [ts.SyntaxKind.DebuggerStatement]: { code: "JSR1090", feature: "debugger statements" },
   // `with` blocks rewrite identifier resolution at runtime — statically
   // uncompilable by design, and already an error in strict-mode JS.
   [ts.SyntaxKind.WithStatement]: {
-    code: "SC1090",
+    code: "JSR1090",
     feature: "'with' statements (runtime scope injection has no static resolution — bind the object to a variable and read members through it)",
   },
 };
@@ -44,7 +44,7 @@ export const UNSUPPORTED_STMT: Partial<Record<ts.SyntaxKind, { code: keyof typeo
 export const UNSUPPORTED_EXPR: Partial<Record<ts.SyntaxKind, { code: keyof typeof UNSUPPORTED; feature?: string }>> = {
   // ArrowFunction / FunctionExpression are supported (closures); handled in
   // lowerExpr before this table.
-  [ts.SyntaxKind.ClassExpression]: { code: "SC1020" },
+  [ts.SyntaxKind.ClassExpression]: { code: "JSR1020" },
   // ObjectLiteralExpression is supported (records); handled in lowerExpr.
   // ArrayLiteralExpression / ElementAccessExpression are supported (arrays);
   // handled in lowerExpr.
@@ -54,27 +54,27 @@ export const UNSUPPORTED_EXPR: Partial<Record<ts.SyntaxKind, { code: keyof typeo
   // NewExpression / ThisKeyword are supported (classes); handled in lowerExpr.
   // YieldExpression is supported (generators); handled in lowerExpr via
   // lowerYield (value-position yield* and non-generator contexts keep
-  // their SC1071 fences there).
+  // their JSR1071 fences there).
   // TaggedTemplateExpression is supported (an interned per-site strings
   // object + an ordinary call); handled in lowerExpr via lowerTaggedTemplate.
-  [ts.SyntaxKind.TypeOfExpression]: { code: "SC1090", feature: "typeof expressions" },
-  [ts.SyntaxKind.DeleteExpression]: { code: "SC1090", feature: "delete expressions" },
+  [ts.SyntaxKind.TypeOfExpression]: { code: "JSR1090", feature: "typeof expressions" },
+  [ts.SyntaxKind.DeleteExpression]: { code: "JSR1090", feature: "delete expressions" },
   // RegularExpressionLiteral is supported (regex); handled in lowerExpr.
-  [ts.SyntaxKind.SpreadElement]: { code: "SC1090", feature: "spread arguments" },
+  [ts.SyntaxKind.SpreadElement]: { code: "JSR1090", feature: "spread arguments" },
   // PostfixUnaryExpression is supported (expression-position ++/-- over
   // f64 locals/globals — lowerIncDec); field/element receivers fence there.
   // JSX elements: the adopted tsconfig "jsx" widens what RESOLVES and
   // TYPES (.tsx modules join the graph against the project's own runtime),
   // but the element tree itself has no lowering — solid/preact/TUI trees
   // are a renderer slice of their own.
-  [ts.SyntaxKind.JsxElement]: { code: "SC1090", feature: "JSX elements (the .tsx surface resolves and types; the element tree has no lowering)" },
-  [ts.SyntaxKind.JsxSelfClosingElement]: { code: "SC1090", feature: "self-closing JSX elements (the .tsx surface resolves and types; the element tree has no lowering)" },
-  [ts.SyntaxKind.JsxFragment]: { code: "SC1090", feature: "JSX fragments (the .tsx surface resolves and types; the element tree has no lowering)" },
+  [ts.SyntaxKind.JsxElement]: { code: "JSR1090", feature: "JSX elements (the .tsx surface resolves and types; the element tree has no lowering)" },
+  [ts.SyntaxKind.JsxSelfClosingElement]: { code: "JSR1090", feature: "self-closing JSX elements (the .tsx surface resolves and types; the element tree has no lowering)" },
+  [ts.SyntaxKind.JsxFragment]: { code: "JSR1090", feature: "JSX fragments (the .tsx surface resolves and types; the element tree has no lowering)" },
 };
 
 /** The narrow-first hint every union fence shares — how to get from a
  * union-typed value to the single arm the static compiler can use. One
- * string so the fences speak with one voice (and match SC2003's hint). */
+ * string so the fences speak with one voice (and match JSR2003's hint). */
 export const NARROW_FIRST =
   "narrow first: check a discriminant field, or compare with '!== undefined'/'!== null' for unit arms";
 
@@ -336,7 +336,7 @@ export const READLINE_DOCUMENTED_OPTIONS: ReadonlySet<string> = new Set([
 /** The lowered Array<T> method surface. Like STR_METHODS, membership is
  * only half the check — the resolved symbol must be declared by the
  * standard library (isStdlibMember); lib-declared array methods outside
- * this set hit the SC2020 fence. */
+ * this set hit the JSR2020 fence. */
 export const ARRAY_METHODS = new Set([
   "push",
   "unshift",
@@ -506,12 +506,12 @@ export const boundaryOutOfIslandMsg = (typeName: string): string =>
  * intrinsic set, parseFloat, ...). ONE table drives both sides of the
  * gate: under --dynamic each entry lowers to marshal → engine execution →
  * validated exit to the declared return type; without the flag each use
- * site is a per-site SC2012. Membership here is only half the check — the
+ * site is a per-site JSR2012. Membership here is only half the check — the
  * resolved symbol must be declared by the standard library (provenance,
  * never names), so a user's own `parseFloat` or `.toFixed` takes the
  * ordinary paths. The lib declares MORE than this table (extra members,
  * optional-parameter forms): everything untabled falls through to the
- * SC2020 lib fence — never an ICE, never a link error. Exported so the
+ * JSR2020 lib fence — never an ICE, never a link error. Exported so the
  * table-vs-lib consistency test can check every entry against the lib's
  * own declarations — a drifted entry fails a test instead of surprising a
  * user. */
@@ -630,7 +630,7 @@ export interface BuiltinModuleFn {
  * check — the identifier must be an IMPORT BINDING from that module's
  * specifier (see builtinImportOf), so a user function named `readFileSync`
  * can never smuggle itself in. Members @types/node declares beyond these
- * tables typecheck and hit the SC2020-family fence at their use site. */
+ * tables typecheck and hit the JSR2020-family fence at their use site. */
 /** node:path's POSIX members — the bare-module table on posix targets and
  * "path/posix" everywhere (Node's own aliasing: bare `path` IS the
  * target platform's implementation, and each named namespace answers ITS
@@ -1281,7 +1281,7 @@ export const BUILTIN_MODULE_FENCE_HINTS: Record<string, Record<string, string | 
 /** The MEMBER chokepoint of the lib fence: called from the property-read
    * and method-call fallbacks after every lowering has passed. When the
    * accessed member is stdlib-declared, the use is standard-library surface
-   * with no lowering — report SC2020 naming `<container>.<member>` (the
+   * with no lowering — report JSR2020 naming `<container>.<member>` (the
    * receiver's global name when it IS a stdlib global like Math or Promise,
    * its widened type text otherwise). Returns silently for non-stdlib
    * members so the caller's generic rejection applies. */
@@ -1632,7 +1632,7 @@ export const BUILTIN_MODULE_FENCE_HINTS: Record<string, Record<string, string | 
 
 /** True iff the symbol is declared ONLY by the adopted @types/node
    * surface (no es-lib or shipped-ambient declaration merges in) — chooses
-   * the SC2020 fence's wording: "typed by @types/node", not "standard
+   * the JSR2020 fence's wording: "typed by @types/node", not "standard
    * library". */
   export function nodeTypesOnlySymbol(lowerer: Lowerer, sym: ts.Symbol | null | undefined): boolean {
     const decls = sym ? lowerer.checker.declarationsOf(sym) : undefined;

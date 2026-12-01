@@ -111,7 +111,7 @@ export class RustFunctionValueEmitter {
     const arms = family.impls.map((impl, index) => {
       const fields = impl.captures.map((_, i) => this.context.captureField(i));
       const pattern = fields.length === 0 ? `${name}::Impl${index}` : `${name}::Impl${index} { ${fields.join(", ")} }`;
-      const callArgs = [`${callee}.clone()`, ...fields.map((field) => `${field}.as_ref().expect("scriptc: cleared live closure capture").clone()`), ...args];
+      const callArgs = [`${callee}.clone()`, ...fields.map((field) => `${field}.as_ref().expect("js-rust: cleared live closure capture").clone()`), ...args];
       const target = inst.targets[index];
       if (target === undefined) this.context.unsupported(`family instantiation '${expr.instKey}' lacks a body for implementation ${index}`, expr.loc);
       return `${pattern} => ${mangleFunction(target)}(${callArgs.join(", ")})`;
@@ -163,7 +163,7 @@ export class RustFunctionValueEmitter {
       if (target.captures !== undefined) {
         callArgs.push(`${callee}.clone()`);
         callArgs.push(...fields.map((field) =>
-          `${field}.as_ref().expect("scriptc: cleared live closure capture").clone()`,
+          `${field}.as_ref().expect("js-rust: cleared live closure capture").clone()`,
         ));
       }
       callArgs.push(...args);
@@ -174,7 +174,7 @@ export class RustFunctionValueEmitter {
       const expectedArity = resolverType.kind === "void" ? 0 : 1;
       if (args.length !== expectedArity) this.context.unsupported("Promise resolver argument arity", loc);
       const value = args[0] ?? "()";
-      arms.push(`${this.context.closureName(shape)}::PromiseResolver { promise } => { let promise = promise.as_ref().expect("scriptc: cleared live Promise resolver"); let _ = runtime::promise_fulfill(promise, ${value}); }`);
+      arms.push(`${this.context.closureName(shape)}::PromiseResolver { promise } => { let promise = promise.as_ref().expect("js-rust: cleared live Promise resolver"); let _ = runtime::promise_fulfill(promise, ${value}); }`);
     }
     const rejectorTypes = this.context.promiseRejectorTypes.get(typeKey(shape.type)) ?? [];
     if (rejectorTypes.length > 0) {
@@ -182,7 +182,7 @@ export class RustFunctionValueEmitter {
       const reason = args[0];
       if (reason === undefined) this.context.unsupported("Promise rejector without a reason", loc);
       for (let index = 0; index < rejectorTypes.length; index += 1) {
-        arms.push(`${this.context.closureName(shape)}::PromiseRejector${index} { promise } => { let promise = promise.as_ref().expect("scriptc: cleared live Promise rejector"); let _ = runtime::promise_reject(promise, runtime::caught_value(${reason})); }`);
+        arms.push(`${this.context.closureName(shape)}::PromiseRejector${index} { promise } => { let promise = promise.as_ref().expect("js-rust: cleared live Promise rejector"); let _ = runtime::promise_reject(promise, runtime::caught_value(${reason})); }`);
       }
     }
     if (this.context.dynAdapterShapes.has(typeKey(shape.type))) {
@@ -193,7 +193,7 @@ export class RustFunctionValueEmitter {
         if (arg === undefined) this.context.unsupported("dynamic adapter argument arity", loc);
         return this.context.emitDynFromValue(param, arg, loc);
       }).join(", ");
-      const call = `sc_dyn_call(value.as_ref().expect("scriptc: cleared live dynamic function adapter"), &sc_dyn_args, "value")`;
+      const call = `sc_dyn_call(value.as_ref().expect("js-rust: cleared live dynamic function adapter"), &sc_dyn_args, "value")`;
       let result: string;
       if (shape.type.ret.kind === "void") {
         result = `{ let _ = ${call}; () }`;
@@ -211,11 +211,11 @@ export class RustFunctionValueEmitter {
       arms.push(`${this.context.closureName(shape)}::DynAdapter { value } => { ${pack} ${result} }`);
     }
     if (this.context.emitterSnapshotShapes.has(typeKey(shape.type))) {
-      const passed = [`listener.as_ref().expect("scriptc: cleared live EventEmitter listener adapter")`, ...args];
+      const passed = [`listener.as_ref().expect("js-rust: cleared live EventEmitter listener adapter")`, ...args];
       arms.push(`${this.context.closureName(shape)}::EventAdapter { listener, .. } => sc_emitter_dispatch_snapshot_${shape.index}(${passed.join(", ")})`);
     }
     if (shape.runtimeCallback === true) {
-      arms.push(`${this.context.closureName(shape)}::RuntimeCallback { callback, .. } => callback.as_ref().expect("scriptc: cleared live runtime callback")(${args.join(", ")})`);
+      arms.push(`${this.context.closureName(shape)}::RuntimeCallback { callback, .. } => callback.as_ref().expect("js-rust: cleared live runtime callback")(${args.join(", ")})`);
     }
     // A function type nothing in this program ever constructs (a callback supplied by the host of a library build, e.g. a
     // record field the caller fills): its closure enum has no variants, so no value of it can exist and the dispatch is

@@ -14,7 +14,7 @@ console.log("default", joinPath("a", "..", "b", "ação"), path.dirname("/a/b/fi
 console.log("basename", basename("/a/b/file.ts"), basename("/a/b/file.ts", ".ts"));
 console.log("posix", posix.join("a", "..", "b"), posix.resolve("/tmp", "a", "..", "b"));
 console.log("windows", winNormalize("C:\\a\\..\\b\\"), path.win32.basename("C:\\a\\file.ts", ".ts"));
-console.log("predicates", posix.isAbsolute("/a"), path.win32.isAbsolute("C:\\a"), present("tests/corpus/rust-native-builtins/main.ts"), present("scriptc-deliberately-missing-native-file"));
+console.log("predicates", posix.isAbsolute("/a"), path.win32.isAbsolute("C:\\a"), present("tests/corpus/rust-native-builtins/main.ts"), present("js-rust-deliberately-missing-native-file"));
 console.log("platform", platform(), process.platform);
 console.log("cwd", process.cwd());
 function arrayInput(values: string[]): string[] { return values; }

@@ -20,7 +20,7 @@ test.each([false, true])("global function initialization checks respect lexical 
   expect(validateModule(module)).toEqual([]);
   const original = structuredClone(module);
   const rust = emitRustModule(module);
-  if (mutable) expect(rust).toContain('expect("scriptc: uninitialized global")');
+  if (mutable) expect(rust).toContain('expect("js-rust: uninitialized global")');
   else expect(rust).toContain('runtime::throw_reference_error("Cannot access \'factory\' before initialization".to_owned())');
   expect(module).toEqual(original);
 });

@@ -7,8 +7,8 @@ This is a frontend correctness change, with no measured Redwall speedup.
 pairs. The checker infers `[string, unknown][]`, but local storage only
 recognized bare island values or arrays of island values as dynamic. Declaring
 `entries` therefore attempted an unsupported typed extraction and emitted an
-SC1100 runtime fence in Rust, C and LLVM. Preserving the local alone exposed a
-second SC1090 fence: element access still tried to extract the entire array.
+JSR1100 runtime fence in Rust, C and LLVM. Preserving the local alone exposed a
+second JSR1090 fence: element access still tried to extract the entire array.
 
 The frontend now preserves inferred array/tuple storage containing opaque
 members, including destructured bindings. Indexed reads use the original
@@ -35,7 +35,7 @@ source payload identity and mutation, destructuring, and key order. Existing
   conversion and routed keyed reads/writes (3 tests).
 - Preflight/order canary: 32 tests passed, covering 600 entries.
 
-Evidence: `/tmp/scriptc-dynamic-containers-20260910/`. `rust-red.log` reproduces
+Evidence: `/tmp/js-rust-dynamic-containers-20260910/`. `rust-red.log` reproduces
 the original fixture; `alias-red.log` records the new alias failure. The first
 attempt (`rust-green.log`, despite its filename) still failed. `analyze.log`
 identifies the remaining indexed-read fence, and `analyze-index.log` confirms

@@ -1,4 +1,4 @@
-// Uses of a binding whose DECLARATION was blocked report the SC2004
+// Uses of a binding whose DECLARATION was blocked report the JSR2004
 // cascade — "inherits the blocker on its declaration" — instead of
 // misattributing the reference itself. The root diagnostic stays on the
 // declaration site; every use points back at it.

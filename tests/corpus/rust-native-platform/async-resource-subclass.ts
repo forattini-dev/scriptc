@@ -2,7 +2,7 @@ import { AsyncResource } from "node:async_hooks";
 
 class Scope extends AsyncResource {
   constructor() {
-    super("scriptc-test");
+    super("js-rust-test");
   }
 
   invoke(value: number): number {

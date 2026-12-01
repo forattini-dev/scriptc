@@ -5,8 +5,8 @@ import { expect, test, vi } from "vitest";
 import { compile, deserializeModule, validateModule } from "../../index.js";
 
 test.for(["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"])("process identity lowering follows the target %s", async (target) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-process-identity-"));
-  vi.stubEnv("SCRIPTC_TARGET", target);
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-process-identity-"));
+  vi.stubEnv("JS_RUST_TARGET", target);
   try {
     const entry = join(directory, "main.ts"), output = join(directory, "main.ir.json");
     await writeFile(entry, `

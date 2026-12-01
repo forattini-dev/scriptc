@@ -9,7 +9,7 @@
 static ScrFfiTable *scr_ffi_tables;
 static bool scr_ffi_exit_registered;
 
-static void scr_ffi_oom(void) { scr_trap("scriptc: out of memory\n"); }
+static void scr_ffi_oom(void) { scr_trap("js-rust: out of memory\n"); }
 
 void scr_ffi_link(ScrFfiTable *table) {
   if (!table->linked) {
@@ -110,7 +110,7 @@ void scr_ffi_require(ScrFfiTable *table, ScrClosure *callback) {
   for (size_t i = 0; i < table->len; i++) {
     if (table->entries[i] == callback) return;
   }
-  scr_trap("scriptc: releasing a native callback registration that does not exist\n");
+  scr_trap("js-rust: releasing a native callback registration that does not exist\n");
 }
 
 void scr_ffi_release(ScrFfiTable *table, ScrClosure *callback) {
@@ -135,5 +135,5 @@ void scr_ffi_release(ScrFfiTable *table, ScrClosure *callback) {
     scr_closure_release(owned);
     return;
   }
-  scr_trap("scriptc: releasing a native callback registration that does not exist\n");
+  scr_trap("js-rust: releasing a native callback registration that does not exist\n");
 }

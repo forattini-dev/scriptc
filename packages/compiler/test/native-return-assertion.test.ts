@@ -7,7 +7,7 @@ import { analyze, compile } from "../src/index.js";
 const viewType = `type View<T> = { [K in keyof T as T[K] extends number ? K : never]: T[K] };`;
 
 function fixture(body: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-return-assertion-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-return-assertion-"));
   const entry = join(dir, "main.ts");
   writeFileSync(entry, `${viewType}\n${body}\nexport {};\n`);
   return { dir, entry, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
@@ -35,7 +35,7 @@ const value = view({ answer: 7 }, { answer: 0, hidden: '' }); console.log(typeof
   try {
     const { coverage } = analyze(f.entry, { backend: "rust", allowEngine: false });
     expect(coverage.preflightFailed).toBe(false);
-    expect(coverage.diagnostics[0]).toEqual(expect.objectContaining({ code: "SC2001", message: expect.stringContaining("View<T>") }));
-    expect(coverage.diagnostics.slice(1).every(diagnostic => diagnostic.code === "SC2004")).toBe(true);
+    expect(coverage.diagnostics[0]).toEqual(expect.objectContaining({ code: "JSR2001", message: expect.stringContaining("View<T>") }));
+    expect(coverage.diagnostics.slice(1).every(diagnostic => diagnostic.code === "JSR2004")).toBe(true);
   } finally { f.cleanup(); }
 });

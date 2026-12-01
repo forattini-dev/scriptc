@@ -23,14 +23,14 @@ test.each([
   expect(node.signal).toBe(null);
   expect(node.stderr.length).toBe(0);
   expect(node.stdout.toString()).toBe(stdout(entry));
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-error-stack-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-error-stack-"));
   try {
     const result = await compile(entry, { backend: "rust", allowEngine: false, optimization, outDir: dir, outPath: join(dir, "program") });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(null);
     expect(native.stdout).toEqual(node.stdout);
@@ -44,15 +44,15 @@ test("Rust explicitly fences an executed Error stack write", async () => {
   expect(node.code).toBe(0);
   expect(node.stderr.length).toBe(0);
   expect(node.stdout.toString()).toBe("manual\n");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-stack-write-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-stack-write-"));
   try {
     const result = await compile(entry, { backend: "rust", allowEngine: false, optimization: "dev", outDir: dir, outPath: join(dir, "program") });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(0);
     expect(native.stderr.length).toBe(0);
-    expect(native.stdout.toString()).toBe("scriptc SC1031: native Error stack writes are not implemented\n");
+    expect(native.stdout.toString()).toBe("js-rust JSR1031: native Error stack writes are not implemented\n");
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 

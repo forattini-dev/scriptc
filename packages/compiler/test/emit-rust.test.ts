@@ -49,7 +49,7 @@ async function nodeCorpusArgs(entryPath: string): Promise<string[]> {
       fileName: entryPath,
     }).outputText;
     const key = createHash("sha256").update(ts5.version).update("\0").update(source).digest("hex").slice(0, 16);
-    const cacheDir = resolve("node_modules/.cache/scriptc-tests");
+    const cacheDir = resolve("node_modules/.cache/js-rust-tests");
     oraclePath = join(cacheDir, `dec-oracle-${key}.mjs`);
     await mkdir(cacheDir, { recursive: true });
     const temporaryPath = `${oraclePath}.${process.pid}.tmp`;
@@ -77,7 +77,7 @@ async function expectRustSourceOutcome(
   source: string,
   expected: ProcessOutcome,
 ): Promise<void> {
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-rust-${name}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-rust-${name}-`));
   const entryPath = join(dir, `${name}.ts`);
   await writeFile(entryPath, source);
   const result = await compile(entryPath, {
@@ -93,14 +93,14 @@ async function expectRustSourceOutcome(
   if (!result.ok) return;
   const rust = await runToExit(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   expect(rust).toEqual(expected);
 }
 
 test("Rust emitter compiles recursive scalar IR without unsafe or C", async () => {
   expect(validateModule(fibModule)).toEqual([]);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-emit-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-emit-"));
   const sourcePath = join(dir, "fib.rs");
   const outPath = executablePath(dir, "fib");
   const source = emitRustModule(fibModule);
@@ -113,7 +113,7 @@ test("Rust emitter compiles recursive scalar IR without unsafe or C", async () =
 }, 120_000);
 
 test("TypeScript lowers through the Rust backend to a rustc executable", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-pipeline-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-pipeline-"));
   const outPath = executablePath(dir, "hello");
   const result = await compile(resolve("tests/corpus/001-hello.ts"), {
     outDir: dir,
@@ -135,7 +135,7 @@ test("TypeScript lowers through the Rust backend to a rustc executable", async (
 }, 120_000);
 
 test("Rust typed JSON parse/stringify matches Node for scalars, arrays, records, unions, optionals, and cycles", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-json-scalars-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-json-scalars-"));
   const entryPath = join(dir, "json-scalars.ts");
   await writeFile(entryPath, `
 console.log(JSON.stringify(1), JSON.stringify(1.5), JSON.stringify(-2.25));
@@ -177,7 +177,7 @@ catch { console.log("syntax"); }
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -205,7 +205,7 @@ catch { console.log("syntax"); }
     const [corpusNode, corpusRust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [corpusPath]),
       execFileAsync(corpusResult.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(corpusRust.stdout, fixture).toBe(corpusNode.stdout);
@@ -214,7 +214,7 @@ catch { console.log("syntax"); }
 }, 120_000);
 
 test("Rust UTF-16 string methods, array iteration, record arrays, and tuples match Node", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-builtins-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-builtins-"));
   for (const fixture of [
     "210-string-methods.ts",
     "211-string-unicode.ts",
@@ -238,7 +238,7 @@ test("Rust UTF-16 string methods, array iteration, record arrays, and tuples mat
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -247,7 +247,7 @@ test("Rust UTF-16 string methods, array iteration, record arrays, and tuples mat
 }, 120_000);
 
 test("Rust string.at matches Node for out-of-range and relative indexes", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-string-at-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-string-at-"));
   const entryPath = join(dir, "at-out-of-range.ts");
   await writeFile(entryPath, `
 const value = "abc";
@@ -267,7 +267,7 @@ console.log(value.at(-1));
   if (!result.ok) return;
   const rust = await runToExit(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   const node = await runToExit(nodeOracleExecutable(), [entryPath], process.env);
   expect(node).toEqual({
@@ -279,7 +279,7 @@ console.log(value.at(-1));
 }, 120_000);
 
 test("Rust array higher-order methods preserve callbacks, references, reductions, and sorting", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-array-hofs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-array-hofs-"));
   for (const fixture of [
     "503-array-functions.ts",
     "510-array-map-filter-foreach.ts",
@@ -311,7 +311,7 @@ test("Rust array higher-order methods preserve callbacks, references, reductions
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -361,7 +361,7 @@ test("Rust asserted record widths preserve source identity and keys", async () =
 }, 120_000);
 
 test("constant-folded standalone class instanceof preserves JavaScript results in Rust", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-class-instanceof-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-class-instanceof-"));
   const entryPath = join(dir, "instanceof.ts");
   await writeFile(entryPath, `
 class Token { value: number = 1; }
@@ -380,7 +380,7 @@ console.log(token instanceof Token, token instanceof Other, token.value);
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -388,7 +388,7 @@ console.log(token instanceof Token, token instanceof Other, token.value);
 }, 120_000);
 
 test("class field increment and decrement preserve value and receiver evaluation", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-class-incdec-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-class-incdec-"));
   const entryPath = join(dir, "field-incdec.ts");
   await writeFile(entryPath, `
 class Counter {
@@ -419,7 +419,7 @@ console.log(counter.value--, --counter.value, counter.value);
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -427,7 +427,7 @@ console.log(counter.value--, --counter.value, counter.value);
 }, 120_000);
 
 test("generated record and array cycles are collected by the safe Rust heap", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-cycles-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-cycles-"));
   const entryPath = join(dir, "cycles.ts");
   await writeFile(entryPath, `
 interface Link { name: string; edges: Link[] }
@@ -456,7 +456,7 @@ console.log(self.edges.length);
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -464,7 +464,7 @@ console.log(self.edges.length);
 }, 120_000);
 
 test("Rust enums narrow scalar union arms and preserve strict equality", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-unions-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-unions-"));
   const entryPath = join(dir, "unions.ts");
   await writeFile(entryPath, `
 function show(value: string | number | boolean | undefined): string {
@@ -501,7 +501,7 @@ console.log(positiveZero === negativeZero, sameValue(positiveZero, negativeZero)
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -509,7 +509,7 @@ console.log(positiveZero === negativeZero, sameValue(positiveZero, negativeZero)
 }, 120_000);
 
 test("captured function bindings form collectable cycles in safe Rust", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-closure-cycles-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-closure-cycles-"));
   const entryPath = join(dir, "closure-cycles.ts");
   await writeFile(entryPath, `
 function makeCycle(): void {
@@ -534,7 +534,7 @@ console.log("cycles released");
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -542,7 +542,7 @@ console.log("cycles released");
 }, 120_000);
 
 test("typed throws and abrupt completions cross try/catch/finally safely", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-completions-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-completions-"));
   const entryPath = join(dir, "completions.ts");
   await writeFile(entryPath, `
 interface Fault { label: string }
@@ -620,7 +620,7 @@ console.log(replaced());
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -676,7 +676,7 @@ test("Rust generated-source shapes hold for representative corpus programs", asy
   ];
   for (const { fixture, assert } of cases) {
     const entryPath = resolve("tests/corpus", fixture);
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-shape-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-shape-"));
     const dynamic = (await readFile(entryPath, "utf8")).split("\n", 4)
       .some((line) => /^\/\/ @dynamic\s*$/u.test(line));
     const result = await compile(entryPath, {
@@ -722,7 +722,7 @@ test("Rust stdout EPIPE is swallowed like Node: the program survives a closed pi
   // Node's own stance (and the C runtime's): process.stdout/console writes
   // never throw or abort on EPIPE -- `program | head` finishes cleanly.
   // The stderr marker proves execution continued past the dead pipe.
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-epipe-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-epipe-"));
   const entryPath = join(dir, "epipe.ts");
   await writeFile(entryPath, `
 for (let i = 0; i < 200_000; i += 1) {
@@ -742,7 +742,7 @@ process.stderr.write("survived\\n");
     result.ok ? undefined : result.diagnostics.map((diagnostic) => diagnostic.message).join("; "),
   ).toBe(true);
   if (!result.ok) return;
-  const env = { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" };
+  const env = { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" };
   const [node, rust] = await Promise.all([
     runWithClosedStdout(nodeOracleExecutable(), [entryPath], env),
     runWithClosedStdout(result.binaryPath, [], env),
@@ -756,7 +756,7 @@ test.each([
   ["2592-ambient-trap-uncaught.ts", "t is not defined"],
   ["2614-trap-binding-later-writes.ts", "numLiteral is not defined"],
 ])("Rust uncaught ambient read preserves exit, stdout, and ReferenceError: %s", async (fixture, message) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-ambient-exit-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-ambient-exit-"));
   const entryPath = resolve("tests/corpus", fixture);
   const result = await compile(entryPath, {
     outDir: dir,
@@ -771,7 +771,7 @@ test.each([
   if (!result.ok) return;
   const [node, rust] = await Promise.all([
     runToExit(nodeOracleExecutable(), [entryPath]),
-    runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+    runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.exitCode).toBe(node.exitCode);
@@ -781,7 +781,7 @@ test.each([
 }, 240_000);
 
 test("Rust record clones preserve evaluation across async suspension", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-record-clone-async-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-record-clone-async-"));
   await writeFile(join(dir, "package.json"), '{"type":"module"}\n');
   const entryPath = join(dir, "record-clone-async.ts");
   await writeFile(entryPath, `
@@ -842,7 +842,7 @@ export {};
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe("plain 3 base 1 shared\nsource:plain,label:start,label:end,source:protected,number:start,number:end,finally\n");
@@ -851,7 +851,7 @@ export {};
 }, 120_000);
 
 test("Rust checked-dynamic adapters validate JSON, arguments, and results catchably", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-functions-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-functions-"));
   const entryPath = join(dir, "dyn-function-errors.ts");
   await writeFile(entryPath, `
 const parsed: unknown = JSON.parse('"wrong"');
@@ -895,7 +895,7 @@ console.log((nested as { items: number[] }).items.length);
   if (!result.ok || result.backend !== "rust") return;
   const outcome = await runToExit(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   expect(outcome.exitCode).toBe(1);
   expect(outcome.stdout).toBe(
@@ -907,7 +907,7 @@ console.log((nested as { items: number[] }).items.length);
 }, 120_000);
 
 test("Rust recursive typed-to-dynamic copies reject cycles before recursion", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-cycle-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-cycle-"));
   const entryPath = join(dir, "dyn-cycle.ts");
   await writeFile(entryPath, `
 interface Link { next: Link | null }
@@ -939,7 +939,7 @@ console.log(boxed);
 }, 120_000);
 
 test("Rust keeps source Function lookalikes outside compiler destructuring", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-source-function-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-source-function-"));
   const entryPath = join(dir, "source-function.ts");
   await writeFile(entryPath, `
 // @dynamic
@@ -960,12 +960,12 @@ console.log((new Function(
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.diagnostics.map((diag) => diag.message).join("; ")).toContain(
-    "'new Function' is part of the standard library types but has no scriptc lowering yet",
+    "'new Function' is part of the standard library types but has no js-rust lowering yet",
   );
 }, 120_000);
 
 test("Rust dynamic objects, arrays, strings, and function properties match Node", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-properties-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-properties-"));
   const entryPath = join(dir, "dyn-properties.ts");
   await writeFile(entryPath, `
 "use strict";
@@ -998,14 +998,14 @@ console.log(fn.name, fn.length, fn.extra, fn(2, 3));
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(rust).toEqual(node);
 }, 120_000);
 
 test("Rust dynamic calls preserve catchable and uncaught failures", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-call-errors-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-call-errors-"));
   for (const [fixture, uncaught] of [
     ["1667-dyn-fn-not-callable.cjs", "Uncaught TypeError: s is not a function"],
     ["1668-dyn-fn-throws.cjs", "Uncaught RangeError: too big: 9"],
@@ -1026,7 +1026,7 @@ test("Rust dynamic calls preserve catchable and uncaught failures", async () => 
       runToExit(nodeOracleExecutable(), [entryPath]),
       runToExit(result.binaryPath, [], {
         ...process.env,
-        SCRIPTC_RUST_HEAP_AUDIT: "1",
+        JS_RUST_RUST_HEAP_AUDIT: "1",
       }),
     ]);
     expect(node.exitCode, fixture).toBe(1);
@@ -1038,7 +1038,7 @@ test("Rust dynamic calls preserve catchable and uncaught failures", async () => 
 }, 120_000);
 
 test("Rust array ranges, removals, copying, and reverse searches match Node byte-for-byte", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-array-ranges-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-array-ranges-"));
   for (const fixture of [
     "1532-array-splice-shift.ts",
     "1543-rest-destructuring.ts",
@@ -1063,7 +1063,7 @@ test("Rust array ranges, removals, copying, and reverse searches match Node byte
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1072,7 +1072,7 @@ test("Rust array ranges, removals, copying, and reverse searches match Node byte
 }, 240_000);
 
 test("Rust Buffer and StringDecoder byte surfaces match Node byte-for-byte", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-buffer-surface-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-buffer-surface-"));
   for (const fixture of [
     "1474-string-decoder.ts",
     "1660-buffer-read-write-num.ts",
@@ -1097,7 +1097,7 @@ test("Rust Buffer and StringDecoder byte surfaces match Node byte-for-byte", asy
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1106,7 +1106,7 @@ test("Rust Buffer and StringDecoder byte surfaces match Node byte-for-byte", asy
 }, 240_000);
 
 test("Rust os.networkInterfaces matches Node byte-for-byte", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-network-interfaces-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-network-interfaces-"));
   const entryPath = resolve("tests/corpus/1480-os-network-interfaces.ts");
   const result = await compile(entryPath, {
     outDir: dir,
@@ -1123,7 +1123,7 @@ test("Rust os.networkInterfaces matches Node byte-for-byte", async () => {
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -1142,7 +1142,7 @@ test("Rust class inheritance, dispatch, instanceof, accessors, and cycles match 
     "723-accessors-rc-stress.ts",
   ]) {
     const entryPath = resolve("tests/corpus", fixture);
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-class-hierarchy-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-class-hierarchy-"));
     const result = await compile(entryPath, {
       outDir: dir,
       outPath: executablePath(dir, "class-hierarchy"),
@@ -1160,7 +1160,7 @@ test("Rust class inheritance, dispatch, instanceof, accessors, and cycles match 
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1169,7 +1169,7 @@ test("Rust class inheritance, dispatch, instanceof, accessors, and cycles match 
 }, 120_000);
 
 test("Rust abstract class slots dispatch through concrete descendants", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-abstract-classes-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-abstract-classes-"));
   const entryPath = join(dir, "abstract-classes.ts");
   await writeFile(entryPath, `
 abstract class Shape {
@@ -1211,7 +1211,7 @@ for (const shape of shapes) console.log(shape.describe(), shape instanceof Polyg
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entryPath]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -1219,7 +1219,7 @@ for (const shape of shapes) console.log(shape.describe(), shape instanceof Polyg
 }, 120_000);
 
 test("Rust class values, expressions, and generics preserve identity, statics, hierarchy, and dispatch", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-class-values-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-class-values-"));
   for (const fixture of [
     "1940-class-values-basics.ts",
     "1942-class-expressions.ts",
@@ -1242,7 +1242,7 @@ test("Rust class values, expressions, and generics preserve identity, statics, h
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1251,7 +1251,7 @@ test("Rust class values, expressions, and generics preserve identity, statics, h
 }, 120_000);
 
 test("Rust Map and Set containers preserve equality, live iteration, references, and class registries", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-map-set-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-map-set-"));
   for (const fixture of [
     "520-map-basics.ts",
     "521-map-number-keys.ts",
@@ -1283,7 +1283,7 @@ test("Rust Map and Set containers preserve equality, live iteration, references,
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1292,8 +1292,8 @@ test("Rust Map and Set containers preserve equality, live iteration, references,
 }, 240_000);
 
 test("Rust process reads and POSIX path operations match Node", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-node-basics-"));
-  const env = { ...process.env, SCRIPTC_TEST_ENV: "from-harness" };
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-node-basics-"));
+  const env = { ...process.env, JS_RUST_TEST_ENV: "from-harness" };
   for (const fixture of [
     "990-process-basics.ts",
     "998-process-env.ts",
@@ -1319,7 +1319,7 @@ test("Rust process reads and POSIX path operations match Node", async () => {
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath], { env }),
       execFileAsync(result.binaryPath, [], {
-        env: { ...env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1328,7 +1328,7 @@ test("Rust process reads and POSIX path operations match Node", async () => {
 }, 180_000);
 
 test("Rust synchronous filesystem operations match Node and throw catchably", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-fs-sync-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-fs-sync-"));
   await writeFile(join(dir, "package.json"), '{"type":"module"}\n');
   for (const fixture of [
     "992-fs-roundtrip.ts",
@@ -1353,7 +1353,7 @@ test("Rust synchronous filesystem operations match Node and throw catchably", as
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1367,7 +1367,7 @@ const stats = statSync(".");
 console.log(stats.isDirectory(), stats.isFile(), stats.isSymbolicLink());
 console.log(stats.size >= 0, stats.blocks >= 0, stats.nlink >= 1, stats.atimeMs > 0, stats.mtimeMs > 0);
 console.log(lstatSync(".").isSymbolicLink());
-try { realpathSync("scriptc-rust-definitely-missing"); }
+try { realpathSync("js-rust-rust-definitely-missing"); }
 catch (error) {
   if (error instanceof Error) {
     console.log("caught realpath", (error as NodeJS.ErrnoException).code);
@@ -1388,7 +1388,7 @@ catch (error) {
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [realpathEntry]),
       execFileAsync(realpathResult.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout).toBe(node.stdout);
@@ -1397,7 +1397,7 @@ catch (error) {
 }, 180_000);
 
 test("Rust synchronous child processes capture output and throw catchably", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-child-sync-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-child-sync-"));
   for (const fixtureName of ["1552-exec-options-record.ts", "1360-spawn-sync.ts"]) {
     const fixture = resolve("tests/corpus", fixtureName);
     const fixtureResult = await compile(fixture, {
@@ -1414,7 +1414,7 @@ test("Rust synchronous child processes capture output and throw catchably", asyn
       const [node, rust] = await Promise.all([
         execFileAsync(nodeOracleExecutable(), [fixture]),
         execFileAsync(fixtureResult.binaryPath, [], {
-          env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+          env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
         }),
       ]);
       expect(rust.stdout, fixtureName).toBe(node.stdout);
@@ -1434,7 +1434,7 @@ try {
   if (error instanceof Error) console.log(JSON.stringify(error.message));
 }
 try {
-  execFileSync("scriptc-rust-definitely-missing", [], { encoding: "utf8", stdio: "pipe" });
+  execFileSync("js-rust-rust-definitely-missing", [], { encoding: "utf8", stdio: "pipe" });
 } catch (error) {
   if (error instanceof Error) console.log(error.message, (error as NodeJS.ErrnoException).code);
 }
@@ -1443,7 +1443,7 @@ try {
 } catch (error) {
   if (error instanceof Error) console.log(error.message, (error as NodeJS.ErrnoException).code);
 }
-const missing = spawnSync("scriptc-rust-definitely-missing", [], { encoding: "utf8" });
+const missing = spawnSync("js-rust-rust-definitely-missing", [], { encoding: "utf8" });
 if (missing.error) {
   const error = missing.error as NodeJS.ErrnoException;
   console.log(missing.status === null, error.message, error.code);
@@ -1468,7 +1468,7 @@ if (timed.error) {
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [errorsEntry]),
       execFileAsync(errorsResult.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout).toBe(node.stdout);
@@ -1477,7 +1477,7 @@ if (timed.error) {
 }, 120_000);
 
 test("Rust timers, immediates, and microtasks preserve ordering and liveness", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-timers-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-timers-"));
   const entry = join(dir, "timers.ts");
   await writeFile(entry, `
 let value = "before";
@@ -1536,7 +1536,7 @@ console.log("sync", value);
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entry]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout).toBe(node.stdout);
@@ -1545,7 +1545,7 @@ console.log("sync", value);
 }, 120_000);
 
 test("Rust Immediate references control event-loop liveness", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-immediate-ref-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-immediate-ref-"));
   const entry = join(dir, "immediate-ref.ts");
   await writeFile(entry, `
 setImmediate(() => console.log("unreffed neighbor")).unref();
@@ -1571,7 +1571,7 @@ console.log("main");
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entry]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout).toBe(node.stdout);
@@ -1580,7 +1580,7 @@ console.log("main");
 }, 120_000);
 
 test("Rust monotonic clocks and Atomics.wait match Node invariants", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-clock-wait-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-clock-wait-"));
   for (const fixture of ["2427-perf-hooks-now.ts", "1524-atomics-sleep-static.ts"]) {
     const entryPath = resolve("tests/corpus", fixture);
     const result = await compile(entryPath, {
@@ -1597,7 +1597,7 @@ test("Rust monotonic clocks and Atomics.wait match Node invariants", async () =>
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1606,7 +1606,7 @@ test("Rust monotonic clocks and Atomics.wait match Node invariants", async () =>
 }, 120_000);
 
 test("Rust active resource snapshots track timer and Immediate lifetimes", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-active-resources-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-active-resources-"));
   const entry = join(dir, "active-resources.ts");
   await writeFile(entry, `
 const count = (kind: string): number =>
@@ -1635,7 +1635,7 @@ console.log("timer armed", count("Timeout"));
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entry]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout).toBe(node.stdout);
@@ -1644,7 +1644,7 @@ console.log("timer armed", count("Timeout"));
 }, 120_000);
 
 test("Rust process introspection and Number predicates preserve Node invariants", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-process-usage-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-process-usage-"));
   for (const fixture of ["2314-process-introspection.ts", "1420-number-statics.ts"]) {
     const entryPath = resolve("tests/corpus", fixture);
     const result = await compile(entryPath, {
@@ -1661,7 +1661,7 @@ test("Rust process introspection and Number predicates preserve Node invariants"
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -1670,7 +1670,7 @@ test("Rust process introspection and Number predicates preserve Node invariants"
 }, 120_000);
 
 test("Rust async state machines resume settled promises on microtasks", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-async-resolve-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-async-resolve-"));
   const entry = join(dir, "async-resolve.ts");
   await writeFile(entry, `
 import { setTimeout as sleep, setImmediate as tick } from "node:timers/promises";
@@ -1933,7 +1933,7 @@ export {};
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, name).toBe(node.stdout);
@@ -1942,7 +1942,7 @@ export {};
 }, 360_000);
 
 test("Rust unhandled async rejection matches the official exit-one corpus", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-async-unhandled-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-async-unhandled-"));
   const entryPath = resolve("tests/corpus/1022-async-exceptions.ts");
   const result = await compile(entryPath, {
     outDir: dir,
@@ -1962,7 +1962,7 @@ test("Rust unhandled async rejection matches the official exit-one corpus", asyn
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(node.exitCode).toBe(1);
@@ -1973,7 +1973,7 @@ test("Rust unhandled async rejection matches the official exit-one corpus", asyn
 }, 120_000);
 
 test("Rust uncaught Error subclass matches the official exit-one corpus", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-uncaught-error-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-uncaught-error-"));
   const entryPath = resolve("tests/corpus/1304-errors-uncaught.ts");
   const result = await compile(entryPath, {
     outDir: dir,
@@ -1993,7 +1993,7 @@ test("Rust uncaught Error subclass matches the official exit-one corpus", async 
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(node.exitCode).toBe(1);
@@ -2004,7 +2004,7 @@ test("Rust uncaught Error subclass matches the official exit-one corpus", async 
 }, 120_000);
 
 test("Rust typed arrays, byte unions, copies, views, and set match Node", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-bytes-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-bytes-"));
   await writeFile(join(dir, "package.json"), '{"type":"module"}\n');
   for (const fixture of [
     "1400-typedarray-basics.ts",
@@ -2029,7 +2029,7 @@ test("Rust typed arrays, byte unions, copies, views, and set match Node", async 
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entryPath]),
       execFileAsync(result.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout, fixture).toBe(node.stdout);
@@ -2064,7 +2064,7 @@ rmSync(path);
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [fsEntry]),
       execFileAsync(fsResult.binaryPath, [], {
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       }),
     ]);
     expect(rust.stdout).toBe(node.stdout);
@@ -2100,7 +2100,7 @@ test.each([
   "983-exceptions-control-flow.ts",
   "987-exceptions-result-unions.ts",
 ])("Rust switch dispatch preserves lazy tests, fallthrough, shared scope, and narrowing: %s", async (fixture) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-switch-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-switch-"));
   const entryPath = resolve("tests/corpus", fixture);
   const result = await compile(entryPath, {
     outDir: dir,
@@ -2118,14 +2118,14 @@ test.each([
     runToExit(nodeOracleExecutable(), nodeArgs),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(rust, fixture).toEqual(node);
 }, 120_000);
 
 test("Rust dynamic prototype dispatch preserves array mutation and string conversion", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-invoke-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-invoke-"));
   for (const fixture of [
     "2164-js-then-dyn-handler.cjs",
     "1122-any-captures.ts",
@@ -2152,7 +2152,7 @@ test("Rust dynamic prototype dispatch preserves array mutation and string conver
       runToExit(nodeOracleExecutable(), [entryPath]),
       runToExit(result.binaryPath, [], {
         ...process.env,
-        SCRIPTC_RUST_HEAP_AUDIT: "1",
+        JS_RUST_RUST_HEAP_AUDIT: "1",
       }),
     ]);
     expect(rust, fixture).toEqual(node);
@@ -2160,7 +2160,7 @@ test("Rust dynamic prototype dispatch preserves array mutation and string conver
 }, 120_000);
 
 test("Rust EventEmitter preserves dispatch, meta-events, limits, and identity", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-event-emitter-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-event-emitter-"));
   for (const fixture of [
     "1644-ee-basics.ts",
     "1646-ee-once-remove.ts",
@@ -2186,7 +2186,7 @@ test("Rust EventEmitter preserves dispatch, meta-events, limits, and identity", 
       runToExit(nodeOracleExecutable(), [entryPath]),
       runToExit(result.binaryPath, [], {
         ...process.env,
-        SCRIPTC_RUST_HEAP_AUDIT: "1",
+        JS_RUST_RUST_HEAP_AUDIT: "1",
       }),
     ]);
     expect(rust, fixture).toEqual(node);
@@ -2194,7 +2194,7 @@ test("Rust EventEmitter preserves dispatch, meta-events, limits, and identity", 
 }, 120_000);
 
 test("Rust EventEmitter preserves unhandled errors, CJS identity, and the global listener limit", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-event-emitter-advanced-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-event-emitter-advanced-"));
   for (const fixture of ["1648-ee-error-event.ts", "1653-ee-cjs.cjs", "2321-emitter-static-setmax.cjs"]) {
     const entryPath = resolve("tests/corpus", fixture);
     const result = await compile(entryPath, {
@@ -2212,7 +2212,7 @@ test("Rust EventEmitter preserves unhandled errors, CJS identity, and the global
       runToExit(nodeOracleExecutable(), [entryPath]),
       runToExit(result.binaryPath, [], {
         ...process.env,
-        SCRIPTC_RUST_HEAP_AUDIT: "1",
+        JS_RUST_RUST_HEAP_AUDIT: "1",
       }),
     ]);
     if (fixture === "1648-ee-error-event.ts") {
@@ -2230,7 +2230,7 @@ test.each([
   "1645-ee-extends.ts",
   "1654-ee-namespace.ts",
 ])("Rust EventEmitter subclass preserves registry identity and hierarchy: %s", async (fixture) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-event-emitter-inheritance-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-event-emitter-inheritance-"));
   const entryPath = resolve("tests/corpus", fixture);
   const result = await compile(entryPath, {
     outDir: dir,
@@ -2247,7 +2247,7 @@ test.each([
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(rust, fixture).toEqual(node);
@@ -2261,7 +2261,7 @@ test.each([
   "2622-ee-override-filter.ts",
   "2623-ee-job-queue.ts",
 ])("Rust EventEmitter subclass virtual override matches Node: %s", async (fixture) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-event-emitter-overrides-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-event-emitter-overrides-"));
   const entryPath = resolve("tests/corpus", fixture);
   const result = await compile(entryPath, {
     outDir: dir,
@@ -2278,7 +2278,7 @@ test.each([
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   if (fixture === "2621-ee-override-error-throw.ts") {
@@ -2297,7 +2297,7 @@ test.each([
   "2574-emitter-max-listeners-ladders.cjs",
   "2624-ee-override-js.cjs",
 ])("Rust EventEmitter preserves listener introspection and checked dynamic contracts: %s", async (fixture) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-event-emitter-dynamic-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-event-emitter-dynamic-"));
   const entryPath = resolve("tests/corpus", fixture);
   const result = await compile(entryPath, {
     outDir: dir,
@@ -2314,7 +2314,7 @@ test.each([
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(rust, fixture).toEqual(node);
@@ -2343,7 +2343,7 @@ test.each([
   "2285-iferror-dyn.cjs",
   "2487-recursive-deep-equal.ts",
 ])("Rust assertions preserve static verdicts and Node messages: %s", async (fixture) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-assertions-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-assertions-"));
   const entryPath = resolve("tests/corpus", fixture);
   const result = await compile(entryPath, {
     outDir: dir,
@@ -2360,7 +2360,7 @@ test.each([
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(rust, fixture).toEqual(node);
@@ -2371,7 +2371,7 @@ test.each([
   ["1727-assert-throws-shape-exit.ts", "Expected values to be strictly deep-equal:"],
   ["1773-assert-dyn-exit.ts", "Expected values to be strictly equal:"],
 ])("Rust uncaught AssertionError preserves stdout, exit status, and heap cleanup: %s", async (fixture, message) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-assertion-exit-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-assertion-exit-"));
   const entryPath = resolve("tests/corpus", fixture);
   const result = await compile(entryPath, {
     outDir: dir,
@@ -2385,7 +2385,7 @@ test.each([
     runToExit(nodeOracleExecutable(), [entryPath]),
     runToExit(result.binaryPath, [], {
       ...process.env,
-      SCRIPTC_RUST_HEAP_AUDIT: "1",
+      JS_RUST_RUST_HEAP_AUDIT: "1",
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

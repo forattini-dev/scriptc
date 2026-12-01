@@ -11,20 +11,20 @@ import { hostSupportsRuntimePack } from "./runtime-pack-host.mjs";
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 if (
   !existsSync(join(packageRoot, "src")) &&
-  process.env["SCRIPTC_NO_CACHE"] !== "1" &&
+  process.env["JS_RUST_NO_CACHE"] !== "1" &&
   // A supported platform install already carries immutable release/dev
   // runtime artifacts. Unsupported hosts retain the source-toolchain path.
   !hostSupportsRuntimePack()
 ) {
   try {
-    const { warmNativeCaches } = await import("@scriptc/compiler");
+    const { warmNativeCaches } = await import("@js-rust/compiler");
     await warmNativeCaches();
   } catch (error) {
     // Installation must never depend on a native toolchain. A machine without
     // clang/ar (or with lifecycle scripts disabled) retains ordinary lazy
-    // first-build behavior; explicit `scriptc cache warm` reports errors.
-    if (process.env["SCRIPTC_CACHE_WARM_DEBUG"] === "1") {
-      process.stderr.write(`scriptc: cache warm skipped: ${error instanceof Error ? error.message : String(error)}\n`);
+    // first-build behavior; explicit `js-rust cache warm` reports errors.
+    if (process.env["JS_RUST_CACHE_WARM_DEBUG"] === "1") {
+      process.stderr.write(`js-rust: cache warm skipped: ${error instanceof Error ? error.message : String(error)}\n`);
     }
   }
 }

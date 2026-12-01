@@ -14,8 +14,8 @@ fn native_crypto_sign_key(value: NativeValue) -> (runtime::JsString, Option<runt
             NativeValue::Undefined
         ) {
             runtime::throw_error_code(
-                format!("scriptc: Sign key option {name} is not supported yet"),
-                "SC1031",
+                format!("js-rust: Sign key option {name} is not supported yet"),
+                "JSR1031",
             );
         }
     }

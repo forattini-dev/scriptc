@@ -579,7 +579,7 @@ impl Lowerer<'_> {
             }
             visit(*file, &mut definitions);
             for (node, binding) in definitions {
-                // Class mixins evaluate to an SC1031 refusal; they own no layout.
+                // Class mixins evaluate to an JSR1031 refusal; they own no layout.
                 if node.kind() == SyntaxKind::ClassExpression
                     && self.parameter_heritage(node).is_some()
                 {

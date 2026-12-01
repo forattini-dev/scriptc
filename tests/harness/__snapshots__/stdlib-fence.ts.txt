@@ -1,4 +1,4 @@
-stdlib-fence.ts:10:14 - error SC2020: 'Symbol.iterator' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:10:14 - error JSR2020: 'Symbol.iterator' is part of the standard library types but has no js-rust lowering yet
 
    9 | // surface below.)
   10 | const iter = Symbol.iterator;
@@ -7,14 +7,14 @@ stdlib-fence.ts:10:14 - error SC2020: 'Symbol.iterator' is part of the standard 
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:15:15 - error SC1090: statically-decided Array.isArray on computed arguments (bind the value to a variable first) are not supported yet
+stdlib-fence.ts:15:15 - error JSR1090: statically-decided Array.isArray on computed arguments (bind the value to a variable first) are not supported yet
 
   14 | const n5 = Number.NaN; // lowers now, with the other Number constants
   15 | const isArr = Array.isArray([1]);
      |               ^~~~~~~~~~~~~~~~~~
   16 | const merged = Object.assign({}, { a: 1 }); // the empty-target literal-source shape lowers now (it IS the source literal)
 
-stdlib-fence.ts:17:23 - error SC2020: 'Object.assign' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:17:23 - error JSR2020: 'Object.assign' is part of the standard library types but has no js-rust lowering yet
 
   16 | const merged = Object.assign({}, { a: 1 }); // the empty-target literal-source shape lowers now (it IS the source literal)
   17 | const aliasedAssign = Object.assign(merged, { b: 2 }); // aliased targets stay fenced (real mutation of a live object)
@@ -23,7 +23,7 @@ stdlib-fence.ts:17:23 - error SC2020: 'Object.assign' is part of the standard li
 
   hint: spread instead: { ...a, ...b } builds the merged record; what lowers: the empty-target literal-source shape (Object.assign({}, { ... }) IS the source literal) and merges INTO an index-signature record whose value slot every source value enters — other aliased targets are real mutation, and a function target (Object.assign(fn, { prop })) is a function-with-properties value the model cannot represent: bind the property separately
 
-stdlib-fence.ts:18:14 - error SC2020: 'Reflect.has' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:18:14 - error JSR2020: 'Reflect.has' is part of the standard library types but has no js-rust lowering yet
 
   17 | const aliasedAssign = Object.assign(merged, { b: 2 }); // aliased targets stay fenced (real mutation of a live object)
   18 | const refl = Reflect.has({ a: 1 }, "a");
@@ -32,7 +32,7 @@ stdlib-fence.ts:18:14 - error SC2020: 'Reflect.has' is part of the standard libr
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:20:7 - error SC2020: 'NumberFormat' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:20:7 - error JSR2020: 'NumberFormat' is part of the standard library types but has no js-rust lowering yet
 
   19 | const parsedMs = Date.parse("2024-01-01");
   20 | const fmt = new Intl.NumberFormat();
@@ -41,14 +41,14 @@ stdlib-fence.ts:20:7 - error SC2020: 'NumberFormat' is part of the standard libr
 
   hint: Intl formatter values have no representation — the COMPOSED en-US forms lower: new Intl.NumberFormat("en-US").format(x) and x.toLocaleString("en-US") with default options; the rest is ICU locale data the binary does not carry
 
-stdlib-fence.ts:20:13 - error SC1090: constructing values other than classes declared in the program is not supported yet
+stdlib-fence.ts:20:13 - error JSR1090: constructing values other than classes declared in the program is not supported yet
 
   19 | const parsedMs = Date.parse("2024-01-01");
   20 | const fmt = new Intl.NumberFormat();
      |             ^~~~~~~~~~~~~~~~~~~~~~~
   21 | 
 
-stdlib-fence.ts:25:1 - error SC2020: 'Date.prototype.setUTCFullYear with arguments' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:25:1 - error JSR2020: 'Date.prototype.setUTCFullYear with arguments' is part of the standard library types but has no js-rust lowering yet
 
   24 | const mutableDate = new Date(0);
   25 | mutableDate.setUTCFullYear(2024); // mutation is outside the read-only Date slice
@@ -57,7 +57,7 @@ stdlib-fence.ts:25:1 - error SC2020: 'Date.prototype.setUTCFullYear with argumen
 
   hint: getTime(), valueOf(), toISOString(), the local/UTC calendar getters, and getTimezoneOffset() are supported; Date setters and locale/string formatters have no lowering
 
-stdlib-fence.ts:27:7 - error SC2020: 'WeakMap<WeakKey, any>' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:27:7 - error JSR2020: 'WeakMap<WeakKey, any>' is part of the standard library types but has no js-rust lowering yet
 
   26 | const sameDate = mutableDate === mutableDate; // native Rust preserves object identity
   27 | const wm = new WeakMap();
@@ -66,7 +66,7 @@ stdlib-fence.ts:27:7 - error SC2020: 'WeakMap<WeakKey, any>' is part of the stan
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:27:12 - error SC2020: 'new WeakMap' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:27:12 - error JSR2020: 'new WeakMap' is part of the standard library types but has no js-rust lowering yet
 
   26 | const sameDate = mutableDate === mutableDate; // native Rust preserves object identity
   27 | const wm = new WeakMap();
@@ -75,7 +75,7 @@ stdlib-fence.ts:27:12 - error SC2020: 'new WeakMap' is part of the standard libr
 
   hint: weak collections observe garbage collection, which reference counting never exposes — a strong Map behaves identically in-language: use Map
 
-stdlib-fence.ts:29:7 - error SC2020: 'ArrayBuffer' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:29:7 - error JSR2020: 'ArrayBuffer' is part of the standard library types but has no js-rust lowering yet
 
   28 | const px = new Proxy({ a: 1 }, {});
   29 | const buf = new ArrayBuffer(8);
@@ -84,7 +84,7 @@ stdlib-fence.ts:29:7 - error SC2020: 'ArrayBuffer' is part of the standard libra
 
   hint: no free-standing ArrayBuffer value exists — typed arrays own their storage (new Uint8Array(n) allocates; new Uint8Array(new ArrayBuffer(n)) erases the buffer into the view)
 
-stdlib-fence.ts:29:13 - error SC2020: 'new ArrayBuffer' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:29:13 - error JSR2020: 'new ArrayBuffer' is part of the standard library types but has no js-rust lowering yet
 
   28 | const px = new Proxy({ a: 1 }, {});
   29 | const buf = new ArrayBuffer(8);
@@ -93,7 +93,7 @@ stdlib-fence.ts:29:13 - error SC2020: 'new ArrayBuffer' is part of the standard 
 
   hint: no free-standing ArrayBuffer value exists — typed arrays own their storage: allocate the view directly (new Uint8Array(n)), or erase a fresh buffer into one (new Uint8Array(new ArrayBuffer(n)), new DataView(new ArrayBuffer(n), ...))
 
-stdlib-fence.ts:34:7 - error SC2020: 'AggregateError' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:34:7 - error JSR2020: 'AggregateError' is part of the standard library types but has no js-rust lowering yet
 
   33 | // and the unlowered members of lowered error objects.)
   34 | const agg = new AggregateError([]);
@@ -102,7 +102,7 @@ stdlib-fence.ts:34:7 - error SC2020: 'AggregateError' is part of the standard li
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:34:13 - error SC2020: 'new AggregateError' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:34:13 - error JSR2020: 'new AggregateError' is part of the standard library types but has no js-rust lowering yet
 
   33 | // and the unlowered members of lowered error objects.)
   34 | const agg = new AggregateError([]);
@@ -111,7 +111,7 @@ stdlib-fence.ts:34:13 - error SC2020: 'new AggregateError' is part of the standa
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:35:15 - error SC2020: 'Error.stack' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:35:15 - error JSR2020: 'Error.stack' is part of the standard library types but has no js-rust lowering yet
 
   34 | const agg = new AggregateError([]);
   35 | const stack = new Error("boom").stack;
@@ -120,7 +120,7 @@ stdlib-fence.ts:35:15 - error SC2020: 'Error.stack' is part of the standard libr
 
   hint: stack traces are not captured (frames would need runtime bookkeeping); name, message, and toString() are available
 
-stdlib-fence.ts:37:15 - error SC2020: 'Math.SQRT2' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:37:15 - error JSR2020: 'Math.SQRT2' is part of the standard library types but has no js-rust lowering yet
 
   36 | // Unlowered members on lowered containers.
   37 | const sqrt2 = Math.SQRT2;
@@ -129,14 +129,14 @@ stdlib-fence.ts:37:15 - error SC2020: 'Math.SQRT2' is part of the standard libra
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:40:29 - error SC1090: spreading '[number, number]' into Math.min (only a number[] spreads) is not supported yet
+stdlib-fence.ts:40:29 - error JSR1090: spreading '[number, number]' into Math.min (only a number[] spreads) is not supported yet
 
   39 | // corpus; the mixed spread/positional list is the form that stays fenced.)
   40 | const clamped = Math.min(1, ...[2, 3]);
      |                             ^~~~~~~~~
   41 | const entries = [1, 2].entries();
 
-stdlib-fence.ts:41:7 - error SC2020: 'ArrayIterator<[number, number]>' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:41:7 - error JSR2020: 'ArrayIterator<[number, number]>' is part of the standard library types but has no js-rust lowering yet
 
   40 | const clamped = Math.min(1, ...[2, 3]);
   41 | const entries = [1, 2].entries();
@@ -145,7 +145,7 @@ stdlib-fence.ts:41:7 - error SC2020: 'ArrayIterator<[number, number]>' is part o
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:41:17 - error SC2020: 'number[].entries' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:41:17 - error JSR2020: 'number[].entries' is part of the standard library types but has no js-rust lowering yet
 
   40 | const clamped = Math.min(1, ...[2, 3]);
   41 | const entries = [1, 2].entries();
@@ -154,7 +154,7 @@ stdlib-fence.ts:41:17 - error SC2020: 'number[].entries' is part of the standard
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:43:14 - error SC2020: 'string.normalize' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:43:14 - error JSR2020: 'string.normalize' is part of the standard library types but has no js-rust lowering yet
 
   42 | const arrAt = [1, 2].at(0);
   43 | const norm = "abc".normalize();
@@ -163,14 +163,14 @@ stdlib-fence.ts:43:14 - error SC2020: 'string.normalize' is part of the standard
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-stdlib-fence.ts:44:31 - error SC1090: '.split()' on a 'RegExp | string' separator (pass a string, or a regex literal) is not supported yet
+stdlib-fence.ts:44:31 - error JSR1090: '.split()' on a 'RegExp | string' separator (pass a string, or a regex literal) is not supported yet
 
   43 | const norm = "abc".normalize();
   44 | const limited = "a,b,c".split(Math.random() ? "," : /,/, 2); // union separators stay fenced; limits lower
      |                               ^~~~~~~~~~~~~~~~~~~~~~~~~
   45 | const fixed = (1.5).toFixed(); // digit-free toFixed lowers now (the static ties-up integer)
 
-stdlib-fence.ts:46:19 - error SC2020: 'Number.prototype.toLocaleString without a locale' is part of the standard library types but has no scriptc lowering yet
+stdlib-fence.ts:46:19 - error JSR2020: 'Number.prototype.toLocaleString without a locale' is part of the standard library types but has no js-rust lowering yet
 
   45 | const fixed = (1.5).toFixed(); // digit-free toFixed lowers now (the static ties-up integer)
   46 | const localized = (1234.5).toLocaleString();

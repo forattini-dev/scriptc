@@ -1,11 +1,11 @@
-generic-value-bindings.ts:6:5 - error SC1090: generic function values in reassigned bindings (calls of 'flip' resolve statically against this initializer, so the binding must provably hold it — a const, or a let/var nothing in its declaring file writes) are not supported yet
+generic-value-bindings.ts:6:5 - error JSR1090: generic function values in reassigned bindings (calls of 'flip' resolve statically against this initializer, so the binding must provably hold it — a const, or a let/var nothing in its declaring file writes) are not supported yet
 
   5 | // a structurally identical function with a different body.
   6 | let flip = <T>(x: T): T => x;
     |     ^~~~
   7 | flip = <T>(x: T): T => x;
 
-generic-value-bindings.ts:7:1 - error SC2004: uses of 'flip' inherit the blocker on its declaration
+generic-value-bindings.ts:7:1 - error JSR2004: uses of 'flip' inherit the blocker on its declaration
 
   6 | let flip = <T>(x: T): T => x;
   7 | flip = <T>(x: T): T => x;
@@ -14,7 +14,7 @@ generic-value-bindings.ts:7:1 - error SC2004: uses of 'flip' inherit the blocker
 
   hint: the declaration of 'flip' did not compile — fix the diagnostic reported there and these sites clear with it
 
-generic-value-bindings.ts:8:13 - error SC2004: uses of 'flip' inherit the blocker on its declaration
+generic-value-bindings.ts:8:13 - error JSR2004: uses of 'flip' inherit the blocker on its declaration
 
   7 | flip = <T>(x: T): T => x;
   8 | console.log(flip(1));
@@ -23,14 +23,14 @@ generic-value-bindings.ts:8:13 - error SC2004: uses of 'flip' inherit the blocke
 
   hint: the declaration of 'flip' did not compile — fix the diagnostic reported there and these sites clear with it
 
-generic-value-bindings.ts:15:20 - error SC1090: generic functions as values without a pinned concrete signature (annotate the destination — e.g. 'const f: (x: number) => number = id' — instantiate explicitly ('id<number>'), or call 'id' directly) is not supported yet
+generic-value-bindings.ts:15:20 - error JSR1090: generic functions as values without a pinned concrete signature (annotate the destination — e.g. 'const f: (x: number) => number = id' — instantiate explicitly ('id<number>'), or call 'id' directly) is not supported yet
 
   14 | const stored = id;
   15 | console.log(typeof stored);
      |                    ^~~~~~
   16 | 
 
-generic-value-bindings.ts:19:19 - error SC2004: uses of 'flip' inherit the blocker on its declaration
+generic-value-bindings.ts:19:19 - error JSR2004: uses of 'flip' inherit the blocker on its declaration
 
   18 | // fence reports, and the alias falls back to the ordinary binding story.
   19 | const flipAlias = flip;
@@ -39,7 +39,7 @@ generic-value-bindings.ts:19:19 - error SC2004: uses of 'flip' inherit the block
 
   hint: the declaration of 'flip' did not compile — fix the diagnostic reported there and these sites clear with it
 
-generic-value-bindings.ts:51:15 - error SC1090: calls of the generic method 'm' through this receiver (no compiled declaration with a body resolves statically here — ambient 'declare class' and interface-only methods are signature-only, and only class, static, and object-literal generic methods with bodies monomorphize) is not supported yet
+generic-value-bindings.ts:51:15 - error JSR1090: calls of the generic method 'm' through this receiver (no compiled declaration with a body resolves statically here — ambient 'declare class' and interface-only methods are signature-only, and only class, static, and object-literal generic methods with bodies monomorphize) is not supported yet
 
   50 | function throughParam(a: Amb): void {
   51 |   console.log(a.m(4));

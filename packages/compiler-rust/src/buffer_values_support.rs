@@ -89,7 +89,7 @@ fn native_buffer_element_number(value: NativeValue) -> f64 {
             runtime::throw_type_error("Cannot convert a Symbol value to a number".into())
         }
         _ => runtime::throw_type_error(
-            "scriptc: Buffer.from element object coercion hooks are not ported".into(),
+            "js-rust: Buffer.from element object coercion hooks are not ported".into(),
         ),
     }
 }
@@ -148,7 +148,7 @@ fn native_buffer_from(
 ) -> runtime::JsBytes<u8> {
     if depth > 128 {
         runtime::throw_error(
-            "scriptc: Buffer.from valueOf conversion beyond 128 levels is not supported yet".into(),
+            "js-rust: Buffer.from valueOf conversion beyond 128 levels is not supported yet".into(),
         );
     }
     // Ordinary data objects have no observable inherited valueOf hook. Own
@@ -219,7 +219,7 @@ fn native_buffer_from(
         NativeValue::Symbol(value) => format!("type symbol ({})", runtime::symbol_to_string(value)),
         _ if native_buffer_ordinary(&value) => "an instance of Object".into(),
         _ => runtime::throw_type_error(
-            "scriptc: Buffer.from source prototype protocol is not ported".into(),
+            "js-rust: Buffer.from source prototype protocol is not ported".into(),
         ),
     };
     runtime::throw_type_error_code(format!("The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received {received}"), "ERR_INVALID_ARG_TYPE")

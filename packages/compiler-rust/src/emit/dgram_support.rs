@@ -109,8 +109,8 @@ fn native_dgram_event(event: &runtime::JsString) -> usize {
         "close" => 3,
         "connect" => 4,
         _ => runtime::throw_error_code(
-            format!("scriptc: dgram.Socket event '{}' is not ported", event),
-            "SC1031",
+            format!("js-rust: dgram.Socket event '{}' is not ported", event),
+            "JSR1031",
         ),
     }
 }

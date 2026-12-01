@@ -11,7 +11,7 @@ async function capture(env?: NodeJS.ProcessEnv): Promise<number> {
     [
       "node",
       "-e",
-      "process.exit(process.env.SCRIPTC_CONDITIONAL_SPREAD === 'yes' ? 6 : 9)",
+      "process.exit(process.env.JS_RUST_CONDITIONAL_SPREAD === 'yes' ? 6 : 9)",
     ],
     {
       stdin: "ignore",
@@ -24,7 +24,7 @@ async function capture(env?: NodeJS.ProcessEnv): Promise<number> {
 }
 
 async function main(): Promise<void> {
-  console.log(await capture({ ...process.env, SCRIPTC_CONDITIONAL_SPREAD: "yes" }));
+  console.log(await capture({ ...process.env, JS_RUST_CONDITIONAL_SPREAD: "yes" }));
 }
 
 void main();

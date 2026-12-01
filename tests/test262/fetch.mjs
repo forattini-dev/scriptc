@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync }
 import { join } from "node:path";
 import { directory, pin, sha256, snapshotDigest } from "./support.mjs";
 
-const parent = join(directory, "../../node_modules/.cache/scriptc-test262");
+const parent = join(directory, "../../node_modules/.cache/js-rust-test262");
 const destination = join(parent, pin.commit);
 mkdirSync(parent, { recursive: true });
 if (existsSync(destination)) {

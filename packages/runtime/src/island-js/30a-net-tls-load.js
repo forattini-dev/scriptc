@@ -35,7 +35,7 @@
       };
       const isIP = (s) => (isIPv4(s) ? 4 : isIPv6(s) ? 6 : 0);
       const die = (what) => () => {
-        throw new Error("node:net '" + what + "' is not supported in the scriptc island yet (the http/https client is)");
+        throw new Error("node:net '" + what + "' is not supported in the js-rust island yet (the http/https client is)");
       };
       const mod = {
         isIP, isIPv4, isIPv6,
@@ -48,7 +48,7 @@
     });
     builtins.tls = memo(() => {
       const die = (what) => () => {
-        throw new Error("node:tls '" + what + "' is not supported in the scriptc island yet (the https client is)");
+        throw new Error("node:tls '" + what + "' is not supported in the js-rust island yet (the https client is)");
       };
       const mod = {
         connect: die('connect'), createServer: die('createServer'), createSecureContext: die('createSecureContext'),

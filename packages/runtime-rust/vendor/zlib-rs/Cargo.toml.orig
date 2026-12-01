@@ -16,7 +16,7 @@ unsafe_op_in_unsafe_fn = "deny"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [features]
-scriptc-node-level6 = []
+js-rust-node-level6 = []
 default = ["std", "c-allocator"]
 std = ["rust-allocator"]
 c-allocator = [] # expose a malloc-based C allocator

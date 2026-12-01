@@ -8,7 +8,7 @@
  * SEES those named exports (cjs-lexer.ts mirrors it exactly), so named
  * imports link under Node — but the inferred surface the opted-in
  * resolution feeds the checker is an opaque object, and every import site
- * reports "X has no exported member" (the SC0001 storm that used to gate
+ * reports "X has no exported member" (the JSR0001 storm that used to gate
  * the whole build).
  *
  * THE REWRITE. For an opted-in package's CJS file whose exports come from
@@ -97,7 +97,7 @@ interface EntrySpec {
   name: string;
   /** "ident": VALUE is a plain identifier spelled directly in the table.
    * "hoist": VALUE is an expression text hoisted to a tail const first.
-   * "any": the checked-dynamic fallback (`__scriptc_any`). */
+   * "any": the checked-dynamic fallback (`__js_rust_any`). */
   kind: "ident" | "hoist" | "any";
   value?: string;
 }
@@ -1100,7 +1100,7 @@ export function rewriteBundlerCjsExports(
         if (n === "default" || n === "__esModule" || entries.has(n) || RESERVED_KEYS.has(n)) continue;
         if (starMembers.some((m) => m.name === n)) continue; // earlier spec wins
         if (refVar === null) {
-          refVar = `__scriptc_r${i}`;
+          refVar = `__js_rust_r${i}`;
           requireConsts.push(`const ${refVar} = require(${JSON.stringify(spec)});`);
         }
         starMembers.push({ name: n, ref: refVar });
@@ -1204,7 +1204,7 @@ export function rewriteBundlerCjsExports(
   if (hasAnyFallback) {
     // checked-dynamic undefined: an implicit-any IIFE result registers a
     // dyn module global the table's alias plumbing can resolve.
-    lines.push("const __scriptc_any = (() => { let u; return u; })();");
+    lines.push("const __js_rust_any = (() => { let u; return u; })();");
   }
   lines.push(...requireConsts);
   const hoists: string[] = [];
@@ -1227,11 +1227,11 @@ export function rewriteBundlerCjsExports(
     if (spec.kind === "ident") {
       plainParts.push(`${keyOf(spec.name)}: ${spec.value!},`);
     } else if (spec.kind === "hoist") {
-      const v = `__scriptc_e${hoistN++}`;
+      const v = `__js_rust_e${hoistN++}`;
       hoists.push(`const ${v} = ${dropInteropDefault(spec.value!)};`);
       plainParts.push(`${keyOf(spec.name)}: ${v},`);
     } else {
-      plainParts.push(`${keyOf(spec.name)}: __scriptc_any,`);
+      plainParts.push(`${keyOf(spec.name)}: __js_rust_any,`);
     }
   }
   lines.push(...hoists);

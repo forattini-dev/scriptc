@@ -213,7 +213,7 @@ export function lowerAssertDirectCall(
   const decl = calleeSym ? lowerer.checker.declarationsOf(calleeSym)[0] : undefined;
   if (decl && ts.isNamespaceImport(decl)) {
     lowerer.unsupported(
-      "SC1013",
+      "JSR1013",
       expr,
       "calling a module namespace object (Node throws TypeError there — " +
         'use the default import: import assert from "node:assert")',
@@ -615,7 +615,7 @@ function classifyThrowsExpected(
   // result's interval, not the declaration's — no static class check.
   if (info?.classDecorators?.valueGlobalId !== undefined) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       "assert.throws/rejects against a decorated class whose decorators may replace it",
     );

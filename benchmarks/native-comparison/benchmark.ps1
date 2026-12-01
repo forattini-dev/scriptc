@@ -5,8 +5,8 @@ param(
   [ValidateRange(0, 10)]
   [int]$WarmupRuns = 1,
   [ValidateSet(0, 3)]
-  [int]$ScriptcOptLevel = 0,
-  [switch]$FreshScriptcCache
+  [int]$JsRustOptLevel = 0,
+  [switch]$FreshJsRustCache
 )
 
 $ErrorActionPreference = "Stop"
@@ -247,7 +247,7 @@ function Invoke-RuntimeMode {
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
-  $OutputDirectory = Join-Path ([IO.Path]::GetTempPath()) ("scriptc-native-comparison-{0}-{1}" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $PID)
+  $OutputDirectory = Join-Path ([IO.Path]::GetTempPath()) ("js-rust-native-comparison-{0}-{1}" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $PID)
 } elseif (Test-Path -LiteralPath $OutputDirectory) {
   throw "OutputDirectory must not already exist: $OutputDirectory"
 }
@@ -258,22 +258,22 @@ $nodeShim = (Get-Command node -ErrorAction Stop).Source
 $nodeExecutable = (& $nodeShim -p "process.execPath").Trim()
 $bunShim = (Get-Command bun -ErrorAction Stop).Source
 $bunExecutable = (& $bunShim -e "console.log(process.execPath)").Trim()
-$scriptcExecutable = Join-Path $repositoryRoot "packages/compiler-rust/target/debug/scriptc.exe"
-if (-not (Test-Path -LiteralPath $scriptcExecutable)) {
+$jsRustExecutable = Join-Path $repositoryRoot "packages/compiler-rust/target/debug/js-rust.exe"
+if (-not (Test-Path -LiteralPath $jsRustExecutable)) {
   throw "Build the native compiler first: pnpm build:compiler-rust"
 }
 $nodeSeaBuilder = Join-Path $PSScriptRoot "build-node-sea.mjs"
 
-$scriptcEnvironment = @{
+$jsRustEnvironment = @{
   CARGO_BUILD_JOBS = "1"
-  SCRIPTC_NATIVE_CODEGEN_UNITS = "16"
+  JS_RUST_NATIVE_CODEGEN_UNITS = "16"
 }
-$scriptcLabel = "scriptc-rust"
-if ($ScriptcOptLevel -eq 3) {
-  $scriptcLabel = "scriptc-rust-release"
+$jsRustLabel = "js-rust-rust"
+if ($JsRustOptLevel -eq 3) {
+  $jsRustLabel = "js-rust-rust-release"
 }
-if ($FreshScriptcCache) {
-  $scriptcEnvironment.SCRIPTC_NATIVE_CARGO_TARGET_DIR = Join-Path $outputRoot "scriptc-cargo-target"
+if ($FreshJsRustCache) {
+  $jsRustEnvironment.JS_RUST_NATIVE_CARGO_TARGET_DIR = Join-Path $outputRoot "js-rust-cargo-target"
 }
 
 $programs = @(
@@ -290,7 +290,7 @@ foreach ($program in $programs) {
   $source = Join-Path $PSScriptRoot $program.File
   $nodeSea = Join-Path $programDirectory "$($program.Name)-node-sea.exe"
   $bunBinary = Join-Path $programDirectory "$($program.Name)-bun.exe"
-  $scriptcBinary = Join-Path $programDirectory "$($program.Name)-scriptc.exe"
+  $jsRustBinary = Join-Path $programDirectory "$($program.Name)-js-rust.exe"
 
   $nodeBuild = Invoke-MeasuredProcess -FilePath $nodeExecutable -Arguments @(
     $nodeSeaBuilder,
@@ -305,22 +305,22 @@ foreach ($program in $programs) {
     "--outfile",
     $bunBinary
   ) -WorkingDirectory $repositoryRoot -TrackChildren -SampleMilliseconds 50
-  $scriptcArguments = @(
+  $jsRustArguments = @(
     "build",
     $source,
     "--no-engine",
     "--out",
-    $scriptcBinary
+    $jsRustBinary
   )
-  if ($ScriptcOptLevel -eq 3) {
-    $scriptcArguments += "--release"
+  if ($JsRustOptLevel -eq 3) {
+    $jsRustArguments += "--release"
   }
-  $scriptcBuild = Invoke-MeasuredProcess -FilePath $scriptcExecutable -Arguments $scriptcArguments -WorkingDirectory $repositoryRoot -Environment $scriptcEnvironment -TrackChildren -SampleMilliseconds 50
+  $jsRustBuild = Invoke-MeasuredProcess -FilePath $jsRustExecutable -Arguments $jsRustArguments -WorkingDirectory $repositoryRoot -Environment $jsRustEnvironment -TrackChildren -SampleMilliseconds 50
 
   $builds = @(
     [pscustomobject]@{ Name = "node-sea"; Result = $nodeBuild; Path = $nodeSea },
     [pscustomobject]@{ Name = "bun-compile"; Result = $bunBuild; Path = $bunBinary },
-    [pscustomobject]@{ Name = $scriptcLabel; Result = $scriptcBuild; Path = $scriptcBinary }
+    [pscustomobject]@{ Name = $jsRustLabel; Result = $jsRustBuild; Path = $jsRustBinary }
   )
   foreach ($build in $builds) {
     if ($build.Result.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $build.Path)) {
@@ -334,7 +334,7 @@ foreach ($program in $programs) {
     Invoke-RuntimeMode -Name "bun-source" -FilePath $bunExecutable -Arguments @($source) -WorkingDirectory $repositoryRoot -ExpectedStdout $nodeOracle.Stdout -ExpectedStderr $nodeOracle.Stderr -ExpectedExitCode $nodeOracle.ExitCode
     Invoke-RuntimeMode -Name "node-sea" -FilePath $nodeSea -WorkingDirectory $repositoryRoot -ExpectedStdout $nodeOracle.Stdout -ExpectedStderr $nodeOracle.Stderr -ExpectedExitCode $nodeOracle.ExitCode
     Invoke-RuntimeMode -Name "bun-compile" -FilePath $bunBinary -WorkingDirectory $repositoryRoot -ExpectedStdout $nodeOracle.Stdout -ExpectedStderr $nodeOracle.Stderr -ExpectedExitCode $nodeOracle.ExitCode
-    Invoke-RuntimeMode -Name $scriptcLabel -FilePath $scriptcBinary -WorkingDirectory $repositoryRoot -ExpectedStdout $nodeOracle.Stdout -ExpectedStderr $nodeOracle.Stderr -ExpectedExitCode $nodeOracle.ExitCode
+    Invoke-RuntimeMode -Name $jsRustLabel -FilePath $jsRustBinary -WorkingDirectory $repositoryRoot -ExpectedStdout $nodeOracle.Stdout -ExpectedStderr $nodeOracle.Stderr -ExpectedExitCode $nodeOracle.ExitCode
   )
 
   $results += [pscustomobject]@{
@@ -364,11 +364,11 @@ $metadata = [pscustomobject]@{
   NodeVersion = (& $nodeExecutable --version).Trim()
   BunVersion = (& $bunExecutable --version).Trim()
   RustVersion = (& rustc --version).Trim()
-  ScriptcVersion = (& $scriptcExecutable --version).Trim()
+  JsRustVersion = (& $jsRustExecutable --version).Trim()
   RuntimeRuns = $RuntimeRuns
   WarmupRuns = $WarmupRuns
-  ScriptcOptLevel = $ScriptcOptLevel
-  FreshScriptcCache = [bool]$FreshScriptcCache
+  JsRustOptLevel = $JsRustOptLevel
+  FreshJsRustCache = [bool]$FreshJsRustCache
 }
 $document = [pscustomobject]@{ Metadata = $metadata; Programs = $results }
 $document | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $outputRoot "results.json") -Encoding utf8NoBOM
@@ -376,7 +376,7 @@ $document | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $outp
 $lines = @(
   "# Native comparison results",
   "",
-  "Node $($metadata.NodeVersion), Bun $($metadata.BunVersion), $($metadata.RustVersion). Runtime values are medians of $RuntimeRuns fresh processes after $WarmupRuns warmup run(s). Memory is aggregate peak private memory; CPU is process-tree CPU time. Builds ran one at a time. scriptc used opt-level $ScriptcOptLevel and $($(if ($FreshScriptcCache) { 'a fresh' } else { 'the existing shared' })) Cargo dependency cache.",
+  "Node $($metadata.NodeVersion), Bun $($metadata.BunVersion), $($metadata.RustVersion). Runtime values are medians of $RuntimeRuns fresh processes after $WarmupRuns warmup run(s). Memory is aggregate peak private memory; CPU is process-tree CPU time. Builds ran one at a time. js-rust used opt-level $JsRustOptLevel and $($(if ($FreshJsRustCache) { 'a fresh' } else { 'the existing shared' })) Cargo dependency cache.",
   "",
   "## Build",
   "",

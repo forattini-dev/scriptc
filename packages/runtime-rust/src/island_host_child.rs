@@ -168,9 +168,9 @@ fn island_host_child_spawn(
         &command, &args, stdin, stdout, stderr, stdout_fd, stderr_fd, detached, has_env, &env_pairs, &cwd,
     );
     let id = island_child_next_id();
-    if std::env::var_os("SCRIPTC_ISLAND_TRACE").is_some() {
+    if std::env::var_os("JS_RUST_ISLAND_TRACE").is_some() {
         eprintln!(
-            "scriptc island: spawn #{id} {command} {:?} (pid {:?}, exit {:?})",
+            "js-rust island: spawn #{id} {command} {:?} (pid {:?}, exit {:?})",
             args.with(|args| args.elements().iter().map(|value| value.to_string()).collect::<Vec<_>>()),
             child_pid(&child),
             child_exit_code(&child)

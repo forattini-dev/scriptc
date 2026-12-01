@@ -8,7 +8,7 @@ import { compileRust } from "../src/backend/rust/compile.js";
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 function fixture(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-no-engine-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-no-engine-"));
   dirs.push(dir);
   for (const [name, source] of Object.entries(files)) {
     writeFileSync(join(dir, name), source);
@@ -35,7 +35,7 @@ test("explicit engine evaluation is refused by analysis and build before writing
   const entry = join(dir, "main.ts");
   const options = { backend: "rust" as const, dynamic: true, allowEngine: false };
   const { coverage } = analyze(entry, options);
-  expect(coverage.diagnostics.some((d) => d.code === "SC3003" && d.message.includes("island.eval"))).toBe(true);
+  expect(coverage.diagnostics.some((d) => d.code === "JSR3003" && d.message.includes("island.eval"))).toBe(true);
   const outDir = join(dir, "out");
   const result = await compile(entry, { ...options, outDir, outPath: join(outDir, "main") });
   expect(result.ok).toBe(false);
@@ -46,13 +46,13 @@ test("explicit engine evaluation is refused by analysis and build before writing
 test.each(["isInteger", "isSafeInteger"])("native Number.%s still rejects engine use in its argument", (method) => {
   const dir = fixture({ "main.ts": `console.log(Number.${method}(__island_eval("42") as any));` });
   const { coverage } = analyze(join(dir, "main.ts"), { backend: "rust", dynamic: true, allowEngine: false });
-  expect(coverage.diagnostics.some(d => d.code === "SC3003" && d.message.includes("island.eval")), JSON.stringify(coverage.diagnostics)).toBe(true);
+  expect(coverage.diagnostics.some(d => d.code === "JSR3003" && d.message.includes("island.eval")), JSON.stringify(coverage.diagnostics)).toBe(true);
 });
 
 test("persisted island pins cannot bypass --no-engine", async () => {
   const dir = fixture({
     "package.json": '{"type":"module"}',
-    "scriptc.json": '{"tiers":{"island":["dep.ts"]}}',
+    "js-rust.json": '{"tiers":{"island":["dep.ts"]}}',
     "main.ts": 'import { answer } from "./dep.ts"; console.log(answer());',
     "dep.ts": 'export function answer(): number { return 42; }',
   });
@@ -62,7 +62,7 @@ test("persisted island pins cannot bypass --no-engine", async () => {
   expect(normal.diagnostics).toEqual([]);
   expect(["boa", "v8"]).toContain(normal.execution?.engine);
   const denied = analyze(entry, { ...options, allowEngine: false }).coverage;
-  expect(denied.diagnostics.some((d) => d.code === "SC3003" && d.message.includes("dep.ts"))).toBe(true);
+  expect(denied.diagnostics.some((d) => d.code === "JSR3003" && d.message.includes("dep.ts"))).toBe(true);
   const result = await compile(entry, { ...options, allowEngine: false, outDir: join(dir, "out"), outPath: join(dir, "out/main") });
   expect(result.ok).toBe(false);
   expect(existsSync(join(dir, "out"))).toBe(false);
@@ -72,7 +72,7 @@ test("QuickJS cannot be admitted through the C or LLVM backend", () => {
   const entry = resolve("tests/corpus/001-hello.ts");
   for (const backend of ["c", "llvm"] as const) {
     const { coverage } = analyze(entry, { backend, dynamic: true, allowEngine: false });
-    expect(coverage.diagnostics.some((d) => d.code === "SC3003")).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR3003")).toBe(true);
   }
 });
 
@@ -83,7 +83,7 @@ test("deferred runtime refusals fail native admission at the original source loc
   expect(ordinary.runtimeFences).toHaveLength(1);
   const denied = analyze(entry, { ...options, allowEngine: false }).coverage;
   expect(denied.diagnostics).toHaveLength(1);
-  expect(denied.diagnostics[0]?.code).toBe("SC3003");
+  expect(denied.diagnostics[0]?.code).toBe("JSR3003");
   expect(denied.diagnostics[0]?.message).toContain("deferred unsupported functionality");
   expect(denied.diagnostics[0]?.loc).toEqual(ordinary.runtimeFences?.[0]?.loc);
   const dir = fixture({});

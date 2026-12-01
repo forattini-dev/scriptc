@@ -79,7 +79,7 @@ export type FieldTarget =
       (L.findMethodOn(L.classes.get(receiverIr.className) ?? null, expr.name.text) ||
         findGenericMethodOn(L, L.classes.get(receiverIr.className) ?? null, expr.name.text))
     ) {
-      L.unsupported("SC1090", expr, `bound method references (call '${expr.name.text}' directly)`);
+      L.unsupported("JSR1090", expr, `bound method references (call '${expr.name.text}' directly)`);
     }
     // An object-literal GENERIC method as a VALUE (`o.m` — the member is
     // excluded from the record shape): the pinned-value rule verbatim when
@@ -100,7 +100,7 @@ export type FieldTarget =
         const found = objLitGenericFnNodeOf(L, propSym);
         if (!found) {
           L.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `the generic method '${expr.name.text}' as a value with no defining object literal (only methods declared with a body in an object literal compile)`,
           );
@@ -180,7 +180,7 @@ export type FieldTarget =
     // the chain back (the next lowerings fence by checker type) rather
     // than crashing the whole analysis on one receiver.
     if (value.type.kind !== "union") {
-      if (process.env["SCRIPTC_TRACE_FENCE"]) {
+      if (process.env["JS_RUST_TRACE_FENCE"]) {
         process.stderr.write(`[union-prop] ${expr.name.text}: receiver lowered to ${value.type.kind}\n`);
       }
       return null;
@@ -227,7 +227,7 @@ export type FieldTarget =
     const keyed = lowerUnionKeyedRead(L, expr, value.type.unionId, value, key, field);
     if (keyed) return keyed;
     L.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `reading '${field}' on a union-typed value (every arm must be an object/record ` +
         `with a same-typed field '${field}'; ` +
@@ -664,7 +664,7 @@ export type FieldTarget =
       !(blame.parent !== undefined && ts.isCallExpression(blame.parent) && blame.parent.expression === blame)
     ) {
       L.unsupported(
-        "SC1090",
+        "JSR1090",
         blame,
         `reading the object-literal method '${target.field}' as a value (its body names 'this', which JavaScript binds at the call — call it on its object, or move the body to a function that takes the object as a parameter)`,
       );
@@ -689,7 +689,7 @@ export type FieldTarget =
       const getF = L.findMethodOn(L.classes.get(target.className) ?? null, `get:${target.field}`);
       if (!getF) {
         L.unsupported(
-          "SC1090",
+          "JSR1090",
           blame,
           `reading a property that has only a setter ('${target.field}' — Node would yield undefined)`,
         );
@@ -703,7 +703,7 @@ export type FieldTarget =
     if (target.container === "recordAccessor") {
       if (!target.getType) {
         L.unsupported(
-          "SC1090",
+          "JSR1090",
           blame,
           `reading a property that has only a setter ('${target.field}' — Node would yield undefined)`,
         );
@@ -774,7 +774,7 @@ export type FieldTarget =
       const v = L.coerceToExpected(value, DYN);
       if (v.type.kind !== "dyn") {
         L.unsupported(
-          "SC1101",
+          "JSR1101",
           blame,
           `storing '${L.fmt(value.type)}' values in a checked-dynamic object (the value cannot convert into the checked-dynamic tree)`,
         );
@@ -793,7 +793,7 @@ export type FieldTarget =
     }
     if (target.container === "accessor") {
       const setF = L.findMethodOn(L.classes.get(target.className) ?? null, `set:${target.field}`);
-      if (!setF) L.unsupported("SC1090", blame, `assignment to the getter-only property '${target.field}'`);
+      if (!setF) L.unsupported("JSR1090", blame, `assignment to the getter-only property '${target.field}'`);
       return {
         kind: "exprStmt",
         expr: L.accessorCall(target.className, `set:${target.field}`, target.obj, [value], VOID, loc),
@@ -805,7 +805,7 @@ export type FieldTarget =
     // program (tsc's TS2540); the rejection is the backstop.
     if (target.container === "recordAccessor") {
       if (!target.setType) {
-        L.unsupported("SC1090", blame, `assignment to the getter-only property '${target.field}'`);
+        L.unsupported("JSR1090", blame, `assignment to the getter-only property '${target.field}'`);
       }
       const closure: IrExpr = {
         kind: "recordGet",

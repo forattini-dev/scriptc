@@ -202,7 +202,7 @@ fn fs_read_all(path: &JsString) -> Vec<u8> {
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 read paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 read paths are not ported".into());
     }
     let mut options = std::fs::OpenOptions::new();
     options.read(true);
@@ -389,7 +389,7 @@ fn fs_mkdir_path(path: &JsString) {
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 directory paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 directory paths are not ported".into());
     }
     // create_dir_all("") succeeds in std; Node still reports an absent path.
     if path.is_empty() {
@@ -560,12 +560,12 @@ pub fn fs_glob_sync(
             );
         }
         if !value.is_well_formed() {
-            throw_type_error("scriptc: lone UTF-16 glob strings are not ported".into());
+            throw_type_error("js-rust: lone UTF-16 glob strings are not ported".into());
         }
     }
     let pattern = pattern.to_utf8_lossy().replace('\\', "/");
     if std::path::Path::new(pattern.as_str()).is_absolute() {
-        throw_type_error("scriptc: absolute fs.globSync patterns are not ported".into());
+        throw_type_error("js-rust: absolute fs.globSync patterns are not ported".into());
     }
     let excludes = exclude_values
         .into_iter()
@@ -649,7 +649,7 @@ pub fn fs_lchmod(path: &JsString, mode: f64) {
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (path, mode);
-        unreachable!("scriptc: lchmod reached on a platform where Node does not expose it");
+        unreachable!("js-rust: lchmod reached on a platform where Node does not expose it");
     }
 }
 
@@ -754,7 +754,7 @@ pub fn fs_unlink(path: &JsString) {
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 filesystem paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 filesystem paths are not ported".into());
     }
     if let Err(error) = std::fs::remove_file(path.to_utf8_lossy()) {
         #[cfg(windows)]
@@ -794,7 +794,7 @@ pub fn fs_copy_file(from: &JsString, to: &JsString) {
             );
         }
         if !path.is_well_formed() {
-            throw_type_error("scriptc: lone UTF-16 filesystem paths are not ported".into());
+            throw_type_error("js-rust: lone UTF-16 filesystem paths are not ported".into());
         }
     }
     if let Err(error) = std::fs::copy(from.to_utf8_lossy(), to.to_utf8_lossy()) {
@@ -824,7 +824,7 @@ pub fn fs_link(from: &JsString, to: &JsString) {
             );
         }
         if !path.is_well_formed() {
-            throw_type_error("scriptc: lone UTF-16 filesystem paths are not ported".into());
+            throw_type_error("js-rust: lone UTF-16 filesystem paths are not ported".into());
         }
     }
     if let Err(error) = std::fs::hard_link(from.to_utf8_lossy(), to.to_utf8_lossy()) {
@@ -849,7 +849,7 @@ fn fs_cp_sync_with_filter(
             );
         }
         if !path.is_well_formed() {
-            throw_type_error("scriptc: lone UTF-16 filesystem paths are not ported".into());
+            throw_type_error("js-rust: lone UTF-16 filesystem paths are not ported".into());
         }
     }
 
@@ -943,7 +943,7 @@ pub fn fs_rename(from: &JsString, to: &JsString) {
             );
         }
         if !path.is_well_formed() {
-            throw_type_error("scriptc: lone UTF-16 filesystem paths are not ported".into());
+            throw_type_error("js-rust: lone UTF-16 filesystem paths are not ported".into());
         }
     }
     if let Err(error) = std::fs::rename(from.to_utf8_lossy(), to.to_utf8_lossy()) {
@@ -1013,7 +1013,7 @@ fn fs_rename_pool() -> &'static Arc<FsRenamePool> {
         for index in 0..4 {
             let worker_pool = pool.clone();
             if std::thread::Builder::new()
-                .name(format!("scriptc-fs-{index}"))
+                .name(format!("js-rust-fs-{index}"))
                 .spawn(move || fs_rename_worker(worker_pool))
                 .is_ok()
             {
@@ -1030,21 +1030,21 @@ fn fs_rename_worker(pool: Arc<FsRenamePool>) {
             let state = pool
                 .state
                 .lock()
-                .expect("scriptc: poisoned fs worker queue");
+                .expect("js-rust: poisoned fs worker queue");
             let mut state = pool
                 .work_ready
                 .wait_while(state, |state| state.work.is_empty())
-                .expect("scriptc: poisoned fs worker queue");
+                .expect("js-rust: poisoned fs worker queue");
             state
                 .work
                 .pop_front()
-                .expect("scriptc: awakened fs worker without work")
+                .expect("js-rust: awakened fs worker without work")
         };
         let result = std::fs::rename(&work.from, &work.to);
         let mut state = pool
             .state
             .lock()
-            .expect("scriptc: poisoned fs completion queue");
+            .expect("js-rust: poisoned fs completion queue");
         state.done.push_back(FsRenameCompletion {
             id: work.id,
             owner: work.owner,
@@ -1057,7 +1057,7 @@ fn fs_rename_worker(pool: Arc<FsRenamePool>) {
 pub fn fs_rename_async(from: &JsString, to: &JsString, callback: Box<dyn FnOnce(Option<JsError>)>) {
     let id = NEXT_FS_RENAME_ID
         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
-        .expect("scriptc: exhausted fs.rename request ids");
+        .expect("js-rust: exhausted fs.rename request ids");
     let owner = std::thread::current().id();
     FS_RENAME_CALLBACKS.with(|callbacks| {
         let previous = callbacks.borrow_mut().insert(
@@ -1070,14 +1070,14 @@ pub fn fs_rename_async(from: &JsString, to: &JsString, callback: Box<dyn FnOnce(
         );
         assert!(
             previous.is_none(),
-            "scriptc: duplicate fs.rename request id"
+            "js-rust: duplicate fs.rename request id"
         );
     });
     let pool = fs_rename_pool();
     let mut state = pool
         .state
         .lock()
-        .expect("scriptc: poisoned fs worker queue");
+        .expect("js-rust: poisoned fs worker queue");
     if pool.worker_count.load(Ordering::Relaxed) == 0 {
         state.done.push_back(FsRenameCompletion {
             id,
@@ -1123,14 +1123,14 @@ fn fs_renames_dispatch_one() -> bool {
         let mut state = pool
             .state
             .lock()
-            .expect("scriptc: poisoned fs completion queue");
+            .expect("js-rust: poisoned fs completion queue");
         let Some(index) = fs_rename_completion_index(&state, owner) else {
             return false;
         };
         state
             .done
             .remove(index)
-            .expect("scriptc: missing fs.rename completion")
+            .expect("js-rust: missing fs.rename completion")
     };
     let pending =
         FS_RENAME_CALLBACKS.with(|callbacks| callbacks.borrow_mut().remove(&completion.id));
@@ -1151,7 +1151,7 @@ fn fs_renames_wait(timeout: Option<std::time::Duration>) {
     let state = pool
         .state
         .lock()
-        .expect("scriptc: poisoned fs completion queue");
+        .expect("js-rust: poisoned fs completion queue");
     if fs_rename_completion_index(&state, owner).is_some() {
         return;
     }
@@ -1161,14 +1161,14 @@ fn fs_renames_wait(timeout: Option<std::time::Duration>) {
             .wait_timeout_while(state, timeout, |state| {
                 fs_rename_completion_index(state, owner).is_none()
             })
-            .expect("scriptc: poisoned fs completion queue");
+            .expect("js-rust: poisoned fs completion queue");
     } else {
         drop(
             pool.done_ready
                 .wait_while(state, |state| {
                     fs_rename_completion_index(state, owner).is_none()
                 })
-                .expect("scriptc: poisoned fs completion queue"),
+                .expect("js-rust: poisoned fs completion queue"),
         );
     }
 }
@@ -1182,7 +1182,7 @@ fn fs_renames_finish() {
             let mut state = pool
                 .state
                 .lock()
-                .expect("scriptc: poisoned fs completion queue");
+                .expect("js-rust: poisoned fs completion queue");
             fs_rename_completion_index(&state, owner).and_then(|index| state.done.remove(index))
         };
         if let Some(completion) = removed {
@@ -1391,7 +1391,7 @@ mod directory_tests {
 
     #[test]
     fn directory_mode_wrappers_create_private_recursive_directories() {
-        let base = std::env::temp_dir().join(format!("scriptc-mkdir-{}", crypto_random_uuid()));
+        let base = std::env::temp_dir().join(format!("js-rust-mkdir-{}", crypto_random_uuid()));
         let nested = base.join("a").join("b");
         fs_mkdir_recursive_mode_sync(&JsString::from(nested.to_str().unwrap()), 0o700 as f64);
         fs_mkdir_recursive_mode_sync(&JsString::from(nested.to_str().unwrap()), 0o700 as f64);
@@ -1494,7 +1494,7 @@ fn file_id(file: &std::fs::File) -> i32 {
 fn file_id(_file: &std::fs::File) -> i32 {
     NEXT_FILE_ID.with(|next| {
         let id = next.get();
-        next.set(id.checked_add(1).expect("scriptc: exhausted file ids"));
+        next.set(id.checked_add(1).expect("js-rust: exhausted file ids"));
         id
     })
 }
@@ -1511,7 +1511,7 @@ pub fn fs_open_mode(path: &JsString, flags: &JsString, mode: f64) -> f64 {
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 open paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 open paths are not ported".into());
     }
     let mut options = fs_open_options(flags);
     fs_set_creation_mode(&mut options, fs_creation_mode(mode));
@@ -1534,7 +1534,7 @@ pub fn fs_open_mode(path: &JsString, flags: &JsString, mode: f64) -> f64 {
         let previous = files.borrow_mut().insert(id, file);
         assert!(
             previous.is_none(),
-            "scriptc: duplicate open file descriptor"
+            "js-rust: duplicate open file descriptor"
         );
     });
     f64::from(id)
@@ -1598,7 +1598,7 @@ fn file_handle_register(file: std::fs::File) -> JsFileHandle {
         let previous = files.borrow_mut().insert(fd, file);
         assert!(
             previous.is_none(),
-            "scriptc: duplicate FileHandle descriptor"
+            "js-rust: duplicate FileHandle descriptor"
         );
     });
     Gc::new(FileHandleData { fd: Cell::new(fd) })

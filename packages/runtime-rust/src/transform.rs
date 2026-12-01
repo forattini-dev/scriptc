@@ -94,7 +94,7 @@ where
     transform.with(|data| {
         data.duplex
             .as_ref()
-            .expect("scriptc: cleared live Transform duplex")
+            .expect("js-rust: cleared live Transform duplex")
             .clone()
     })
 }

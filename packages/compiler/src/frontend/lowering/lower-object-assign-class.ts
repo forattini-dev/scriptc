@@ -60,7 +60,7 @@ function dynamicAssignHelper(lowerer: Lowerer, info: ClassInfo, call: ts.CallExp
       { kind: "assign", localId: "index.0", value: { kind: "bin", op: "+", left: index, right: { kind: "numLit", value: 1, type: F64, loc }, type: F64, loc }, loc },
       { kind: "if", cond: { kind: "libCall", fn: "dyn.hasOwn", args: [source, property], type: BOOL, loc }, then: [
         ...writes,
-        { kind: "exprStmt", expr: nodeThrowExpr(0, "SC1031", "scriptc SC1031: Object.assign onto native classes requires a declared writable field", VOID, loc), loc },
+        { kind: "exprStmt", expr: nodeThrowExpr(0, "JSR1031", "js-rust JSR1031: Object.assign onto native classes requires a declared writable field", VOID, loc), loc },
       ], else_: null, loc },
     ], loc },
     { kind: "return", value: target, loc },
@@ -114,12 +114,12 @@ export function lowerObjectAssignClass(lowerer: Lowerer, call: ts.CallExpression
     const field = shape.fields.find(candidate => candidate.name === name);
     if (!field) continue;
     const owner = fieldOwner(info, name);
-    if (!owner || !publicStringField(info, name)) lowerer.unsupported("SC1090", call, `Object.assign onto a class with undeclared public string property '${name}'`);
+    if (!owner || !publicStringField(info, name)) lowerer.unsupported("JSR1090", call, `Object.assign onto a class with undeclared public string property '${name}'`);
     const expected = owner.fields.get(name);
-    if (!expected) lowerer.unsupported("SC1090", call, `Object.assign onto class field '${name}' without a native storage type`);
+    if (!expected) lowerer.unsupported("JSR1090", call, `Object.assign onto class field '${name}' without a native storage type`);
     const raw: IrExpr = { kind: "recordGet", obj: sourceRef, shapeId: sourceType.shapeId, field: name, type: field.type, loc };
     const value = lowerer.coerceToExpected(raw, expected);
-    if (!typeEquals(value.type, expected)) lowerer.unsupported("SC1090", call, `Object.assign onto class field '${name}' with an incompatible value type`);
+    if (!typeEquals(value.type, expected)) lowerer.unsupported("JSR1090", call, `Object.assign onto class field '${name}' with an incompatible value type`);
     stmts.push({ kind: "fieldSet", obj: lowerer.upcastTo(targetRef, owner.def.name), className: owner.def.name, field: name, value, loc });
   }
   return { kind: "seqExpr", stmts, result: targetRef, type: targetType, loc };

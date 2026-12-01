@@ -77,9 +77,9 @@ void scr_library_cb_set(size_t slot, ScrLibCbFn fn, void *ctx) {
 }
 
 ScrLibCbFn scr_library_cb_require(size_t slot, const char *trap_msg) {
-  /* trap_msg is the call site's constant ("scriptc: library callback
+  /* trap_msg is the call site's constant ("js-rust: library callback
    * '<name>' invoked before registration\n") — a DETECTED trap the funnel
-   * classifies SC4025 and assembles with the entry the host called. */
+   * classifies JSR4025 and assembles with the entry the host called. */
   if (scr_library_cb_fns[slot] == NULL) scr_trap(trap_msg);
   return scr_library_cb_fns[slot];
 }
@@ -105,7 +105,7 @@ void scr_library_callback_end(void) {
  * Delivery shape (the ratified structured trap-teaching encoding): a
  * message that already begins with the 0x01 marker — a facade-authored
  * structured throw riding the verbatim rule, or the wrapper's compile-
- * time-assembled SC4012 contract trap — is delivered byte-for-byte. Every
+ * time-assembled JSR4012 contract trap — is delivered byte-for-byte. Every
  * OTHER message is a trap the runtime DETECTED, and the funnel assembles
  * it here into 0x01 text 0x1F code 0x1F symbol [0x1F remediation]: the
  * baseline human line becomes field 0 unchanged (so plain-text hosts read
@@ -134,21 +134,21 @@ static SCR_TL const char *scr_library_entry_symbol = NULL;
  * through their message conventions (the exact bytes the executable lane
  * prints), so the kind → code mapping keys on those prefixes. The codes are
  * the compiler registry's runtime family (diagnostics/diagnostic.ts —
- * documented beside SC4012); SC4019 is the family's residual for detected
+ * documented beside JSR4012); JSR4019 is the family's residual for detected
  * traps outside the named kinds (environment failures, unsupported
  * operations, the RC audit). */
 static const struct {
   const char *prefix;
   const char *code;
 } scr_library_trap_kinds[] = {
-  {"Uncaught ", "SC4013"},                  /* escaped exception at an entry */
-  {"scriptc: RangeError: ", "SC4014"},      /* range trap */
-  {"scriptc: TypeError: ", "SC4015"},       /* type trap */
-  {"scriptc: SyntaxError: ", "SC4016"},     /* syntax trap (regex compile) */
-  {"scriptc: out of memory", "SC4017"},     /* allocation failure */
-  {"scriptc: internal error: ", "SC4018"},  /* internal invariant failure */
-  {"scriptc: library callback ", "SC4025"}, /* unregistered host callback */
-  {"scriptc: library entry ", "SC4026"},    /* host callback re-entry */
+  {"Uncaught ", "JSR4013"},                  /* escaped exception at an entry */
+  {"js-rust: RangeError: ", "JSR4014"},      /* range trap */
+  {"js-rust: TypeError: ", "JSR4015"},       /* type trap */
+  {"js-rust: SyntaxError: ", "JSR4016"},     /* syntax trap (regex compile) */
+  {"js-rust: out of memory", "JSR4017"},     /* allocation failure */
+  {"js-rust: internal error: ", "JSR4018"},  /* internal invariant failure */
+  {"js-rust: library callback ", "JSR4025"}, /* unregistered host callback */
+  {"js-rust: library entry ", "JSR4026"},    /* host callback re-entry */
 };
 
 static const char *scr_library_trap_code(const char *msg, size_t len) {
@@ -158,7 +158,7 @@ static const char *scr_library_trap_code(const char *msg, size_t len) {
       return scr_library_trap_kinds[i].code;
     }
   }
-  return "SC4019"; /* other detected trap */
+  return "JSR4019"; /* other detected trap */
 }
 
 static _Noreturn void scr_library_trap_deliver(const char *msg, size_t len, uint64_t addr) {
@@ -251,7 +251,7 @@ static _Noreturn void scr_library_callback_reentry(const char *entry_symbol) {
    * state that would change the established pure-registration behavior. */
   scr_library_entry_symbol = entry_symbol;
   scr_library_callback_depth = 0;
-  scr_trap_fmt("scriptc: library entry '%s' invoked from a host callback\n", entry_symbol);
+  scr_trap_fmt("js-rust: library entry '%s' invoked from a host callback\n", entry_symbol);
 }
 
 void scr_library_callback_entry_guard(const char *entry_symbol) {
@@ -291,7 +291,7 @@ static void scr_library_arena_keep(void *v, bool is_str) {
   if (scr_library_arena_n == scr_library_arena_cap) {
     scr_library_arena_cap = scr_library_arena_cap ? scr_library_arena_cap * 2 : 16;
     scr_library_arena = realloc(scr_library_arena, scr_library_arena_cap * sizeof *scr_library_arena);
-    if (!scr_library_arena) scr_trap("scriptc: out of memory\n");
+    if (!scr_library_arena) scr_trap("js-rust: out of memory\n");
   }
   scr_library_arena[scr_library_arena_n].v = v;
   scr_library_arena[scr_library_arena_n].is_str = is_str;
@@ -324,7 +324,7 @@ ScrBytes *scr_library_bytes_in(const uint8_t *p, size_t len, const char *trap_ms
     /* scr_bytes_new throws only for lengths past 2^53-1 — an impossible
      * host buffer; funnel the contract violation instead of a NULL deref.
      * The message is the wrapper's compiler-assembled structured
-     * trap-teaching form (code SC4012, the trapping export's symbol, the
+     * trap-teaching form (code JSR4012, the trapping export's symbol, the
      * profile's teaching and remediation) — opaque bytes here. */
     scr_exc_clear();
     scr_trap(trap_msg);
@@ -375,7 +375,7 @@ void scr_library_register_reset(void (*fn)(void)) {
     if (scr_library_resets[i] == fn) return;
   }
   if (scr_library_nresets == SCR_LIB_MAX_RESETS) {
-    scr_trap("scriptc: internal error: library reset registry overflow\n");
+    scr_trap("js-rust: internal error: library reset registry overflow\n");
   }
   scr_library_resets[scr_library_nresets++] = fn;
 }
@@ -404,7 +404,7 @@ static void scr_library_audit_zero(void) {
   if (strings != 0 || arrays != 0 || maps != 0 || boxes != 0 || closures != 0 ||
       objects != 0 || unions != 0 || dyns != 0 || bytes != 0) {
     scr_trap_fmt(
-        "scriptc LIBRARY RC AUDIT FAILED: %ld heap string(s), %ld array(s), "
+        "js-rust LIBRARY RC AUDIT FAILED: %ld heap string(s), %ld array(s), "
         "%ld map(s), %ld box(es), %ld closure(s), %ld object(s), "
         "%ld union(s), %ld dyn value(s), %ld bytes value(s) live across re-init\n",
         strings, arrays, maps, boxes, closures, objects, unions, dyns, bytes);

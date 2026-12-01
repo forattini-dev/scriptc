@@ -83,14 +83,14 @@ pub fn effect_sql_client_make(
 fn sql_client_of(handle: &JsEffect) -> Rc<SqlClientData> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::SqlClient(client)) => client.clone(),
-        _ => throw_error("scriptc: a SqlClient was expected".to_owned()),
+        _ => throw_error("js-rust: a SqlClient was expected".to_owned()),
     })
 }
 
 fn sql_statement_of(handle: &JsEffect) -> Rc<SqlStatementData> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::SqlStatement(statement)) => statement.clone(),
-        _ => throw_error("scriptc: a SQL statement was expected".to_owned()),
+        _ => throw_error("js-rust: a SQL statement was expected".to_owned()),
     })
 }
 

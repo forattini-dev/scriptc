@@ -1,6 +1,6 @@
 'use strict';
 // pino and sonic-boom gate features on `process.versions.node`; other
-// component versions refuse natively (SC1031).
+// component versions refuse natively (JSR1031).
 const [nodeMajor] = process.versions.node.split('.').map((v) => Number(v));
 const [major, minor] = (process.versions.node || '0.0').split('.').map(Number);
 console.log(nodeMajor >= 18, major === nodeMajor, Number.isInteger(minor), 'v' + process.versions.node === process.version);

@@ -1,4 +1,4 @@
-import type { ScrDiagnostic } from "@scriptc/compiler";
+import type { ScrDiagnostic } from "@js-rust/compiler";
 
 export interface DiagnosticsOutput {
   compilerVersion: string;
@@ -34,5 +34,5 @@ export function diagnosticsOutput(options: DiagnosticsOutput): object {
     else groups.set(key, { code: diagnostic.code, message: diagnostic.message, scope: diagnostic.scope, count: 1 });
   }
   const context = Object.fromEntries(Object.entries(options).filter(([key]) => key !== "diagnostics" && key !== "deferred"));
-  return { schema: "scriptc-diagnostics", schemaVersion: 1, ...context, parity: "unverified", groups: [...groups.values()], diagnostics: located };
+  return { schema: "js-rust-diagnostics", schemaVersion: 1, ...context, parity: "unverified", groups: [...groups.values()], diagnostics: located };
 }

@@ -21,7 +21,7 @@ export function rejectNativeImportCopy(L: Lowerer, value: IrExpr, expected: IrTy
     return !["jsval", "dyn", "f64", "bool", "string", "void", "nullT", "undefinedT"].includes(type.kind);
   };
   if (copies(expected)) {
-    L.unsupported("SC1090", node,
+    L.unsupported("JSR1090", node,
       "native module namespace conversion to a typed value that copies exports (keep the namespace handle or read individual exports)");
   }
 }

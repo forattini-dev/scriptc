@@ -57,7 +57,7 @@ export async function compilerImplementationIdentity(
   const walk = async (directory: string): Promise<void> => {
     // Source checkouts and developer build caches are not shipped compiler
     // implementation. The verified server in native-checker/bin is hashed.
-    if (relative(implementationRoot, directory).replaceAll("\\", "/") === "node_modules/.cache/scriptc-tsgo") return;
+    if (relative(implementationRoot, directory).replaceAll("\\", "/") === "node_modules/.cache/js-rust-tsgo") return;
     const directoryInfo = dependency(directory, await lstat(directory));
     if (captureDependencies && directoryInfo !== null) dependencies.push(directoryInfo);
     const entries = await readdir(directory, { withFileTypes: true });
@@ -76,7 +76,7 @@ export async function compilerImplementationIdentity(
   await walk(implementationRoot);
   // Keep the v1 digest byte-identical: dependency metadata augments replay
   // validation without invalidating every existing library/executable entry.
-  const hash = createHash("sha256").update("scriptc-frontend-implementation-v1\0");
+  const hash = createHash("sha256").update("js-rust-frontend-implementation-v1\0");
   for (const file of files) {
     hash.update(relative(implementationRoot, file)).update("\0").update(await readFile(file)).update("\0");
   }

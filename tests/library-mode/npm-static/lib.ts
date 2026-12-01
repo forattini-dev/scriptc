@@ -4,7 +4,7 @@
 // graph — no flag, no island — and the package's own top-level require
 // ("mathdep") joins through the same bar. The node:path import alongside
 // pins the builtin story: an async_free builtin keeps working under the
-// npm posture, governed by SC4005 alone.
+// npm posture, governed by JSR4005 alone.
 import { OFFSET, scale } from "mathkit";
 import { basename } from "node:path";
 

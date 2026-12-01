@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../src/index.js";
 
 async function rustSource(source: string): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-native-membership-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-native-membership-"));
   try {
     const entry = join(directory, "main.ts"), outPath = join(directory, "main.rs");
     await writeFile(entry, source + "\nexport {};\n");

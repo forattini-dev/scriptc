@@ -14,5 +14,5 @@ console.log(REGISTRY.history.maxBytes, REGISTRY.events.targetRatio);
 const defaults = { headers: {} };
 const headers = defaults.headers;
 // @ts-expect-error JavaScript dependencies routinely add header expandos.
-headers["user-agent"] = "scriptc";
+headers["user-agent"] = "js-rust";
 console.log("header written");

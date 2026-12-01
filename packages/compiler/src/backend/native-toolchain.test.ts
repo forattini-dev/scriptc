@@ -12,21 +12,21 @@ import { isolateNativeToolchainEnvironment } from "./native-toolchain.test-suppo
 const scratch: string[] = [];
 const TEST_CACHE_IDENTITY = "cc-cache-tests-v1";
 const restoreToolchainEnvironment = isolateNativeToolchainEnvironment();
-const originalTrustedCompilerWrapper = process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"];
+const originalTrustedCompilerWrapper = process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"];
 
 /** The cache suite mutates process-wide compiler state and must stay serial
  * within one worker, but CI/Sandbox workers can safely divide its independent
  * tests across processes. Unset runs the complete file for ordinary focused
  * use; i/n uses the same stable hash partition as the corpus harness. */
 function cacheTestSelected(name: string): boolean {
-  const spec = process.env["SCRIPTC_CACHE_TEST_SHARD"];
+  const spec = process.env["JS_RUST_CACHE_TEST_SHARD"];
   if (spec === undefined || spec === "") return true;
   const match = /^(\d+)\/(\d+)$/.exec(spec);
-  if (match === null) throw new Error(`invalid SCRIPTC_CACHE_TEST_SHARD '${spec}' (expected i/n)`);
+  if (match === null) throw new Error(`invalid JS_RUST_CACHE_TEST_SHARD '${spec}' (expected i/n)`);
   const index = Number(match[1]);
   const total = Number(match[2]);
   if (index < 1 || total < 1 || index > total) {
-    throw new Error(`invalid SCRIPTC_CACHE_TEST_SHARD '${spec}' (expected 1 <= i <= n)`);
+    throw new Error(`invalid JS_RUST_CACHE_TEST_SHARD '${spec}' (expected 1 <= i <= n)`);
   }
   return createHash("sha1").update(name).digest().readUInt32BE(0) % total === index - 1;
 }
@@ -44,7 +44,7 @@ const test = Object.assign(
 ) as typeof vitestTest;
 
 const trustInstrumentedCompilerWrapper = (): void => {
-  process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] = "1";
+  process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] = "1";
 };
 const executableOnPath = (name: string): string | undefined =>
   (process.env["PATH"] ?? "")
@@ -84,16 +84,16 @@ afterAll(async () => {
 
 afterEach(() => {
   if (originalTrustedCompilerWrapper === undefined) {
-    delete process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"];
+    delete process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"];
   } else {
-    process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] = originalTrustedCompilerWrapper;
+    process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] = originalTrustedCompilerWrapper;
   }
 });
 
 test.skipIf(process.platform === "win32")(
   "compiler version probes use and remove a private working directory",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-version-probe-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-version-probe-"));
     scratch.push(dir);
     const probeTmp = join(dir, "tmp");
     const fakeCompiler = join(dir, "fake-zig");
@@ -122,7 +122,7 @@ printf 'fake zig cc version probe\n'
 );
 
 test("the runtime fingerprint includes the textually included Ryū sources", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-fingerprint-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-fingerprint-"));
   scratch.push(dir);
   const rtDir = join(dir, "src");
   const ryuDir = join(dir, "vendor", "ryu");
@@ -142,7 +142,7 @@ test("the runtime fingerprint includes the textually included Ryū sources", asy
 });
 
 test("the runtime fingerprint includes newly added nested headers", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-fingerprint-nested-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-fingerprint-nested-"));
   scratch.push(dir);
   const rtDir = join(dir, "src");
   const ryuDir = join(dir, "vendor", "ryu");
@@ -150,19 +150,19 @@ test("the runtime fingerprint includes newly added nested headers", async () => 
     mkdir(join(rtDir, "sys"), { recursive: true }),
     mkdir(ryuDir, { recursive: true }),
   ]);
-  await writeFile(join(rtDir, "scr_number.c"), "int scriptc_probe;\n");
+  await writeFile(join(rtDir, "scr_number.c"), "int js_rust_probe;\n");
   const first = await runtimeFingerprint(rtDir);
 
   // A new file below an existing include root can win resolution without
   // changing any path selected by the previous dependency scan.
-  await writeFile(join(rtDir, "sys", "types.h"), "#define SCRIPTC_SHADOW 1\n");
+  await writeFile(join(rtDir, "sys", "types.h"), "#define JS_RUST_SHADOW 1\n");
   expect(await runtimeFingerprint(rtDir)).not.toBe(first);
 });
 
 test.skipIf(process.platform === "win32")(
   "the runtime fingerprint follows symlinked source files",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-fingerprint-symlink-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-fingerprint-symlink-"));
     scratch.push(dir);
     const rtDir = join(dir, "src");
     const ryuDir = join(dir, "vendor", "ryu");
@@ -170,12 +170,12 @@ test.skipIf(process.platform === "win32")(
     await Promise.all([
       mkdir(rtDir, { recursive: true }),
       mkdir(ryuDir, { recursive: true }),
-      writeFile(target, "#define SCRIPTC_SYMLINK 1\n"),
+      writeFile(target, "#define JS_RUST_SYMLINK 1\n"),
     ]);
     await symlink(target, join(rtDir, "linked.h"));
     const first = await runtimeFingerprint(rtDir);
 
-    await writeFile(target, "#define SCRIPTC_SYMLINK 2\n");
+    await writeFile(target, "#define JS_RUST_SYMLINK 2\n");
     expect(await runtimeFingerprint(rtDir)).not.toBe(first);
   },
 );
@@ -183,7 +183,7 @@ test.skipIf(process.platform === "win32")(
 test.skipIf(process.platform === "win32")(
   "new nested runtime headers invalidate complete and output-local artifacts",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-shadow-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-shadow-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const fakeRuntime = join(dir, "runtime", "src");
@@ -192,9 +192,9 @@ test.skipIf(process.platform === "win32")(
     const cPath = join(projectDir, "program.c");
     const firstOut = join(projectDir, "first");
     const crossOutput = join(projectDir, "cross-output");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldRuntimeDir = process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldRuntimeDir = process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
 
     try {
       await Promise.all([
@@ -212,19 +212,19 @@ test.skipIf(process.platform === "win32")(
       await writeFile(
         numberSource,
         `${await readFile(numberSource, "utf8")}\n` +
-          "#ifndef SCRIPTC_SHADOW_VALUE\n#define SCRIPTC_SHADOW_VALUE 1\n#endif\n" +
-          "int scriptc_shadow_value(void) { return SCRIPTC_SHADOW_VALUE; }\n",
+          "#ifndef JS_RUST_SHADOW_VALUE\n#define JS_RUST_SHADOW_VALUE 1\n#endif\n" +
+          "int js_rust_shadow_value(void) { return JS_RUST_SHADOW_VALUE; }\n",
       );
       await writeFile(
         cPath,
-        "#include <stdio.h>\nint scriptc_shadow_value(void);\n" +
-          'int main(void) { printf("%d\\n", scriptc_shadow_value()); return 0; }\n',
+        "#include <stdio.h>\nint js_rust_shadow_value(void);\n" +
+          'int main(void) { printf("%d\\n", js_rust_shadow_value()); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
+      delete process.env["JS_RUST_NO_CACHE"];
 
-      await compileC({ cPath, outPath: firstOut, cacheIdentity: "scriptc-generated-v1" });
+      await compileC({ cPath, outPath: firstOut, cacheIdentity: "js-rust-generated-v1" });
       expect(execFileSync(firstOut, { encoding: "utf8" }).trim()).toBe("1");
 
       // scr_runtime.h includes <sys/types.h>. This newly created header wins
@@ -232,7 +232,7 @@ test.skipIf(process.platform === "win32")(
       // selected during the first build.
       await writeFile(
         join(fakeRuntime, "sys", "types.h"),
-        "#include_next <sys/types.h>\n#define SCRIPTC_SHADOW_VALUE 2\n",
+        "#include_next <sys/types.h>\n#define JS_RUST_SHADOW_VALUE 2\n",
       );
 
       // A new output path bypasses the output-local stamp and probes the
@@ -240,21 +240,21 @@ test.skipIf(process.platform === "win32")(
       await compileC({
         cPath,
         outPath: crossOutput,
-        cacheIdentity: "scriptc-generated-v1",
+        cacheIdentity: "js-rust-generated-v1",
       });
       expect(execFileSync(crossOutput, { encoding: "utf8" }).trim()).toBe("2");
 
       // The original output has an output-local stamp from the first build;
       // it must invalidate for the same namespace change.
-      await compileC({ cPath, outPath: firstOut, cacheIdentity: "scriptc-generated-v1" });
+      await compileC({ cPath, outPath: firstOut, cacheIdentity: "js-rust-generated-v1" });
       expect(execFileSync(firstOut, { encoding: "utf8" }).trim()).toBe("2");
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldRuntimeDir === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-      else process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldRuntimeDir === undefined) delete process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+      else process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
     }
   },
 );
@@ -273,16 +273,16 @@ test.skipIf(
 )(
   "public native builds re-probe ccache availability after PATH changes",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-ccache-reset-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-ccache-reset-"));
     scratch.push(dir);
     const binDir = join(dir, "bin");
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.c");
     const ccacheLog = join(dir, "ccache.log");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const oldPath = process.env["PATH"];
-    const oldCcacheLog = process.env["SCRIPTC_TEST_CCACHE_LOG"];
+    const oldCcacheLog = process.env["JS_RUST_TEST_CCACHE_LOG"];
 
     try {
       await Promise.all([mkdir(binDir), mkdir(cacheRoot, { mode: 0o700 })]);
@@ -292,9 +292,9 @@ test.skipIf(
         symlink(ldExecutable!, join(binDir, "ld")),
         writeFile(cPath, "int main(void) { return 0; }\n"),
       ]);
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
       process.env["PATH"] = binDir;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       await compileC({
         cPath,
@@ -307,12 +307,12 @@ test.skipIf(
         join(binDir, "ccache"),
         `#!/bin/sh
 if [ "$1" = "--version" ]; then exit 0; fi
-printf '%s\n' "$*" >> "$SCRIPTC_TEST_CCACHE_LOG"
+printf '%s\n' "$*" >> "$JS_RUST_TEST_CCACHE_LOG"
 exec "$@"
 `,
       );
       await chmod(join(binDir, "ccache"), 0o755);
-      process.env["SCRIPTC_TEST_CCACHE_LOG"] = ccacheLog;
+      process.env["JS_RUST_TEST_CCACHE_LOG"] = ccacheLog;
 
       await compileC({
         cPath,
@@ -322,14 +322,14 @@ exec "$@"
       });
       expect((await readFile(ccacheLog, "utf8")).trim()).not.toBe("");
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldCcacheLog === undefined) delete process.env["SCRIPTC_TEST_CCACHE_LOG"];
-      else process.env["SCRIPTC_TEST_CCACHE_LOG"] = oldCcacheLog;
+      if (oldCcacheLog === undefined) delete process.env["JS_RUST_TEST_CCACHE_LOG"];
+      else process.env["JS_RUST_TEST_CCACHE_LOG"] = oldCcacheLog;
     }
   },
 );
@@ -337,7 +337,7 @@ exec "$@"
 test.skipIf(process.platform === "win32")(
   "opaque compiler wrappers bypass persistent caches",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-compiler-wrapper-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-compiler-wrapper-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
@@ -345,13 +345,13 @@ test.skipIf(process.platform === "win32")(
     const helperObject = join(dir, "helper.o");
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldProgramSource = process.env["SCRIPTC_TEST_PROGRAM_SOURCE"];
-    const oldWrapperObject = process.env["SCRIPTC_TEST_WRAPPER_OBJECT"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldProgramSource = process.env["JS_RUST_TEST_PROGRAM_SOURCE"];
+    const oldWrapperObject = process.env["JS_RUST_TEST_WRAPPER_OBJECT"];
     const originalClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -359,7 +359,7 @@ test.skipIf(process.platform === "win32")(
     expect(originalClang).toBeDefined();
 
     const buildHelper = async (value: number): Promise<void> => {
-      await writeFile(helperSource, `int scriptc_wrapper_helper(void) { return ${value}; }\n`);
+      await writeFile(helperSource, `int js_rust_wrapper_helper(void) { return ${value}; }\n`);
       execFileSync(originalClang!, ["-c", helperSource, "-o", helperObject]);
     };
 
@@ -374,54 +374,54 @@ real_build=0
 for arg in "$@"; do
   case "$arg" in
     -c|-M|-MM|-E|-S) link=0 ;;
-    "$SCRIPTC_TEST_PROGRAM_SOURCE"|*/scriptc-cache-build-*/program.c) real_build=1 ;;
+    "$JS_RUST_TEST_PROGRAM_SOURCE"|*/js-rust-cache-build-*/program.c) real_build=1 ;;
   esac
 done
 if [ "$link" = 1 ] && [ "$real_build" = 1 ]; then
-  exec "$SCRIPTC_TEST_REAL_CLANG" "$SCRIPTC_TEST_WRAPPER_OBJECT" "$@"
+  exec "$JS_RUST_TEST_REAL_CLANG" "$JS_RUST_TEST_WRAPPER_OBJECT" "$@"
 fi
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(
         cPath,
-        '#include <stdio.h>\nint scriptc_wrapper_helper(void);\nint main(void) { printf("%d\\n", scriptc_wrapper_helper()); return 0; }\n',
+        '#include <stdio.h>\nint js_rust_wrapper_helper(void);\nint main(void) { printf("%d\\n", js_rust_wrapper_helper()); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = originalClang!;
-      process.env["SCRIPTC_TEST_PROGRAM_SOURCE"] = cPath;
-      process.env["SCRIPTC_TEST_WRAPPER_OBJECT"] = helperObject;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = originalClang!;
+      process.env["JS_RUST_TEST_PROGRAM_SOURCE"] = cPath;
+      process.env["JS_RUST_TEST_WRAPPER_OBJECT"] = helperObject;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       await buildHelper(1);
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("1");
 
       // The wrapper injects this same-path object only for the actual program
-      // link, not for scriptc's synthetic metadata probes. Reusing the first
+      // link, not for js-rust's synthetic metadata probes. Reusing the first
       // complete artifact here would return the stale value.
       await buildHelper(2);
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("2");
       await expect(stat(cacheRoot)).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldProgramSource === undefined) delete process.env["SCRIPTC_TEST_PROGRAM_SOURCE"];
-      else process.env["SCRIPTC_TEST_PROGRAM_SOURCE"] = oldProgramSource;
-      if (oldWrapperObject === undefined) delete process.env["SCRIPTC_TEST_WRAPPER_OBJECT"];
-      else process.env["SCRIPTC_TEST_WRAPPER_OBJECT"] = oldWrapperObject;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldProgramSource === undefined) delete process.env["JS_RUST_TEST_PROGRAM_SOURCE"];
+      else process.env["JS_RUST_TEST_PROGRAM_SOURCE"] = oldProgramSource;
+      if (oldWrapperObject === undefined) delete process.env["JS_RUST_TEST_WRAPPER_OBJECT"];
+      else process.env["JS_RUST_TEST_WRAPPER_OBJECT"] = oldWrapperObject;
     }
   },
 );
@@ -429,7 +429,7 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
 test.skipIf(process.platform === "win32")(
   "opaque archiver wrappers rebuild library archives while retaining runtime objects",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-archiver-wrapper-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-archiver-wrapper-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
@@ -439,12 +439,12 @@ test.skipIf(process.platform === "win32")(
     const archivePath = join(dir, "program.lib.a");
     const probeSource = join(dir, "probe.c");
     const probePath = join(dir, "probe");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealAr = process.env["SCRIPTC_TEST_REAL_AR"];
-    const oldArExtra = process.env["SCRIPTC_TEST_AR_EXTRA"];
+    const oldRealAr = process.env["JS_RUST_TEST_REAL_AR"];
+    const oldArExtra = process.env["JS_RUST_TEST_AR_EXTRA"];
     const originalClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -457,7 +457,7 @@ test.skipIf(process.platform === "win32")(
     expect(originalAr).toBeDefined();
 
     const buildHelper = async (value: number): Promise<void> => {
-      await writeFile(helperSource, `int scriptc_archiver_helper(void) { return ${value}; }\n`);
+      await writeFile(helperSource, `int js_rust_archiver_helper(void) { return ${value}; }\n`);
       execFileSync(originalClang!, ["-c", helperSource, "-o", helperObject]);
     };
     const runProbe = (): string => {
@@ -471,23 +471,23 @@ test.skipIf(process.platform === "win32")(
         join(binDir, "ar"),
         `#!/bin/sh
 if [ "$1" = "--version" ]; then
-  exec "$SCRIPTC_TEST_REAL_AR" "$@"
+  exec "$JS_RUST_TEST_REAL_AR" "$@"
 fi
-exec "$SCRIPTC_TEST_REAL_AR" "$@" "$SCRIPTC_TEST_AR_EXTRA"
+exec "$JS_RUST_TEST_REAL_AR" "$@" "$JS_RUST_TEST_AR_EXTRA"
 `,
       );
       await chmod(join(binDir, "ar"), 0o755);
-      await writeFile(cPath, "int scriptc_program_member = 1;\n");
+      await writeFile(cPath, "int js_rust_program_member = 1;\n");
       await writeFile(
         probeSource,
-        '#include <stdio.h>\nint scriptc_archiver_helper(void);\nint main(void) { printf("%d\\n", scriptc_archiver_helper()); return 0; }\n',
+        '#include <stdio.h>\nint js_rust_archiver_helper(void);\nint main(void) { printf("%d\\n", js_rust_archiver_helper()); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_AR"] = originalAr!;
-      process.env["SCRIPTC_TEST_AR_EXTRA"] = helperObject;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_AR"] = originalAr!;
+      process.env["JS_RUST_TEST_AR_EXTRA"] = helperObject;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       await buildHelper(1);
       await compileLibArchive({
@@ -501,7 +501,7 @@ exec "$SCRIPTC_TEST_REAL_AR" "$@" "$SCRIPTC_TEST_AR_EXTRA"
       expect(objectSets).toHaveLength(1);
       await expect(stat(join(cacheRoot, "lib"))).rejects.toMatchObject({ code: "ENOENT" });
 
-      // The wrapper executable/version and every scriptc-owned input remain
+      // The wrapper executable/version and every js-rust-owned input remain
       // unchanged. Only the mutable object it injects into `ar rcs` changes.
       // A complete archive hit would silently retain the first definition.
       await buildHelper(2);
@@ -517,18 +517,18 @@ exec "$SCRIPTC_TEST_REAL_AR" "$@" "$SCRIPTC_TEST_AR_EXTRA"
       ).toHaveLength(1);
       await expect(stat(join(cacheRoot, "lib"))).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealAr === undefined) delete process.env["SCRIPTC_TEST_REAL_AR"];
-      else process.env["SCRIPTC_TEST_REAL_AR"] = oldRealAr;
-      if (oldArExtra === undefined) delete process.env["SCRIPTC_TEST_AR_EXTRA"];
-      else process.env["SCRIPTC_TEST_AR_EXTRA"] = oldArExtra;
+      if (oldRealAr === undefined) delete process.env["JS_RUST_TEST_REAL_AR"];
+      else process.env["JS_RUST_TEST_REAL_AR"] = oldRealAr;
+      if (oldArExtra === undefined) delete process.env["JS_RUST_TEST_AR_EXTRA"];
+      else process.env["JS_RUST_TEST_AR_EXTRA"] = oldArExtra;
     }
   },
 );
@@ -536,18 +536,18 @@ exec "$SCRIPTC_TEST_REAL_AR" "$@" "$SCRIPTC_TEST_AR_EXTRA"
 test.skipIf(process.platform === "win32")(
   "build-flavor-specific compiler-wrapper flags join the cache identity",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-wrapper-env-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-wrapper-env-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldWrapperValue = process.env["SCRIPTC_TEST_WRAPPER_VALUE"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldWrapperValue = process.env["JS_RUST_TEST_WRAPPER_VALUE"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -561,38 +561,38 @@ test.skipIf(process.platform === "win32")(
         wrapper,
         `#!/bin/sh
 if [ "$1" = "--version" ]; then
-  exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+  exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 fi
 inject=0
 for arg in "$@"; do
   if [ "$arg" = "-O2" ]; then inject=1; fi
 done
 if [ "$inject" = 1 ]; then
-  exec "$SCRIPTC_TEST_REAL_CLANG" "-DSCRIPTC_WRAPPER_VALUE=$SCRIPTC_TEST_WRAPPER_VALUE" "$@"
+  exec "$JS_RUST_TEST_REAL_CLANG" "-DJS_RUST_WRAPPER_VALUE=$JS_RUST_TEST_WRAPPER_VALUE" "$@"
 fi
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(
         cPath,
-        '#include <stdio.h>\nint main(void) { printf("%d\\n", SCRIPTC_WRAPPER_VALUE); return 0; }\n',
+        '#include <stdio.h>\nint main(void) { printf("%d\\n", JS_RUST_WRAPPER_VALUE); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
-      process.env["SCRIPTC_TEST_WRAPPER_VALUE"] = "1";
+      process.env["JS_RUST_TEST_WRAPPER_VALUE"] = "1";
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("1");
 
-      // This variable is intentionally absent from scriptc's fixed environment
+      // This variable is intentionally absent from js-rust's fixed environment
       // allowlist, and the wrapper injects it only for the real -O2 build
       // flavor. A generic metadata-probe trace must not hide the change.
-      process.env["SCRIPTC_TEST_WRAPPER_VALUE"] = "2";
+      process.env["JS_RUST_TEST_WRAPPER_VALUE"] = "2";
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("2");
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
@@ -600,18 +600,18 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
         .filter((entry) => entry.isDirectory() && !entry.name.startsWith("build-"));
       expect(objectSets).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldWrapperValue === undefined) delete process.env["SCRIPTC_TEST_WRAPPER_VALUE"];
-      else process.env["SCRIPTC_TEST_WRAPPER_VALUE"] = oldWrapperValue;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldWrapperValue === undefined) delete process.env["JS_RUST_TEST_WRAPPER_VALUE"];
+      else process.env["JS_RUST_TEST_WRAPPER_VALUE"] = oldWrapperValue;
     }
   },
 );
@@ -619,7 +619,7 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
 test.skipIf(process.platform === "win32")(
   "build-flavor-specific compiler-wrapper headers key runtime objects by content",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-wrapper-header-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-wrapper-header-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
@@ -628,13 +628,13 @@ test.skipIf(process.platform === "win32")(
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
     const originalRuntime = runtimeSrcDir();
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldRuntimeDir = process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldRuntimeDir = process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldWrapperHeader = process.env["SCRIPTC_TEST_WRAPPER_HEADER"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldWrapperHeader = process.env["JS_RUST_TEST_WRAPPER_HEADER"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -654,66 +654,66 @@ test.skipIf(process.platform === "win32")(
       const numberSource = join(fakeRuntime, "scr_number.c");
       await writeFile(
         numberSource,
-        `${await readFile(numberSource, "utf8")}\nint scriptc_wrapper_runtime_value(void) { return SCRIPTC_WRAPPER_HEADER_VALUE; }\n`,
+        `${await readFile(numberSource, "utf8")}\nint js_rust_wrapper_runtime_value(void) { return JS_RUST_WRAPPER_HEADER_VALUE; }\n`,
       );
       const wrapper = join(binDir, "clang");
       await writeFile(
         wrapper,
         `#!/bin/sh
 case "$1" in
-  --version|-print-prog-name=*) exec "$SCRIPTC_TEST_REAL_CLANG" "$@" ;;
+  --version|-print-prog-name=*) exec "$JS_RUST_TEST_REAL_CLANG" "$@" ;;
 esac
 flavor=0
 for arg in "$@"; do
   if [ "$arg" = "-O2" ]; then flavor=1; fi
 done
 if [ "$flavor" = 1 ]; then
-  exec "$SCRIPTC_TEST_REAL_CLANG" -include "$SCRIPTC_TEST_WRAPPER_HEADER" "$@"
+  exec "$JS_RUST_TEST_REAL_CLANG" -include "$JS_RUST_TEST_WRAPPER_HEADER" "$@"
 fi
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(
         cPath,
-        '#include <stdio.h>\nint scriptc_wrapper_runtime_value(void);\nint main(void) { printf("%d\\n", scriptc_wrapper_runtime_value()); return 0; }\n',
+        '#include <stdio.h>\nint js_rust_wrapper_runtime_value(void);\nint main(void) { printf("%d\\n", js_rust_wrapper_runtime_value()); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-      process.env["SCRIPTC_TEST_WRAPPER_HEADER"] = header;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_TEST_WRAPPER_HEADER"] = header;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
-      await writeFile(header, "#define SCRIPTC_WRAPPER_HEADER_VALUE 1\n");
+      await writeFile(header, "#define JS_RUST_WRAPPER_HEADER_VALUE 1\n");
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("1");
 
       // The wrapper's -### text still names the same -include path. Its bytes,
       // not merely that spelling, must re-key every runtime object it affects.
-      await writeFile(header, "#define SCRIPTC_WRAPPER_HEADER_VALUE 2\n");
+      await writeFile(header, "#define JS_RUST_WRAPPER_HEADER_VALUE 2\n");
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("2");
       const objectSets = (await readdir(join(cacheRoot, "obj"), { withFileTypes: true }))
         .filter((entry) => entry.isDirectory() && !entry.name.startsWith("build-"));
       expect(objectSets).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldRuntimeDir === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-      else process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldRuntimeDir === undefined) delete process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+      else process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldWrapperHeader === undefined) delete process.env["SCRIPTC_TEST_WRAPPER_HEADER"];
-      else process.env["SCRIPTC_TEST_WRAPPER_HEADER"] = oldWrapperHeader;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldWrapperHeader === undefined) delete process.env["JS_RUST_TEST_WRAPPER_HEADER"];
+      else process.env["JS_RUST_TEST_WRAPPER_HEADER"] = oldWrapperHeader;
     }
   },
 );
@@ -721,7 +721,7 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
 test.skipIf(process.platform === "win32")(
   "build-flavor-specific compiler-wrapper link flags join the artifact identity",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-wrapper-link-env-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-wrapper-link-env-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
@@ -729,12 +729,12 @@ test.skipIf(process.platform === "win32")(
     const outPath = join(dir, "program");
     const firstRpath = join(dir, "rpath-one");
     const secondRpath = join(dir, "rpath-two");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldWrapperRpath = process.env["SCRIPTC_TEST_WRAPPER_RPATH"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldWrapperRpath = process.env["JS_RUST_TEST_WRAPPER_RPATH"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -748,7 +748,7 @@ test.skipIf(process.platform === "win32")(
         wrapper,
         `#!/bin/sh
 case "$1" in
-  --version|-print-prog-name=*) exec "$SCRIPTC_TEST_REAL_CLANG" "$@" ;;
+  --version|-print-prog-name=*) exec "$JS_RUST_TEST_REAL_CLANG" "$@" ;;
 esac
 link=1
 flavor=0
@@ -759,45 +759,45 @@ for arg in "$@"; do
   esac
 done
 if [ "$link" = 1 ] && [ "$flavor" = 1 ]; then
-  exec "$SCRIPTC_TEST_REAL_CLANG" "-Wl,-rpath,$SCRIPTC_TEST_WRAPPER_RPATH" "$@"
+  exec "$JS_RUST_TEST_REAL_CLANG" "-Wl,-rpath,$JS_RUST_TEST_WRAPPER_RPATH" "$@"
 fi
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(cPath, "int main(void) { return 0; }\n");
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
-      process.env["SCRIPTC_TEST_WRAPPER_RPATH"] = firstRpath;
+      process.env["JS_RUST_TEST_WRAPPER_RPATH"] = firstRpath;
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect((await readFile(outPath)).includes(Buffer.from(firstRpath))).toBe(true);
 
       // The wrapper's generic link trace and resolved linker inputs are
       // unchanged; only the real -O2 link flavor exposes this value.
-      process.env["SCRIPTC_TEST_WRAPPER_RPATH"] = secondRpath;
+      process.env["JS_RUST_TEST_WRAPPER_RPATH"] = secondRpath;
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       const secondBinary = await readFile(outPath);
       expect(secondBinary.includes(Buffer.from(secondRpath))).toBe(true);
       expect(secondBinary.includes(Buffer.from(firstRpath))).toBe(false);
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldWrapperRpath === undefined) delete process.env["SCRIPTC_TEST_WRAPPER_RPATH"];
-      else process.env["SCRIPTC_TEST_WRAPPER_RPATH"] = oldWrapperRpath;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldWrapperRpath === undefined) delete process.env["JS_RUST_TEST_WRAPPER_RPATH"];
+      else process.env["JS_RUST_TEST_WRAPPER_RPATH"] = oldWrapperRpath;
     }
   },
 );
@@ -805,7 +805,7 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
 test.skipIf(process.platform === "win32")(
   "build-flavor-specific compiler-wrapper link inputs join by content",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-wrapper-link-input-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-wrapper-link-input-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
@@ -813,12 +813,12 @@ test.skipIf(process.platform === "win32")(
     const helperObject = join(dir, "helper.o");
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldWrapperObject = process.env["SCRIPTC_TEST_WRAPPER_OBJECT"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldWrapperObject = process.env["JS_RUST_TEST_WRAPPER_OBJECT"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -826,7 +826,7 @@ test.skipIf(process.platform === "win32")(
     expect(realClang).toBeDefined();
 
     const buildHelper = async (value: number): Promise<void> => {
-      await writeFile(helperSource, `int scriptc_wrapper_helper(void) { return ${value}; }\n`);
+      await writeFile(helperSource, `int js_rust_wrapper_helper(void) { return ${value}; }\n`);
       execFileSync(realClang!, ["-c", helperSource, "-o", helperObject]);
     };
 
@@ -837,7 +837,7 @@ test.skipIf(process.platform === "win32")(
         wrapper,
         `#!/bin/sh
 case "$1" in
-  --version|-print-prog-name=*) exec "$SCRIPTC_TEST_REAL_CLANG" "$@" ;;
+  --version|-print-prog-name=*) exec "$JS_RUST_TEST_REAL_CLANG" "$@" ;;
 esac
 link=1
 flavor=0
@@ -848,23 +848,23 @@ for arg in "$@"; do
   esac
 done
 if [ "$link" = 1 ] && [ "$flavor" = 1 ]; then
-  exec "$SCRIPTC_TEST_REAL_CLANG" "$SCRIPTC_TEST_WRAPPER_OBJECT" "$@"
+  exec "$JS_RUST_TEST_REAL_CLANG" "$JS_RUST_TEST_WRAPPER_OBJECT" "$@"
 fi
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(
         cPath,
-        '#include <stdio.h>\nint scriptc_wrapper_helper(void);\nint main(void) { printf("%d\\n", scriptc_wrapper_helper()); return 0; }\n',
+        '#include <stdio.h>\nint js_rust_wrapper_helper(void);\nint main(void) { printf("%d\\n", js_rust_wrapper_helper()); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-      process.env["SCRIPTC_TEST_WRAPPER_OBJECT"] = helperObject;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_TEST_WRAPPER_OBJECT"] = helperObject;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       await buildHelper(1);
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
@@ -877,18 +877,18 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("2");
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldWrapperObject === undefined) delete process.env["SCRIPTC_TEST_WRAPPER_OBJECT"];
-      else process.env["SCRIPTC_TEST_WRAPPER_OBJECT"] = oldWrapperObject;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldWrapperObject === undefined) delete process.env["JS_RUST_TEST_WRAPPER_OBJECT"];
+      else process.env["JS_RUST_TEST_WRAPPER_OBJECT"] = oldWrapperObject;
     }
   },
 );
@@ -896,12 +896,12 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
 test.skipIf(process.platform !== "darwin")(
   "cached Darwin executables preserve the requested code-signature identifier",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-darwin-identifier-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-darwin-identifier-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
     const codeSignatureIdentifier = (path: string): string | undefined => {
       const result = spawnSync("codesign", ["-d", "-vv", path], { encoding: "utf8" });
@@ -910,8 +910,8 @@ test.skipIf(process.platform !== "darwin")(
     };
 
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await writeFile(cPath, "int main(void) { return 0; }\n");
 
       const firstOut = join(dir, "requested-one");
@@ -923,10 +923,10 @@ test.skipIf(process.platform !== "darwin")(
       expect(codeSignatureIdentifier(secondOut)).toBe("requested-two");
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
@@ -934,17 +934,17 @@ test.skipIf(process.platform !== "darwin")(
 test.skipIf(process.platform === "win32")(
   "implicit system-header changes invalidate complete artifacts and runtime objects",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-system-header-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-system-header-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
     const header = join(dir, "implicit-probe.h");
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldImplicitHeader = process.env["SCRIPTC_TEST_IMPLICIT_HEADER"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldImplicitHeader = process.env["JS_RUST_TEST_IMPLICIT_HEADER"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -957,29 +957,29 @@ test.skipIf(process.platform === "win32")(
       await writeFile(
         wrapper,
         `#!/bin/sh
-exec "$SCRIPTC_TEST_REAL_CLANG" -include "$SCRIPTC_TEST_IMPLICIT_HEADER" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" -include "$JS_RUST_TEST_IMPLICIT_HEADER" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(
         cPath,
-        '#include <stdio.h>\nint main(void) { puts(SCRIPTC_IMPLICIT_PROBE); return 0; }\n',
+        '#include <stdio.h>\nint main(void) { puts(JS_RUST_IMPLICIT_PROBE); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-      process.env["SCRIPTC_TEST_IMPLICIT_HEADER"] = header;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_TEST_IMPLICIT_HEADER"] = header;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
-      await writeFile(header, '#define SCRIPTC_IMPLICIT_PROBE "one"\n');
+      await writeFile(header, '#define JS_RUST_IMPLICIT_PROBE "one"\n');
       const firstOut = join(dir, "first");
       await compileC({ cPath, outPath: firstOut, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(firstOut, { encoding: "utf8" }).trim()).toBe("one");
 
       // The compiler executable, PATH, source, and environment spellings are
       // unchanged; only a header in the driver's implicit dependency graph moves.
-      await writeFile(header, '#define SCRIPTC_IMPLICIT_PROBE "two"\n');
+      await writeFile(header, '#define JS_RUST_IMPLICIT_PROBE "two"\n');
       const secondOut = firstOut;
       await compileC({ cPath, outPath: secondOut, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(secondOut, { encoding: "utf8" }).trim()).toBe("two");
@@ -988,16 +988,16 @@ exec "$SCRIPTC_TEST_REAL_CLANG" -include "$SCRIPTC_TEST_IMPLICIT_HEADER" "$@"
         .filter((entry) => entry.isDirectory() && !entry.name.startsWith("build-"));
       expect(objectSets).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldImplicitHeader === undefined) delete process.env["SCRIPTC_TEST_IMPLICIT_HEADER"];
-      else process.env["SCRIPTC_TEST_IMPLICIT_HEADER"] = oldImplicitHeader;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldImplicitHeader === undefined) delete process.env["JS_RUST_TEST_IMPLICIT_HEADER"];
+      else process.env["JS_RUST_TEST_IMPLICIT_HEADER"] = oldImplicitHeader;
     }
   },
 );
@@ -1005,20 +1005,20 @@ exec "$SCRIPTC_TEST_REAL_CLANG" -include "$SCRIPTC_TEST_IMPLICIT_HEADER" "$@"
 test.skipIf(process.platform === "win32")(
   "headers selected only by the caller translation unit invalidate complete artifacts",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-program-header-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-program-header-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
     const headers = join(dir, "system-headers");
-    const header = join(headers, "scriptc_program_probe.h");
+    const header = join(headers, "js_rust_program_probe.h");
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldHeaderDir = process.env["SCRIPTC_TEST_PROGRAM_HEADER_DIR"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldHeaderDir = process.env["JS_RUST_TEST_PROGRAM_HEADER_DIR"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -1032,57 +1032,57 @@ test.skipIf(process.platform === "win32")(
         wrapper,
         `#!/bin/sh
 case "$1" in
-  --version|-print-prog-name=*) exec "$SCRIPTC_TEST_REAL_CLANG" "$@" ;;
+  --version|-print-prog-name=*) exec "$JS_RUST_TEST_REAL_CLANG" "$@" ;;
 esac
-exec "$SCRIPTC_TEST_REAL_CLANG" -isystem "$SCRIPTC_TEST_PROGRAM_HEADER_DIR" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" -isystem "$JS_RUST_TEST_PROGRAM_HEADER_DIR" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(
         cPath,
-        '#include <stdio.h>\n#include <scriptc_program_probe.h>\nint main(void) { puts(SCRIPTC_PROGRAM_HEADER); return 0; }\n',
+        '#include <stdio.h>\n#include <js_rust_program_probe.h>\nint main(void) { puts(JS_RUST_PROGRAM_HEADER); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-      process.env["SCRIPTC_TEST_PROGRAM_HEADER_DIR"] = headers;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_TEST_PROGRAM_HEADER_DIR"] = headers;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
-      await writeFile(header, '#define SCRIPTC_PROGRAM_HEADER "one"\n');
+      await writeFile(header, '#define JS_RUST_PROGRAM_HEADER "one"\n');
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("one");
 
       // The runtime/vendor seed probe never includes this spelling; only a
       // dependency pass over the caller TU can observe its bytes.
-      await writeFile(header, '#define SCRIPTC_PROGRAM_HEADER "two"\n');
+      await writeFile(header, '#define JS_RUST_PROGRAM_HEADER "two"\n');
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("two");
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
 
-      await writeFile(header, '#define SCRIPTC_PROGRAM_HEADER "lib-one-unique"\n');
+      await writeFile(header, '#define JS_RUST_PROGRAM_HEADER "lib-one-unique"\n');
       const archivePath = join(dir, "program.lib.a");
       await compileLibArchive({ cPath, outPath: archivePath, cacheIdentity: TEST_CACHE_IDENTITY });
-      await writeFile(header, '#define SCRIPTC_PROGRAM_HEADER "lib-two-unique"\n');
+      await writeFile(header, '#define JS_RUST_PROGRAM_HEADER "lib-two-unique"\n');
       await compileLibArchive({ cPath, outPath: archivePath, cacheIdentity: TEST_CACHE_IDENTITY });
       const archive = await readFile(archivePath);
       expect(archive.includes(Buffer.from("lib-two-unique"))).toBe(true);
       expect(archive.includes(Buffer.from("lib-one-unique"))).toBe(false);
       expect(await completeArtifacts(cacheRoot, "lib")).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldHeaderDir === undefined) delete process.env["SCRIPTC_TEST_PROGRAM_HEADER_DIR"];
-      else process.env["SCRIPTC_TEST_PROGRAM_HEADER_DIR"] = oldHeaderDir;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldHeaderDir === undefined) delete process.env["JS_RUST_TEST_PROGRAM_HEADER_DIR"];
+      else process.env["JS_RUST_TEST_PROGRAM_HEADER_DIR"] = oldHeaderDir;
     }
   },
 );
@@ -1090,7 +1090,7 @@ exec "$SCRIPTC_TEST_REAL_CLANG" -isystem "$SCRIPTC_TEST_PROGRAM_HEADER_DIR" "$@"
 test.skipIf(process.platform === "win32")(
   "fresh dependency discovery detects an implicit include redirected to a new path",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-header-redirect-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-header-redirect-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
@@ -1098,12 +1098,12 @@ test.skipIf(process.platform === "win32")(
     const firstHeader = join(dir, "implicit-one.h");
     const secondHeader = join(dir, "implicit-two.h");
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldSelector = process.env["SCRIPTC_TEST_IMPLICIT_SELECTOR"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldSelector = process.env["JS_RUST_TEST_IMPLICIT_SELECTOR"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -1116,26 +1116,26 @@ test.skipIf(process.platform === "win32")(
       await writeFile(
         wrapper,
         `#!/bin/sh
-IFS= read -r selected < "$SCRIPTC_TEST_IMPLICIT_SELECTOR"
-exec "$SCRIPTC_TEST_REAL_CLANG" -include "$selected" "$@"
+IFS= read -r selected < "$JS_RUST_TEST_IMPLICIT_SELECTOR"
+exec "$JS_RUST_TEST_REAL_CLANG" -include "$selected" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await Promise.all([
-        writeFile(firstHeader, '#define SCRIPTC_IMPLICIT_REDIRECT "one"\n'),
-        writeFile(secondHeader, '#define SCRIPTC_IMPLICIT_REDIRECT "two"\n'),
+        writeFile(firstHeader, '#define JS_RUST_IMPLICIT_REDIRECT "one"\n'),
+        writeFile(secondHeader, '#define JS_RUST_IMPLICIT_REDIRECT "two"\n'),
         writeFile(
           cPath,
-          '#include <stdio.h>\nint main(void) { puts(SCRIPTC_IMPLICIT_REDIRECT); return 0; }\n',
+          '#include <stdio.h>\nint main(void) { puts(JS_RUST_IMPLICIT_REDIRECT); return 0; }\n',
         ),
       ]);
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-      process.env["SCRIPTC_TEST_IMPLICIT_SELECTOR"] = selector;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_TEST_IMPLICIT_SELECTOR"] = selector;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       await writeFile(selector, `${firstHeader}\n`);
       const firstOut = join(dir, "first");
@@ -1151,18 +1151,18 @@ exec "$SCRIPTC_TEST_REAL_CLANG" -include "$selected" "$@"
       expect(execFileSync(secondOut, { encoding: "utf8" }).trim()).toBe("two");
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldSelector === undefined) delete process.env["SCRIPTC_TEST_IMPLICIT_SELECTOR"];
-      else process.env["SCRIPTC_TEST_IMPLICIT_SELECTOR"] = oldSelector;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldSelector === undefined) delete process.env["JS_RUST_TEST_IMPLICIT_SELECTOR"];
+      else process.env["JS_RUST_TEST_IMPLICIT_SELECTOR"] = oldSelector;
     }
   },
 );
@@ -1170,20 +1170,20 @@ exec "$SCRIPTC_TEST_REAL_CLANG" -include "$selected" "$@"
 test.skipIf(process.platform === "win32")(
   "a missing compiler cannot reuse a dependency list that may have new higher-priority headers",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-missing-compiler-header-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-missing-compiler-header-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
 
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      delete process.env["JS_RUST_NO_CACHE"];
       await writeFile(
         cPath,
         '#include "scr_runtime.h"\n#include <stdio.h>\n#ifndef SHADOW_VALUE\n#define SHADOW_VALUE "old"\n#endif\nint main(void) { puts(SHADOW_VALUE); return 0; }\n',
@@ -1206,12 +1206,12 @@ test.skipIf(process.platform === "win32")(
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("new");
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
     }
@@ -1221,19 +1221,19 @@ test.skipIf(process.platform === "win32")(
 test.skipIf(process.platform === "win32")(
   "implicit linker inputs join the complete artifact identity",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-implicit-link-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-implicit-link-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
     const helperSource = join(dir, "implicit-helper.c");
     const helperObject = join(dir, "implicit-helper.o");
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldImplicitObject = process.env["SCRIPTC_TEST_IMPLICIT_OBJECT"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldImplicitObject = process.env["JS_RUST_TEST_IMPLICIT_OBJECT"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -1241,7 +1241,7 @@ test.skipIf(process.platform === "win32")(
     expect(realClang).toBeDefined();
 
     const buildHelper = async (value: number): Promise<void> => {
-      await writeFile(helperSource, `int scriptc_implicit_helper(void) { return ${value}; }\n`);
+      await writeFile(helperSource, `int js_rust_implicit_helper(void) { return ${value}; }\n`);
       execFileSync(realClang!, ["-c", helperSource, "-o", helperObject]);
     };
 
@@ -1262,23 +1262,23 @@ for arg in "$@"; do
   esac
 done
 if [ "$has_output" = 1 ] && [ "$compile_only" = 0 ] && [ "$dependency_only" = 0 ]; then
-  exec "$SCRIPTC_TEST_REAL_CLANG" "$@" "$SCRIPTC_TEST_IMPLICIT_OBJECT"
+  exec "$JS_RUST_TEST_REAL_CLANG" "$@" "$JS_RUST_TEST_IMPLICIT_OBJECT"
 fi
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(
         cPath,
-        '#include <stdio.h>\nint scriptc_implicit_helper(void);\nint main(void) { printf("%d\\n", scriptc_implicit_helper()); return 0; }\n',
+        '#include <stdio.h>\nint js_rust_implicit_helper(void);\nint main(void) { printf("%d\\n", js_rust_implicit_helper()); return 0; }\n',
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-      process.env["SCRIPTC_TEST_IMPLICIT_OBJECT"] = helperObject;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_TEST_IMPLICIT_OBJECT"] = helperObject;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       await buildHelper(1);
       const firstOut = join(dir, "first");
@@ -1291,18 +1291,18 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
       expect(execFileSync(secondOut, { encoding: "utf8" }).trim()).toBe("2");
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldImplicitObject === undefined) delete process.env["SCRIPTC_TEST_IMPLICIT_OBJECT"];
-      else process.env["SCRIPTC_TEST_IMPLICIT_OBJECT"] = oldImplicitObject;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldImplicitObject === undefined) delete process.env["JS_RUST_TEST_IMPLICIT_OBJECT"];
+      else process.env["JS_RUST_TEST_IMPLICIT_OBJECT"] = oldImplicitObject;
     }
   },
 );
@@ -1310,21 +1310,21 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
 test.skipIf(process.platform === "win32" || zigExecutable === undefined)(
   "zig COFF dry-run inputs retain complete cross-target cache hits",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-zig-coff-link-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-zig-coff-link-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldCc = process.env["SCRIPTC_CC"];
-    const oldTarget = process.env["SCRIPTC_TARGET"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldCc = process.env["JS_RUST_CC"];
+    const oldTarget = process.env["JS_RUST_TARGET"];
     const oldPath = process.env["PATH"];
 
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_CC"] = "zigcc";
-      process.env["SCRIPTC_TARGET"] = "x86_64-windows-gnu";
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_CC"] = "zigcc";
+      process.env["JS_RUST_TARGET"] = "x86_64-windows-gnu";
+      delete process.env["JS_RUST_NO_CACHE"];
       await writeFile(cPath, "int main(void) { return 0; }\n");
 
       const firstOut = join(dir, "first.exe");
@@ -1348,14 +1348,14 @@ test.skipIf(process.platform === "win32" || zigExecutable === undefined)(
         expect((await stat(join(objectDir, name))).mtimeMs).toBe(pinnedTime.getTime());
       }
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldCc === undefined) delete process.env["SCRIPTC_CC"];
-      else process.env["SCRIPTC_CC"] = oldCc;
-      if (oldTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-      else process.env["SCRIPTC_TARGET"] = oldTarget;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldCc === undefined) delete process.env["JS_RUST_CC"];
+      else process.env["JS_RUST_CC"] = oldCc;
+      if (oldTarget === undefined) delete process.env["JS_RUST_TARGET"];
+      else process.env["JS_RUST_TARGET"] = oldTarget;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
     }
@@ -1365,15 +1365,15 @@ test.skipIf(process.platform === "win32" || zigExecutable === undefined)(
 test.skipIf(process.platform === "win32")(
   "compiler metadata-probe failures fall back to a normal build",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-probe-fallback-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-probe-fallback-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -1387,35 +1387,35 @@ test.skipIf(process.platform === "win32")(
         wrapper,
         `#!/bin/sh
 if [ "$1" = "--version" ]; then exit 7; fi
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
       await writeFile(cPath, "int main(void) { return 0; }\n");
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       const outPath = join(dir, "out");
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect((await stat(outPath)).isFile()).toBe(true);
       await expect(stat(join(cacheRoot, "bin"))).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
     }
   },
 );
 
 test("staged runtime objects survive removal of their cache names and are promoted in the LRU", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-object-stage-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-object-stage-"));
   scratch.push(dir);
   const cachedObject = join(dir, "cache", "scr_number.o");
   const source = join(dir, "runtime", "scr_number.c");
@@ -1430,18 +1430,18 @@ test("staged runtime objects survive removal of their cache names and are promot
 });
 
 test("cache hits honor the current umask", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-environment-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-environment-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldUmask = process.umask();
 
   try {
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("one"); return 0; }\n');
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
 
     process.umask(0o022);
     const firstOut = join(dir, "first");
@@ -1479,40 +1479,40 @@ test("cache hits honor the current umask", async () => {
     expect(await completeArtifacts(cacheRoot, "lib")).toHaveLength(1);
   } finally {
     process.umask(oldUmask);
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test.skipIf(process.platform === "win32")(
   "an existing cache override is never made private by mutating its permissions",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-existing-root-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-existing-root-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "shared-cache");
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
     try {
       await mkdir(cacheRoot);
       await chmod(cacheRoot, 0o755);
       await writeFile(cPath, "int main(void) { return 0; }\n");
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
 
       await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect((await stat(outPath)).isFile()).toBe(true);
       expect((await stat(cacheRoot)).mode & 0o777).toBe(0o755);
       await expect(stat(join(cacheRoot, "bin"))).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
@@ -1520,18 +1520,18 @@ test.skipIf(process.platform === "win32")(
 test.skipIf(process.platform === "win32")(
   "cache installs support destination basenames near NAME_MAX",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-long-output-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-long-output-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.c");
     const executablePath = join(dir, "x".repeat(235));
     const archivePath = join(dir, `${"a".repeat(229)}.lib.a`);
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await writeFile(cPath, "int main(void) { return 0; }\n");
 
       await compileC({ cPath, outPath: executablePath, cacheIdentity: TEST_CACHE_IDENTITY });
@@ -1544,28 +1544,28 @@ test.skipIf(process.platform === "win32")(
       await compileLibArchive({ cPath, outPath: archivePath, cacheIdentity: TEST_CACHE_IDENTITY });
       expect(await readFile(archivePath)).toEqual(firstArchive);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
 
 test("the configured cache maximum is enforced after writes", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-cap-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-cap-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const oldMax = process.env["SCRIPTC_CACHE_MAX_MB"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const oldMax = process.env["JS_RUST_CACHE_MAX_MB"];
   const capBytes = 0.5 * 1024 * 1024;
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_CACHE_MAX_MB"] = "0.5";
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_CACHE_MAX_MB"] = "0.5";
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, "int main(void) { return 0; }\n");
     await compileC({
       cPath,
@@ -1584,27 +1584,27 @@ test("the configured cache maximum is enforced after writes", async () => {
     });
     expect(await cacheTreeBytes(cacheRoot)).toBeLessThanOrEqual(capBytes);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-    if (oldMax === undefined) delete process.env["SCRIPTC_CACHE_MAX_MB"];
-    else process.env["SCRIPTC_CACHE_MAX_MB"] = oldMax;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+    if (oldMax === undefined) delete process.env["JS_RUST_CACHE_MAX_MB"];
+    else process.env["JS_RUST_CACHE_MAX_MB"] = oldMax;
   }
 });
 
 test("mutable compiler inputs bypass caches when files change in place", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-ambient-input-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-ambient-input-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const vendorCacheRoot = join(dir, "vendor-cache");
   const headers = join(dir, "headers");
   const headerPath = join(headers, "cache_probe.h");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldCpath = process.env["CPATH"];
-  const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+  const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
 
   try {
     await mkdir(headers);
@@ -1612,9 +1612,9 @@ test("mutable compiler inputs bypass caches when files change in place", async (
       cPath,
       '#include <stdio.h>\n#include <cache_probe.h>\nint main(void) { puts(CACHE_PROBE); return 0; }\n',
     );
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     process.env["CPATH"] = headers;
 
     await writeFile(headerPath, '#define CACHE_PROBE "one"\n');
@@ -1650,32 +1650,32 @@ test("mutable compiler inputs bypass caches when files change in place", async (
     await expect(stat(cacheRoot)).rejects.toMatchObject({ code: "ENOENT" });
     await expect(stat(vendorCacheRoot)).rejects.toMatchObject({ code: "ENOENT" });
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     if (oldCpath === undefined) delete process.env["CPATH"];
     else process.env["CPATH"] = oldCpath;
-    if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+    if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
   }
 });
 
 test("the hard disable bypasses vendor prerequisite caches", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-no-cache-vendor-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-no-cache-vendor-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const vendorCacheRoot = join(dir, "vendor-cache");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-  const corruption = Buffer.from("scriptc-corrupt-vendor-object\n");
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+  const corruption = Buffer.from("js-rust-corrupt-vendor-object\n");
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, "int main(void) { return 0; }\n");
 
     await compileC({
@@ -1689,7 +1689,7 @@ test("the hard disable bypasses vendor prerequisite caches", async () => {
     const cachedObject = join(vendorCacheRoot, lreCache!, "libregexp.o");
     await writeFile(cachedObject, corruption);
 
-    process.env["SCRIPTC_NO_CACHE"] = "1";
+    process.env["JS_RUST_NO_CACHE"] = "1";
     await compileC({
       cPath,
       outPath: join(dir, "disabled"),
@@ -1707,29 +1707,29 @@ test("the hard disable bypasses vendor prerequisite caches", async () => {
     // each built its prerequisite in a private, disposable temp root instead.
     expect(await readFile(cachedObject)).toEqual(corruption);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-    if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+    if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
   }
 });
 
 test.skipIf(process.platform === "win32")(
   "shared vendor prerequisites re-key when vendored source bytes change",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-vendor-source-identity-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-vendor-source-identity-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const fakeRuntimeRoot = join(dir, "runtime");
     const fakeRuntime = join(fakeRuntimeRoot, "src");
     const originalRuntime = runtimeSrcDir();
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldRuntimeDir = process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-    const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldRuntimeDir = process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+    const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
 
     try {
       await Promise.all([
@@ -1744,10 +1744,10 @@ test.skipIf(process.platform === "win32")(
           ))
         ),
       ]);
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
-      delete process.env["SCRIPTC_NO_CACHE"];
-      delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
+      delete process.env["JS_RUST_NO_CACHE"];
+      delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
       await writeFile(cPath, "int main(void) { return 0; }\n");
 
       await compileC({
@@ -1770,14 +1770,14 @@ test.skipIf(process.platform === "win32")(
       });
       expect((await readdir(vendorRoot)).filter((name) => name.includes("-lre-"))).toHaveLength(2);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldRuntimeDir === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-      else process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
-      if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-      else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldRuntimeDir === undefined) delete process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+      else process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
+      if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+      else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
     }
   },
   120_000,
@@ -1786,17 +1786,17 @@ test.skipIf(process.platform === "win32")(
 test.skipIf(process.platform === "win32")(
   "uncached arbitrary C keeps vendor prerequisites outside a read-only runtime package",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-readonly-runtime-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-readonly-runtime-"));
     scratch.push(dir);
     const fakeRuntimeRoot = join(dir, "runtime");
     const fakeRuntime = join(fakeRuntimeRoot, "src");
     const fakeVendor = join(fakeRuntimeRoot, "vendor");
     const originalRuntime = runtimeSrcDir();
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldRuntimeDir = process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-    const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldRuntimeDir = process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+    const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
 
     try {
       await Promise.all([
@@ -1809,10 +1809,10 @@ test.skipIf(process.platform === "win32")(
           ))
         ),
       ]);
-      process.env["SCRIPTC_CACHE_DIR"] = join(dir, "cache");
-      process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
-      delete process.env["SCRIPTC_NO_CACHE"];
-      delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+      process.env["JS_RUST_CACHE_DIR"] = join(dir, "cache");
+      process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
+      delete process.env["JS_RUST_NO_CACHE"];
+      delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
       await writeFile(cPath, "int main(void) { return 0; }\n");
       await chmod(fakeVendor, 0o555);
 
@@ -1822,31 +1822,31 @@ test.skipIf(process.platform === "win32")(
       await expect(stat(join(fakeVendor, ".cache"))).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
       await chmod(fakeVendor, 0o755).catch(() => undefined);
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldRuntimeDir === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-      else process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
-      if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-      else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldRuntimeDir === undefined) delete process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+      else process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
+      if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+      else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
     }
   },
   120_000,
 );
 
 test("native cache warming seeds exact runtime and vendor families without complete binaries", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-warm-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-warm-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const vendorCacheRoot = join(cacheRoot, "vendor");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    delete process.env["JS_RUST_NO_CACHE"];
     const warmed = await warmNativeCaches({ profiles: ["runtime", "tls", "dynamic"] });
     expect(warmed.cacheRoot).toBe(cacheRoot);
     expect(warmed.profiles.map(({ profile }) => profile)).toEqual(["runtime", "tls", "dynamic"]);
@@ -1861,29 +1861,29 @@ test("native cache warming seeds exact runtime and vendor families without compl
     expect((await stat(join(vendorCacheRoot, tlsEntry!, "libmbedtls.a.sha256"))).isFile()).toBe(true);
     expect((await stat(join(vendorCacheRoot, engineEntry!, "libqjs.a.sha256"))).isFile()).toBe(true);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-    if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+    if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
   }
 });
 
 test("damaged shared vendor archives are rejected and rebuilt before linking", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-vendor-integrity-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-vendor-integrity-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-  const corruption = Buffer.from("scriptc-corrupt-vendor-archive\n");
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+  const corruption = Buffer.from("js-rust-corrupt-vendor-archive\n");
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
-    delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
+    delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
     await writeFile(cPath, "int main(void) { return 0; }\n");
     await warmNativeCaches({ profiles: ["dynamic"] });
 
@@ -1910,30 +1910,30 @@ test("damaged shared vendor archives are rejected and rebuilt before linking", a
       createHash("sha256").update(repaired).digest("hex"),
     );
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-    if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+    if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
   }
 }, 120_000);
 
 test("dynamic builds promote staged vendor archives before bounded LRU eviction", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-vendor-lru-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-vendor-lru-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const oldMax = process.env["SCRIPTC_CACHE_MAX_MB"];
-  const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const oldMax = process.env["JS_RUST_CACHE_MAX_MB"];
+  const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
-    delete process.env["SCRIPTC_CACHE_MAX_MB"];
-    delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
+    delete process.env["JS_RUST_CACHE_MAX_MB"];
+    delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
     await writeFile(cPath, "int main(void) { return 0; }\n");
     await compileC({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY, dynamic: true });
 
@@ -1950,7 +1950,7 @@ test("dynamic builds promote staged vendor archives before bounded LRU eviction"
     await writeFile(filler, Buffer.alloc(capMb * 1024 * 1024));
     await utimes(engineArchive, staleArchiveTime, staleArchiveTime);
     await utimes(filler, fillerTime, fillerTime);
-    process.env["SCRIPTC_CACHE_MAX_MB"] = String(capMb);
+    process.env["JS_RUST_CACHE_MAX_MB"] = String(capMb);
 
     await compileC({
       cPath,
@@ -1963,46 +1963,46 @@ test("dynamic builds promote staged vendor archives before bounded LRU eviction"
     expect((await stat(engineArchive)).mtimeMs).toBeGreaterThan(fillerTime.getTime());
     expect(await cacheTreeBytes(cacheRoot)).toBeLessThanOrEqual(capMb * 1024 * 1024);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-    if (oldMax === undefined) delete process.env["SCRIPTC_CACHE_MAX_MB"];
-    else process.env["SCRIPTC_CACHE_MAX_MB"] = oldMax;
-    if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+    if (oldMax === undefined) delete process.env["JS_RUST_CACHE_MAX_MB"];
+    else process.env["JS_RUST_CACHE_MAX_MB"] = oldMax;
+    if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
   }
 }, 120_000);
 
 test("native cache warming follows the hard cache disable", async () => {
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   try {
-    process.env["SCRIPTC_NO_CACHE"] = "1";
+    process.env["JS_RUST_NO_CACHE"] = "1";
     await expect(warmNativeCaches({ profiles: ["runtime"] })).rejects.toThrow(
       "native build cache is disabled",
     );
   } finally {
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test("native cache warming refuses environments that disable persistent objects", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-warm-disabled-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-warm-disabled-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
   const oldCpath = process.env["CPATH"];
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
     process.env["CPATH"] = dir;
     await expect(warmNativeCaches({ profiles: ["runtime"] })).rejects.toThrow(
       "requires a persistently cacheable compiler environment",
     );
     expect(await readdir(cacheRoot)).toEqual([]);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
     if (oldCpath === undefined) delete process.env["CPATH"];
     else process.env["CPATH"] = oldCpath;
   }
@@ -2026,43 +2026,43 @@ test("native cache warm profiles follow target capabilities", () => {
 });
 
 test("parallel native cache warming fails cleanly when the bounded cache cannot retain its profiles", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-warm-cap-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-warm-cap-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldMax = process.env["SCRIPTC_CACHE_MAX_MB"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldMax = process.env["JS_RUST_CACHE_MAX_MB"];
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_CACHE_MAX_MB"] = "2.5";
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_CACHE_MAX_MB"] = "2.5";
     await expect(warmNativeCaches()).rejects.toThrow(
-      "SCRIPTC_CACHE_MAX_MB is too small to retain the requested native cache warm profiles",
+      "JS_RUST_CACHE_MAX_MB is too small to retain the requested native cache warm profiles",
     );
     expect(await readdir(cacheRoot)).not.toEqual([]);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldMax === undefined) delete process.env["SCRIPTC_CACHE_MAX_MB"];
-    else process.env["SCRIPTC_CACHE_MAX_MB"] = oldMax;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldMax === undefined) delete process.env["JS_RUST_CACHE_MAX_MB"];
+    else process.env["JS_RUST_CACHE_MAX_MB"] = oldMax;
   }
 }, 120_000);
 
 test.skipIf(process.platform !== "darwin")(
   "vendor object caches separate deployment-target environments",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-vendor-environment-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-vendor-environment-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const vendorCacheRoot = join(dir, "vendor-cache");
     const cPath = join(dir, "program.c");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
     const oldDeploymentTarget = process.env["MACOSX_DEPLOYMENT_TARGET"];
 
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await writeFile(cPath, "int main(void) { return 0; }\n");
 
       process.env["MACOSX_DEPLOYMENT_TARGET"] = "14.0";
@@ -2089,12 +2089,12 @@ test.skipIf(process.platform !== "darwin")(
       );
       expect(new Set(minVersions)).toEqual(new Set(["11.0", "14.0"]));
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-      else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+      else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
       if (oldDeploymentTarget === undefined) delete process.env["MACOSX_DEPLOYMENT_TARGET"];
       else process.env["MACOSX_DEPLOYMENT_TARGET"] = oldDeploymentTarget;
     }
@@ -2102,19 +2102,19 @@ test.skipIf(process.platform !== "darwin")(
 );
 
 test("complete binary hits precede missing vendor prerequisite materialization", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-vendor-hit-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-vendor-hit-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const vendorCacheRoot = join(dir, "vendor-cache");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const oldVendorCacheDir = process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const oldVendorCacheDir = process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = vendorCacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("cached"); return 0; }\n');
 
     const firstOut = join(dir, "first");
@@ -2143,27 +2143,27 @@ test("complete binary hits precede missing vendor prerequisite materialization",
     expect(execFileSync(hitOut, { encoding: "utf8" }).trim()).toBe("cached");
     await expect(stat(vendorCacheRoot)).rejects.toMatchObject({ code: "ENOENT" });
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-    if (oldVendorCacheDir === undefined) delete process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"];
-    else process.env["SCRIPTC_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+    if (oldVendorCacheDir === undefined) delete process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"];
+    else process.env["JS_RUST_TEST_VENDOR_CACHE_DIR"] = oldVendorCacheDir;
   }
 });
 
 test("arbitrary C bypasses persistent artifacts so same-path header edits cannot go stale", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-arbitrary-c-cache-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-arbitrary-c-cache-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const headerPath = join(dir, "value.h");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(
       cPath,
       '#include <stdio.h>\n#include "value.h"\nint main(void) { puts(VALUE); return 0; }\n',
@@ -2184,15 +2184,15 @@ test("arbitrary C bypasses persistent artifacts so same-path header edits cannot
     expect((await stat(archiveOut)).isFile()).toBe(true);
     await expect(stat(join(cacheRoot, "lib"))).rejects.toMatchObject({ code: "ENOENT" });
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test("cached translation units keep the compiler-visible source path in their identity", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-source-path-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-source-path-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const aPath = join(dir, "a.c");
@@ -2200,12 +2200,12 @@ test("cached translation units keep the compiler-visible source path in their id
   const headerPath = join(dir, "cache_path_header.h");
   const source =
     '#include <stdio.h>\n#include "cache_path_header.h"\nint main(void) { puts(__FILE__); puts(CACHE_PATH_HEADER); return 0; }\n';
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await Promise.all([
       writeFile(aPath, source),
       writeFile(bPath, source),
@@ -2220,30 +2220,30 @@ test("cached translation units keep the compiler-visible source path in their id
     expect(execFileSync(bOut, { encoding: "utf8" }).trim()).toBe(`${bPath}\nheader`);
     expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(2);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test.skipIf(process.platform === "win32")(
   "cache publication compiles the exact translation-unit bytes used by its key",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-tu-race-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-tu-race-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const binDir = join(dir, "bin");
     const cPath = join(dir, "program.c");
     const signal = join(dir, "compile-started");
     const release = join(dir, "compile-release");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldRaceSource = process.env["SCRIPTC_TEST_RACE_SOURCE"];
-    const oldRaceSignal = process.env["SCRIPTC_TEST_RACE_SIGNAL"];
-    const oldRaceRelease = process.env["SCRIPTC_TEST_RACE_RELEASE"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldRaceSource = process.env["JS_RUST_TEST_RACE_SOURCE"];
+    const oldRaceSignal = process.env["JS_RUST_TEST_RACE_SIGNAL"];
+    const oldRaceRelease = process.env["JS_RUST_TEST_RACE_RELEASE"];
     const originalClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -2268,14 +2268,14 @@ test.skipIf(process.platform === "win32")(
         `#!/bin/sh
 for arg in "$@"; do
   case "$arg" in
-    "$SCRIPTC_TEST_RACE_SOURCE"|"-ffile-prefix-map="*"$SCRIPTC_TEST_RACE_SOURCE")
-      : > "$SCRIPTC_TEST_RACE_SIGNAL"
-      while [ ! -e "$SCRIPTC_TEST_RACE_RELEASE" ]; do sleep 0.01; done
+    "$JS_RUST_TEST_RACE_SOURCE"|"-ffile-prefix-map="*"$JS_RUST_TEST_RACE_SOURCE")
+      : > "$JS_RUST_TEST_RACE_SIGNAL"
+      while [ ! -e "$JS_RUST_TEST_RACE_RELEASE" ]; do sleep 0.01; done
       break
       ;;
   esac
 done
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       // ccache availability is memoized across this file. If an earlier test
@@ -2291,14 +2291,14 @@ exec "$@"
       );
       await Promise.all([chmod(wrapper, 0o755), chmod(ccacheWrapper, 0o755)]);
       await writeFile(cPath, source("one"));
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = originalClang!;
-      process.env["SCRIPTC_TEST_RACE_SOURCE"] = cPath;
-      process.env["SCRIPTC_TEST_RACE_SIGNAL"] = signal;
-      process.env["SCRIPTC_TEST_RACE_RELEASE"] = release;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_REAL_CLANG"] = originalClang!;
+      process.env["JS_RUST_TEST_RACE_SOURCE"] = cPath;
+      process.env["JS_RUST_TEST_RACE_SIGNAL"] = signal;
+      process.env["JS_RUST_TEST_RACE_RELEASE"] = release;
       process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       const firstOut = join(dir, "first");
       const firstBuild = compileC({
@@ -2331,9 +2331,9 @@ exec "$@"
 
       await Promise.all([rm(signal, { force: true }), rm(release, { force: true })]);
       const libPath = join(dir, "library.c");
-      const libOne = "const char *scriptc_cache_race_value = \"lib-race-one-unique\";\n";
-      const libTwo = "const char *scriptc_cache_race_value = \"lib-race-two-unique\";\n";
-      process.env["SCRIPTC_TEST_RACE_SOURCE"] = libPath;
+      const libOne = "const char *js_rust_cache_race_value = \"lib-race-one-unique\";\n";
+      const libTwo = "const char *js_rust_cache_race_value = \"lib-race-two-unique\";\n";
+      process.env["JS_RUST_TEST_RACE_SOURCE"] = libPath;
       await writeFile(libPath, libOne);
       const firstArchivePath = join(dir, "first.lib.a");
       const firstArchiveBuild = compileLibArchive({
@@ -2363,20 +2363,20 @@ exec "$@"
       });
       expect(await readFile(hitArchivePath)).toEqual(firstArchive);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldRaceSource === undefined) delete process.env["SCRIPTC_TEST_RACE_SOURCE"];
-      else process.env["SCRIPTC_TEST_RACE_SOURCE"] = oldRaceSource;
-      if (oldRaceSignal === undefined) delete process.env["SCRIPTC_TEST_RACE_SIGNAL"];
-      else process.env["SCRIPTC_TEST_RACE_SIGNAL"] = oldRaceSignal;
-      if (oldRaceRelease === undefined) delete process.env["SCRIPTC_TEST_RACE_RELEASE"];
-      else process.env["SCRIPTC_TEST_RACE_RELEASE"] = oldRaceRelease;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldRaceSource === undefined) delete process.env["JS_RUST_TEST_RACE_SOURCE"];
+      else process.env["JS_RUST_TEST_RACE_SOURCE"] = oldRaceSource;
+      if (oldRaceSignal === undefined) delete process.env["JS_RUST_TEST_RACE_SIGNAL"];
+      else process.env["JS_RUST_TEST_RACE_SIGNAL"] = oldRaceSignal;
+      if (oldRaceRelease === undefined) delete process.env["JS_RUST_TEST_RACE_RELEASE"];
+      else process.env["JS_RUST_TEST_RACE_RELEASE"] = oldRaceRelease;
     }
   },
 );
@@ -2385,7 +2385,7 @@ test.skipIf(process.platform === "win32")(
   "implicit headers changed during the final compile cannot poison the old key",
   async (context) => {
     const work = (async () => {
-      const dir = await mkdtemp(join(tmpdir(), "scriptc-cache-final-header-race-"));
+      const dir = await mkdtemp(join(tmpdir(), "js-rust-cache-final-header-race-"));
       scratch.push(dir);
       const cacheRoot = join(dir, "cache");
       const binDir = join(dir, "bin");
@@ -2393,14 +2393,14 @@ test.skipIf(process.platform === "win32")(
       const cPath = join(dir, "program.c");
       const signal = join(dir, "final-compile-started");
       const release = join(dir, "final-compile-release");
-      const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-      const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-      const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+      const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+      const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+      const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
       const oldPath = process.env["PATH"];
-      const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-      const oldImplicitHeader = process.env["SCRIPTC_TEST_IMPLICIT_HEADER"];
-      const oldRaceSignal = process.env["SCRIPTC_TEST_FINAL_RACE_SIGNAL"];
-      const oldRaceRelease = process.env["SCRIPTC_TEST_FINAL_RACE_RELEASE"];
+      const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+      const oldImplicitHeader = process.env["JS_RUST_TEST_IMPLICIT_HEADER"];
+      const oldRaceSignal = process.env["JS_RUST_TEST_FINAL_RACE_SIGNAL"];
+      const oldRaceRelease = process.env["JS_RUST_TEST_FINAL_RACE_RELEASE"];
       const realClang = executableOnPath("clang");
       expect(realClang).toBeDefined();
 
@@ -2420,33 +2420,33 @@ test.skipIf(process.platform === "win32")(
           `#!/bin/sh
   for arg in "$@"; do
     case "$arg" in
-      */scriptc-cache-build-*/program.c|*/scriptc-cache-build-*/program.ll)
-        if [ ! -e "$SCRIPTC_TEST_FINAL_RACE_SIGNAL" ]; then
-          : > "$SCRIPTC_TEST_FINAL_RACE_SIGNAL"
-          while [ ! -e "$SCRIPTC_TEST_FINAL_RACE_RELEASE" ]; do sleep 0.01; done
+      */js-rust-cache-build-*/program.c|*/js-rust-cache-build-*/program.ll)
+        if [ ! -e "$JS_RUST_TEST_FINAL_RACE_SIGNAL" ]; then
+          : > "$JS_RUST_TEST_FINAL_RACE_SIGNAL"
+          while [ ! -e "$JS_RUST_TEST_FINAL_RACE_RELEASE" ]; do sleep 0.01; done
         fi
         break
         ;;
     esac
   done
-  exec "$SCRIPTC_TEST_REAL_CLANG" -include "$SCRIPTC_TEST_IMPLICIT_HEADER" "$@"
+  exec "$JS_RUST_TEST_REAL_CLANG" -include "$JS_RUST_TEST_IMPLICIT_HEADER" "$@"
   `,
         );
         await chmod(wrapper, 0o755);
         await writeFile(
           cPath,
-          '#include <stdio.h>\nint main(void) { puts(SCRIPTC_IMPLICIT_RACE); return 0; }\n',
+          '#include <stdio.h>\nint main(void) { puts(JS_RUST_IMPLICIT_RACE); return 0; }\n',
         );
-        await writeFile(header, '#define SCRIPTC_IMPLICIT_RACE "one"\n');
-        process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-        process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
-        process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-        process.env["SCRIPTC_TEST_IMPLICIT_HEADER"] = header;
-        process.env["SCRIPTC_TEST_FINAL_RACE_SIGNAL"] = signal;
-        process.env["SCRIPTC_TEST_FINAL_RACE_RELEASE"] = release;
+        await writeFile(header, '#define JS_RUST_IMPLICIT_RACE "one"\n');
+        process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+        process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
+        process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+        process.env["JS_RUST_TEST_IMPLICIT_HEADER"] = header;
+        process.env["JS_RUST_TEST_FINAL_RACE_SIGNAL"] = signal;
+        process.env["JS_RUST_TEST_FINAL_RACE_RELEASE"] = release;
         process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
         trustInstrumentedCompilerWrapper();
-        delete process.env["SCRIPTC_NO_CACHE"];
+        delete process.env["JS_RUST_NO_CACHE"];
 
         const firstOut = join(dir, "first");
         firstBuild = compileC({ cPath, outPath: firstOut, cacheIdentity: TEST_CACHE_IDENTITY });
@@ -2456,14 +2456,14 @@ test.skipIf(process.platform === "win32")(
             throw new Error("compile completed without reaching the final-build barrier");
           }),
         ]);
-        await writeFile(header, '#define SCRIPTC_IMPLICIT_RACE "two"\n');
+        await writeFile(header, '#define JS_RUST_IMPLICIT_RACE "two"\n');
         await writeFile(release, "go");
         await firstBuild;
         expect(execFileSync(firstOut, { encoding: "utf8" }).trim()).toBe("two");
 
         // The first executable was compiled from `two` after its key captured
         // `one`, so it must not be published. Restoring `one` must rebuild it.
-        await writeFile(header, '#define SCRIPTC_IMPLICIT_RACE "one"\n');
+        await writeFile(header, '#define JS_RUST_IMPLICIT_RACE "one"\n');
         const secondOut = join(dir, "second");
         await compileC({ cPath, outPath: secondOut, cacheIdentity: TEST_CACHE_IDENTITY });
         expect(execFileSync(secondOut, { encoding: "utf8" }).trim()).toBe("one");
@@ -2471,22 +2471,22 @@ test.skipIf(process.platform === "win32")(
       } finally {
         await writeFile(release, "go");
         await firstBuild?.catch(() => undefined);
-        if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-        else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-        if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-        else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-        if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-        else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+        if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+        else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+        if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+        else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+        if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+        else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
         if (oldPath === undefined) delete process.env["PATH"];
         else process.env["PATH"] = oldPath;
-        if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-        else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-        if (oldImplicitHeader === undefined) delete process.env["SCRIPTC_TEST_IMPLICIT_HEADER"];
-        else process.env["SCRIPTC_TEST_IMPLICIT_HEADER"] = oldImplicitHeader;
-        if (oldRaceSignal === undefined) delete process.env["SCRIPTC_TEST_FINAL_RACE_SIGNAL"];
-        else process.env["SCRIPTC_TEST_FINAL_RACE_SIGNAL"] = oldRaceSignal;
-        if (oldRaceRelease === undefined) delete process.env["SCRIPTC_TEST_FINAL_RACE_RELEASE"];
-        else process.env["SCRIPTC_TEST_FINAL_RACE_RELEASE"] = oldRaceRelease;
+        if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+        else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+        if (oldImplicitHeader === undefined) delete process.env["JS_RUST_TEST_IMPLICIT_HEADER"];
+        else process.env["JS_RUST_TEST_IMPLICIT_HEADER"] = oldImplicitHeader;
+        if (oldRaceSignal === undefined) delete process.env["JS_RUST_TEST_FINAL_RACE_SIGNAL"];
+        else process.env["JS_RUST_TEST_FINAL_RACE_SIGNAL"] = oldRaceSignal;
+        if (oldRaceRelease === undefined) delete process.env["JS_RUST_TEST_FINAL_RACE_RELEASE"];
+        else process.env["JS_RUST_TEST_FINAL_RACE_RELEASE"] = oldRaceRelease;
       }
     })();
     // Timeout/cancellation must release and drain the build before the next test.
@@ -2498,7 +2498,7 @@ test.skipIf(process.platform === "win32")(
 test.skipIf(process.platform === "win32")(
   "runtime edits during object compilation cannot poison the old fingerprint",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-cache-race-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-cache-race-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const fakeRuntime = join(dir, "runtime", "src");
@@ -2517,17 +2517,17 @@ test.skipIf(process.platform === "win32")(
     const raceSource = join(fakeRuntime, "scr_number.c");
     const signal = join(dir, "runtime-compile-started");
     const release = join(dir, "runtime-compile-release");
-    const marker = "scriptc-runtime-race-marker-unique";
+    const marker = "js-rust-runtime-race-marker-unique";
     const originalRuntimeSource = await readFile(raceSource, "utf8");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldRuntimeDir = process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-    const oldDisableCcache = process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldRuntimeDir = process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+    const oldDisableCcache = process.env["JS_RUST_TEST_DISABLE_CCACHE"];
     const oldPath = process.env["PATH"];
-    const oldRealClang = process.env["SCRIPTC_TEST_REAL_CLANG"];
-    const oldRaceSource = process.env["SCRIPTC_TEST_RUNTIME_RACE_SOURCE"];
-    const oldRaceSignal = process.env["SCRIPTC_TEST_RUNTIME_RACE_SIGNAL"];
-    const oldRaceRelease = process.env["SCRIPTC_TEST_RUNTIME_RACE_RELEASE"];
+    const oldRealClang = process.env["JS_RUST_TEST_REAL_CLANG"];
+    const oldRaceSource = process.env["JS_RUST_TEST_RUNTIME_RACE_SOURCE"];
+    const oldRaceSignal = process.env["JS_RUST_TEST_RUNTIME_RACE_SIGNAL"];
+    const oldRaceRelease = process.env["JS_RUST_TEST_RUNTIME_RACE_RELEASE"];
     const realClang = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "clang"))
@@ -2541,13 +2541,13 @@ test.skipIf(process.platform === "win32")(
         wrapper,
         `#!/bin/sh
 for arg in "$@"; do
-  if [ "$arg" = "$SCRIPTC_TEST_RUNTIME_RACE_SOURCE" ]; then
-    : > "$SCRIPTC_TEST_RUNTIME_RACE_SIGNAL"
-    while [ ! -e "$SCRIPTC_TEST_RUNTIME_RACE_RELEASE" ]; do sleep 0.01; done
+  if [ "$arg" = "$JS_RUST_TEST_RUNTIME_RACE_SOURCE" ]; then
+    : > "$JS_RUST_TEST_RUNTIME_RACE_SIGNAL"
+    while [ ! -e "$JS_RUST_TEST_RUNTIME_RACE_RELEASE" ]; do sleep 0.01; done
     break
   fi
 done
-exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
+exec "$JS_RUST_TEST_REAL_CLANG" "$@"
 `,
       );
       await chmod(wrapper, 0o755);
@@ -2556,21 +2556,21 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
       // assertion below can observe it.
       await writeFile(
         cPath,
-        "extern int scriptc_runtime_race_marker(void);\n" +
-          "int main(void) { return scriptc_runtime_race_marker(); }\n",
+        "extern int js_rust_runtime_race_marker(void);\n" +
+          "int main(void) { return js_rust_runtime_race_marker(); }\n",
       );
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
-      process.env["SCRIPTC_TEST_REAL_CLANG"] = realClang!;
-      process.env["SCRIPTC_TEST_RUNTIME_RACE_SOURCE"] = raceSource;
-      process.env["SCRIPTC_TEST_RUNTIME_RACE_SIGNAL"] = signal;
-      process.env["SCRIPTC_TEST_RUNTIME_RACE_RELEASE"] = release;
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = fakeRuntime;
+      process.env["JS_RUST_TEST_REAL_CLANG"] = realClang!;
+      process.env["JS_RUST_TEST_RUNTIME_RACE_SOURCE"] = raceSource;
+      process.env["JS_RUST_TEST_RUNTIME_RACE_SIGNAL"] = signal;
+      process.env["JS_RUST_TEST_RUNTIME_RACE_RELEASE"] = release;
       // Keep ccache out of this controlled race: its own object store is not
       // the cache under test and can obscure which compiler read happened.
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = "1";
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] = "1";
       process.env["PATH"] = `${binDir}${delimiter}/usr/bin${delimiter}/bin`;
       trustInstrumentedCompilerWrapper();
-      delete process.env["SCRIPTC_NO_CACHE"];
+      delete process.env["JS_RUST_NO_CACHE"];
 
       const firstOut = join(dir, "first");
       const firstBuild = compileC({
@@ -2586,9 +2586,9 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
       await writeFile(
         raceSource,
         `${originalRuntimeSource}\n` +
-          `volatile const char scriptc_runtime_race_marker_data[] = "${marker}";\n` +
-          "int scriptc_runtime_race_marker(void) {\n" +
-          "  return scriptc_runtime_race_marker_data[0] == '\\0';\n" +
+          `volatile const char js_rust_runtime_race_marker_data[] = "${marker}";\n` +
+          "int js_rust_runtime_race_marker(void) {\n" +
+          "  return js_rust_runtime_race_marker_data[0] == '\\0';\n" +
           "}\n",
       );
       await writeFile(release, "go");
@@ -2608,50 +2608,50 @@ exec "$SCRIPTC_TEST_REAL_CLANG" "$@"
       expect((await readFile(secondOut)).includes(Buffer.from(marker))).toBe(false);
       expect(await completeArtifacts(cacheRoot, "bin")).toHaveLength(1);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldRuntimeDir === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
-      else process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
-      if (oldDisableCcache === undefined) delete process.env["SCRIPTC_TEST_DISABLE_CCACHE"];
-      else process.env["SCRIPTC_TEST_DISABLE_CCACHE"] = oldDisableCcache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldRuntimeDir === undefined) delete process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
+      else process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"] = oldRuntimeDir;
+      if (oldDisableCcache === undefined) delete process.env["JS_RUST_TEST_DISABLE_CCACHE"];
+      else process.env["JS_RUST_TEST_DISABLE_CCACHE"] = oldDisableCcache;
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldRealClang === undefined) delete process.env["SCRIPTC_TEST_REAL_CLANG"];
-      else process.env["SCRIPTC_TEST_REAL_CLANG"] = oldRealClang;
-      if (oldRaceSource === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_RACE_SOURCE"];
-      else process.env["SCRIPTC_TEST_RUNTIME_RACE_SOURCE"] = oldRaceSource;
-      if (oldRaceSignal === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_RACE_SIGNAL"];
-      else process.env["SCRIPTC_TEST_RUNTIME_RACE_SIGNAL"] = oldRaceSignal;
-      if (oldRaceRelease === undefined) delete process.env["SCRIPTC_TEST_RUNTIME_RACE_RELEASE"];
-      else process.env["SCRIPTC_TEST_RUNTIME_RACE_RELEASE"] = oldRaceRelease;
+      if (oldRealClang === undefined) delete process.env["JS_RUST_TEST_REAL_CLANG"];
+      else process.env["JS_RUST_TEST_REAL_CLANG"] = oldRealClang;
+      if (oldRaceSource === undefined) delete process.env["JS_RUST_TEST_RUNTIME_RACE_SOURCE"];
+      else process.env["JS_RUST_TEST_RUNTIME_RACE_SOURCE"] = oldRaceSource;
+      if (oldRaceSignal === undefined) delete process.env["JS_RUST_TEST_RUNTIME_RACE_SIGNAL"];
+      else process.env["JS_RUST_TEST_RUNTIME_RACE_SIGNAL"] = oldRaceSignal;
+      if (oldRaceRelease === undefined) delete process.env["JS_RUST_TEST_RUNTIME_RACE_RELEASE"];
+      else process.env["JS_RUST_TEST_RUNTIME_RACE_RELEASE"] = oldRaceRelease;
     }
   },
 );
 
 test("explicit native link inputs relink while runtime objects remain cached", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-link-input-cache-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-link-input-cache-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const nativeSource = join(dir, "probe.c");
   const nativeObject = join(dir, "probe.o");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
   const rebuildObject = async (value: number): Promise<void> => {
-    await writeFile(nativeSource, `int scriptc_cache_probe(void) { return ${value}; }\n`);
+    await writeFile(nativeSource, `int js_rust_cache_probe(void) { return ${value}; }\n`);
     execFileSync("clang", ["-c", nativeSource, "-o", nativeObject]);
   };
 
   try {
     await writeFile(
       cPath,
-      '#include <stdio.h>\nextern int scriptc_cache_probe(void);\nint main(void) { printf("%d\\n", scriptc_cache_probe()); return 0; }\n',
+      '#include <stdio.h>\nextern int js_rust_cache_probe(void);\nint main(void) { printf("%d\\n", js_rust_cache_probe()); return 0; }\n',
     );
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
 
     await rebuildObject(1);
     const firstOut = join(dir, "first");
@@ -2679,28 +2679,28 @@ test("explicit native link inputs relink while runtime objects remain cached", a
     const objectSets = await readdir(join(cacheRoot, "obj"), { withFileTypes: true });
     expect(objectSets.some((entry) => entry.isDirectory() && !entry.name.startsWith("build-"))).toBe(true);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test("system libraries relink after an in-place rebuild while runtime objects remain cached", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-system-library-cache-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-system-library-cache-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const libDir = join(dir, "lib");
   const cPath = join(dir, "program.c");
   const libSource = join(dir, "probe.c");
   const libObject = join(dir, "probe.o");
-  const library = join(libDir, "libscriptc_cache_probe.a");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const library = join(libDir, "libjs_rust_cache_probe.a");
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldLibraryPath = process.env["LIBRARY_PATH"];
 
   const rebuildLibrary = async (value: number): Promise<void> => {
-    await writeFile(libSource, `int scriptc_cache_probe(void) { return ${value}; }\n`);
+    await writeFile(libSource, `int js_rust_cache_probe(void) { return ${value}; }\n`);
     execFileSync("clang", ["-c", libSource, "-o", libObject]);
     execFileSync("ar", ["rcs", library, libObject]);
   };
@@ -2709,10 +2709,10 @@ test("system libraries relink after an in-place rebuild while runtime objects re
     await mkdir(libDir);
     await writeFile(
       cPath,
-      '#include <stdio.h>\nextern int scriptc_cache_probe(void);\nint main(void) { printf("%d\\n", scriptc_cache_probe()); return 0; }\n',
+      '#include <stdio.h>\nextern int js_rust_cache_probe(void);\nint main(void) { printf("%d\\n", js_rust_cache_probe()); return 0; }\n',
     );
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     process.env["LIBRARY_PATH"] = libDir;
 
     await rebuildLibrary(1);
@@ -2721,7 +2721,7 @@ test("system libraries relink after an in-place rebuild while runtime objects re
       cPath,
       outPath: firstOut,
       cacheIdentity: TEST_CACHE_IDENTITY,
-      systemLibraries: ["scriptc_cache_probe"],
+      systemLibraries: ["js_rust_cache_probe"],
     });
     expect(execFileSync(firstOut, { encoding: "utf8" }).trim()).toBe("1");
 
@@ -2731,7 +2731,7 @@ test("system libraries relink after an in-place rebuild while runtime objects re
       cPath,
       outPath: secondOut,
       cacheIdentity: TEST_CACHE_IDENTITY,
-      systemLibraries: ["scriptc_cache_probe"],
+      systemLibraries: ["js_rust_cache_probe"],
     });
     expect(execFileSync(secondOut, { encoding: "utf8" }).trim()).toBe("2");
 
@@ -2741,31 +2741,31 @@ test("system libraries relink after an in-place rebuild while runtime objects re
     const objectSets = await readdir(join(cacheRoot, "obj"), { withFileTypes: true });
     expect(objectSets.some((entry) => entry.isDirectory() && !entry.name.startsWith("build-"))).toBe(true);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     if (oldLibraryPath === undefined) delete process.env["LIBRARY_PATH"];
     else process.env["LIBRARY_PATH"] = oldLibraryPath;
   }
 });
 
 test("frontend-generated same-output builds no-op only while output and dependency stamp are valid", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-local-artifact-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-local-artifact-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldUmask = process.umask();
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("valid"); return 0; }\n');
 
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     const stampPath = join(
       cacheRoot,
       "local",
@@ -2779,27 +2779,27 @@ test("frontend-generated same-output builds no-op only while output and dependen
 
     const pinnedTime = new Date("2001-01-01T00:00:00.000Z");
     await utimes(outPath, pinnedTime, pinnedTime);
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect((await stat(outPath)).mtimeMs).toBe(pinnedTime.getTime());
 
     process.umask(0o077);
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect((await stat(outPath)).mode & 0o777).toBe(0o700);
     process.umask(oldUmask);
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect((await stat(outPath)).mode & 0o777).toBe(0o777 & ~oldUmask);
 
     // Generated TU bytes join the key: an actual source edit must replace the
     // output even though its path, runtime, and toolchain are unchanged.
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("edited"); return 0; }\n');
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("edited");
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("valid"); return 0; }\n');
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
 
     // A damaged output cannot no-op even when every build input is unchanged.
     await writeFile(outPath, "damaged\n");
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("valid");
 
     // The stamp is disposable cache data. A changed SDK/linker dependency
@@ -2808,30 +2808,30 @@ test("frontend-generated same-output builds no-op only while output and dependen
     damagedStamp.dependencies[0]!.size++;
     await writeFile(stampPath, `${JSON.stringify(damagedStamp)}\n`);
     await utimes(outPath, pinnedTime, pinnedTime);
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect((await stat(outPath)).mtimeMs).toBeGreaterThan(pinnedTime.getTime());
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     process.umask(oldUmask);
   }
 });
 
 test("pre-section-GC output-local stamps cannot restore an old executable", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-section-gc-local-stamp-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-section-gc-local-stamp-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, "int main(void) { return 0; }\n");
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
 
     const stampPath = join(
       cacheRoot,
@@ -2844,33 +2844,33 @@ test("pre-section-GC output-local stamps cannot restore an old executable", asyn
     const pinnedTime = new Date("2001-01-01T00:00:00.000Z");
     await utimes(outPath, pinnedTime, pinnedTime);
 
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect((await stat(outPath)).mtimeMs).toBeGreaterThan(pinnedTime.getTime());
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test("artifact-ready callbacks expose native dependencies on builds and validated hits", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-artifact-ready-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-artifact-ready-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, "int main(void) { return 0; }\n");
     const observations: string[][] = [];
     const build = (): Promise<void> => compileC({
       cPath,
       outPath,
-      cacheIdentity: "scriptc-generated-v1",
+      cacheIdentity: "js-rust-generated-v1",
       onArtifactReady: async ({ dependencies }) => {
         observations.push(dependencies.map((dependency) => dependency.path));
       },
@@ -2881,48 +2881,48 @@ test("artifact-ready callbacks expose native dependencies on builds and validate
     expect(observations[0]!.length).toBeGreaterThan(0);
     expect(observations[1]).toEqual(observations[0]);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test.skipIf(process.platform === "win32")(
   "output-local hits follow symlinked header targets",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-local-artifact-symlink-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-local-artifact-symlink-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.c");
     const header = join(dir, "value.h");
     const target = join(dir, "target.h");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await writeFile(target, '#define VALUE "one"\n');
       await symlink(target, header);
       await writeFile(
         cPath,
         '#include <stdio.h>\n#include "value.h"\nint main(void) { puts(VALUE); return 0; }\n',
       );
-      await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+      await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("one");
 
       // clang's dependency file names the symlink path. The local stamp must
       // also follow that path and invalidate when only the target changes.
       await writeFile(target, '#define VALUE "two"\n');
-      await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+      await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("two");
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
@@ -2930,55 +2930,55 @@ test.skipIf(process.platform === "win32")(
 test.skipIf(process.platform === "win32")(
   "output-local hits detect newly shadowing nested headers",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-local-artifact-shadow-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-local-artifact-shadow-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.c");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await mkdir(join(dir, "sys"));
       await writeFile(
         cPath,
         '#include <stdio.h>\n#include "sys/param.h"\nint main(void) { printf("%d\\n", MAXPATHLEN); return 0; }\n',
       );
-      await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+      await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).not.toBe("7");
 
       // The source directory itself does not necessarily change metadata when
       // a child directory gains a file. Its recursive namespace digest must.
       await writeFile(join(dir, "sys", "param.h"), "#define MAXPATHLEN 7\n");
-      await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+      await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
       expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("7");
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
 
 test("fresh processes preserve output-local dependency coverage after source edits", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-local-artifact-process-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-local-artifact-process-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program");
   const helperPath = join(dir, "compile.mjs");
-  const childEnv: NodeJS.ProcessEnv = { ...process.env, SCRIPTC_CACHE_DIR: cacheRoot };
-  delete childEnv["SCRIPTC_NO_CACHE"];
-  delete childEnv["SCRIPTC_TEST_STABLE_TOOLCHAIN"];
-  delete childEnv["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"];
+  const childEnv: NodeJS.ProcessEnv = { ...process.env, JS_RUST_CACHE_DIR: cacheRoot };
+  delete childEnv["JS_RUST_NO_CACHE"];
+  delete childEnv["JS_RUST_TEST_STABLE_TOOLCHAIN"];
+  delete childEnv["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"];
 
   await writeFile(
     helperPath,
     `import { compileC } from ${JSON.stringify(new URL("./native-toolchain.ts", import.meta.url).href)};\n` +
-      `await compileC({ cPath: process.argv[2], outPath: process.argv[3], cacheIdentity: "scriptc-generated-v1" });\n`,
+      `await compileC({ cPath: process.argv[2], outPath: process.argv[3], cacheIdentity: "js-rust-generated-v1" });\n`,
   );
   const compileInFreshProcess = (): void => {
     execFileSync(process.execPath, ["--import", "tsx", helperPath, cPath, outPath], {
@@ -3012,19 +3012,19 @@ test("fresh processes preserve output-local dependency coverage after source edi
 });
 
 test("native metadata snapshots survive source edits and repair after tampering", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-native-metadata-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-native-metadata-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("one"); return 0; }\n');
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
 
     const metadataDir = join(cacheRoot, "meta");
     const metadataNames = await readdir(metadataDir);
@@ -3035,7 +3035,7 @@ test("native metadata snapshots survive source edits and repair after tampering"
     // Program bytes are not toolchain identity. A source edit should reuse the
     // validated target/compiler/link snapshots without republishing them.
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("two"); return 0; }\n');
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("two");
     for (const name of metadataNames) {
       expect((await stat(join(metadataDir, name))).mtimeMs).toBe(pinnedTime.getTime());
@@ -3049,31 +3049,31 @@ test("native metadata snapshots survive source edits and repair after tampering"
     await writeFile(damagedPath, `${JSON.stringify(damaged)}\n`);
     await utimes(damagedPath, pinnedTime, pinnedTime);
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("three"); return 0; }\n');
-    await compileC({ cPath, outPath, cacheIdentity: "scriptc-generated-v1" });
+    await compileC({ cPath, outPath, cacheIdentity: "js-rust-generated-v1" });
     expect(execFileSync(outPath, { encoding: "utf8" }).trim()).toBe("three");
     expect((await stat(damagedPath)).mtimeMs).toBeGreaterThan(pinnedTime.getTime());
     const repaired = JSON.parse(await readFile(damagedPath, "utf8")) as { integrity: string };
     expect(repaired.integrity).not.toBe("0".repeat(64));
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test("damaged complete artifacts are rejected and rebuilt", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-artifact-integrity-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-artifact-integrity-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const corruption = Buffer.from("scriptc-corrupt-complete-artifact\n");
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const corruption = Buffer.from("js-rust-corrupt-complete-artifact\n");
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("valid"); return 0; }\n');
 
     await compileC({
@@ -3095,7 +3095,7 @@ test("damaged complete artifacts are rejected and rebuilt", async () => {
     expect(execFileSync(repairedBinary, { encoding: "utf8" }).trim()).toBe("valid");
     expect(await readFile(join(cacheRoot, "bin", cachedBinary!))).not.toEqual(corruption);
 
-    await writeFile(cPath, "int scriptc_artifact_integrity_probe = 1;\n");
+    await writeFile(cPath, "int js_rust_artifact_integrity_probe = 1;\n");
     await compileLibArchive({
       cPath,
       outPath: join(dir, "first.lib.a"),
@@ -3115,21 +3115,21 @@ test("damaged complete artifacts are rejected and rebuilt", async () => {
     expect((await readFile(repairedArchive)).includes(corruption)).toBe(false);
     expect(execFileSync("ar", ["t", repairedArchive], { encoding: "utf8" })).toContain("program.program.o");
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test("damaged runtime objects are rebuilt before linking or archiving", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-object-integrity-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-object-integrity-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-  const corruption = Buffer.from("scriptc-corrupt-object-unique-marker");
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+  const corruption = Buffer.from("js-rust-corrupt-object-unique-marker");
 
   const objectSets = async (): Promise<string[]> =>
     (await readdir(join(cacheRoot, "obj"), { withFileTypes: true }))
@@ -3145,8 +3145,8 @@ test("damaged runtime objects are rebuilt before linking or archiving", async ()
   };
 
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await writeFile(cPath, '#include <stdio.h>\nint main(void) { puts("one"); return 0; }\n');
     await compileC({
       cPath,
@@ -3167,7 +3167,7 @@ test("damaged runtime objects are rebuilt before linking or archiving", async ()
     expect(await readFile(damagedExecutableObject)).not.toEqual(corruption);
 
     const beforeLibrary = new Set(await objectSets());
-    await writeFile(cPath, "int scriptc_integrity_probe = 1;\n");
+    await writeFile(cPath, "int js_rust_integrity_probe = 1;\n");
     await compileLibArchive({
       cPath,
       outPath: join(dir, "one.lib.a"),
@@ -3177,7 +3177,7 @@ test("damaged runtime objects are rebuilt before linking or archiving", async ()
     expect(librarySet).toBeDefined();
     await corruptOneObject(librarySet!);
 
-    await writeFile(cPath, "int scriptc_integrity_probe = 2;\n");
+    await writeFile(cPath, "int js_rust_integrity_probe = 2;\n");
     const repairedArchive = join(dir, "two.lib.a");
     await compileLibArchive({
       cPath,
@@ -3186,32 +3186,32 @@ test("damaged runtime objects are rebuilt before linking or archiving", async ()
     });
     expect((await readFile(repairedArchive)).includes(corruption)).toBe(false);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test("library archives hit by content, invalidate on edits, and reuse runtime objects", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-cache-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-cache-"));
   scratch.push(dir);
   const xdgCacheHome = join(dir, "xdg-cache");
-  const cacheRoot = join(xdgCacheHome, "scriptc", "build");
+  const cacheRoot = join(xdgCacheHome, "js-rust", "build");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program.lib.a");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldXdgCacheHome = process.env["XDG_CACHE_HOME"];
   const oldPath = process.env["PATH"];
 
   try {
-    // No SCRIPTC_CACHE_DIR: this exercises the production-default activation,
+    // No JS_RUST_CACHE_DIR: this exercises the production-default activation,
     // with XDG_CACHE_HOME redirecting the per-user root into disposable space.
-    delete process.env["SCRIPTC_CACHE_DIR"];
+    delete process.env["JS_RUST_CACHE_DIR"];
     process.env["XDG_CACHE_HOME"] = xdgCacheHome;
-    delete process.env["SCRIPTC_NO_CACHE"];
-    await writeFile(cPath, "int scriptc_cache_probe = 1;\n");
+    delete process.env["JS_RUST_NO_CACHE"];
+    await writeFile(cPath, "int js_rust_cache_probe = 1;\n");
     await compileLibArchive({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
     const firstArchive = await readFile(outPath);
     expect(await completeArtifacts(cacheRoot, "lib")).toHaveLength(1);
@@ -3235,7 +3235,7 @@ test("library archives hit by content, invalidate on edits, and reuse runtime ob
     }
 
     // The hard disable bypasses the same valid entry in both directions.
-    process.env["SCRIPTC_NO_CACHE"] = "1";
+    process.env["JS_RUST_NO_CACHE"] = "1";
     process.env["PATH"] = "";
     await rm(outPath, { force: true });
     await expect(
@@ -3246,8 +3246,8 @@ test("library archives hit by content, invalidate on edits, and reuse runtime ob
     // An edit invalidates the complete archive but retains the library-flavor
     // runtime object set. Only the changed program TU is compiled again.
     process.env["PATH"] = oldPath;
-    delete process.env["SCRIPTC_NO_CACHE"];
-    await writeFile(cPath, "int scriptc_cache_probe = 2;\n");
+    delete process.env["JS_RUST_NO_CACHE"];
+    await writeFile(cPath, "int js_rust_cache_probe = 2;\n");
     await compileLibArchive({ cPath, outPath, cacheIdentity: TEST_CACHE_IDENTITY });
     const editedArchive = await readFile(outPath);
     expect(editedArchive).not.toEqual(firstArchive);
@@ -3260,7 +3260,7 @@ test("library archives hit by content, invalidate on edits, and reuse runtime ob
     // objects need not be byte-identical to a fresh archive. Their object
     // members must be byte-identical, and a successful disabled build must
     // publish nothing into the cache.
-    process.env["SCRIPTC_NO_CACHE"] = "1";
+    process.env["JS_RUST_NO_CACHE"] = "1";
     const uncachedOut = join(dir, "program.uncached.lib.a");
     await compileLibArchive({ cPath, outPath: uncachedOut, cacheIdentity: TEST_CACHE_IDENTITY });
     const cachedMembers = join(dir, "cached-members");
@@ -3275,10 +3275,10 @@ test("library archives hit by content, invalidate on edits, and reuse runtime ob
     }
     expect(await completeArtifacts(cacheRoot, "lib")).toHaveLength(2);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     if (oldXdgCacheHome === undefined) delete process.env["XDG_CACHE_HOME"];
     else process.env["XDG_CACHE_HOME"] = oldXdgCacheHome;
     if (oldPath === undefined) delete process.env["PATH"];
@@ -3287,26 +3287,26 @@ test("library archives hit by content, invalidate on edits, and reuse runtime ob
 });
 
 test("library identity edits reuse the cached large program object", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-program-object-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-program-object-"));
   scratch.push(dir);
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.c");
   const outPath = join(dir, "program.lib.a");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   try {
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await mkdir(cacheRoot, { mode: 0o700 });
-    const programSource = "int scriptc_large_program_value(void) { return 7; }\n";
+    const programSource = "int js_rust_large_program_value(void) { return 7; }\n";
     await writeFile(
       cPath,
-      `${programSource}unsigned long long scriptc_build_id(void) { return 1; }\n`,
+      `${programSource}unsigned long long js_rust_build_id(void) { return 1; }\n`,
     );
     await compileLibArchive({
       cPath,
       programSource,
-      identityCSource: "unsigned long long scriptc_build_id(void) { return 1; }\n",
+      identityCSource: "unsigned long long js_rust_build_id(void) { return 1; }\n",
       outPath,
       cacheIdentity: TEST_CACHE_IDENTITY,
     });
@@ -3320,12 +3320,12 @@ test("library identity edits reuse the cached large program object", async () =>
 
     await writeFile(
       cPath,
-      `${programSource}unsigned long long scriptc_build_id(void) { return 2; }\n`,
+      `${programSource}unsigned long long js_rust_build_id(void) { return 2; }\n`,
     );
     await compileLibArchive({
       cPath,
       programSource,
-      identityCSource: "unsigned long long scriptc_build_id(void) { return 2; }\n",
+      identityCSource: "unsigned long long js_rust_build_id(void) { return 2; }\n",
       outPath,
       cacheIdentity: TEST_CACHE_IDENTITY,
     });
@@ -3336,28 +3336,28 @@ test("library identity edits reuse the cached large program object", async () =>
     const probe = join(dir, "probe");
     await writeFile(
       probeSource,
-      "#include <stdio.h>\nint scriptc_large_program_value(void);\nunsigned long long scriptc_build_id(void);\nint main(void) { printf(\"%d %llu\\n\", scriptc_large_program_value(), scriptc_build_id()); }\n",
+      "#include <stdio.h>\nint js_rust_large_program_value(void);\nunsigned long long js_rust_build_id(void);\nint main(void) { printf(\"%d %llu\\n\", js_rust_large_program_value(), js_rust_build_id()); }\n",
     );
     execFileSync("clang", [probeSource, outPath, "-lm", "-o", probe]);
     expect(execFileSync(probe, { encoding: "utf8" })).toBe("7 2\n");
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
   }
 });
 
 test.skipIf(!nativeShardMergeAvailable)(
   "LLVM library shards reuse unaffected program objects after a localized edit",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-program-shards-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-program-shards-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.ll");
     const outPath = join(dir, "program.lib.a");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const source = (value: number): string => `%Pair = type { i64, i64 }
 @private_value = internal global i64 ${value}
 
@@ -3373,15 +3373,15 @@ entry:
   ret i64 %v
 }
 
-define i64 @scriptc_public_value() {
+define i64 @js_rust_public_value() {
 entry:
   %v = call i64 @right()
   ret i64 %v
 }
 `;
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await mkdir(cacheRoot, { mode: 0o700 });
       const build = async (value: number): Promise<void> => {
         const programSource = source(value);
@@ -3421,15 +3421,15 @@ entry:
       const probe = join(dir, "probe");
       await writeFile(
         probeSource,
-        "#include <stdio.h>\nlong long scriptc_public_value(void);\nint main(void) { printf(\"%lld\\n\", scriptc_public_value()); }\n",
+        "#include <stdio.h>\nlong long js_rust_public_value(void);\nint main(void) { printf(\"%lld\\n\", js_rust_public_value()); }\n",
       );
       execFileSync("clang", [probeSource, outPath, "-lm", "-o", probe]);
       expect(execFileSync(probe, { encoding: "utf8" })).toBe("9\n");
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
@@ -3437,13 +3437,13 @@ entry:
 test.skipIf(!nativeShardMergeAvailable)(
   "LLVM executable dev shards reuse unaffected program objects after a localized edit",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-exe-program-shards-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-exe-program-shards-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.ll");
     const outPath = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const source = (value: number): string => `@private_value = internal global i64 ${value}
 
 define internal i64 @left() {
@@ -3466,8 +3466,8 @@ entry:
 }
 `;
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await mkdir(cacheRoot, { mode: 0o700 });
       const build = async (value: number): Promise<void> => {
         const programSource = source(value);
@@ -3503,10 +3503,10 @@ entry:
         expect((await stat(join(cacheRoot, "program-shard", name))).mtimeMs).toBe(old.getTime());
       }
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
@@ -3515,16 +3515,16 @@ test.skipIf(
   process.platform === "win32" || clangExecutable === undefined ||
   ldExecutable === undefined || (process.platform === "linux" && objcopyExecutable === undefined),
 )("LLVM executable shards fall back without publishing a shard-derived binary", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-exe-program-shard-fallback-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-exe-program-shard-fallback-"));
   scratch.push(dir);
   const binDir = join(dir, "bin");
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.ll");
   const outPath = join(dir, "program");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldPath = process.env["PATH"];
-  const oldRealLd = process.env["SCRIPTC_TEST_REAL_LD"];
+  const oldRealLd = process.env["JS_RUST_TEST_REAL_LD"];
   const programSource = [
     "define i32 @main() {",
     "entry:",
@@ -3546,15 +3546,15 @@ test.skipIf(
         : []),
       writeFile(
         join(binDir, "ld"),
-        "#!/bin/sh\nfor arg in \"$@\"; do if [ \"$arg\" = -r ]; then exit 1; fi; done\nexec \"$SCRIPTC_TEST_REAL_LD\" \"$@\"\n",
+        "#!/bin/sh\nfor arg in \"$@\"; do if [ \"$arg\" = -r ]; then exit 1; fi; done\nexec \"$JS_RUST_TEST_REAL_LD\" \"$@\"\n",
       ),
       writeFile(cPath, programSource),
     ]);
     await chmod(join(binDir, "ld"), 0o755);
     process.env["PATH"] = binDir;
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_TEST_REAL_LD"] = ldExecutable!;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_TEST_REAL_LD"] = ldExecutable!;
+    delete process.env["JS_RUST_NO_CACHE"];
     await compileC({
       cPath,
       programShards: [
@@ -3578,26 +3578,26 @@ test.skipIf(
     expect(await readdir(join(cacheRoot, "bin")).catch(() => [])).toEqual([]);
     expect(await readdir(join(cacheRoot, "program-shard")).catch(() => [])).toEqual([]);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     if (oldPath === undefined) delete process.env["PATH"];
     else process.env["PATH"] = oldPath;
-    if (oldRealLd === undefined) delete process.env["SCRIPTC_TEST_REAL_LD"];
-    else process.env["SCRIPTC_TEST_REAL_LD"] = oldRealLd;
+    if (oldRealLd === undefined) delete process.env["JS_RUST_TEST_REAL_LD"];
+    else process.env["JS_RUST_TEST_REAL_LD"] = oldRealLd;
   }
 });
 
 test.skipIf(!nativeShardMergeAvailable)(
   "LLVM merged-object and archive caches separate shard projections and public-symbol keep sets",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-program-shard-abi-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-program-shard-abi-"));
     scratch.push(dir);
     const cacheRoot = join(dir, "cache");
     const cPath = join(dir, "program.ll");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const programSource = [
       "define i64 @foo() {",
       "entry:",
@@ -3621,8 +3621,8 @@ test.skipIf(!nativeShardMergeAvailable)(
       },
     ];
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
       await mkdir(cacheRoot, { mode: 0o700 });
       await writeFile(cPath, programSource);
       const build = async (
@@ -3665,10 +3665,10 @@ test.skipIf(!nativeShardMergeAvailable)(
         (await readdir(join(cacheRoot, "program-obj"))).filter((name) => !name.endsWith(".sha256")),
       ).toHaveLength(3);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   },
 );
@@ -3677,17 +3677,17 @@ test.skipIf(
   process.platform === "win32" || clangExecutable === undefined || arExecutable === undefined ||
   ldExecutable === undefined || (process.platform === "linux" && objcopyExecutable === undefined),
 )("LLVM merged-object caches follow in-place shard merge-tool replacements", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-program-shard-merge-tool-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-program-shard-merge-tool-"));
   scratch.push(dir);
   const binDir = join(dir, "bin");
   const cacheRoot = join(dir, "cache");
   const mergeLog = join(dir, "merge.log");
   const cPath = join(dir, "program.ll");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldPath = process.env["PATH"];
-  const oldRealLd = process.env["SCRIPTC_TEST_REAL_LD"];
-  const oldMergeLog = process.env["SCRIPTC_TEST_MERGE_LOG"];
+  const oldRealLd = process.env["JS_RUST_TEST_REAL_LD"];
+  const oldMergeLog = process.env["JS_RUST_TEST_MERGE_LOG"];
   const programSource = [
     "define i64 @foo() {",
     "entry:",
@@ -3711,8 +3711,8 @@ test.skipIf(
     },
   ];
   const ldWrapper = (generation: string): string => `#!/bin/sh
-printf '${generation}\\n' >> "$SCRIPTC_TEST_MERGE_LOG"
-exec "$SCRIPTC_TEST_REAL_LD" "$@"
+printf '${generation}\\n' >> "$JS_RUST_TEST_MERGE_LOG"
+exec "$JS_RUST_TEST_REAL_LD" "$@"
 `;
   try {
     await Promise.all([mkdir(binDir), mkdir(cacheRoot, { mode: 0o700 })]);
@@ -3727,10 +3727,10 @@ exec "$SCRIPTC_TEST_REAL_LD" "$@"
     ]);
     await chmod(join(binDir, "ld"), 0o755);
     process.env["PATH"] = binDir;
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    process.env["SCRIPTC_TEST_REAL_LD"] = ldExecutable!;
-    process.env["SCRIPTC_TEST_MERGE_LOG"] = mergeLog;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    process.env["JS_RUST_TEST_REAL_LD"] = ldExecutable!;
+    process.env["JS_RUST_TEST_MERGE_LOG"] = mergeLog;
+    delete process.env["JS_RUST_NO_CACHE"];
     const build = (outPath: string): Promise<void> => compileLibArchive({
       cPath,
       programSource,
@@ -3757,29 +3757,29 @@ exec "$SCRIPTC_TEST_REAL_LD" "$@"
       (await readdir(join(cacheRoot, "program-shard"))).filter((name) => !name.endsWith(".sha256")),
     ).toHaveLength(2);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     if (oldPath === undefined) delete process.env["PATH"];
     else process.env["PATH"] = oldPath;
-    if (oldRealLd === undefined) delete process.env["SCRIPTC_TEST_REAL_LD"];
-    else process.env["SCRIPTC_TEST_REAL_LD"] = oldRealLd;
-    if (oldMergeLog === undefined) delete process.env["SCRIPTC_TEST_MERGE_LOG"];
-    else process.env["SCRIPTC_TEST_MERGE_LOG"] = oldMergeLog;
+    if (oldRealLd === undefined) delete process.env["JS_RUST_TEST_REAL_LD"];
+    else process.env["JS_RUST_TEST_REAL_LD"] = oldRealLd;
+    if (oldMergeLog === undefined) delete process.env["JS_RUST_TEST_MERGE_LOG"];
+    else process.env["JS_RUST_TEST_MERGE_LOG"] = oldMergeLog;
   }
 });
 
 test.skipIf(
   process.platform === "win32" || clangExecutable === undefined || arExecutable === undefined,
 )("LLVM library shards fall back to the canonical TU without host merge tools", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-program-shard-fallback-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-program-shard-fallback-"));
   scratch.push(dir);
   const binDir = join(dir, "bin");
   const cPath = join(dir, "program.ll");
   const outPath = join(dir, "program.lib.a");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldPath = process.env["PATH"];
   const programSource = "define i64 @public_value() {\nentry:\n  ret i64 7\n}\n";
   try {
@@ -3789,8 +3789,8 @@ test.skipIf(
       symlink(arExecutable!, join(binDir, "ar")),
     ]);
     process.env["PATH"] = binDir;
-    process.env["SCRIPTC_NO_CACHE"] = "1";
-    delete process.env["SCRIPTC_CACHE_DIR"];
+    process.env["JS_RUST_NO_CACHE"] = "1";
+    delete process.env["JS_RUST_CACHE_DIR"];
     await writeFile(cPath, programSource);
     await compileLibArchive({
       cPath,
@@ -3807,10 +3807,10 @@ test.skipIf(
     });
     expect(await readFile(outPath)).not.toHaveLength(0);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     if (oldPath === undefined) delete process.env["PATH"];
     else process.env["PATH"] = oldPath;
   }
@@ -3820,14 +3820,14 @@ test.skipIf(
   process.platform === "win32" || clangExecutable === undefined || arExecutable === undefined ||
   (process.platform === "linux" && objcopyExecutable === undefined),
 )("LLVM library shards fall back when an available host merge tool fails", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-program-shard-merge-failure-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-program-shard-merge-failure-"));
   scratch.push(dir);
   const binDir = join(dir, "bin");
   const cacheRoot = join(dir, "cache");
   const cPath = join(dir, "program.ll");
   const outPath = join(dir, "program.lib.a");
-  const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-  const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+  const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+  const oldNoCache = process.env["JS_RUST_NO_CACHE"];
   const oldPath = process.env["PATH"];
   const programSource = [
     "define i64 @public_value() {",
@@ -3854,8 +3854,8 @@ test.skipIf(
     ]);
     await chmod(join(binDir, "ld"), 0o755);
     process.env["PATH"] = binDir;
-    process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-    delete process.env["SCRIPTC_NO_CACHE"];
+    process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+    delete process.env["JS_RUST_NO_CACHE"];
     await compileLibArchive({
       cPath,
       programSource,
@@ -3893,10 +3893,10 @@ test.skipIf(
     expect(await readdir(join(cacheRoot, "program-obj")).catch(() => [])).toEqual([]);
     expect(await readdir(join(cacheRoot, "program-shard")).catch(() => [])).toEqual([]);
   } finally {
-    if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-    else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-    if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-    else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+    if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+    else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+    if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+    else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     if (oldPath === undefined) delete process.env["PATH"];
     else process.env["PATH"] = oldPath;
   }
@@ -3905,7 +3905,7 @@ test.skipIf(
 test.skipIf(process.platform === "win32" || zigExecutable === undefined)(
   "cross-ELF localized archives retain unreferenced identity roots",
   async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-lib-localized-identity-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-lib-localized-identity-"));
     scratch.push(dir);
     const cPath = join(dir, "program.c");
     const probePath = join(dir, "probe.c");
@@ -3913,37 +3913,37 @@ test.skipIf(process.platform === "win32" || zigExecutable === undefined)(
     const probeOutput = join(dir, "probe");
     const cacheRoot = join(dir, "cache");
     const target = "x86_64-linux-gnu.2.36";
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldCc = process.env["SCRIPTC_CC"];
-    const oldTarget = process.env["SCRIPTC_TARGET"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldCc = process.env["JS_RUST_CC"];
+    const oldTarget = process.env["JS_RUST_TARGET"];
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cacheRoot;
-      delete process.env["SCRIPTC_NO_CACHE"];
-      process.env["SCRIPTC_CC"] = "zigcc";
-      process.env["SCRIPTC_TARGET"] = target;
-      await writeFile(cPath, "int scriptc_large_program_value(void) { return 7; }\n");
+      process.env["JS_RUST_CACHE_DIR"] = cacheRoot;
+      delete process.env["JS_RUST_NO_CACHE"];
+      process.env["JS_RUST_CC"] = "zigcc";
+      process.env["JS_RUST_TARGET"] = target;
+      await writeFile(cPath, "int js_rust_large_program_value(void) { return 7; }\n");
       await compileLibArchive({
         cPath,
         identityCSource: [
-          "unsigned long long scriptc_build_id(void) { return 2; }",
-          "unsigned scriptc_abi_version(void) { return 1; }",
+          "unsigned long long js_rust_build_id(void) { return 2; }",
+          "unsigned js_rust_abi_version(void) { return 1; }",
           "",
         ].join("\n"),
         outPath: archivePath,
         cacheIdentity: TEST_CACHE_IDENTITY,
         localizeSymbols: [
-          "scriptc_large_program_value",
-          "scriptc_build_id",
-          "scriptc_abi_version",
+          "js_rust_large_program_value",
+          "js_rust_build_id",
+          "js_rust_abi_version",
         ],
       });
       await writeFile(probePath, [
-        "int scriptc_large_program_value(void);",
-        "unsigned long long scriptc_build_id(void);",
-        "unsigned scriptc_abi_version(void);",
+        "int js_rust_large_program_value(void);",
+        "unsigned long long js_rust_build_id(void);",
+        "unsigned js_rust_abi_version(void);",
         "int main(void) {",
-        "  return scriptc_large_program_value() != 7 || scriptc_build_id() != 2 || scriptc_abi_version() != 1;",
+        "  return js_rust_large_program_value() != 7 || js_rust_build_id() != 2 || js_rust_abi_version() != 1;",
         "}",
         "",
       ].join("\n"));
@@ -3951,14 +3951,14 @@ test.skipIf(process.platform === "win32" || zigExecutable === undefined)(
         "cc", "-target", target, probePath, archivePath, "-lm", "-o", probeOutput,
       ]);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldCc === undefined) delete process.env["SCRIPTC_CC"];
-      else process.env["SCRIPTC_CC"] = oldCc;
-      if (oldTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-      else process.env["SCRIPTC_TARGET"] = oldTarget;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldCc === undefined) delete process.env["JS_RUST_CC"];
+      else process.env["JS_RUST_CC"] = oldCc;
+      if (oldTarget === undefined) delete process.env["JS_RUST_TARGET"];
+      else process.env["JS_RUST_TARGET"] = oldTarget;
     }
   },
 );

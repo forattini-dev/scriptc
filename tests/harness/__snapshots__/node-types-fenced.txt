@@ -1,4 +1,4 @@
-fenced.ts:5:13 - error SC2020: 'process.memoryUsage' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:5:13 - error JSR2020: 'process.memoryUsage' is typed by @types/node but has no js-rust lowering yet
 
   4 |  * never a silently broken binary. */
   5 | console.log(process.memoryUsage()); // uptime/cpuUsage/resourceUsage lower now; the V8-heap report does not
@@ -7,7 +7,7 @@ fenced.ts:5:13 - error SC2020: 'process.memoryUsage' is typed by @types/node but
 
   hint: the type checker sees everything @types/node declares, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-fenced.ts:6:13 - error SC2020: 'Buffer<ArrayBuffer>.readBigUInt64BE' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:6:13 - error JSR2020: 'Buffer<ArrayBuffer>.readBigUInt64BE' is typed by @types/node but has no js-rust lowering yet
 
   5 | console.log(process.memoryUsage()); // uptime/cpuUsage/resourceUsage lower now; the V8-heap report does not
   6 | const buf = Buffer.from("bytes").readBigUInt64BE(0); // from, fill, and the numeric families lower; the bigint reads fence
@@ -16,7 +16,7 @@ fenced.ts:6:13 - error SC2020: 'Buffer<ArrayBuffer>.readBigUInt64BE' is typed by
 
   hint: the type checker sees everything @types/node declares, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-fenced.ts:7:13 - error SC2020: 'Buffer.poolSize' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:7:13 - error JSR2020: 'Buffer.poolSize' is typed by @types/node but has no js-rust lowering yet
 
   6 | const buf = Buffer.from("bytes").readBigUInt64BE(0); // from, fill, and the numeric families lower; the bigint reads fence
   7 | console.log(Buffer.poolSize);
@@ -25,7 +25,7 @@ fenced.ts:7:13 - error SC2020: 'Buffer.poolSize' is typed by @types/node but has
 
   hint: the type checker sees everything @types/node declares, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-fenced.ts:17:1 - error SC2020: 'Timeout.close' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:17:1 - error JSR2020: 'Timeout.close' is typed by @types/node but has no js-rust lowering yet
 
   16 | timer.refresh();
   17 | timer.close();
@@ -34,7 +34,7 @@ fenced.ts:17:1 - error SC2020: 'Timeout.close' is typed by @types/node but has n
 
   hint: unref(), ref(), hasRef(), and refresh() are the supported Timeout methods
 
-fenced.ts:29:15 - error SC2020: 'Response.type in a static build' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:29:15 - error JSR2020: 'Response.type in a static build' is typed by @types/node but has no js-rust lowering yet
 
   28 |   const response = await fetch(url);
   29 |   console.log(response.type);
@@ -43,7 +43,7 @@ fenced.ts:29:15 - error SC2020: 'Response.type in a static build' is typed by @t
 
   hint: the native static Response surface is status/ok/statusText/url/redirected/headers/body/bodyUsed plus json(), text(), and bytes(); use --dynamic for the wider Web API
 
-fenced.ts:30:3 - error SC2020: 'Response.clone in a static build' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:30:3 - error JSR2020: 'Response.clone in a static build' is typed by @types/node but has no js-rust lowering yet
 
   29 |   console.log(response.type);
   30 |   response.clone();
@@ -52,7 +52,7 @@ fenced.ts:30:3 - error SC2020: 'Response.clone in a static build' is typed by @t
 
   hint: the native static Response surface is status/ok/statusText/url/redirected/headers/body/bodyUsed plus json(), text(), and bytes(); use --dynamic for the wider Web API
 
-fenced.ts:33:21 - error SC2020: 'ReadableStream.from() over Set<number> iterables' is part of the standard library types but has no scriptc lowering yet
+fenced.ts:33:21 - error JSR2020: 'ReadableStream.from() over Set<number> iterables' is part of the standard library types but has no js-rust lowering yet
 
   32 | void inspectResponse;
   33 | ReadableStream.from(new Set([1, 2]));
@@ -61,7 +61,7 @@ fenced.ts:33:21 - error SC2020: 'ReadableStream.from() over Set<number> iterable
 
   hint: arrays, Uint8Array, and strings are supported — spread other synchronous iterables into an array first: [...iterable]
 
-fenced.ts:40:1 - error SC2020: 'fs.watchFile' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:40:1 - error JSR2020: 'fs.watchFile' is typed by @types/node but has no js-rust lowering yet
 
   39 | import { win32 } from "path";
   40 | watchFile("x", () => {});
@@ -70,7 +70,7 @@ fenced.ts:40:1 - error SC2020: 'fs.watchFile' is typed by @types/node but has no
 
   hint: the type checker sees everything @types/node declares, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-fenced.ts:41:13 - error SC2020: 'CpuInfo[].length' is part of the standard library types but has no scriptc lowering yet
+fenced.ts:41:13 - error JSR2020: 'CpuInfo[].length' is part of the standard library types but has no js-rust lowering yet
 
   40 | watchFile("x", () => {});
   41 | console.log(cpus().length);
@@ -79,7 +79,7 @@ fenced.ts:41:13 - error SC2020: 'CpuInfo[].length' is part of the standard libra
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-fenced.ts:42:13 - error SC2020: 'PlatformPath.sep' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:42:13 - error JSR2020: 'PlatformPath.sep' is typed by @types/node but has no js-rust lowering yet
 
   41 | console.log(cpus().length);
   42 | console.log(win32.sep);
@@ -88,7 +88,7 @@ fenced.ts:42:13 - error SC2020: 'PlatformPath.sep' is typed by @types/node but h
 
   hint: the type checker sees everything @types/node declares, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-fenced.ts:55:13 - error SC2020: 'deflateSync of 'string' data' is part of the standard library types but has no scriptc lowering yet
+fenced.ts:55:13 - error JSR2020: 'deflateSync of 'string' data' is part of the standard library types but has no js-rust lowering yet
 
   54 | import { deflateSync, gzipSync } from "zlib";
   55 | deflateSync("data");
@@ -97,7 +97,7 @@ fenced.ts:55:13 - error SC2020: 'deflateSync of 'string' data' is part of the st
 
   hint: zlib works on Buffers: deflateSync(Buffer.from(s, "utf8"))
 
-fenced.ts:56:10 - error SC2020: 'gzipSync of 'string' data' is part of the standard library types but has no scriptc lowering yet
+fenced.ts:56:10 - error JSR2020: 'gzipSync of 'string' data' is part of the standard library types but has no js-rust lowering yet
 
   55 | deflateSync("data");
   56 | gzipSync("data");
@@ -106,7 +106,7 @@ fenced.ts:56:10 - error SC2020: 'gzipSync of 'string' data' is part of the stand
 
   hint: zlib works on Buffers: gzipSync(Buffer.from(s, "utf8"))
 
-fenced.ts:65:71 - error SC2020: 'a createSecureServer SNICallback of 'undefined' values' is part of the standard library types but has no scriptc lowering yet
+fenced.ts:65:71 - error JSR2020: 'a createSecureServer SNICallback of 'undefined' values' is part of the standard library types but has no js-rust lowering yet
 
   64 | import * as http2 from "node:http2";
   65 | http2.createSecureServer({ allowHTTP1: true, cert: "pem", key: "pem", SNICallback: undefined });
@@ -115,7 +115,7 @@ fenced.ts:65:71 - error SC2020: 'a createSecureServer SNICallback of 'undefined'
 
   hint: SNICallback lowers as a direct option or the conditional spread ...(x ? { SNICallback: x } : {}) — the callback is (servername, cb) => void with cb: (err: Error | null, ctx?: tls.SecureContext) => void
 
-fenced.ts:70:3 - error SC2020: 'createSecureServer options with a conditional spread' is part of the standard library types but has no scriptc lowering yet
+fenced.ts:70:3 - error JSR2020: 'createSecureServer options with a conditional spread' is part of the standard library types but has no js-rust lowering yet
 
   69 |   key: "pem",
   70 |   ...(1 ? { SNICallback: undefined } : {}),
@@ -124,7 +124,7 @@ fenced.ts:70:3 - error SC2020: 'createSecureServer options with a conditional sp
 
   hint: the lowered conditional spread is exactly ...(x ? { SNICallback: x } : {}) — the included value must BE the condition
 
-fenced.ts:72:71 - error SC2020: 'createSecureServer option 'streamResetBurst' with a non-literal value' is part of the standard library types but has no scriptc lowering yet
+fenced.ts:72:71 - error JSR2020: 'createSecureServer option 'streamResetBurst' with a non-literal value' is part of the standard library types but has no js-rust lowering yet
 
   71 | });
   72 | http2.createSecureServer({ allowHTTP1: true, cert: "pem", key: "pem", streamResetBurst: 1 + 0 });
@@ -133,7 +133,7 @@ fenced.ts:72:71 - error SC2020: 'createSecureServer option 'streamResetBurst' wi
 
   hint: h2 session-tuning options are accepted with literal values but are not applied yet
 
-fenced.ts:79:1 - error SC2020: 'crypto.generateKeyPair' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:79:1 - error JSR2020: 'crypto.generateKeyPair' is typed by @types/node but has no js-rust lowering yet
 
   78 | import { createCipheriv, generateKeyPair, pbkdf2Sync, setFips } from "node:crypto";
   79 | generateKeyPair("rsa", { modulusLength: 2048 }, () => {});
@@ -142,7 +142,7 @@ fenced.ts:79:1 - error SC2020: 'crypto.generateKeyPair' is typed by @types/node 
 
   hint: asymmetric-key operations need a public-key stack (bignum, RSA/EC/EdDSA math) and a KeyObject value model — neither exists in the static runtime, so no faithful lowering can be small; the lowered crypto surface is hashing, randomness, and the introspection statics
 
-fenced.ts:80:1 - error SC2020: 'crypto.createCipheriv' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:80:1 - error JSR2020: 'crypto.createCipheriv' is typed by @types/node but has no js-rust lowering yet
 
   79 | generateKeyPair("rsa", { modulusLength: 2048 }, () => {});
   80 | createCipheriv("aes-128-cbc", Buffer.alloc(16), Buffer.alloc(16));
@@ -151,7 +151,7 @@ fenced.ts:80:1 - error SC2020: 'crypto.createCipheriv' is typed by @types/node b
 
   hint: symmetric ciphers need a cipher stack the static runtime does not vendor — the lowered crypto surface is hashing, randomness, and the introspection statics
 
-fenced.ts:81:1 - error SC2020: 'crypto.pbkdf2Sync' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:81:1 - error JSR2020: 'crypto.pbkdf2Sync' is typed by @types/node but has no js-rust lowering yet
 
   80 | createCipheriv("aes-128-cbc", Buffer.alloc(16), Buffer.alloc(16));
   81 | pbkdf2Sync("pw", "salt", 100000, 64, "sha512");
@@ -160,7 +160,7 @@ fenced.ts:81:1 - error SC2020: 'crypto.pbkdf2Sync' is typed by @types/node but h
 
   hint: key-derivation functions have no lowering yet — the lowered crypto surface is hashing, randomness, and the introspection statics
 
-fenced.ts:82:1 - error SC2020: 'crypto.setFips' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:82:1 - error JSR2020: 'crypto.setFips' is typed by @types/node but has no js-rust lowering yet
 
   81 | pbkdf2Sync("pw", "salt", 100000, 64, "sha512");
   82 | setFips(false);
@@ -169,7 +169,7 @@ fenced.ts:82:1 - error SC2020: 'crypto.setFips' is typed by @types/node but has 
 
   hint: a compiled binary has no FIPS provider to enable, and Node itself throws on setFips(true) in a non-FIPS build — getFips() answers 0 here
 
-fenced.ts:84:3 - error SC2020: 'RequestInit option 'integrity' in a static build' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:84:3 - error JSR2020: 'RequestInit option 'integrity' in a static build' is typed by @types/node but has no js-rust lowering yet
 
   83 | fetch("https://example.invalid/", {
   84 |   integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
@@ -178,7 +178,7 @@ fenced.ts:84:3 - error SC2020: 'RequestInit option 'integrity' in a static build
 
   hint: neither compiler tier preserves this RequestInit member's conversion or transport behavior
 
-fenced.ts:88:3 - error SC2020: 'ReadableStream.tee' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:88:3 - error JSR2020: 'ReadableStream.tee' is typed by @types/node but has no js-rust lowering yet
 
   87 |   const body = (await fetch(url)).body!;
   88 |   body.tee();
@@ -187,7 +187,7 @@ fenced.ts:88:3 - error SC2020: 'ReadableStream.tee' is typed by @types/node but 
 
   hint: the dynamic Web Streams bridge exposes only an explicit unsupported stub for this operation
 
-fenced.ts:89:15 - error SC2020: 'ReadableStream.tee' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:89:15 - error JSR2020: 'ReadableStream.tee' is typed by @types/node but has no js-rust lowering yet
 
   88 |   body.tee();
   89 |   const tee = body.tee;
@@ -196,7 +196,7 @@ fenced.ts:89:15 - error SC2020: 'ReadableStream.tee' is typed by @types/node but
 
   hint: the dynamic Web Streams bridge exposes only an explicit unsupported stub for this operation
 
-fenced.ts:90:3 - error SC2020: 'ReadableStream.tee' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:90:3 - error JSR2020: 'ReadableStream.tee' is typed by @types/node but has no js-rust lowering yet
 
   89 |   const tee = body.tee;
   90 |   body["tee"]();
@@ -205,7 +205,7 @@ fenced.ts:90:3 - error SC2020: 'ReadableStream.tee' is typed by @types/node but 
 
   hint: the dynamic Web Streams bridge exposes only an explicit unsupported stub for this operation
 
-fenced.ts:91:22 - error SC2020: 'ReadableStream.tee' is typed by @types/node but has no scriptc lowering yet
+fenced.ts:91:22 - error JSR2020: 'ReadableStream.tee' is typed by @types/node but has no js-rust lowering yet
 
   90 |   body["tee"]();
   91 |   const bracketTee = body["tee"];

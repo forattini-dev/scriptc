@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function coverageOf(source: string, extension = "js") {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-js-array-flow-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-js-array-flow-"));
   try {
     const entry = join(dir, `main.${extension}`);
     writeFileSync(join(dir, "source.js"), `export function parse() {

@@ -75,7 +75,7 @@ fn native_compare_number(value: &NativeValue) -> f64 {
             runtime::throw_type_error("Cannot convert a Symbol value to a number".into())
         }
         _ => runtime::throw_type_error(
-            "scriptc: relational object coercion requires native ToPrimitive support".into(),
+            "js-rust: relational object coercion requires native ToPrimitive support".into(),
         ),
     }
 }

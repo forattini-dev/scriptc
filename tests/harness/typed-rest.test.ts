@@ -3,12 +3,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { compile, renderDiagnostics } from "@scriptc/compiler";
+import { compile, renderDiagnostics } from "@js-rust/compiler";
 import { nodeOracleExecutable, nodeTransformTypesArgs } from "./oracle-environment.js";
 
 test.for(["3253-typed-rest-function-values.ts", "3254-typed-rest-record-values.ts"])(
   "typed rest %s stays native with Node parity", async file => {
-    const dir = mkdtempSync(join(tmpdir(), "scriptc-typed-rest-"));
+    const dir = mkdtempSync(join(tmpdir(), "js-rust-typed-rest-"));
     try {
       const entry = join(import.meta.dirname, "../corpus", file);
       const result = await compile(entry, { backend: "rust", allowEngine: false,
@@ -20,7 +20,7 @@ test.for(["3253-typed-rest-function-values.ts", "3254-typed-rest-record-values.t
       const oracle = spawnSync(nodeOracleExecutable(), [...nodeTransformTypesArgs(nodeOracleExecutable(),
         new URL("./transform-types-hook.mjs", import.meta.url).href), entry], { timeout: 30_000 });
       const native = spawnSync(result.binaryPath, [], { timeout: 30_000,
-        env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } });
+        env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } });
       expect(oracle.error).toBeUndefined();
       expect(native.error).toBeUndefined();
       expect(oracle.status).toBe(0);

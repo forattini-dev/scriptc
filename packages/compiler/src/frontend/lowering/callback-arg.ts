@@ -53,14 +53,14 @@ export function lowerCallbackArg(
   }
   if (cb.type.kind !== "func" || cb.type.params.length > maxParams) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `${what} with more than ${maxParams} parameter${maxParams === 1 ? "" : "s"} (${paramHint})`,
     );
   }
   if (options.rejectValueReturn && cb.type.ret.kind !== "void") {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       "listeners returning a value (make the callback body a block, or return nothing)",
     );
@@ -68,7 +68,7 @@ export function lowerCallbackArg(
   const params = options.checkAllParams ? cb.type.params : cb.type.params.slice(0, 1);
   for (let i = 0; i < params.length; i++) {
     if (!paramOk(params[i]!, i)) {
-      lowerer.unsupported("SC1090", node, `${what} whose parameter is not supported (${paramHint})`);
+      lowerer.unsupported("JSR1090", node, `${what} whose parameter is not supported (${paramHint})`);
     }
   }
   const adapted = options.adapt?.(cb) ?? cb;

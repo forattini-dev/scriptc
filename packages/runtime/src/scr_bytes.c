@@ -22,7 +22,7 @@ long scr_bytes_live_count(void) { return scr_live_bytes; }
 #endif
 
 static void scr_bytes_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 size_t scr_bytes_elem_size(ScrBytesElem elem) {
@@ -65,7 +65,7 @@ ScrBytes *scr_bytes_new(ScrBytesElem elem, double n) {
 
 ScrBytes *scr_bytes_from_data(const uint8_t *data, size_t len) {
   if (data == NULL && len != 0) {
-    scr_trap("scriptc: native callback passed a NULL span with nonzero length\n");
+    scr_trap("js-rust: native callback passed a NULL span with nonzero length\n");
   }
   ScrBytes *b = scr_bytes_alloc(SCR_BYTES_U8, len);
   if (len != 0) memcpy(b->data, data, len);
@@ -100,7 +100,7 @@ double scr_bytes_len(const ScrBytes *b) { return (double)b->len; }
 
 void scr_bytes_copy_contents(ScrBytes *dst, const ScrBytes *src) {
   if (dst->elem != src->elem || dst->len != src->len) {
-    scr_trap("scriptc: typed array snapshot shape changed\n");
+    scr_trap("js-rust: typed array snapshot shape changed\n");
   }
   memcpy(dst->data, src->data, dst->len * scr_bytes_elem_size(dst->elem));
 }
@@ -118,7 +118,7 @@ static size_t scr_bytes_check_index(const ScrBytes *b, double i) {
   if (!(i >= 0) || i != trunc(i) || i >= (double)b->len) {
     char buf[32];
     scr_f64_to_str(i, buf);
-    scr_trap_fmt("scriptc: RangeError: typed array index %s out of bounds (length %zu)\n",
+    scr_trap_fmt("js-rust: RangeError: typed array index %s out of bounds (length %zu)\n",
                  buf, b->len);
   }
   return (size_t)i;
@@ -428,7 +428,7 @@ static const char scr_hex_digits[] = "0123456789abcdef";
  * (now valid) UTF-8: worst case 3 bytes per input byte. */
 static ScrStr *scr_bytes_decode_utf8(const uint8_t *in, size_t n) {
   if (in == NULL && n != 0) {
-    scr_trap("scriptc: native callback passed a NULL span with nonzero length\n");
+    scr_trap("js-rust: native callback passed a NULL span with nonzero length\n");
   }
   if (n > (SIZE_MAX - 1) / 3) scr_bytes_oom();
   char *out = malloc(n * 3 + 1);

@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const asJson = args.includes("--json");
 const verbose = args.includes("--verbose") || args.includes("-v");
 
-const UPSTREAM = process.env.SCRIPTC_UPSTREAM_REF || "upstream/main";
+const UPSTREAM = process.env.JS_RUST_UPSTREAM_REF || "upstream/main";
 
 function git(...a) {
   return execFileSync("git", a, { encoding: "utf8" }).trim();
@@ -175,7 +175,7 @@ const report = {
 if (asJson) {
   console.log(JSON.stringify(report, null, 2));
 } else {
-  console.log("scriptc upstream drift (offline; refresh with `git fetch upstream`)");
+  console.log("js-rust upstream drift (offline; refresh with `git fetch upstream`)");
   console.log(`  fork point:  ${baseSubject}`);
   console.log(`  fork HEAD:   ${head.slice(0, 8)}`);
   console.log(`  upstream:    ${upstreamTip}`);

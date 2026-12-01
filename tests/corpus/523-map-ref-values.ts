@@ -72,7 +72,7 @@ console.log(opt.get("missing") === undefined, opt.has("missing"));
 // discriminated-union values: forEach hands back the union, discriminant
 // reads and narrowing work on it exactly as anywhere else. (get() on a
 // record-union value returns the three-arm `Ok | Err | undefined`, whose
-// sub-union narrowing is the documented SC2003 fence — iterate instead.)
+// sub-union narrowing is the documented JSR2003 fence — iterate instead.)
 interface Ok {
   kind: "ok";
   value: number;

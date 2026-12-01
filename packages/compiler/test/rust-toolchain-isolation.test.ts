@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, expect, test, vi } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 afterEach(() => vi.unstubAllEnvs());
 
-// The trap observes scriptc's C/LLVM discovery. Rust still uses its ordinary
+// The trap observes js-rust's C/LLVM discovery. Rust still uses its ordinary
 // rustc linker to produce and execute a real native binary.
 test.skipIf(process.platform === "win32").for([
   { selection: "default", route: "runtime-pack" },
@@ -17,7 +17,7 @@ test.skipIf(process.platform === "win32").for([
   { selection: "default", route: "driver" },
   { selection: "rust", route: "driver" },
 ] as const)("$selection Rust build ignores unused $route tool discovery", async ({ selection, route }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-toolchain-isolation-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-toolchain-isolation-"));
   try {
     const marker = join(dir, "c-tools.log");
     const trap = join(dir, "clang");
@@ -25,9 +25,9 @@ test.skipIf(process.platform === "win32").for([
     const quotedMarker = "'" + marker.replaceAll("'", "'\\''") + "'";
     await writeFile(trap, `#!/bin/sh\nprintf '%s\\n' "$*" >> ${quotedMarker}\nexit 91\n`, { mode: 0o755 });
     vi.stubEnv("PATH", `${dir}${delimiter}${process.env["PATH"] ?? ""}`);
-    vi.stubEnv("SCRIPTC_LINKER", trap);
-    vi.stubEnv("SCRIPTC_CC", route === "driver" ? "clang" : "");
-    vi.stubEnv("SCRIPTC_RUNTIME_PACK", route === "driver" ? "0" : "1");
+    vi.stubEnv("JS_RUST_LINKER", trap);
+    vi.stubEnv("JS_RUST_CC", route === "driver" ? "clang" : "");
+    vi.stubEnv("JS_RUST_RUNTIME_PACK", route === "driver" ? "0" : "1");
     const entry = join(dir, "main.ts");
     await writeFile(entry, 'const values: number[] = [1, 2, 3]; console.log(values.map(value => value * 2).join(","));\n');
     const result = await compile(entry, {

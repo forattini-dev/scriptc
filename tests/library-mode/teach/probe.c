@@ -10,12 +10,12 @@
  *                   "Uncaught " prefix, no added newline
  *   verbatim-str  — the same rule over a bare thrown string
  *   runtime-trap  — a RUNTIME-detected trap (the range trap) arrives
- *                   structured; this profile declares SC4014 teaching and
+ *                   structured; this profile declares JSR4014 teaching and
  *                   remediation, so both overlay the message
  *   runtime-throw — an ordinary escaped throw arrives structured with the
  *                   baseline "Uncaught ..." line as its text, the escaped-
  *                   exception code, the trapping entry's symbol, and NO
- *                   remediation field (nothing declared for SC4013)
+ *                   remediation field (nothing declared for JSR4013)
  * Every mode also pins that the human text leads the buffer with a
  * printable byte — the plain-text degradation the marker rests on.
  */

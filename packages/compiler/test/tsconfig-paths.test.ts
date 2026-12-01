@@ -34,7 +34,7 @@ const GOLDEN = "hello paths exact-key 11\n";
 
 test.each(["rust", "c"] as const)("tsconfig paths aliases lower as ordinary modules (%s)", async (backend) => {
   const fixture = resolve("packages/compiler/test/fixtures/tsconfig-paths/src/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-tsconfig-paths-${backend}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-tsconfig-paths-${backend}-`));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -46,7 +46,7 @@ test.each(["rust", "c"] as const)("tsconfig paths aliases lower as ordinary modu
     result.ok ? fixture : result.diagnostics.map((diagnostic) => diagnostic.message).join("; "),
   ).toBe(true);
   if (!result.ok) return;
-  const binary = await runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+  const binary = await runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
   expect(binary.exitCode).toBe(0);
   expect(binary.stdout).toBe(GOLDEN);
 });
@@ -54,8 +54,8 @@ test.each(["rust", "c"] as const)("tsconfig paths aliases lower as ordinary modu
 test("tsconfig paths with no answer keeps the honest refusal", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/tsconfig-paths-refusal/src/main.ts");
   const result = await compile(fixture, {
-    outDir: await mkdtemp(join(tmpdir(), "scriptc-tsconfig-paths-refusal-")),
-    outPath: join(await mkdtemp(join(tmpdir(), "scriptc-tsconfig-paths-refusal-out-")), "program"),
+    outDir: await mkdtemp(join(tmpdir(), "js-rust-tsconfig-paths-refusal-")),
+    outPath: join(await mkdtemp(join(tmpdir(), "js-rust-tsconfig-paths-refusal-out-")), "program"),
     backend: "rust",
     optimization: "dev",
   });

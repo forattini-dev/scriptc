@@ -1,6 +1,6 @@
-scriptc coverage tests/coverage-fixtures/dynamic-mix.ts
+js-rust coverage tests/coverage-fixtures/dynamic-mix.ts
 
   statements analyzed   9
-      ×1  '.toPrecision()' on numbers runs in the embedded dynamic engine, which this build does not include             SC2012
-      ×1  'Number.parseFloat' runs in the embedded dynamic engine, which this build does not include                     SC2012
-      ×1  loose equality (== and !=)                                                                                     SC1040
+      ×1  '.toPrecision()' on numbers runs in the embedded dynamic engine, which this build does not include             JSR2012
+      ×1  'Number.parseFloat' runs in the embedded dynamic engine, which this build does not include                     JSR2012
+      ×1  loose equality (== and !=)                                                                                     JSR1040

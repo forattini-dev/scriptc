@@ -9,7 +9,7 @@ const server = http.createServer((request, response) => {
 
 async function send(port: number): Promise<void> {
   const response = await fetch(`http://127.0.0.1:${port}/headers`, {
-    headers: { "x-agent": "scriptc-rust" },
+    headers: { "x-agent": "js-rust-rust" },
   });
   console.log(await response.text());
   server.close();

@@ -433,7 +433,7 @@ fn lower_finally(
             // keeps that fact visible after the finally join is expanded.
             output.push(Stmt::Throw {
                 value: Expr::StrLit {
-                    value: "scriptc: unreachable async finally fallthrough".into(),
+                    value: "js-rust: unreachable async finally fallthrough".into(),
                     r#type: Type::String,
                     loc: loc.clone(),
                 },

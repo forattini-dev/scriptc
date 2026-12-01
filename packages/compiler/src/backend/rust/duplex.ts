@@ -156,10 +156,10 @@ export class RustDuplexEmitter {
       byteArms.push("ScEmitterListener::RuntimeData(callback, _) => callback(Some(sc_chunk.clone()), None),");
       stringArms.push("ScEmitterListener::RuntimeData(callback, _) => callback(None, Some(sc_chunk.clone())),");
     }
-    byteArms.push("_ => unreachable!(\"scriptc invariant: Duplex data listener signature\"),");
-    stringArms.push("_ => unreachable!(\"scriptc invariant: Duplex string data listener signature\"),");
-    voidArms.push("_ => unreachable!(\"scriptc invariant: Duplex lifecycle listener signature\"),");
-    errorArms.push("_ => unreachable!(\"scriptc invariant: Duplex error listener signature\"),");
+    byteArms.push("_ => unreachable!(\"js-rust invariant: Duplex data listener signature\"),");
+    stringArms.push("_ => unreachable!(\"js-rust invariant: Duplex string data listener signature\"),");
+    voidArms.push("_ => unreachable!(\"js-rust invariant: Duplex lifecycle listener signature\"),");
+    errorArms.push("_ => unreachable!(\"js-rust invariant: Duplex error listener signature\"),");
     this.context.line("fn sc_duplex_emit_data(sc_duplex: &ScDuplex, sc_chunk: runtime::JsBytes<u8>) {");
     this.context.pushIndent();
     this.emitEventLoop("sc_duplex", "data", byteArms);
@@ -216,7 +216,7 @@ export class RustDuplexEmitter {
       readArms.push("ScDuplexRead::RuntimeRead(callback, _) => callback(runtime::readable_prop(sc_readable, &runtime::string(\"readableHighWaterMark\"))),");
     }
     readArms.push("ScDuplexRead::Never => {},");
-    readArms.push("_ => unreachable!(\"scriptc invariant: Duplex read callback signature\"),");
+    readArms.push("_ => unreachable!(\"js-rust invariant: Duplex read callback signature\"),");
     this.context.line("fn sc_duplex_call_read(sc_duplex: &ScDuplex, sc_readable: &ScDuplexReadable) {");
     this.context.pushIndent();
     this.context.line("let Some(sc_callback) = runtime::readable_read_callback(sc_readable) else { return; };");
@@ -263,7 +263,7 @@ export class RustDuplexEmitter {
       writeArms.push("ScDuplexWrite::RuntimeWrite(callback, _) => callback(sc_duplex.clone(), sc_chunk, sc_length, sc_done),");
     }
     writeArms.push("ScDuplexWrite::Never => { runtime::writable_complete_write(sc_writable, sc_length); sc_duplex_after_write(sc_duplex, sc_done); },");
-    writeArms.push("_ => unreachable!(\"scriptc invariant: Duplex write callback signature\"),");
+    writeArms.push("_ => unreachable!(\"js-rust invariant: Duplex write callback signature\"),");
     this.context.line("fn sc_duplex_call_write(sc_duplex: &ScDuplex, sc_writable: &ScDuplexWritable, sc_chunk: runtime::JsBytes<u8>, sc_length: usize, sc_done: ScDuplexDone) {");
     this.context.pushIndent();
     this.context.line("let Some(sc_callback) = runtime::writable_write_callback(sc_writable) else { runtime::writable_complete_write(sc_writable, sc_length); sc_duplex_after_write(sc_duplex, sc_done); return; };");
@@ -271,7 +271,7 @@ export class RustDuplexEmitter {
     this.context.popIndent();
     this.context.line("}");
     this.context.line("fn sc_duplex_write_drain(sc_duplex: &ScDuplex) { let sc_writable = runtime::duplex_writable(sc_duplex); let Some((sc_chunk, sc_length, sc_done)) = runtime::writable_take_write(&sc_writable) else { return; }; sc_duplex_call_write(sc_duplex, &sc_writable, sc_chunk, sc_length, sc_done); }");
-    this.context.line("fn sc_duplex_after_write(sc_duplex: &ScDuplex, sc_done: ScDuplexDone) { sc_duplex_write_drain(sc_duplex); let sc_writable = runtime::duplex_writable(sc_duplex); if runtime::writable_take_drain(&sc_writable) { sc_duplex_emit_void(sc_duplex, \"drain\"); runtime::writable_resume_sources(&sc_writable); } match sc_done { ScDuplexDone::Never => {}, _ => unreachable!(\"scriptc invariant: Duplex completion callback signature\"), } }");
+    this.context.line("fn sc_duplex_after_write(sc_duplex: &ScDuplex, sc_done: ScDuplexDone) { sc_duplex_write_drain(sc_duplex); let sc_writable = runtime::duplex_writable(sc_duplex); if runtime::writable_take_drain(&sc_writable) { sc_duplex_emit_void(sc_duplex, \"drain\"); runtime::writable_resume_sources(&sc_writable); } match sc_done { ScDuplexDone::Never => {}, _ => unreachable!(\"js-rust invariant: Duplex completion callback signature\"), } }");
   }
 
   private emitNew(expr: RustLibCallExpr): string {
@@ -547,7 +547,7 @@ export class RustDuplexEmitter {
     if (type.kind !== "object") this.context.unsupported("Duplex receiver type", loc);
     if (type.className === "%Duplex") return `${value}.clone()`;
     if (this.context.runtimeStreamBase(type.className) === "%Duplex") {
-      return `${value}.with(|object| object.sc_duplex.as_ref().expect("scriptc: uninitialized Duplex subclass").clone())`;
+      return `${value}.with(|object| object.sc_duplex.as_ref().expect("js-rust: uninitialized Duplex subclass").clone())`;
     }
     this.context.unsupported(`non-Duplex receiver '${type.className}'`, loc);
   }

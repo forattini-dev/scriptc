@@ -20,7 +20,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
   const loc = locOf(expr);
   const receiverType = lowerer.mapTypeOf(lowerer.typeOf(target.expression));
   if (receiverType?.kind !== "array" && receiverType?.kind !== "bytes") {
-    lowerer.unsupported("SC1090", target, "compound assignment to non-array elements");
+    lowerer.unsupported("JSR1090", target, "compound assignment to non-array elements");
   }
   let receiver = lowerer.lowerExpr(target.expression);
   if (receiver.type.kind === "union" && lowerer.armTag(receiver.type.unionId, UNDEFINED_T) >= 0) {
@@ -31,10 +31,10 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
     if (helper) receiver = { kind: "call", callee: helper, args: [receiver], type: present, loc: locOf(target.expression) };
   }
   if (receiver.type.kind !== receiverType.kind) {
-    lowerer.unsupported("SC1090", target.expression, "compound assignment through a non-native array or byte view");
+    lowerer.unsupported("JSR1090", target.expression, "compound assignment through a non-native array or byte view");
   }
   const index = lowerer.lowerExpr(target.argumentExpression);
-  if (index.type.kind !== "f64") lowerer.unsupported("SC1090", target.argumentExpression, "indexing with non-number keys");
+  if (index.type.kind !== "f64") lowerer.unsupported("JSR1090", target.argumentExpression, "indexing with non-number keys");
   const receiverLocal = lowerer.declareHiddenLocal("%compoundArray", receiver.type);
   const indexLocal = lowerer.declareHiddenLocal("%compoundIndex", F64);
   const receiverRef = (): IrExpr => varRef(receiverLocal.id, receiver.type, loc);
@@ -62,7 +62,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
   } else if (valueType.kind === "f64" && numericRhs.type.kind === "f64") {
     computed = { kind: "bin", op, left: lowerOptionalNumber(lowerer, oldRef(), loc), right: numericRhs, type: F64, loc };
   } else {
-    lowerer.unsupported("SC1043", expr);
+    lowerer.unsupported("JSR1043", expr);
   }
   const resultLocal = lowerer.declareHiddenLocal("%compoundResult", computed.type);
   const resultRef = (): IrExpr => varRef(resultLocal.id, computed.type, loc);

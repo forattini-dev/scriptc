@@ -7,7 +7,7 @@ import { analyze } from "../src/index.js";
 
 test("fallback URL declarations admit native relative resolution", async () => {
   await setImmediate();
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-url-base-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-url-base-"));
   try {
     const entry = join(directory, "main.ts");
     writeFileSync(entry, 'const base = new URL("https://example.test/a/b");\nconsole.log(new URL("../x", base).href);\nconsole.log(new URL("../x", "https://example.test/a/b").href);\nconsole.log(URL.canParse("../x", "https://example.test/a/b"));\n');

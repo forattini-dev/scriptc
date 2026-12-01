@@ -344,7 +344,7 @@ export function lowerTestDirectCall(lowerer: Lowerer, expr: ts.CallExpression, l
   const decl = calleeSym ? lowerer.checker.declarationsOf(calleeSym)[0] : undefined;
   if (decl && ts.isNamespaceImport(decl)) {
     lowerer.unsupported(
-      "SC1013",
+      "JSR1013",
       expr,
       "calling a module namespace object (Node throws TypeError there — " +
         'use the default import: import test from "node:test")',

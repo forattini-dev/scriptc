@@ -1,4 +1,4 @@
-regex-checker.ts:5:31 - error SC1120: function replacement values (replacements must be string templates) are not supported yet
+regex-checker.ts:5:31 - error JSR1120: function replacement values (replacements must be string templates) are not supported yet
 
   4 | const m = /a(b)/.exec("ab");
   5 | const fn = "abc".replace(/b/, (s: string) => s);

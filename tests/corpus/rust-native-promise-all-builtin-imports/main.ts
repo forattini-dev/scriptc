@@ -1,6 +1,6 @@
 // Recker's RequestPromise.write: Promise.all over builtin dynamic imports,
 // destructured from the resulting heterogeneous tuple. Members without a
-// native value form reject the import with SC1031 (`main.ts unported`).
+// native value form reject the import with JSR1031 (`main.ts unported`).
 import { createHash } from 'node:crypto';
 class Saver {
   async write(path: string): Promise<string> {

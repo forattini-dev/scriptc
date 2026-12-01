@@ -726,7 +726,7 @@ fn checked_bytes_index(index: f64, length: usize) -> Option<usize> {
 pub fn bytes_get<T: ByteElement>(bytes: &JsBytes<T>, index: f64) -> f64 {
     bytes.with(|data| {
         let index =
-            checked_bytes_index(index, data.length).expect("scriptc: bytes index out of bounds");
+            checked_bytes_index(index, data.length).expect("js-rust: bytes index out of bounds");
         match &data.backing {
             Some(backing) => backed_get::<T>(backing, data.offset, index),
             None => data.storage.borrow()[data.offset + index].to_number(),
@@ -737,7 +737,7 @@ pub fn bytes_get<T: ByteElement>(bytes: &JsBytes<T>, index: f64) -> f64 {
 pub fn bytes_set<T: ByteElement>(bytes: &JsBytes<T>, index: f64, value: f64) {
     bytes.with(|data| {
         let index =
-            checked_bytes_index(index, data.length).expect("scriptc: bytes index out of bounds");
+            checked_bytes_index(index, data.length).expect("js-rust: bytes index out of bounds");
         match &data.backing {
             Some(backing) => backed_set::<T>(backing, data.offset, index, value),
             None => data.storage.borrow_mut()[data.offset + index] = T::from_number(value),
@@ -755,7 +755,7 @@ pub fn bytes_with_mut_slice<T: ByteElement, R>(
     bytes.with(|data| {
         assert!(
             data.backing.is_none(),
-            "scriptc: byte region requires direct storage"
+            "js-rust: byte region requires direct storage"
         );
         let mut storage = data.storage.borrow_mut();
         body(&mut storage[data.offset..data.offset + data.length])
@@ -763,7 +763,7 @@ pub fn bytes_with_mut_slice<T: ByteElement, R>(
 }
 
 pub fn bytes_region_get<T: ByteElement>(data: &[T], index: f64) -> f64 {
-    let index = checked_bytes_index(index, data.len()).expect("scriptc: bytes index out of bounds");
+    let index = checked_bytes_index(index, data.len()).expect("js-rust: bytes index out of bounds");
     data[index].to_number()
 }
 
@@ -813,13 +813,13 @@ pub fn bytes_read_region_len(slice: Option<&[u8]>, bytes: &JsBytes<u8>) -> f64 {
 }
 
 pub fn bytes_region_set<T: ByteElement>(data: &mut [T], index: f64, value: f64) {
-    let index = checked_bytes_index(index, data.len()).expect("scriptc: bytes index out of bounds");
+    let index = checked_bytes_index(index, data.len()).expect("js-rust: bytes index out of bounds");
     data[index] = T::from_number(value);
 }
 
 pub fn bytes_region_get_usize<T: ByteElement>(data: &[T], index: usize) -> f64 {
     data.get(index)
-        .expect("scriptc: bytes index out of bounds")
+        .expect("js-rust: bytes index out of bounds")
         .to_number()
 }
 
@@ -827,7 +827,7 @@ pub fn bytes_region_get_usize<T: ByteElement>(data: &[T], index: usize) -> f64 {
 /// checked load and integer index arithmetic proved by the compiler.
 #[inline]
 pub fn bytes_region_get_u8_integer(data: &[u8], index: usize) -> i64 {
-    i64::from(*data.get(index).expect("scriptc: bytes index out of bounds"))
+    i64::from(*data.get(index).expect("js-rust: bytes index out of bounds"))
 }
 
 /// For values proved to be exact JS integers, ToUint8 keeps the low eight
@@ -836,13 +836,13 @@ pub fn bytes_region_get_u8_integer(data: &[u8], index: usize) -> i64 {
 pub fn bytes_region_set_u8_integer(data: &mut [u8], index: usize, value: i64) {
     *data
         .get_mut(index)
-        .expect("scriptc: bytes index out of bounds") = value as u8;
+        .expect("js-rust: bytes index out of bounds") = value as u8;
 }
 
 pub fn bytes_region_set_usize<T: ByteElement>(data: &mut [T], index: usize, value: f64) {
     *data
         .get_mut(index)
-        .expect("scriptc: bytes index out of bounds") = T::from_number(value);
+        .expect("js-rust: bytes index out of bounds") = T::from_number(value);
 }
 
 // Integer induction proves the index representation, not the bounds of an
@@ -853,7 +853,7 @@ pub fn bytes_len_usize<T: ByteElement>(bytes: &JsBytes<T>) -> usize {
 
 pub fn bytes_get_usize<T: ByteElement>(bytes: &JsBytes<T>, index: usize) -> f64 {
     bytes.with(|data| {
-        assert!(index < data.length, "scriptc: bytes index out of bounds");
+        assert!(index < data.length, "js-rust: bytes index out of bounds");
         match &data.backing {
             Some(backing) => backed_get::<T>(backing, data.offset, index),
             None => data.storage.borrow()[data.offset + index].to_number(),
@@ -863,7 +863,7 @@ pub fn bytes_get_usize<T: ByteElement>(bytes: &JsBytes<T>, index: usize) -> f64 
 
 pub fn bytes_set_usize<T: ByteElement>(bytes: &JsBytes<T>, index: usize, value: f64) {
     bytes.with(|data| {
-        assert!(index < data.length, "scriptc: bytes index out of bounds");
+        assert!(index < data.length, "js-rust: bytes index out of bounds");
         match &data.backing {
             Some(backing) => backed_set::<T>(backing, data.offset, index, value),
             None => data.storage.borrow_mut()[data.offset + index] = T::from_number(value),
@@ -985,7 +985,7 @@ fn bytes_received_number(value: f64) -> String {
     received.push_str(&plain[..head]);
     for group in plain.as_bytes()[head..].chunks(3) {
         received.push('_');
-        received.push_str(std::str::from_utf8(group).expect("scriptc: number spelling is ASCII"));
+        received.push_str(std::str::from_utf8(group).expect("js-rust: number spelling is ASCII"));
     }
     received
 }
@@ -1383,7 +1383,7 @@ mod integer_index_tests {
     }
 
     #[test]
-    #[should_panic(expected = "scriptc: bytes index out of bounds")]
+    #[should_panic(expected = "js-rust: bytes index out of bounds")]
     fn integer_read_checks_view_length_even_when_backing_is_larger() {
         let bytes = bytes_from_elements(vec![1_u8, 2, 3]);
         let view = bytes_slice(&bytes, 0.0, 1.0, true);
@@ -1391,7 +1391,7 @@ mod integer_index_tests {
     }
 
     #[test]
-    #[should_panic(expected = "scriptc: bytes index out of bounds")]
+    #[should_panic(expected = "js-rust: bytes index out of bounds")]
     fn integer_write_checks_view_length_even_when_backing_is_larger() {
         let bytes = bytes_from_elements(vec![1_u8, 2, 3]);
         let view = bytes_slice(&bytes, 0.0, 1.0, true);

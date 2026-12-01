@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { analyze, compile } from "@scriptc/compiler";
+import { analyze, compile } from "@js-rust/compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 function packageAt(dir: string, name: string, source: string, declaration: string, main = "index.js"): string {
@@ -16,7 +16,7 @@ function packageAt(dir: string, name: string, source: string, declaration: strin
 }
 
 async function fixture(run: (dir: string, entry: string, root: string, child: string) => Promise<void> | void): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-transitive-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-transitive-"));
   try {
     const root = packageAt(dir, "parent", 'import { base } from "child";\nexport function run() { return base() + 1; }\n',
       "export declare function run(): number;");
@@ -41,7 +41,7 @@ test("auto discovers nested transitive imports to a fixed point", async () => {
 });
 
 test("Rust infers and compiles an explicitly admitted JS chain beyond four packages", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-transitive-depth-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-transitive-depth-"));
   try {
     const packages = Array.from({ length: 7 }, (_, i) => `depth${i}`);
     let parent = dir;
@@ -61,7 +61,7 @@ test("Rust infers and compiles an explicitly admitted JS chain beyond four packa
     expect(result.runtimeFences).toEqual([]);
     const node = spawnSync(nodeOracleExecutable(), [entry], { timeout: 30_000 });
     const native = spawnSync(result.binaryPath, [], {
-      timeout: 30_000, env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      timeout: 30_000, env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     });
     expect(node.error).toBeUndefined();
     expect(native.error).toBeUndefined();
@@ -78,7 +78,7 @@ test.for(["rust", "c", "llvm"] as const)("transitive auto native parity with bac
   await fixture(async (dir, entry) => {
     const result = await compile(entry, { npmStatic: "auto", backend, allowEngine: false,
       outDir: join(dir, "out"), outPath: join(dir, "out/program"), optimization: "dev",
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
     });
     expect(result.ok, result.ok ? "" : result.diagnostics.map((d) => d.message).join("\n")).toBe(true);
     if (!result.ok) return;
@@ -99,7 +99,7 @@ test("explicit opt-in still selects only the named packages", async () => {
   await fixture((_, entry) => {
     const { coverage } = analyze(entry, { npmStatic: ["parent"], backend: "rust", allowEngine: false });
     expect(coverage.npmStatic).toEqual([{ package: "parent", status: "static" }]);
-    expect(coverage.diagnostics.some((d) => d.code === "SC2013" && d.message.includes("child"))).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR2013" && d.message.includes("child"))).toBe(true);
   });
 });
 
@@ -112,7 +112,7 @@ test("auto does not re-admit a transitive external host mapping", async () => {
     });
     expect(coverage.npmStatic?.some((s) => s.package === "child" && s.status === "static")).toBe(false);
     expect(coverage.npmStatic).toContainEqual(expect.objectContaining({ package: "parent", status: "fallback" }));
-    expect(coverage.diagnostics.some((d) => d.code === "SC2013")).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR2013")).toBe(true);
   });
 });
 
@@ -126,7 +126,7 @@ test("auto discovers a dependency named only by a transitive reexport", async ()
     expect(coverage.preflightFailed).toBe(false);
     // Discovery is independent of the existing cross-package reexport
     // binding limitation; --no-engine must still refuse that driven path.
-    expect(coverage.diagnostics.some((d) => d.code === "SC3003" && d.message.includes("binding form with no lowering"))).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR3003" && d.message.includes("binding form with no lowering"))).toBe(true);
   });
 });
 
@@ -161,7 +161,7 @@ test("an ineligible transitive package records one refusal", async () => {
     const statuses = coverage.npmStatic?.filter((s) => s.package === "child");
     expect(statuses).toHaveLength(1);
     expect(statuses?.[0]?.status).toBe("fallback");
-    expect(coverage.diagnostics.some((d) => d.code === "SC2013")).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR2013")).toBe(true);
   });
 });
 
@@ -176,7 +176,7 @@ test("an external subpath prevents transitive admission of its whole package", a
       detail: 'mapped as an external host module by --external-types ("child/host")',
     });
     expect(coverage.npmStatic?.some((s) => s.package === "child" && s.status === "static")).toBe(false);
-    expect(coverage.diagnostics.some((d) => d.code === "SC2013")).toBe(true);
+    expect(coverage.diagnostics.some((d) => d.code === "JSR2013")).toBe(true);
   });
 });
 

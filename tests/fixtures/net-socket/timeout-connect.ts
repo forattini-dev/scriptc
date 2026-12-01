@@ -11,4 +11,4 @@ socket.once("data", function (this: Socket, data: Buffer) {
 });
 socket.once("error", () => console.log("error"));
 socket.setTimeout(30);
-socket.connect(Number(process.env.SCRIPTC_TEST_PORT), "127.0.0.1");
+socket.connect(Number(process.env.JS_RUST_TEST_PORT), "127.0.0.1");

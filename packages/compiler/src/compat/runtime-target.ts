@@ -163,7 +163,7 @@ function majorOfVersionText(text: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Selects the runtime target: an explicit id, then `SCRIPTC_RUNTIME_TARGET`,
+/** Selects the runtime target: an explicit id, then `JS_RUST_RUNTIME_TARGET`,
  * then the project's own declarations walking up from the entry — a
  * `packageManager: "bun@…"` pin, a `bunfig.toml`/`.bun-version`, then
  * `.node-version`/`.nvmrc`/`engines.node` — and `node24` when nothing
@@ -174,12 +174,12 @@ export function resolveRuntimeTarget(
   env: NodeJS.ProcessEnv = process.env,
 ): ResolvedRuntimeTarget {
   if (explicit !== undefined) return { profile: RUNTIME_TARGETS[explicit], origin: { kind: "flag" } };
-  const fromEnv = env["SCRIPTC_RUNTIME_TARGET"];
+  const fromEnv = env["JS_RUST_RUNTIME_TARGET"];
   if (fromEnv !== undefined && fromEnv !== "") {
     if (!isRuntimeTargetId(fromEnv)) {
-      throw new Error(`SCRIPTC_RUNTIME_TARGET names an unknown target "${fromEnv}" (supported: ${RUNTIME_TARGET_IDS.join(", ")})`);
+      throw new Error(`JS_RUST_RUNTIME_TARGET names an unknown target "${fromEnv}" (supported: ${RUNTIME_TARGET_IDS.join(", ")})`);
     }
-    return { profile: RUNTIME_TARGETS[fromEnv], origin: { kind: "env", variable: "SCRIPTC_RUNTIME_TARGET" } };
+    return { profile: RUNTIME_TARGETS[fromEnv], origin: { kind: "env", variable: "JS_RUST_RUNTIME_TARGET" } };
   }
   const dir = dirname(resolve(entryPath));
   // Walk every package.json scope upward: a workspace member without its

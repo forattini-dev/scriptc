@@ -1,5 +1,5 @@
 //! Evaluate an ES module file with the island engine (boa) and its plain
-//! file loader — no scriptc runtime, no shims — to tell an engine bug from
+//! file loader — no js-rust runtime, no shims — to tell an engine bug from
 //! a runtime-side one: `cargo run --example island_module --features
 //! island-eval -- <root-dir> <module-path>`. Prints the module's
 //! `probe` export result when it has one.

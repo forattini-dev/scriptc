@@ -41,7 +41,7 @@ console.log("I ", JSON.stringify(messageOf(() => assert.throws(() => { throw new
 console.log("J ", JSON.stringify(messageOf(() => assert.throws(() => { throw new RangeError("it's here"); }, { message: "other" }))));
 
 // Runtime code slots: fs errno errors and assert's own ERR_ASSERTION.
-const missing = "/nonexistent-scriptc-assert-corpus-path";
+const missing = "/nonexistent-js-rust-assert-corpus-path";
 assert.throws(() => { readFileSync(missing, "utf8"); }, { code: "ENOENT" });
 assert.throws(() => { assert.ok(false); }, { code: "ERR_ASSERTION", name: "AssertionError" });
 console.log("K ", JSON.stringify(messageOf(() => assert.throws(() => { readFileSync(missing, "utf8"); }, { code: "EACCES" }))));

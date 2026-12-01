@@ -133,7 +133,7 @@ export interface EmbeddedModule {
  * assignments, `module.exports = {…}` object literals including esbuild's
  * dead `0 && (module.exports = {…})` annotation,
  * `Object.defineProperty(exports, "x", …)`, `module.exports = require(…)`
- * re-export forwarding, and the tsc/babel star-copy patterns. scriptc
+ * re-export forwarding, and the tsc/babel star-copy patterns. js-rust
  * holds every embedded CJS source at BUILD time, so the same detection
  * runs here through cjs-lexer.ts — the compiler's probed port of merve,
  * Node v24.15.0's vendored lexer. The npm package cjs-module-lexer is NOT
@@ -1367,7 +1367,7 @@ export class NpmGraphBuilder {
    * for a throwing module, so every retry throws again, like Node. */
   static nativeAddonStub(key: string): string {
     const msg =
-      `Cannot load native addon '${key}': scriptc binaries cannot load .node addons ` +
+      `Cannot load native addon '${key}': js-rust binaries cannot load .node addons ` +
       `(the island has no process.dlopen)`;
     return `throw Object.assign(new Error(${JSON.stringify(msg)}),{code:"ERR_DLOPEN_FAILED"});\n`;
   }

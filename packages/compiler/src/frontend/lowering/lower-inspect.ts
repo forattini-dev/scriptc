@@ -1129,7 +1129,7 @@ export function lowerConsoleInspectArg(
     // unit-typed operands keep a fence — a silent skip is banned.
     if (value.kind !== "unitLit" && !isSafeToRepeat(value)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         `${surface} of an effectful '${lowerer.fmt(t)}'-typed expression (evaluate it first: const v = ...; ${surface}(v))`,
       );
@@ -1145,7 +1145,7 @@ export function lowerConsoleInspectArg(
       tname === "Buffer" || tname === "NonSharedBuffer" || tname.startsWith("Buffer<") || tname.startsWith("NonSharedBuffer<");
     if (t.elem !== "u8" || !isBuffer) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         `${surface} of '${tname}' values (Buffer's <Buffer ..> form is the lowered typed-array rendering; other typed arrays fence)`,
       );
@@ -1156,7 +1156,7 @@ export function lowerConsoleInspectArg(
     // Node prints "undefined" for a void call's result; a void expression
     // is not a value here, so the composition fences with the rewrite.
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `${surface} of a void call result (call it as its own statement, then ${surface}(undefined))`,
     );
@@ -1164,7 +1164,7 @@ export function lowerConsoleInspectArg(
   const walk = { recursive: false };
   const reason = inspectSupport(lowerer, t, new Set(), walk);
   if (reason !== null) {
-    lowerer.unsupported("SC1090", node, `${surface} of '${lowerer.fmt(t)}' values (${reason})`);
+    lowerer.unsupported("JSR1090", node, `${surface} of '${lowerer.fmt(t)}' values (${reason})`);
   }
   return formatValueExpr(lowerer, t, value, 2, loc);
 }
@@ -1721,7 +1721,7 @@ function lowerParseArgsCall(lowerer: Lowerer, expr: ts.CallExpression, loc: SrcL
  * 0 (SEMANTICS.md; the fields exist so consumers like test/common's
  * mustNotCall — `callSite.scriptName`:`callSite.lineNumber` in the
  * failure text — read a printable value instead of throwing). Argument
- * forms and TypeScript keep the SC2020 fence: a typed consumer asserting
+ * forms and TypeScript keep the JSR2020 fence: a typed consumer asserting
  * real frames must fail loudly at compile time, not read placeholders. */
 function lowerGetCallSitesCall(lowerer: Lowerer, expr: ts.CallExpression, loc: SrcLoc): IrExpr | null {
   if (expr.arguments.length !== 0) return null;

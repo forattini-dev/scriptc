@@ -312,7 +312,7 @@
     }
   ],
   "currentBuildAttribution": {
-    "evidence": "/tmp/scriptc-redcode-native-proxy-20260913a/build.json",
+    "evidence": "/tmp/js-rust-redcode-native-proxy-20260913a/build.json",
     "compilerCommit": "5e0830c24a73a2122b6ecec430c4d31b810de215",
     "diagnosticOccurrences": 3090,
     "auditedPackagesExplicitlySelectedByNpmStatic": [],
@@ -327,6 +327,6 @@
       "Adding @types or a local declaration would make their JS implementations compile.",
       "These six packages explain the current 3090 diagnostics."
     ],
-    "ownership": "Dependency publishers or consumer build integration can provide correct versioned declaration/validated boundary contracts; scriptc owns admitting/inferencing/lowering actual JS bodies. Its current auto-admission rejects missing own declarations and third-party @types, and static lowering hides declaration twins, so a declaration alone does not satisfy runtime-body support."
+    "ownership": "Dependency publishers or consumer build integration can provide correct versioned declaration/validated boundary contracts; js-rust owns admitting/inferencing/lowering actual JS bodies. Its current auto-admission rejects missing own declarations and third-party @types, and static lowering hides declaration twins, so a declaration alone does not satisfy runtime-body support."
   }
 }

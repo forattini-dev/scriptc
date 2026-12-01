@@ -9,7 +9,7 @@ async function containsOutput(cmd: string[]): Promise<boolean> {
     return out.includes("stdout-value");
   } catch { return false; }
 }
-const executable = process.env.SCRIPTC_EXEC_FILE_HELPER ?? "missing";
+const executable = process.env.JS_RUST_EXEC_FILE_HELPER ?? "missing";
 containsOutput([executable, "ok"]).then((value) => console.log("success", value));
-containsOutput(["missing-scriptc-executable"]).then((value) => console.log("missing", value));
+containsOutput(["missing-js-rust-executable"]).then((value) => console.log("missing", value));
 console.log("sync");

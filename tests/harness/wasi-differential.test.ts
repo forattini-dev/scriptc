@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { compile, compileLibrary } from "@scriptc/compiler";
+import { compile, compileLibrary } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
@@ -62,17 +62,17 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
   let oldTarget: string | undefined;
 
   beforeAll(() => {
-    oldCc = process.env["SCRIPTC_CC"];
-    oldTarget = process.env["SCRIPTC_TARGET"];
-    process.env["SCRIPTC_CC"] = "zigcc";
-    process.env["SCRIPTC_TARGET"] = "wasm32-wasi";
+    oldCc = process.env["JS_RUST_CC"];
+    oldTarget = process.env["JS_RUST_TARGET"];
+    process.env["JS_RUST_CC"] = "zigcc";
+    process.env["JS_RUST_TARGET"] = "wasm32-wasi";
   });
 
   afterAll(() => {
-    if (oldCc === undefined) delete process.env["SCRIPTC_CC"];
-    else process.env["SCRIPTC_CC"] = oldCc;
-    if (oldTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-    else process.env["SCRIPTC_TARGET"] = oldTarget;
+    if (oldCc === undefined) delete process.env["JS_RUST_CC"];
+    else process.env["JS_RUST_CC"] = oldCc;
+    if (oldTarget === undefined) delete process.env["JS_RUST_TARGET"];
+    else process.env["JS_RUST_TARGET"] = oldTarget;
   });
 
   test.each([
@@ -124,7 +124,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     "2683-fs-rename-js.cjs",
   ])("the LLVM target runs %s byte-identically to Node", async (fixture) => {
     const entry = join(repoRoot, "tests/corpus", fixture);
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-");
     const outPath = join(outDir, "program.wasm");
     const result = await compile(entry, { outDir, outPath, backend: "llvm" });
     if (!result.ok) throw new Error(result.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n"));
@@ -144,7 +144,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
   });
 
   test("the default Rust backend refuses WASI without selecting another backend", async () => {
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-rust-refusal-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-rust-refusal-");
     const result = await compile(join(repoRoot, "tests/corpus/001-hello.ts"), {
       outDir,
       outPath: join(outDir, "program.wasm"),
@@ -152,13 +152,13 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.diagnostics).toHaveLength(1);
-      expect(result.diagnostics[0]?.code).toBe("SC3001");
+      expect(result.diagnostics[0]?.code).toBe("JSR3001");
       expect(result.diagnostics[0]?.message).toMatch(/rust backend does not support this target for wasm32-wasi/);
     }
   });
 
   test("the explicit LLVM pin emits wasm", async () => {
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-refusal-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-refusal-");
     const llvmResult = await compile(join(repoRoot, "tests/corpus/001-hello.ts"), {
       outDir,
       outPath: join(outDir, "llvm.wasm"),
@@ -169,7 +169,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
   });
 
   test("library mode reports a target diagnostic instead of invoking the WASI toolchain", async () => {
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-library-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-library-");
     const result = await compileLibrary({
       profilePath: join(repoRoot, "tests/library-mode/scalars/profile.json"),
       outDir,
@@ -177,13 +177,13 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.diagnostics).toHaveLength(1);
-      expect(result.diagnostics[0]?.code).toBe("SC3002");
+      expect(result.diagnostics[0]?.code).toBe("JSR3002");
       expect(result.diagnostics[0]?.message).toMatch(/does not support library-mode archive builds/);
     }
   });
 
   test("the explicit C backend still emits async-free wasm", async () => {
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-c-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-c-");
     const result = await compile(join(repoRoot, "tests/corpus/001-hello.ts"), {
       outDir,
       outPath: join(outDir, "program.wasm"),
@@ -196,7 +196,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
   });
 
   test("the explicit C backend diagnoses coroutine-dependent programs", async () => {
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-c-refusal-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-c-refusal-");
     const result = await compile(join(repoRoot, "tests/corpus/1020-async-basics.ts"), {
       outDir,
       outPath: join(outDir, "program.wasm"),
@@ -205,16 +205,16 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.diagnostics).toHaveLength(1);
-      expect(result.diagnostics[0]?.code).toBe("SC3001");
+      expect(result.diagnostics[0]?.code).toBe("JSR3001");
       expect(result.diagnostics[0]?.message).toMatch(
         /c backend does not support an async function .* for wasm32-wasi; use --backend llvm/,
       );
     }
   });
 
-  test("embedded source comments mentioning fetch do not trigger SC3002", async () => {
+  test("embedded source comments mentioning fetch do not trigger JSR3002", async () => {
     const entry = join(repoRoot, "tests/fixtures/npm/cases/island-web-plumbing/main.ts");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-fetch-comment-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-fetch-comment-");
     const result = await compile(entry, {
       outDir,
       outPath: join(outDir, "program.wasm"),
@@ -227,9 +227,9 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(result.backend).toBe("llvm");
   });
 
-  test("embedded destructuring of global fetch reports SC3002", async () => {
+  test("embedded destructuring of global fetch reports JSR3002", async () => {
     const entry = join(repoRoot, "tests/fixtures/npm/cases/fetch-destructure/main.ts");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-fetch-destructure-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-fetch-destructure-");
     const result = await compile(entry, {
       outDir,
       outPath: join(outDir, "program.wasm"),
@@ -239,7 +239,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.diagnostics).toHaveLength(1);
-      expect(result.diagnostics[0]?.code).toBe("SC3002");
+      expect(result.diagnostics[0]?.code).toBe("JSR3002");
       expect(result.diagnostics[0]?.message).toMatch(/network-backed fetch/);
     }
   });
@@ -250,7 +250,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     ["1564-fs-watch.ts", /filesystem watching/],
     ["1780-http-res-surface.ts", /network sockets/],
   ])("reports unavailable WASI capabilities for %s", async (fixture, message) => {
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-capability-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-capability-");
     const result = await compile(join(repoRoot, "tests/corpus", fixture), {
       outDir,
       outPath: join(outDir, "program.wasm"),
@@ -259,7 +259,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.diagnostics).toHaveLength(1);
-      expect(result.diagnostics[0]?.code).toBe("SC3002");
+      expect(result.diagnostics[0]?.code).toBe("JSR3002");
       expect(result.diagnostics[0]?.message).toMatch(message);
     }
   });
@@ -269,7 +269,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     ["node:fs", "chmodSync", '".", 0o755', /filesystem permission changes/],
     ["node:fs/promises", "chmod", '".", 0o755', /filesystem permission changes/],
   ] as const)("reports unavailable %s %s before the WASI toolchain", async (module, api, args, message) => {
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-fs-capability-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-fs-capability-");
     const entry = join(outDir, "main.ts");
     await writeFile(entry, `import { ${api} } from "${module}";\n${api}(${args});\n`);
     const result = await compile(entry, {
@@ -280,14 +280,14 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.diagnostics).toHaveLength(1);
-      expect(result.diagnostics[0]?.code).toBe("SC3002");
+      expect(result.diagnostics[0]?.code).toBe("JSR3002");
       expect(result.diagnostics[0]?.message).toMatch(message);
     }
   });
 
   test("the LLVM target supports the dynamic island", async () => {
     const entry = join(repoRoot, "tests/corpus/1100-island-eval-basics.ts");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-dynamic-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-dynamic-");
     const outPath = join(outDir, "program.wasm");
     const result = await compile(entry, { outDir, outPath, dynamic: true, backend: "llvm" });
     if (!result.ok) throw new Error(result.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n"));
@@ -303,7 +303,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
 
   test("pending static promises cross into the dynamic island", async () => {
     const entry = join(repoRoot, "tests/corpus/2633-island-promise-crossing.js");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-dynamic-promise-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-dynamic-promise-");
     const outPath = join(outDir, "program.wasm");
     const result = await compile(entry, { outDir, outPath, dynamic: true, backend: "llvm" });
     if (!result.ok) throw new Error(result.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n"));
@@ -319,7 +319,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
 
   test("the LLVM target embeds npm packages for the dynamic island", async () => {
     const entry = join(repoRoot, "tests/fixtures/npm/cases/namespace/main.ts");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-npm-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-npm-");
     const outPath = join(outDir, "program.wasm");
     const result = await compile(entry, { outDir, outPath, dynamic: true, backend: "llvm" });
     if (!result.ok) throw new Error(result.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n"));
@@ -338,7 +338,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     "top-level-await-pending-exit-listener",
   ])("embedded npm preserves pending-module exit precedence for %s", async (fixture) => {
     const entry = join(repoRoot, "tests/fixtures/npm/cases", fixture, "main.ts");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-npm-pending-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-npm-pending-");
     const outPath = join(outDir, "program.wasm");
     const result = await compile(entry, { outDir, outPath, dynamic: true, backend: "llvm" });
     if (!result.ok) throw new Error(result.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n"));
@@ -354,7 +354,7 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
 
   test("the LLVM target embeds compressed npm sources and builtin shims", async () => {
     const entry = join(repoRoot, "tests/fixtures/npm/cases/zlib-shims/main.ts");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-npm-zlib-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-npm-zlib-");
     const outPath = join(outDir, "program.wasm");
     const result = await compile(entry, { outDir, outPath, dynamic: true, backend: "llvm" });
     if (!result.ok) throw new Error(result.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n"));
@@ -368,9 +368,9 @@ describe.skipIf(!zigOnPath())("wasm32-wasi differential", () => {
     expect(wasm).toEqual(node);
   });
 
-  test("scriptc run hosts the module with inherited stdio", async () => {
+  test("js-rust run hosts the module with inherited stdio", async () => {
     const entry = join(repoRoot, "tests/corpus/2700-wasi-core.ts");
-    const outDir = await mkdtemp("/tmp/scriptc-wasi-cli-");
+    const outDir = await mkdtemp("/tmp/js-rust-wasi-cli-");
     const loader = join(dirname(require.resolve("tsx/package.json")), "dist/loader.mjs");
     const result = await execFileAsync(process.execPath, [
       "--import", loader,

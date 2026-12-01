@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust dynamic Number.prototype.toLocaleString matches en-US Node defaults", async () => {
   const fixture = resolve("tests/corpus/2815-dyn-number-tolocalestring.cjs");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-number-locale-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-number-locale-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ test("Rust dynamic Number.prototype.toLocaleString matches en-US Node defaults",
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe("1,234,567.891 -0\n");

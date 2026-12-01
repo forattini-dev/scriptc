@@ -35,7 +35,7 @@ source and failure are preserved as `suspended-write-probe.ts` and `.log`.
 The corpus tests writes after suspension; it does not claim support for
 `data[i] = await value` or `data[i] = yield value`.
 
-Evidence: `/tmp/scriptc-byte-writes-20260909/` and
+Evidence: `/tmp/js-rust-byte-writes-20260909/` and
 `.red/tmp/native-byte-writes-checkpoint-20260909/`.
 
 An invalid-index write probe traps in `bytes_index` rather than being ignored

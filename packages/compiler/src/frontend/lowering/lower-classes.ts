@@ -503,7 +503,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       // symbol is the module's default export (declSymbolOf) and it
       // registers under classNamer's "%anon" spelling (unique per file).
       if (!decl.name && ts.isClassDeclaration(decl) && declSymbolOf(lowerer, decl) === undefined) {
-        lowerer.unsupported("SC1090", decl, "anonymous classes");
+        lowerer.unsupported("JSR1090", decl, "anonymous classes");
       }
       // Decorators are declaration-time CALLS (they run when the class
       // statement evaluates and may replace the declaration outright).
@@ -530,7 +530,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // to be exact against.
           if (isJsSourceFile(decl.getSourceFile())) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               (classDecoratorNodes[0] ?? decoratorNodesOf(decoratedMembers[0]!)[0])!,
               "decorators in JavaScript sources (V8 has not shipped decorators — Node cannot execute this file)",
             );
@@ -591,7 +591,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
                       : "field decorators")
                   : "member decorators";
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               dec,
               `${kind} (the standard context object and member replacement have no static lowering — class decorators and provably-throwing ambient decorations compile)`,
             );
@@ -603,7 +603,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // decoration event to lower.
           if (!ts.isClassDeclaration(decl)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               classDecoratorNodes[0]!,
               "decorators on class expressions (each evaluation decorates a distinct class)",
             );
@@ -614,7 +614,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // never individually decorated.
           if (decl.typeParameters !== undefined) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               classDecoratorNodes[0]!,
               "decorators on generic classes (JS decorates the one runtime class; the compiled family instantiates per type argument)",
             );
@@ -633,7 +633,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       // FAMILY of classes has no once-evaluated story.
       const familyMode = decl.typeParameters !== undefined && inst === undefined;
       if (familyMode && !ts.isClassDeclaration(decl)) {
-        lowerer.unsupported("SC1090", decl, "generic class expressions");
+        lowerer.unsupported("JSR1090", decl, "generic class expressions");
       }
       const className = inst ? inst.name : mixin ? mixin.name : lowerer.classNamer(decl); // program-wide qualified name
 
@@ -669,7 +669,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             });
             if (mentions) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 t,
                 "generic classes whose 'extends' clause mentions their own type parameters (each instantiation would need a different base)",
               );
@@ -685,7 +685,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         if (clause.token === ts.SyntaxKind.ImplementsKeyword) continue;
         const t = clause.types[0];
         if (t && !ts.isExpressionWithTypeArguments(t)) {
-          lowerer.unsupported("SC1090", t, "extending a non-expression base");
+          lowerer.unsupported("JSR1090", t, "extending a non-expression base");
         }
         // `extends events.EventEmitter` — the namespace-member spelling of
         // the ambient emitter base resolves like the named import.
@@ -698,7 +698,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           const emitterBase = lowerer.builtinEmitterInfoOf(resolved);
           const streamBaseNs = builtinStreamInfoOf(lowerer, resolved);
           if (emitterBase || streamBaseNs) {
-            if (t.typeArguments) lowerer.unsupported("SC1090", t, "extending generic classes");
+            if (t.typeArguments) lowerer.unsupported("JSR1090", t, "extending generic classes");
             base = (emitterBase ?? streamBaseNs)!;
             continue;
           }
@@ -708,7 +708,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // (the class statement evaluates at its init position; a base
           // block below it would still be uninitialized in Node).
           if (!t.expression.questionDotToken && nsMemberIdentOf(lowerer, t.expression)) {
-            if (t.typeArguments) lowerer.unsupported("SC1090", t, "extending generic classes");
+            if (t.typeArguments) lowerer.unsupported("JSR1090", t, "extending generic classes");
             if (memberSym) fenceEarlyNsMemberRef(lowerer, t.expression, memberSym);
             // CommonJS namespace members may name an exports property whose
             // value aliases the class. Use the same resolution as `new N.C`.
@@ -716,7 +716,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             const nsBase = baseSymbol ? lowerer.classBySymbol.get(baseSymbol) : undefined;
             if (!nsBase) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 t,
                 `extending the namespace member '${t.expression.name.text}' (no class lowering)`,
               );
@@ -738,7 +738,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           if (!t.expression.questionDotToken) {
             const propBase = propertyAssignedClassInfoOf(lowerer, memberSym);
             if (propBase) {
-              if (t.typeArguments) lowerer.unsupported("SC1090", t, "extending generic classes");
+              if (t.typeArguments) lowerer.unsupported("JSR1090", t, "extending generic classes");
               const baseDecl = propBase.decl;
               if (
                 baseDecl != null &&
@@ -746,7 +746,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
                 baseDecl.getStart() > decl.getStart()
               ) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   t,
                   `extending '${t.expression.getText()}' above the statement that assigns it (the property is still undefined when this class evaluates — Node throws here; assign the base first)`,
                 );
@@ -768,7 +768,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
                 ).length > 1;
             if (rebinds) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 t,
                 `extending the reassigned property '${t.expression.getText()}' (the runtime base is whichever assignment ran last — bind the class exactly once)`,
               );
@@ -780,7 +780,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         // so its statics queue ahead of the derived class's — the
         // recursion order delivers exactly that).
         if (t && ts.isClassExpression(t.expression)) {
-          if (t.typeArguments) lowerer.unsupported("SC1090", t, "extending generic classes");
+          if (t.typeArguments) lowerer.unsupported("JSR1090", t, "extending generic classes");
           const baseExpr = lowerer.lowerClassExpressionInfo(t.expression);
           base = baseExpr;
           continue;
@@ -803,7 +803,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           }
         }
         if (!t || !ts.isIdentifier(t.expression)) {
-          lowerer.unsupported("SC1090", clause, "extending computed expressions");
+          lowerer.unsupported("JSR1090", clause, "extending computed expressions");
         }
         const symbol = lowerer.resolveValueSymbol(t.expression);
         // Extending a REBINDABLE decorated class (analysis already ran —
@@ -816,7 +816,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           const directBase = symbol && lowerer.classBySymbol.get(symbol);
           if (directBase && directBase.classDecorators?.valueGlobalId !== undefined) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               t,
               `extending the decorated class '${directBase.def.jsName ?? directBase.def.name}' (its decorators may replace it — the runtime base would be the decoration result)`,
             );
@@ -828,7 +828,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         // the IR fields describe — a subclass layout would overlap them.
         if (lowerer.builtinErrorInfoOf(symbol)?.def.name === "%DOMException") {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             t,
             "extending DOMException (its runtime layout carries hidden slots a subclass would overlap — extend Error and set name/code yourself)",
           );
@@ -858,7 +858,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           const instBase = mappedBase?.kind === "object" ? lowerer.classes.get(mappedBase.className) : undefined;
           if (!instBase || instBase.generic) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               t,
               `extending the generic class '${t.expression.text}' without a compiled concrete instantiation (the type arguments must map — see the instantiation's own diagnostic)`,
             );
@@ -866,11 +866,11 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           base = instBase;
           continue;
         }
-        if (t.typeArguments) lowerer.unsupported("SC1090", t, "extending generic classes");
+        if (t.typeArguments) lowerer.unsupported("JSR1090", t, "extending generic classes");
         base = named;
         if (!base) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             t,
             `extending classes not declared in the program ('${t.expression.text}')`,
           );
@@ -929,19 +929,19 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             ? (genericFieldFnNodeOf(member) as ts.ArrowFunction | ts.FunctionExpression)
             : member;
         if (!ts.isIdentifier(member.name) && !ts.isPrivateIdentifier(member.name)) {
-          lowerer.unsupported("SC1090", member, "computed generic method names");
+          lowerer.unsupported("JSR1090", member, "computed generic method names");
         }
-        if (fnNode.asteriskToken) lowerer.unsupported("SC1071", member);
+        if (fnNode.asteriskToken) lowerer.unsupported("JSR1071", member);
         const mName = (member.name as ts.Identifier | ts.PrivateIdentifier).text;
         const typeParams: ts.Symbol[] = [];
         for (const tp of fnNode.typeParameters!) {
           const sym = lowerer.checker.getSymbolAtLocation(tp.name);
-          if (!sym) lowerer.unsupported("SC1090", member, "this method form");
+          if (!sym) lowerer.unsupported("JSR1090", member, "this method form");
           typeParams.push(sym);
         }
         for (const param of fnNode.parameters) {
           if (!ts.isIdentifier(param.name) && !ts.isObjectBindingPattern(param.name) && !ts.isArrayBindingPattern(param.name)) {
-            lowerer.unsupported("SC1031", param);
+            lowerer.unsupported("JSR1031", param);
           }
         }
         (isStatic ? genericStatics : genericMethods).set(mName, {
@@ -1028,7 +1028,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             const type = lowerer.irTypeOf(member.name);
             if (type.kind === "void") lowerer.badType(member.name, lowerer.typeOf(member.name));
             if (type.kind === "dyn") {
-              lowerer.unsupported("SC1090", member.name, "'unknown'-typed static fields");
+              lowerer.unsupported("JSR1090", member.name, "'unknown'-typed static fields");
             }
             staticFields.push({
               name: member.name.text,
@@ -1103,7 +1103,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               findGenericMethodOn(lowerer, base, pname) !== null)
           ) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               memberName,
               `redeclaring the private name '${pname}' of a base class (JS gives each class its own distinct '${pname}' slot; these layouts have one slot per name — rename one)`,
             );
@@ -1146,13 +1146,13 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               }
             }
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               memberName,
               `overriding EventEmitter's 'emit' outside the forwarding shape (${reason ?? "its parameters do not resolve statically"}; the compiled form is \`emit(event: string, ...args: unknown[]): boolean\`)`,
             );
           }
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             memberName,
             `overriding the EventEmitter member '${memberName.text}' (the runtime owns the emitter surface)`,
           );
@@ -1174,14 +1174,14 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             const name = memberName.text;
             if (STREAM_API_MEMBERS.has(name) || STREAM_PROP_MEMBERS.has(name)) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 memberName,
                 `overriding the stream member '${name}' (the runtime owns the stream surface)`,
               );
             }
             if (name === "_writev" || name === "_construct") {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 memberName,
                 `declaring '${name}' on a stream subclass (${name === "_writev" ? "batched writes are" : "deferred construction is"} not lowered — writes deliver one chunk at a time)`,
               );
@@ -1190,7 +1190,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             for (const [option, methodName] of UNDERSCORE_METHODS) {
               if (name === methodName && !accepted.includes(option)) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   memberName,
                   `declaring '${name}' on a ${streamBase.def.name.slice(1)} subclass (its constructor consumes ${accepted.map((a) => `'${UNDERSCORE_METHODS.get(a)}'`).join("/")})`,
                 );
@@ -1213,13 +1213,13 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           if (modifiers?.some((m) => m.kind === ts.SyntaxKind.AccessorKeyword)) {
             // `accessor x = 1` desugars (in JS) to a private slot plus a
             // get/set pair — declare the field and accessors explicitly.
-            lowerer.unsupported("SC1090", member, "auto-accessor fields ('accessor x')");
+            lowerer.unsupported("JSR1090", member, "auto-accessor fields ('accessor x')");
           }
           // #private fields ride the ordinary field machinery — the '#'
           // name is unspellable publicly, so the slot never collides, and
           // enumeration surfaces (inspect) exclude it like Node.
           if (!ts.isIdentifier(member.name) && !ts.isPrivateIdentifier(member.name)) {
-            lowerer.unsupported("SC1090", member, "computed field names");
+            lowerer.unsupported("JSR1090", member, "computed field names");
           }
           // A field initialized with a GENERIC arrow/function expression
           // (`time = async <T>(label, fn) => {...}` — the Output.time
@@ -1238,14 +1238,14 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             isGenericCallableMemberType(lowerer.typeOf(member.name), lowerer.checker)
           ) {
             if (fields.has(member.name.text)) {
-              lowerer.unsupported("SC1090", member.name, "redeclaring inherited fields");
+              lowerer.unsupported("JSR1090", member.name, "redeclaring inherited fields");
             }
             if (lowerer.findMethodOn(base, member.name.text)) {
-              lowerer.unsupported("SC1090", member.name, "fields shadowing inherited methods");
+              lowerer.unsupported("JSR1090", member.name, "fields shadowing inherited methods");
             }
             if (findGenericMethodOn(lowerer, base, member.name.text)) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 member.name,
                 `redeclaring the inherited generic member '${member.name.text}' (generic members dispatch statically, so the base's call sites could never reach this redeclaration)`,
               );
@@ -1259,7 +1259,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // fence, field form.
           if (findGenericMethodOn(lowerer, base, member.name.text)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               member.name,
               `fields shadowing the inherited generic member '${member.name.text}' (generic members dispatch statically and would never reach this field's value)`,
             );
@@ -1305,7 +1305,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               continue;
             }
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               member.name,
               member.initializer
                 ? "redeclaring inherited fields at a different type"
@@ -1313,7 +1313,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             );
           }
           if (lowerer.findMethodOn(base, member.name.text)) {
-            lowerer.unsupported("SC1090", member.name, "fields shadowing inherited methods");
+            lowerer.unsupported("JSR1090", member.name, "fields shadowing inherited methods");
           }
           // Initializer-less fields whose type ADMITS undefined start as
           // JS's undefined (the allocation writes the interned undefined
@@ -1324,7 +1324,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // Node reads undefined — so it needs a definite-assignment
           // guarantee. tsc's strictPropertyInitialization is that
           // guarantee; where the program waives it — a `x!: T` assertion,
-          // or a project tsconfig with the option off (scriptc adopts the
+          // or a project tsconfig with the option off (js-rust adopts the
           // project's strictness knobs) — the field goes on the deferred
           // list checked against the constructor after the member loop
           // (the constructor may be declared later in the class body).
@@ -1358,7 +1358,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // ABI (its parameter types are supersets by the
           // overload-compatibility rules).
           if (!member.body) continue;
-          if (ctor) lowerer.unsupported("SC1090", member, "constructor overloads");
+          if (ctor) lowerer.unsupported("JSR1090", member, "constructor overloads");
           // PARAMETER PROPERTIES (`constructor(public x: number)`): pure
           // sugar — the parameter declares a field and assigns it from the
           // parameter's value. Visibility (public/private/protected) and
@@ -1384,13 +1384,13 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             if (!isParamProp) {
               // Non-keyword modifiers (parameter decorators) are rejected
               // by tsc under standard decorators; defensive.
-              if (p.modifiers?.length) lowerer.unsupported("SC1090", p, "this parameter form");
+              if (p.modifiers?.length) lowerer.unsupported("JSR1090", p, "this parameter form");
               continue;
             }
             // tsc rejects binding patterns (TS1187) and rest params
             // (TS1317) as parameter properties; defensive.
             if (!ts.isIdentifier(p.name) || p.dotDotDotToken) {
-              lowerer.unsupported("SC1090", p, "this parameter property form");
+              lowerer.unsupported("JSR1090", p, "this parameter property form");
             }
             const name = (p.name as ts.Identifier).text;
             const shape = lowerer.paramShape(p);
@@ -1413,20 +1413,20 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
                 inheritedType.kind === "union" &&
                 typeEquals(lowerer.stripUndefinedArm(inheritedType), type);
               if (!readonlyOverride) {
-                lowerer.unsupported("SC1090", p.name, "redeclaring inherited fields");
+                lowerer.unsupported("JSR1090", p.name, "redeclaring inherited fields");
               }
               paramProps.push({ name, type: inheritedType, param: p, redeclared: true });
               continue;
             }
             if (lowerer.findMethodOn(base, name)) {
-              lowerer.unsupported("SC1090", p.name, "fields shadowing inherited methods");
+              lowerer.unsupported("JSR1090", p.name, "fields shadowing inherited methods");
             }
             paramProps.push({ name, type, param: p });
           }
           ctor = member;
         } else if (ts.isMethodDeclaration(member)) {
           const mName = classMemberNameOf(lowerer, member.name);
-          if (mName === null) lowerer.unsupported("SC1090", member, "computed method names");
+          if (mName === null) lowerer.unsupported("JSR1090", member, "computed method names");
           // Sync PUBLIC generator methods stay fenced because virtualCall
           // dispatch cannot hold spawn wrappers. Async generator methods
           // use the existing static async-method dispatch discipline;
@@ -1436,7 +1436,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             member.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword) === true;
           if (member.asteriskToken !== undefined && !asyncGenerator && !ts.isPrivateIdentifier(member.name)) {
             lowerer.unsupported(
-              "SC1071",
+              "JSR1071",
               member,
               "generator methods (a #private generator method compiles — privates never dispatch dynamically; or declare a module-level function* and call it from the method)",
             );
@@ -1454,18 +1454,18 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             // body, which an abstract declaration never has.
             if (member.typeParameters !== undefined) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 member,
                 "abstract generic methods (generic methods monomorphize from the nearest declaration's body, and an abstract declaration has none)",
               );
             }
             const { shapes, ret } = abstractMemberSignature(lowerer, member);
             if (fields.has(mName)) {
-              lowerer.unsupported("SC1090", member.name, "methods shadowing inherited fields");
+              lowerer.unsupported("JSR1090", member.name, "methods shadowing inherited fields");
             }
             if (findGenericMethodOn(lowerer, base, mName)) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 member.name,
                 `overriding the inherited generic method '${mName}' with a non-generic method (generic methods dispatch statically and would never reach this override)`,
               );
@@ -1481,7 +1481,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
                 !typeEquals(overridden.sig.ret, ret))
             ) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 member.name,
                 "overriding a method with a different signature (parameter and return types must match the base declaration exactly)",
               );
@@ -1506,11 +1506,11 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // calls vs vtable slots — cannot see each other's overrides).
           if (member.typeParameters !== undefined) {
             if (fields.has(mName)) {
-              lowerer.unsupported("SC1090", member.name, "methods shadowing inherited fields");
+              lowerer.unsupported("JSR1090", member.name, "methods shadowing inherited fields");
             }
             if (lowerer.findMethodOn(base, mName)) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 member.name,
                 `overriding the inherited method '${mName}' with a generic method (generic methods dispatch statically, so the base's vtable slot could never reach this override)`,
               );
@@ -1530,7 +1530,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             if (lowerer.findMethodOn(base, mName)?.sig.throwOnlyReturnAbi ||
                 (mName === "toString" && base !== null && lowerer.errorHierarchyClassOf(base.def.name))) {
               lowerer.unsupported(
-                "SC1090", member.name,
+                "JSR1090", member.name,
                 `overriding a method with an async method '${mName}' (async methods dispatch statically — the vtable slot machinery has no fiber-spawn story)`,
               );
             }
@@ -1573,11 +1573,11 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           const { shapes, funcType: ft } = lowerer.lambdaSignature(member);
           if (ft.ret.kind === "dyn") ft.ret = classFactoryReturnType(lowerer, member) ?? ft.ret;
           if (fields.has(mName)) {
-            lowerer.unsupported("SC1090", member.name, "methods shadowing inherited fields");
+            lowerer.unsupported("JSR1090", member.name, "methods shadowing inherited fields");
           }
           if (findGenericMethodOn(lowerer, base, mName)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               member.name,
               `overriding the inherited generic method '${mName}' with a non-generic method (generic methods dispatch statically and would never reach this override)`,
             );
@@ -1625,7 +1625,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               !typeEquals(overridden.sig.ret, ft.ret))
           ) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               member.name,
               "overriding a method with a different signature (parameter and return types must match the base declaration exactly)",
             );
@@ -1638,7 +1638,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // put a spawn wrapper behind a virtual slot, so it fences.
           if (overridden && (asyncMember || overridden.sig.async === true)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               member.name,
               `overriding ${overridden.sig.async === true ? "the async method" : "a method with an async method"} '${mName}' (async methods dispatch statically — the vtable slot machinery has no fiber-spawn story)`,
             );
@@ -1676,7 +1676,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // #private accessors collect as "get:#x"/"set:#x" — the same
           // reserved spelling, one more unspellable segment.
           if (!ts.isIdentifier(member.name) && !ts.isPrivateIdentifier(member.name)) {
-            lowerer.unsupported("SC1090", member, "computed accessor names");
+            lowerer.unsupported("JSR1090", member, "computed accessor names");
           }
           // ABSTRACT accessors are the abstract-method story with property
           // syntax: body-less by definition, they enter `methods` (marked
@@ -1684,12 +1684,12 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // and override exactness verbatim; no module function exists.
           const abstractAccessor =
             ts.getModifiers(member)?.some((m) => m.kind === ts.SyntaxKind.AbstractKeyword) === true;
-          if (!member.body && !abstractAccessor) lowerer.unsupported("SC1090", member, "bodyless accessors");
+          if (!member.body && !abstractAccessor) lowerer.unsupported("JSR1090", member, "bodyless accessors");
           const prop = member.name.text;
           const mName = `${isGet ? "get" : "set"}:${prop}`;
           if (fields.has(prop) && !(isGet && prop === "message" && schema !== null && (schema.form === "error" || schema.form === "taggedError") && !schema.fields.properties.some((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === "message") && !decl.members.some((m) => ts.isSetAccessor(m) && ts.isIdentifier(m.name) && m.name.text === "message"))) {
             // tsc rejects field/accessor mixing (TS2610/2611); defensive. A schema error class without a `message` prop may shadow the Error base's slot with a getter (the kernel stamps no own message — Effect's semantics).
-            lowerer.unsupported("SC1090", member.name, "accessors sharing a name with a field");
+            lowerer.unsupported("JSR1090", member.name, "accessors sharing a name with a field");
           }
           let sig: { params: ParamShape[]; ret: IrType };
           if (isGet) {
@@ -1708,7 +1708,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           const ownType = isGet ? sig.ret : sig.params[0]!.type;
           if (twinType && !typeEquals(twinType, ownType)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               member.name,
               `getter/setter pairs with different types (the property '${prop}' must have one type)`,
             );
@@ -1723,7 +1723,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               !typeEquals(overridden.sig.ret, sig.ret))
           ) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               member.name,
               "overriding an accessor with a different type (the property type must match the base declaration exactly)",
             );
@@ -1735,9 +1735,9 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           // below reasons about accessors that EXIST on the instance.
           if (!abstractAccessor) accessorNodes.set(mName, member);
         } else if (ts.isIndexSignatureDeclaration(member)) {
-          lowerer.unsupported("SC1090", member, "index signatures");
+          lowerer.unsupported("JSR1090", member, "index signatures");
         } else if (!ts.isSemicolonClassElement(member)) {
-          lowerer.unsupported("SC1090", member, `syntax '${ts.SyntaxKind[member.kind]}'`);
+          lowerer.unsupported("JSR1090", member, `syntax '${ts.SyntaxKind[member.kind]}'`);
         }
       }
 
@@ -1804,7 +1804,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             deferredInitFields.add(f.name);
             continue;
           }
-          lowerer.unsupported("SC1090", f.node, f.why);
+          lowerer.unsupported("JSR1090", f.node, f.why);
         }
       }
 
@@ -1833,7 +1833,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               // Unreachable when the base pair agrees (induction through
               // the exactness rule); a base setter-only + new getter of a
               // different type would break the slot signature.
-              lowerer.unsupported("SC1090", node.name, "accessors whose getter and inherited setter types differ");
+              lowerer.unsupported("JSR1090", node.name, "accessors whose getter and inherited setter types differ");
             }
             methods.set(`set:${prop}`, { params: [baseSet.sig.params[0]!], ret: VOID });
             throwingSetters.push(prop);
@@ -1844,7 +1844,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
           const baseGet = lowerer.findMethodOn(base, `get:${prop}`);
           if (baseGet && baseGet.sig.abstract !== true) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               node.name,
               `overriding only the setter of an inherited accessor pair (JS shadows the inherited getter — reads of '${prop}' would yield undefined; declare the getter too)`,
             );
@@ -1901,7 +1901,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               // inherited) are writes, not declarations.
               if (fields.has(name)) continue;
               if (methods.has(name) || lowerer.findMethodOn(base, name)) {
-                lowerer.unsupported("SC1090", assign, "constructor-assigned fields shadowing methods");
+                lowerer.unsupported("JSR1090", assign, "constructor-assigned fields shadowing methods");
               }
               const sym = lowerer.checker.getSymbolAtLocation(assign);
               const t = sym ? lowerer.checker.getTypeOfSymbol(sym) : undefined;
@@ -1958,7 +1958,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
                 // Two DISTINCT Symbol(...) consts with one description in
                 // one layout would need one printable name for two slots.
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   lhs,
                   `distinct symbol keys sharing the printable name '${key.fieldName}' in one class`,
                 );
@@ -2012,7 +2012,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             const keySym = lateBoundKeySymOf(lowerer, p);
             if (keySym && symbolFields.has(keySym)) continue;
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               site,
               "symbol-keyed class fields outside the supported form (a module-level `const k = Symbol('desc')` key, assigned unconditionally at the top of the constructor)",
             );
@@ -2038,7 +2038,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
             }
           }
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             site,
             `fields assigned outside the constructor's top level ('this.${p.name}' would be undefined until the first assignment runs — assign it unconditionally at the top of the constructor)`,
           );
@@ -2067,7 +2067,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       const mixinForwarding = mixin !== undefined && ctor !== null && mixinForwardingCtor(lowerer, ctor);
       if (mixin && ctor && !mixinForwarding && ctor.parameters.some((p) => p.dotDotDotToken)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           ctor.parameters.find((p) => p.dotDotDotToken)!,
           "mixin constructors whose rest parameter does anything but forward (`super(...args)` as the first statement is the compiled shape)",
         );
@@ -2157,7 +2157,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         const typeParams: ts.Symbol[] = [];
         for (const tp of decl.typeParameters!) {
           const sym = lowerer.checker.getSymbolAtLocation(tp.name);
-          if (!sym) lowerer.unsupported("SC1090", tp, "this type parameter form");
+          if (!sym) lowerer.unsupported("JSR1090", tp, "this type parameter form");
           typeParams.push(sym);
         }
         info.generic = {
@@ -2463,7 +2463,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         const sigs = lowerer.checker.getCallSignatures(t);
         if (sigs.length === 1 && sigs[0]!.getParameters().length > 1) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             d,
             "class decorators that take the standard 'context' parameter (its object — addInitializer, metadata — has no static lowering; single-parameter decorators compile)",
           );
@@ -2471,7 +2471,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         const mapped = lowerer.mapTypeOf(t);
         if (!mapped || mapped.kind !== "func" || mapped.rest === true || mapped.params.length > 1) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             d,
             "class decorators without one concrete (class) => class-or-void signature ('any'-typed and generic decorators have no compilable call ABI — declare the parameter as the class type)",
           );
@@ -2491,7 +2491,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
                 })()));
           if (!paramOk) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               d,
               `class decorators whose parameter is not the decorated class ('${display}' cannot flow into a '${lowerer.fmt(p)}' slot — declare the parameter as 'typeof ${display}' or a base class sharing its constructor signature)`,
             );
@@ -2514,14 +2514,14 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
               })());
           if (!retOk) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               d,
               `class decorators returning '${lowerer.fmt(ret)}' (a replacement must be '${display}' itself or a subclass sharing its constructor signature — tsc's structural check admits shapes the compiled nominal hierarchy cannot rebind)`,
             );
           }
         } else if (ret.kind !== "void") {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             d,
             `class decorators returning '${lowerer.fmt(ret)}' (supported returns: the decorated class type, a subclass with the same constructor signature, or void)`,
           );
@@ -2537,14 +2537,14 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         // resolve the class directly, not through the rebound binding).
         if (info.subclasses.length > 0) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             cd.nodes[0]!,
             `class decorators that can replace a class with subclasses ('${info.subclasses[0]!.def.jsName ?? info.subclasses[0]!.def.name}' extends '${display}', but the runtime base would be the decoration result — return void, or decorate the leaf classes)`,
           );
         }
         if (info.decl && !ts.isSourceFile(info.decl.parent)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             cd.nodes[0]!,
             "class decorators that can replace a namespace-nested class (qualified references resolve the declaration directly — return void, or declare the class at top level)",
           );
@@ -2710,14 +2710,14 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       // single constructor ABI. INSTANTIATIONS have class objects
       // (`const B = Box<number>`, `new (v: number) => Box<number>` slots).
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         blame,
         `generic classes as values ('typeof ${display}' keeps the type parameter — instantiation expressions ('${display}<number>') and concrete constructor-typed slots compile)`,
       );
     }
     if (info.builtinError || info.builtinEmitter || info.builtinStream !== undefined) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         blame,
         `builtin classes as values ('${display}' is runtime-provided — reference program-declared classes instead)`,
       );
@@ -2733,7 +2733,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       })()
     ) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         blame,
         `classes extending builtin bases as values ('${display}' inherits a runtime-provided constructor)`,
       );
@@ -2791,7 +2791,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     // reaching up the chain — fenced rather than silently resolved.
     if (found && expr.name.text.startsWith("#") && found.declarer !== info) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `reading the private static '${expr.name.text}' through the subclass '${info.def.name.replace(/^%|^%m\d+\./, "")}' (JS brands the declaring class object alone — Node throws a TypeError here; spell the declaring class's name)`,
       );
@@ -2861,14 +2861,14 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     // it misses into a diagnostic instead of a stack overflow.
     if (lowerer.collectingExprClasses.has(expr)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "class expressions whose extends chain re-enters their own collection (a cyclic base through property assignments)",
       );
     }
     if (lowerer.instantiationContext) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "class expressions inside generic functions (each instantiation would need its own class)",
       );
@@ -2878,7 +2878,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       if (ts.isFunctionLike(p) || ts.isClassStaticBlockDeclaration(p)) {
         if (esbuildOnce && ts.isArrowFunction(p)) break;
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "class expressions inside functions (each evaluation creates a DISTINCT class in JS — fresh identity, fresh statics; declare the class at top level)",
         );
@@ -2924,7 +2924,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
         (ts.isExpressionStatement(holder) && ts.isSourceFile(holder.parent));
       if (!wholeInit) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "class expressions with static initializers or static blocks outside a whole-initializer position (their declaration-time code must run exactly where the expression evaluates — bind the class in its own top-level `const C = class …` statement)",
         );
@@ -3133,7 +3133,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     // declaring class itself — `D.#s` is Node's TypeError.
     if (access.name.text.startsWith("#") && throughValue && !classValueIsExactlyOwn(lowerer, access.expression, info)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `calling the private static '${access.name.text}' through a class value (JS brands the declaring class object alone — call it through the class's own name)`,
       );
@@ -3141,7 +3141,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     const found = findStaticOn(lowerer, info, access.name.text);
     if (found && access.name.text.startsWith("#") && found.declarer !== info) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `calling the private static '${access.name.text}' through the subclass '${info.def.name.replace(/^%|^%m\d+\./, "")}' (JS brands the declaring class object alone — Node throws a TypeError here; spell the declaring class's name)`,
       );
@@ -3154,7 +3154,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       if (!gfound) return null;
       if (throughValue && staticShadowBelow(lowerer, info, access.name.text)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           `calling the static member '${access.name.text}' through a class value (a subclass of '${info.def.name.replace(/^%|^%m\d+\./, "")}' redeclares it, so the runtime class decides which declaration answers)`,
         );
@@ -3165,7 +3165,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     }
     if (throughValue && staticShadowBelow(lowerer, info, access.name.text)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `calling the static member '${access.name.text}' through a class value (a subclass of '${info.def.name.replace(/^%|^%m\d+\./, "")}' redeclares it, so the runtime class decides which declaration answers)`,
       );
@@ -3216,7 +3216,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       // side-effect-free receivers are claimed (the instanceOf fold
       // rule); computed ones meet the pointed fence with a bindable fix.
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "static member access through a computed class-value expression (bind the class value to a variable first)",
       );
@@ -3228,7 +3228,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     const found = findStaticOn(lowerer, info, member);
     if (!found) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `the static member '${member}' of class '${info.def.name.replace(/^%|^%m\d+\./, "")}' (static accessors and initializer-less static fields have no lowering, and Function members like .call/.bind/.prototype have no value form)`,
       );
@@ -3244,14 +3244,14 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     if (member.startsWith("#")) {
       if (!classValueIsExactlyOwn(lowerer, expr.expression, info)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `reading the private static '${member}' through a class value (JS brands the declaring class object alone — spell the declaring class's name)`,
         );
       }
       if (found.declarer !== info) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `reading the private static '${member}' through the subclass '${info.def.name.replace(/^%|^%m\d+\./, "")}' (JS brands the declaring class object alone — Node throws a TypeError here; spell the declaring class's name)`,
         );
@@ -3259,7 +3259,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
     }
     if (staticShadowBelow(lowerer, info, member)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `reading the static member '${member}' through a class value (a subclass of '${info.def.name.replace(/^%|^%m\d+\./, "")}' redeclares it, so the runtime class decides which declaration answers)`,
       );
@@ -3279,7 +3279,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
    * the generic case fences at the caller). */
   function abstractMemberSignature(lowerer: Lowerer, member: ts.MethodDeclaration): { shapes: ParamShape[]; ret: IrType } {
     for (const param of member.parameters) {
-      if (!ts.isIdentifier(param.name)) lowerer.unsupported("SC1031", param);
+      if (!ts.isIdentifier(param.name)) lowerer.unsupported("JSR1031", param);
     }
     return { shapes: lowerer.paramShapes(member.parameters), ret: lowerer.declaredReturnType(member, member.name) };
   }
@@ -3396,7 +3396,7 @@ export function collectClassShapeInner(lowerer: Lowerer, decl: ts.ClassLikeDecla
       const refound = exact ? findGenericMethodOn(lowerer, exact, name) : null;
       if (!refound) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           `calling the generic method '${name}' through a receiver whose runtime class may override it (a subclass of '${recvInfo.def.name.replace(/^%|^%m\d+\./, "")}' redeclares it and generic methods dispatch statically — bind the receiver to a const initialized with its 'new' expression)`,
         );
@@ -3774,7 +3774,7 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
           // all-paths-return rule (the retag-helper convention).
           {
             kind: "throw",
-            value: { kind: "strLit", value: "scriptc: internal error: iterator drain fell through", type: STRING, loc },
+            value: { kind: "strLit", value: "js-rust: internal error: iterator drain fell through", type: STRING, loc },
             loc,
           },
         ],
@@ -3837,7 +3837,7 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
           { kind: "while", cond: { kind: "boolLit", value: true, type: BOOL, loc }, body: loop, loc },
           {
             kind: "throw",
-            value: { kind: "strLit", value: "scriptc: internal error: iterator drain fell through", type: STRING, loc },
+            value: { kind: "strLit", value: "js-rust: internal error: iterator drain fell through", type: STRING, loc },
             loc,
           },
         ],
@@ -4076,14 +4076,14 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
       const loc = locOf(pp.param);
       const local = ts.isIdentifier(pp.param.name) ? lowerer.resolveLocal(pp.param.name) : null;
       if (!local) {
-        lowerer.unsupported("SC1090", pp.param, "this parameter property form");
+        lowerer.unsupported("JSR1090", pp.param, "this parameter property form");
       }
       let value: IrExpr = { kind: "varRef", localId: local.id, type: local.type, loc };
       value = lowerer.coerceInto(pp.param, value, pp.type);
       if (!typeEquals(value.type, pp.type)) {
         // Defensive: own parameter properties are slot-exact; the one
         // supported inherited redeclaration wraps T into `T | undefined`.
-        lowerer.unsupported("SC1090", pp.param, "this parameter property form");
+        lowerer.unsupported("JSR1090", pp.param, "this parameter property form");
       }
       out.push({
         kind: "fieldSet",
@@ -4127,12 +4127,12 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
         lowerer.bumpFileStat(locOf(stmt).file, "total");
       }
       try {
-        if (superSeen) lowerer.unsupported("SC1090", stmt, "multiple super() calls");
+        if (superSeen) lowerer.unsupported("JSR1090", stmt, "multiple super() calls");
         superSeen = true;
         const base = superBaseOf(info)!;
         if (base.builtinEmitter && superCall.arguments.length > 0) {
           // @types/node admits super({ captureRejections }) — no lowering.
-          lowerer.unsupported("SC1090", superCall, "EventEmitter constructor options ('captureRejections')");
+          lowerer.unsupported("JSR1090", superCall, "EventEmitter constructor options ('captureRejections')");
         }
         if (base.builtinStream) {
           // super(options?) into a runtime stream base: the stream spoke
@@ -4179,7 +4179,7 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
       // constructor-level backstop so a half-initialized ctor never emits.
       lowerer.pushDiag(
         unsupportedDiag(
-          "SC1090",
+          "JSR1090",
           locOf(info.ctor!),
           "super() calls anywhere but as a top-level constructor statement",
         ),
@@ -4265,7 +4265,7 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
     const cls = lowerer.currentClass;
     if (!cls?.base) {
       // tsc rejects super outside derived-class bodies first; defensive.
-      lowerer.unsupported("SC1090", access, "'super' outside a derived class");
+      lowerer.unsupported("JSR1090", access, "'super' outside a derived class");
     }
     // An emit-override SPECIALIZATION body's forward — `super.emit(event,
     // ...args)` — carries no literal event name; the specialization's own
@@ -4281,7 +4281,7 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
       const gfound = findGenericMethodOn(lowerer, cls.base, access.name.text);
       if (gfound) {
         const thisL = lowerer.resolveThis();
-        if (!thisL) lowerer.unsupported("SC1080", access);
+        if (!thisL) lowerer.unsupported("JSR1080", access);
         const instance = genericCallInstance(lowerer, call, gfound.info);
         const loc = locOf(call);
         const thisRef: IrExpr = { kind: "varRef", localId: thisL.id, type: thisL.type, loc };
@@ -4304,15 +4304,15 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
         const viaEmitter = lowerEmitterSuperCall(lowerer, call, access, cls);
         if (viaEmitter) return viaEmitter;
       }
-      lowerer.unsupported("SC1090", access, `'super.${access.name.text}' (no base class declares it)`);
+      lowerer.unsupported("JSR1090", access, `'super.${access.name.text}' (no base class declares it)`);
     }
     // tsc rejects super-access of abstract members (TS2513); defensive —
     // no function exists behind an abstract declaration.
     if (found.sig.abstract === true) {
-      lowerer.unsupported("SC1090", access, `'super.${access.name.text}' of an abstract method`);
+      lowerer.unsupported("JSR1090", access, `'super.${access.name.text}' of an abstract method`);
     }
     const thisLocal = lowerer.resolveThis();
-    if (!thisLocal) lowerer.unsupported("SC1080", access);
+    if (!thisLocal) lowerer.unsupported("JSR1080", access);
     const loc = locOf(call);
     const thisRef: IrExpr = { kind: "varRef", localId: thisLocal.id, type: thisLocal.type, loc };
     const args = lowerer.completeArgs(call.arguments, found.sig.params, loc, call);
@@ -4334,10 +4334,10 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
   export function superThisRef(lowerer: Lowerer, access: ts.PropertyAccessExpression): { thisRef: IrExpr; base: ClassInfo } {
     const cls = lowerer.currentClass;
     if (!cls?.base) {
-      lowerer.unsupported("SC1090", access, "'super' outside a derived class");
+      lowerer.unsupported("JSR1090", access, "'super' outside a derived class");
     }
     const thisLocal = lowerer.resolveThis();
-    if (!thisLocal) lowerer.unsupported("SC1080", access);
+    if (!thisLocal) lowerer.unsupported("JSR1080", access);
     const loc = locOf(access);
     return {
       thisRef: { kind: "varRef", localId: thisLocal.id, type: thisLocal.type, loc },
@@ -4354,7 +4354,7 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
     const found = lowerer.findMethodOn(base, `get:${name}`);
     if (!found) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         access,
         lowerer.findMethodOn(base, name)
           ? `bound method references through 'super' (call 'super.${name}(...)' directly)`
@@ -4363,7 +4363,7 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
     }
     // tsc rejects super-access of abstract members (TS2513); defensive.
     if (found.sig.abstract === true) {
-      lowerer.unsupported("SC1090", access, `'super.${name}' of an abstract accessor`);
+      lowerer.unsupported("JSR1090", access, `'super.${name}' of an abstract accessor`);
     }
     lowerer.noteEdge(`%${found.declarer.def.name}.get:${name}`);
     return {
@@ -4385,14 +4385,14 @@ export function lowerClassMembers(lowerer: Lowerer, info: ClassInfo): IrFunction
     const found = lowerer.findMethodOn(base, `set:${name}`);
     if (!found) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         access,
         `assignment to 'super.${name}' (no base class declares a setter for it)`,
       );
     }
     // tsc rejects super-access of abstract members (TS2513); defensive.
     if (found.sig.abstract === true) {
-      lowerer.unsupported("SC1090", access, `assignment to 'super.${name}' of an abstract accessor`);
+      lowerer.unsupported("JSR1090", access, `assignment to 'super.${name}' of an abstract accessor`);
     }
     lowerer.noteEdge(`%${found.declarer.def.name}.set:${name}`);
     const value = lowerer.lowerExprExpecting(rhs, found.sig.params[0]!.type);
@@ -4473,7 +4473,7 @@ function genericNewTarget(lowerer: Lowerer, expr: ts.NewExpression, info: ClassI
 function fenceDecorationThrows(lowerer: Lowerer, info: ClassInfo, blame: ts.Node): void {
   if (info.decorationThrows === undefined) return;
   lowerer.unsupported(
-    "SC1090",
+    "JSR1090",
     blame,
     `using the class '${info.def.jsName || info.def.name}' whose decoration provably throws ('${info.decorationThrows.name}' is an ambient name nothing defines — the class statement crashes before the binding exists)`,
   );
@@ -4495,7 +4495,7 @@ function lowerProgramClassNew(lowerer: Lowerer, expr: ts.NewExpression, declared
     );
   }
   if (lowerer.inheritsBuiltinEmitterCtor(info) && (expr.arguments ?? []).length > 0) {
-    lowerer.unsupported("SC1090", expr.arguments![0]!, "EventEmitter constructor options ('captureRejections')");
+    lowerer.unsupported("JSR1090", expr.arguments![0]!, "EventEmitter constructor options ('captureRejections')");
   }
   // A ctor-less chain into a builtin error base inherits `new
   // C(message?)` — completed by the error rule (one plain string),
@@ -4549,7 +4549,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
       const emitterInfo = lowerer.builtinEmitterInfoOf(resolved);
       if (emitterInfo) {
         if ((expr.arguments ?? []).length > 0) {
-          lowerer.unsupported("SC1090", expr.arguments![0]!, "EventEmitter constructor options ('captureRejections')");
+          lowerer.unsupported("JSR1090", expr.arguments![0]!, "EventEmitter constructor options ('captureRejections')");
         }
         return {
           kind: "libCall",
@@ -4579,14 +4579,14 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
         // routes through the class VALUE; the qualified one fences.
         if (info?.classDecorators?.valueGlobalId !== undefined) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "constructing a decorated class through a qualified name (a replacing decorator rebinds the class name — construct through the bare name)",
           );
         }
         if (info) return lowerProgramClassNew(lowerer, expr, info, loc);
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `constructing '${expr.expression.name.text}' (a namespace member with no class lowering)`,
         );
@@ -4728,7 +4728,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
       const emitterInfo = lowerer.builtinEmitterInfoOf(symbol);
       if (emitterInfo) {
         if ((expr.arguments ?? []).length > 0) {
-          lowerer.unsupported("SC1090", expr.arguments![0]!, "EventEmitter constructor options ('captureRejections')");
+          lowerer.unsupported("JSR1090", expr.arguments![0]!, "EventEmitter constructor options ('captureRejections')");
         }
         return {
           kind: "libCall",
@@ -4847,7 +4847,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
       // overwrite). Other seeds — another Map, general iterables — keep
       // the fence: never silently an empty map. Unsupported key/value
       // types get their half named specifically instead of the component
-      // fence (SC2009, which names Map slots at value positions elsewhere).
+      // fence (JSR2009, which names Map slots at value positions elsewhere).
       // Both Array() and new Array() share the elements/count lowering.
       // `new Object()` — the spec's OrdinaryObjectCreate, exactly what the
       // `{}` literal builds (fresh reference identity, no own properties) —
@@ -4920,7 +4920,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
         const keyIr = targs[0] ? lowerer.mapTypeOf(targs[0]) : null;
         if (targs[0] && (!keyIr || !isSupportedMapKey(keyIr, lowerer.nativeDynamicMaps))) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `Map keys of type '${lowerer.checker.typeToString(targs[0])}' ` +
               `(Map keys must be native scalar keys or checked-dynamic values)`,
@@ -4928,7 +4928,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
         }
         if (targs[1]) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `Map values of type '${lowerer.checker.typeToString(targs[1])}' ` +
               `(Map values must be number, string, boolean, records, class instances, ` +
@@ -4974,7 +4974,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
         if (type.kind !== "promise") lowerer.badType(expr, lowerer.typeOf(expr));
         const args = expr.arguments ?? [];
         if (args.length !== 1) {
-          lowerer.unsupported("SC1090", expr, "Promise construction without an executor");
+          lowerer.unsupported("JSR1090", expr, "Promise construction without an executor");
         }
         // `new Promise(setImmediate)` (the Node-suite early-exit shape):
         // the executor IS the stdlib setImmediate, so resolve rides the
@@ -5021,7 +5021,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
             // A non-contextually-typed executor VALUE whose second param
             // isn't the pinned (reason: Error) => void shape.
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               args[0]!,
               "Promise executors whose reject parameter is not '(reason: Error) => void'",
             );
@@ -5032,7 +5032,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
       // The lib fence's CONSTRUCTOR chokepoint: `new` of any other
       // stdlib-declared constructor (Date, WeakMap, Proxy,
       // ArrayBuffer, RegExp, ... — and @types/node's URL, AbortController,
-      // TextEncoder, ...) typechecks and reports SC2020 here. The named
+      // TextEncoder, ...) typechecks and reports JSR2020 here. The named
       // families carry pointed hints: each states WHY no honest static
       // lowering exists (or what to use instead).
       if (lowerer.isStdlibSymbol(symbol ?? undefined)) {
@@ -5215,7 +5215,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
           // poison this construction site, never an ICE.
           lowerer.flushDeferredClass(calleeT.className);
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "constructing through a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)",
           );
@@ -5226,7 +5226,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
         // so the construction site is the honest place to name it.
         if (info.generic) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "constructing through a class value of an uninstantiated generic type (annotate the slot with a concrete instantiation — e.g. 'new (v: number) => Box<number>')",
           );
@@ -5264,7 +5264,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
           const info = lowerer.classes.get(classType.className);
           if (!info || info.generic) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               expr,
               "constructing through an optional class value whose class has no concrete lowering",
             );
@@ -5302,7 +5302,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
         }
         if (classArms.length > 0) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "constructing through a union of class values (annotate the slot with the common constructor type — e.g. `new () => Base` — or narrow first)",
           );
@@ -5327,14 +5327,14 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
         const sym = raw && raw.flags & ts.SymbolFlags.Alias ? lowerer.checker.getAliasedSymbol(raw) : raw;
         const hint = sym && lowerer.isStdlibSymbol(sym) ? own(STDLIB_CTOR_HINTS, sym.name) : undefined;
         if (hint !== undefined) {
-          lowerer.unsupported("SC1090", expr, hint);
+          lowerer.unsupported("JSR1090", expr, hint);
         }
       }
     }
     // effect's own `new SqlError({ reason })`: a kernel error handle, not a program class.
     const sqlError = lowerSqlErrorNew(lowerer, expr);
     if (sqlError !== null) return sqlError;
-    lowerer.unsupported("SC1090", expr, "constructing values other than classes declared in the program");
+    lowerer.unsupported("JSR1090", expr, "constructing values other than classes declared in the program");
   }
 
 /** A getter/setter invocation over an accessor target's receiver — the
@@ -5358,7 +5358,7 @@ export function lowerNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
     if (found.sig.abstract === true && !lowerer.overrideBelow(info, member)) {
       lowerer.pushDiag(
         unsupportedDiag(
-          "SC1090",
+          "JSR1090",
           loc,
           `${member.startsWith("get:") ? "reads" : "writes"} of the abstract accessor '${member.slice(4)}' with no concrete implementation below the receiver's static class`,
         ),

@@ -325,7 +325,7 @@ impl Lowerer<'_> {
             let mut fields = std::collections::HashSet::new();
             // An unported option (`socket`, `session`, `ALPNProtocols` in
             // Recker's timing connector) reaches the runtime guard, which
-            // throws SC1031 when the call runs.
+            // throws JSR1031 when the call runs.
             let mut unported = false;
             for property in options.properties() {
                 if !matches!(

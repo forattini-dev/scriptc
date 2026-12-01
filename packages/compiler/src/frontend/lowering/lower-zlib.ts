@@ -73,12 +73,12 @@ function errorFirstBytesCallback(lowerer: Lowerer, node: ts.Expression): IrExpr 
     callback = { kind: "dynCheck", value: callback, type: funcOf([DYN, DYN], VOID), loc: locOf(node) };
   }
   if (callback.type.kind !== "func" || callback.type.params.length > 2) {
-    lowerer.unsupported("SC1090", node, "zlib callbacks must accept at most (error, buffer)");
+    lowerer.unsupported("JSR1090", node, "zlib callbacks must accept at most (error, buffer)");
   }
   const error = callback.type.params[0];
   if (error !== undefined && error.kind !== "dyn") {
     if (error.kind !== "union") {
-      lowerer.unsupported("SC1090", node, "zlib callback error parameters must be Error | null");
+      lowerer.unsupported("JSR1090", node, "zlib callback error parameters must be Error | null");
     }
     const def = lowerer.unions.get(error.unionId);
     const valid = !!def &&
@@ -86,11 +86,11 @@ function errorFirstBytesCallback(lowerer: Lowerer, node: ts.Expression): IrExpr 
       def.arms.some((arm) => arm.kind === "object" && arm.className === "%Error") &&
       def.arms.every((arm) => arm.kind === "nullT" || arm.kind === "undefinedT" ||
         (arm.kind === "object" && arm.className === "%Error"));
-    if (!valid) lowerer.unsupported("SC1090", node, "zlib callback error parameters must be Error | null");
+    if (!valid) lowerer.unsupported("JSR1090", node, "zlib callback error parameters must be Error | null");
   }
   const value = callback.type.params[1];
   if (value !== undefined && value.kind !== "dyn" && !(value.kind === "bytes" && value.elem === "u8")) {
-    lowerer.unsupported("SC1090", node, "zlib callback result parameters must be Buffer/Uint8Array values");
+    lowerer.unsupported("JSR1090", node, "zlib callback result parameters must be Buffer/Uint8Array values");
   }
   return voidizedCallback(lowerer, callback, locOf(node));
 }

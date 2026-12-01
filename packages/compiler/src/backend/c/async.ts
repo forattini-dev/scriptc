@@ -58,7 +58,7 @@ function emitArgPackAndTrampolinePrologue(
   ];
   const argPackLines = [
     `  ${pack} *sc_ap = malloc(sizeof *sc_ap);`,
-    `  if (!sc_ap) { scr_trap("scriptc: out of memory\\n"); }`,
+    `  if (!sc_ap) { scr_trap("js-rust: out of memory\\n"); }`,
     ...(lifted ? [`  sc_ap->sc_env = scr_closure_retain(sc_env);`] : []),
     ...fn.params.map((p) => `  sc_ap->${pname(p)} = ${pname(p)};`),
   ];

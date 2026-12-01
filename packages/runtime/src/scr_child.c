@@ -91,7 +91,7 @@ static size_t scr_child_arg_start(ScrStr *cmd, ScrArr *args) {
 #endif
 
 static void scr_child_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -1846,7 +1846,7 @@ static int pidfd_open(pid_t pid, unsigned int flags) {
 extern char **environ;
 
 static void scr_child_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -2008,7 +2008,7 @@ static ScrSpawnRes *scr_spawn_sync_core(ScrStr *cmd, ScrArr *args, double timeou
   int outfd[2] = {-1, -1}, errfd[2] = {-1, -1};
   bool cap_out = out_mode == 0, cap_err = err_mode == 0;
   if ((cap_out && pipe(outfd) != 0) || (cap_err && pipe(errfd) != 0)) {
-    fputs("scriptc: pipe() failed\n", stderr);
+    fputs("js-rust: pipe() failed\n", stderr);
     abort();
   }
 
@@ -2337,7 +2337,7 @@ ScrStr *scr_exec_sync_core(ScrStr *cmd, ScrArr *args, const ScrExecOpts *o) {
   bool has_input = o->input != NULL;
   if ((cap_out && pipe(outfd) != 0) || (cap_err && pipe(errfd) != 0) ||
       (has_input && pipe(infd) != 0)) {
-    fputs("scriptc: pipe() failed\n", stderr);
+    fputs("js-rust: pipe() failed\n", stderr);
     abort();
   }
 

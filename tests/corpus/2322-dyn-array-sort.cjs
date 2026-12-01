@@ -4,7 +4,7 @@
 // runtime receiver-kind dispatch (dynInvoke) — the spec's snapshot sort,
 // stable, undefined sinking last, default comparator over ToString
 // images, comparator calls JS-exact, the receiver answered by identity.
-// Every static-receiver spelling here was an SC9001 ICE (call %arr.sort
+// Every static-receiver spelling here was an JSR9001 ICE (call %arr.sort
 // arg 0: expected array, got dyn).
 'use strict';
 

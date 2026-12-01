@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function coverageOf(body: string, strict: boolean) {
-  const root = mkdtempSync(join(tmpdir(), "scriptc-native-function-alias-"));
+  const root = mkdtempSync(join(tmpdir(), "js-rust-native-function-alias-"));
   try {
     const entry = join(root, "main.ts");
     writeFileSync(join(root, "module.ts"), `
@@ -51,5 +51,5 @@ test("long callable alias chains retain native storage without recursive provena
 
 test("native callable provenance does not remove the namespace copy boundary", () => {
   const coverage = coverageOf('function read(value: { fresh: (row?: { count: number }) => { count: number } }): void { console.log(typeof value); } const ns = await import("./module.ts"); read(ns);', true);
-  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "SC1090", message: expect.stringContaining("namespace conversion") }));
+  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("namespace conversion") }));
 });

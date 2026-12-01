@@ -33,7 +33,7 @@ test.each([
   "1570-child-unref-kill-reffed.ts",
   "2806-event-loop-stdin-child-fairness.ts",
 ])("Rust async child event corpus matches Node: %s", async (fixtureName) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-child-async-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-child-async-"));
   const fixture = resolve("tests/corpus", fixtureName);
   const result = await compile(fixture, {
     outDir: dir,
@@ -49,7 +49,7 @@ test.each([
 
   const node = await execFileAsync(nodeOracleExecutable(), [fixture]);
   const rust = await execFileAsync(result.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout, fixtureName).toBe(node.stdout);
   expect(rust.stderr, fixtureName).toBe(node.stderr);
@@ -60,7 +60,7 @@ test.each([
   "1566-child-duck-interface.ts",
   "1657-spawn-async-neutral.ts",
 ])("Rust async child pipe corpus matches Node: %s", async (fixtureName) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-child-pipes-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-child-pipes-"));
   const fixture = resolve("tests/corpus", fixtureName);
   const result = await compile(fixture, {
     outDir: dir,
@@ -76,7 +76,7 @@ test.each([
 
   const node = await execFileAsync(nodeOracleExecutable(), [fixture]);
   const rust = await execFileAsync(result.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout, fixtureName).toBe(node.stdout);
   expect(rust.stderr, fixtureName).toBe(node.stderr);
@@ -87,7 +87,7 @@ test.each([
   "1472-errno-code.ts",
   "1535-spawn-fd-stdio.ts",
 ])("Rust process signals and fd stdio match Node: %s", async (fixtureName) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-process-fd-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-process-fd-"));
   const fixture = resolve("tests/corpus", fixtureName);
   const result = await compile(fixture, {
     outDir: dir,
@@ -103,7 +103,7 @@ test.each([
 
   const node = await execFileAsync(nodeOracleExecutable(), [fixture]);
   const rust = await execFileAsync(result.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout, fixtureName).toBe(node.stdout);
   expect(rust.stderr, fixtureName).toBe(node.stderr);
@@ -111,7 +111,7 @@ test.each([
 
 test("Rust unhandled child error preserves corpus 1363 exit behavior", async () => {
   const fixture = resolve("tests/corpus/1363-spawn-unhandled-error.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-child-unhandled-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-child-unhandled-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "spawn-unhandled"),
@@ -127,17 +127,17 @@ test("Rust unhandled child error preserves corpus 1363 exit behavior", async () 
   const node = await runToExit(nodeOracleExecutable(), [fixture], process.env);
   const rust = await runToExit(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   expect(rust).toEqual(node);
 });
 
 test("Rust detached spawn preserves deferred ENOENT errors", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-child-detached-error-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-child-detached-error-"));
   const entry = join(dir, "detached-error.ts");
   await writeFile(entry, `
 import { spawn } from "node:child_process";
-const child = spawn("scriptc-rust-definitely-missing", [], { stdio: "ignore", detached: true });
+const child = spawn("js-rust-rust-definitely-missing", [], { stdio: "ignore", detached: true });
 child.on("error", (error) => console.log(error.message, (error as NodeJS.ErrnoException).code));
 child.on("exit", () => console.log("unexpected exit"));
 console.log("spawn returned");
@@ -156,7 +156,7 @@ console.log("spawn returned");
 
   const node = await execFileAsync(nodeOracleExecutable(), [entry]);
   const rust = await execFileAsync(result.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);

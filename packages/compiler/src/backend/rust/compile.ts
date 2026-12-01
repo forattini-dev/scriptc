@@ -64,12 +64,12 @@ interface RustSanitizer {
 }
 
 async function rustSanitizer(): Promise<RustSanitizer> {
-  const toolchain = process.env["SCRIPTC_RUST_SAN_TOOLCHAIN"] ?? "";
+  const toolchain = process.env["JS_RUST_RUST_SAN_TOOLCHAIN"] ?? "";
   const date = toolchain.slice("nightly-".length);
   if (!/^nightly-\d{4}-\d{2}-\d{2}$/.test(toolchain) ||
       Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
     throw new RustBuildConfigurationError(
-      "Rust AddressSanitizer requires SCRIPTC_RUST_SAN_TOOLCHAIN=nightly-YYYY-MM-DD naming an installed, dated nightly; floating nightly and stable toolchains are not accepted",
+      "Rust AddressSanitizer requires JS_RUST_RUST_SAN_TOOLCHAIN=nightly-YYYY-MM-DD naming an installed, dated nightly; floating nightly and stable toolchains are not accepted",
     );
   }
   for (const name of ["RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "CARGO_BUILD_RUSTC", "CARGO_BUILD_RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER"]) {
@@ -139,9 +139,9 @@ async function compileRustUnbounded(options: RustCompileOptions): Promise<void> 
     // The runtime rlib carries std's debug sections; without stripping they
     // dominate a small executable. Library archives keep their symbols for
     // the nm/ld localization pass, so this applies to executables only.
-    // SCRIPTC_KEEP_SYMBOLS=1 keeps the symbol table in a release binary so
+    // JS_RUST_KEEP_SYMBOLS=1 keeps the symbol table in a release binary so
     // perf/gdb can attribute time to runtime and engine functions.
-    ...(context.sanitizer !== undefined || options.optimization === "dev" || process.env.SCRIPTC_KEEP_SYMBOLS === "1" ? [] : ["-C", "strip=symbols"]),
+    ...(context.sanitizer !== undefined || options.optimization === "dev" || process.env.JS_RUST_KEEP_SYMBOLS === "1" ? [] : ["-C", "strip=symbols"]),
     ...(options.linkInputs ?? []).flatMap((input) => ["-C", `link-arg=${input}`]),
     ...(options.systemLibraries ?? []).flatMap((name) => ["-l", name]),
     "-o", options.outPath,
@@ -185,7 +185,7 @@ async function localizeRustLibrary(
       `runtime localization for Rust libraries is not implemented on ${process.platform} yet`,
     );
   }
-  const work = await mkdtemp(join(dirname(archivePath), ".scriptc-rust-localize-"));
+  const work = await mkdtemp(join(dirname(archivePath), ".js-rust-rust-localize-"));
   try {
     const combined = join(work, "library.o");
     const localized = join(work, "library.a");
@@ -234,17 +234,17 @@ async function prepareRustBuild(
     library?: boolean;
   },
 ): Promise<RustBuildContext> {
-  const target = process.env["SCRIPTC_TARGET"];
+  const target = process.env["JS_RUST_TARGET"];
   if (target !== undefined && target !== "" && target !== "native") {
     throw new RustCompileError(`rust backend target '${target}' is not implemented yet`);
   }
   const sanitizer = options.sanitize ? await rustSanitizer() : undefined;
 
-  const runtimePackage = require.resolve("@scriptc/runtime-rust/package.json");
+  const runtimePackage = require.resolve("@js-rust/runtime-rust/package.json");
   const runtimeRoot = dirname(runtimePackage);
   const manifestPath = join(runtimeRoot, "Cargo.toml");
-  const cacheBase = process.env["SCRIPTC_CACHE_DIR"] ??
-    join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "scriptc");
+  const cacheBase = process.env["JS_RUST_CACHE_DIR"] ??
+    join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "js-rust");
   const profile = options.optimization === "dev" ? "debug" : "release";
   const preserveLibraryObjects = options.library === true && profile === "release";
   const runtimeFeatures = [...new Set(options.runtimeFeatures ?? [])].sort();
@@ -297,7 +297,7 @@ async function prepareRustBuild(
 }
 
 /**
- * Cargo's top-level `libscriptc_runtime.rlib` is not content-addressed. A
+ * Cargo's top-level `libjs_rust_runtime.rlib` is not content-addressed. A
  * shared target directory therefore lets a different worktree or feature
  * build replace the artifact after our Cargo process exits but before rustc
  * links it. Keep only ABI-compatible runtime builds in one target directory.
@@ -332,9 +332,9 @@ function rustcBaseArgs(
 ): string[] {
   return [
     sourcePath,
-    "--crate-name", "scriptc_program",
+    "--crate-name", "js_rust_program",
     "--edition", "2024",
-    "--extern", `scriptc_runtime=${context.runtimeRlib}`,
+    "--extern", `js_rust_runtime=${context.runtimeRlib}`,
     ...context.nativeSearchPaths.flatMap((searchPath) => ["-L", searchPath]),
     "-L", `dependency=${join(context.targetDir, ...(context.sanitizer === undefined ? [] : [context.sanitizer.target]), context.profile, "deps")}`,
     "-C", optimization === "dev" ? "opt-level=0" : "opt-level=2",
@@ -371,7 +371,7 @@ function rustRuntimeArtifact(output: string): string {
       target?: { name?: unknown };
       filenames?: unknown;
     };
-    if (artifact.reason !== "compiler-artifact" || artifact.target?.name !== "scriptc_runtime" ||
+    if (artifact.reason !== "compiler-artifact" || artifact.target?.name !== "js_rust_runtime" ||
         !Array.isArray(artifact.filenames)) continue;
     const rlib = artifact.filenames.find(
       (filename): filename is string => typeof filename === "string" && filename.endsWith(".rlib"),

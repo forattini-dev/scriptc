@@ -1,4 +1,4 @@
-//! Checked source adaptation and lowering into scriptc-owned types and IR.
+//! Checked source adaptation and lowering into js-rust-owned types and IR.
 use crate::{
     builtins,
     ir::{self, Expr, Function, Loc, Local, Module, Param, Stmt, Type},
@@ -210,11 +210,11 @@ fn is_declaration(path: &str) -> bool {
 fn refusal(file: &str, node: Node, detail: &str) -> String {
     if node.is_nil() {
         return format!(
-            "SCN1001: {file}:0..0: {detail} (synthetic node); native subset only, no fallback"
+            "JSRN1001: {file}:0..0: {detail} (synthetic node); native subset only, no fallback"
         );
     }
     format!(
-        "SCN1001: {file}:{}..{}: {detail}; native subset only, no fallback",
+        "JSRN1001: {file}:{}..{}: {detail}; native subset only, no fallback",
         node.pos(),
         node.end()
     )
@@ -288,7 +288,7 @@ struct Lowerer<'a> {
     /// Whether a better-sqlite3 Database constructor value was lowered.
     better_sqlite_used: bool,
     /// Reads of unported members of a constant builtin import namespace
-    /// (`streamModule.Readable`), each lowered to an explicit SC1031 throw.
+    /// (`streamModule.Readable`), each lowered to an explicit JSR1031 throw.
     unported_namespace_members: HashMap<Node, String>,
     declarations: HashMap<declarations::Key, declarations::Hint>,
     declaration_abi: bool,
@@ -634,7 +634,7 @@ impl<'a> Lowerer<'a> {
         }
     }
     /// An unported native call shape: evaluate the arguments in order, then
-    /// throw SC1031 "scriptc: <label> is not ported" when the call runs.
+    /// throw JSR1031 "js-rust: <label> is not ported" when the call runs.
     fn unported_call_when_run(&mut self, node: Node, label: &str) -> Result<Expr, String> {
         let loc = self.loc(node);
         let mut stmts = Vec::new();
@@ -761,7 +761,7 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// A function value whose dynamic call throws SC1031: `typeof` sees a
+    /// A function value whose dynamic call throws JSR1031: `typeof` sees a
     /// function and feature tests are truthy, while direct source calls keep
     /// their native lowering.
     fn unported_function_value(&mut self, helper_name: &str, name: &str, node: Node) -> Expr {
@@ -847,7 +847,7 @@ impl<'a> Lowerer<'a> {
             // value form (`crypto.createHash`) would read its own still-TDZ
             // binding here. Bind an explicit refusing function instead: its
             // native call sites are unaffected, `typeof` sees a function, and
-            // a dynamic call through the value throws SC1031.
+            // a dynamic call through the value throws JSR1031.
             if let (Some((module, member)), Expr::VarRef { local_id, .. }) = (&binding, &value)
                 && self
                     .binding(pattern)
@@ -1339,7 +1339,7 @@ impl<'a> Lowerer<'a> {
         let Some(api) = builtins::source(module, member) else {
             // An unported TLS/HTTP2/DNS export (`import { TLSSocket } from
             // 'node:tls'`, `import { Resolver } from 'node:dns'`) is a
-            // function value whose call or construction throws SC1031,
+            // function value whose call or construction throws JSR1031,
             // matching the runtime-refusal rule for its calls.
             if module == "http2" && member == "constants" {
                 // Data, not an unported call: grpc-js destructures header
@@ -1575,7 +1575,7 @@ impl<'a> Lowerer<'a> {
         }
         // Members the native table ports only as direct calls (`fs.readFileSync`)
         // are still functions on the namespace object; calling one through it
-        // throws SC1031 instead of the member silently reading undefined.
+        // throws JSR1031 instead of the member silently reading undefined.
         for member in builtins::call_members(module) {
             if named.contains(&member) {
                 continue;
@@ -2150,7 +2150,7 @@ impl<'a> Lowerer<'a> {
         }
         // Maintainer decision (2026-11-29): `node:http2` has no native port;
         // its calls (grpc-js's `http2.connect`) compile, evaluate their
-        // arguments, then throw SC1031 when they run.
+        // arguments, then throw JSR1031 when they run.
         if matches!(module, "http2" | "node:http2") && builtins::source(module, member).is_none() {
             return self.unported_call_when_run(node, &format!("http2.{member}"));
         }
@@ -2162,7 +2162,7 @@ impl<'a> Lowerer<'a> {
         }
         // V8 heap introspection has no native equivalent (Recker's cache
         // memory limits read `process.memoryUsage().heapUsed` and
-        // `v8.getHeapStatistics().heap_size_limit`): the calls throw SC1031
+        // `v8.getHeapStatistics().heap_size_limit`): the calls throw JSR1031
         // when they run instead of reporting invented heap figures.
         // `stream/promises.pipeline(nodeStream, gunzip, writeStream)` (Recker's
         // GeoIP loader) belongs to the same unported Node stream machinery.
@@ -2175,7 +2175,7 @@ impl<'a> Lowerer<'a> {
         }
         // File watching (raffel's mock-server `--watch`: `fs.watch(file, cb)`)
         // needs OS change notifications whose event sequence differs by
-        // platform; the calls throw SC1031 when they run.
+        // platform; the calls throw JSR1031 when they run.
         if module == "fs"
             && matches!(member, "watch" | "watchFile" | "unwatchFile")
             && builtins::source(module, member).is_none()
@@ -2917,14 +2917,14 @@ impl<'a> Lowerer<'a> {
         let public_type = declared
             .as_ref()
             .and_then(|hint| hint.value_type.clone().or_else(|| hint.function_type()));
-        if std::env::var_os("SCRIPTC_TRACE_FUNCTION_SIGNATURE").is_some()
+        if std::env::var_os("JS_RUST_TRACE_FUNCTION_SIGNATURE").is_some()
             && matches!(
                 node.name().text(),
                 "_gt" | "gt" | "_gte" | "gte" | "combine" | "issue"
             )
         {
             eprintln!(
-                "scriptc: function signature {}:{}..{} name={} declared={declared:?} public={public_type:?}",
+                "js-rust: function signature {}:{}..{} name={} declared={declared:?} public={public_type:?}",
                 self.file,
                 node.pos(),
                 node.end(),
@@ -3577,9 +3577,9 @@ impl<'a> Lowerer<'a> {
 
     fn lower_function(&mut self, signature: Signature) -> Result<Function, String> {
         self.file = signature.file;
-        if std::env::var_os("SCRIPTC_TRACE_FUNCTIONS").is_some() {
+        if std::env::var_os("JS_RUST_TRACE_FUNCTIONS").is_some() {
             eprintln!(
-                "scriptc: lowering function {} at {}:{}..{}",
+                "js-rust: lowering function {} at {}:{}..{}",
                 signature.name,
                 self.file,
                 signature.node.pos(),
@@ -3875,13 +3875,13 @@ impl<'a> Lowerer<'a> {
 
     fn statement_inner(&mut self, node: Node) -> Result<Vec<Stmt>, String> {
         if node.is_nil() {
-            return Err("SCN9001: frontend received an absent statement node".into());
+            return Err("JSRN9001: frontend received an absent statement node".into());
         }
-        if std::env::var("SCRIPTC_TRACE_STATEMENTS")
+        if std::env::var("JS_RUST_TRACE_STATEMENTS")
             .is_ok_and(|filter| filter == "1" || self.file.replace('\\', "/").contains(&filter))
         {
             eprintln!(
-                "scriptc: lowering statement {:?} at {}:{}..{} (+{} ms)",
+                "js-rust: lowering statement {:?} at {}:{}..{} (+{} ms)",
                 node.kind(),
                 self.file,
                 node.pos(),
@@ -4475,12 +4475,12 @@ impl<'a> Lowerer<'a> {
                     } else {
                         primitives::primitive_source(declaration.initializer())
                     };
-                    if std::env::var_os("SCRIPTC_TRACE_RECORD_VIEWS").is_some()
+                    if std::env::var_os("JS_RUST_TRACE_RECORD_VIEWS").is_some()
                         && !source_initializer.is_nil()
                         && source_initializer.kind() == SyntaxKind::CallExpression
                     {
                         eprintln!(
-                            "scriptc: local-record-view name={} js={} flags={:?} source={:?} storage={:?} declared={:?} annotationNil={}",
+                            "js-rust: local-record-view name={} js={} flags={:?} source={:?} storage={:?} declared={:?} annotationNil={}",
                             name.text(),
                             parameter_abi::is_javascript(declaration),
                             flags,
@@ -5154,16 +5154,16 @@ impl<'a> Lowerer<'a> {
 
     fn expression(&mut self, node: Node) -> Result<Expr, String> {
         if node.is_nil() {
-            return Err("SCN9001: frontend received an absent expression node".into());
+            return Err("JSRN9001: frontend received an absent expression node".into());
         }
         if let Some(value) = self.error_constructor_prototype(node)? {
             return Ok(value);
         }
-        if std::env::var("SCRIPTC_TRACE_EXPRESSIONS")
+        if std::env::var("JS_RUST_TRACE_EXPRESSIONS")
             .is_ok_and(|filter| filter == "1" || self.file.replace('\\', "/").contains(&filter))
         {
             eprintln!(
-                "scriptc: lowering expression {:?} at {}:{}..{}",
+                "js-rust: lowering expression {:?} at {}:{}..{}",
                 node.kind(),
                 self.file,
                 node.pos(),
@@ -5588,7 +5588,7 @@ impl<'a> Lowerer<'a> {
             SyntaxKind::NewExpression => {
                 // `new CompressionStream(algorithm)` (Recker's compression
                 // plugin browser branch): WHATWG compression streams are not
-                // ported; construction throws SC1031 when it runs.
+                // ported; construction throws JSR1031 when it runs.
                 let callee = node.expression();
                 if callee.kind() == SyntaxKind::Identifier
                     && matches!(
@@ -5860,7 +5860,7 @@ impl<'a> Lowerer<'a> {
                 {
                     // The deprecated `new Buffer(value)` (buffer-from's legacy
                     // branch, unreachable when Buffer.from exists): arguments
-                    // are evaluated, then construction throws SC1031.
+                    // are evaluated, then construction throws JSR1031.
                     let mut stmts = Vec::new();
                     for argument in node.arguments().into_iter() {
                         let value = self.expression(argument)?;
@@ -6184,7 +6184,7 @@ impl<'a> Lowerer<'a> {
                 // `{ __proto__: [] } instanceof Array` (TypeScript's emitted
                 // `__extends`, evaluated only without Object.setPrototypeOf):
                 // the property values are evaluated, then construction of an
-                // object with that prototype throws SC1031.
+                // object with that prototype throws JSR1031.
                 let mut stmts = Vec::new();
                 for property in node.properties() {
                     if property.kind() == SyntaxKind::PropertyAssignment {
@@ -6318,7 +6318,7 @@ impl<'a> Lowerer<'a> {
             SyntaxKind::PropertyAccessExpression => {
                 // `require.main === undefined` (pino's transport preload check):
                 // a compiled binary is its own main module. `require.main` is one
-                // stable object; reading Module fields from it throws SC1031.
+                // stable object; reading Module fields from it throws JSR1031.
                 if node.expression().kind() == SyntaxKind::Identifier
                     && node.expression().text() == "require"
                     && node.name().text() == "main"
@@ -6551,11 +6551,11 @@ impl<'a> Lowerer<'a> {
             }),
             SyntaxKind::Identifier => {
                 let trace_identifier =
-                    std::env::var_os("SCRIPTC_TRACE_IDENTIFIER_STAGES").is_some();
+                    std::env::var_os("JS_RUST_TRACE_IDENTIFIER_STAGES").is_some();
                 let symbol = self.symbol(node);
                 if trace_identifier {
                     eprintln!(
-                        "scriptc: identifier stage symbol {}:{}..{} {}",
+                        "js-rust: identifier stage symbol {}:{}..{} {}",
                         self.file,
                         node.pos(),
                         node.end(),
@@ -6691,7 +6691,7 @@ impl<'a> Lowerer<'a> {
                 }
                 // WHATWG compression streams (Recker's compression plugin
                 // feature-tests `typeof CompressionStream`): the globals are
-                // functions whose construction throws SC1031 natively.
+                // functions whose construction throws JSR1031 natively.
                 // `key instanceof CryptoKey` (jose's isCryptoKey): CryptoKey's
                 // constructor is illegal in Node too; no native value carries
                 // its prototype, so the check is false.
@@ -6827,7 +6827,7 @@ impl<'a> Lowerer<'a> {
                 }
                 if trace_identifier {
                     eprintln!(
-                        "scriptc: identifier stage class-value {}:{}..{}",
+                        "js-rust: identifier stage class-value {}:{}..{}",
                         self.file,
                         node.pos(),
                         node.end()
@@ -6838,7 +6838,7 @@ impl<'a> Lowerer<'a> {
                 }
                 if trace_identifier {
                     eprintln!(
-                        "scriptc: identifier stage function-value {}:{}..{}",
+                        "js-rust: identifier stage function-value {}:{}..{}",
                         self.file,
                         node.pos(),
                         node.end()
@@ -6875,7 +6875,7 @@ impl<'a> Lowerer<'a> {
                 }
                 if trace_identifier {
                     eprintln!(
-                        "scriptc: identifier stage binding {}:{}..{}",
+                        "js-rust: identifier stage binding {}:{}..{}",
                         self.file,
                         node.pos(),
                         node.end()
@@ -6906,7 +6906,7 @@ impl<'a> Lowerer<'a> {
                 if self.var_types.contains_key(&symbol) {
                     if trace_identifier {
                         eprintln!(
-                            "scriptc: identifier stage variable-narrowing {}:{}..{}",
+                            "js-rust: identifier stage variable-narrowing {}:{}..{}",
                             self.file,
                             node.pos(),
                             node.end()
@@ -6958,7 +6958,7 @@ impl<'a> Lowerer<'a> {
                 }
                 if trace_identifier {
                     eprintln!(
-                        "scriptc: identifier stage general-narrowing {}:{}..{}",
+                        "js-rust: identifier stage general-narrowing {}:{}..{}",
                         self.file,
                         node.pos(),
                         node.end()
@@ -7287,7 +7287,7 @@ impl<'a> Lowerer<'a> {
             SyntaxKind::CallExpression => {
                 // `Readable.fromWeb(response.body)` (Recker's GeoIP loader): the
                 // Node stream state machine is not ported natively, so the
-                // web-stream adapters throw SC1031 when they run.
+                // web-stream adapters throw JSR1031 when they run.
                 let callee = node.expression();
                 if callee.kind() == SyntaxKind::PropertyAccessExpression
                     && matches!(callee.name().text().as_ref(), "fromWeb" | "toWeb")
@@ -7306,7 +7306,7 @@ impl<'a> Lowerer<'a> {
                     // A peer certificate used beyond the represented fields
                     // (Recker's TLS inspector reads `subjectaltname`, `pubkey`,
                     // `ext_key_usage`, raw issuer/subject objects): the call
-                    // throws SC1031 when it runs instead of reading undefined.
+                    // throws JSR1031 when it runs instead of reading undefined.
                     if self.tls_peer_certificate_call(node) {
                         return self.unported_call_when_run(
                             node,
@@ -8226,7 +8226,7 @@ impl<'a> Lowerer<'a> {
                                     .is_ok()
                             };
                             if !guarded {
-                                if std::env::var_os("SCRIPTC_TRACE_ABI").is_some() {
+                                if std::env::var_os("JS_RUST_TRACE_ABI").is_some() {
                                     let types = existing
                                         .params
                                         .iter()
@@ -8236,7 +8236,7 @@ impl<'a> Lowerer<'a> {
                                     match probe.rest_call_arguments(node, &types, existing.rest) {
                                         Ok(arguments) => {
                                             eprintln!(
-                                                "scriptc: fixed ABI argument probe succeeded: {arguments:#?}"
+                                                "js-rust: fixed ABI argument probe succeeded: {arguments:#?}"
                                             );
                                             for argument in &arguments {
                                                 if let Expr::DynCheck { value, r#type, .. } =
@@ -8246,7 +8246,7 @@ impl<'a> Lowerer<'a> {
                                                     } = value.as_ref()
                                                 {
                                                     eprintln!(
-                                                        "scriptc: ABI view source={} target={} invariant={:?} checked={:?}",
+                                                        "js-rust: ABI view source={} target={} invariant={:?} checked={:?}",
                                                         probe.contextual_type_description(
                                                             &original.ty()
                                                         ),
@@ -8268,7 +8268,7 @@ impl<'a> Lowerer<'a> {
                                             }
                                         }
                                         Err(error) => eprintln!(
-                                            "scriptc: fixed ABI argument probe refused: {error}"
+                                            "js-rust: fixed ABI argument probe refused: {error}"
                                         ),
                                     }
                                 }
@@ -8308,7 +8308,7 @@ impl<'a> Lowerer<'a> {
                             .iter()
                             .map(|p| p.r#type.clone())
                             .collect::<Vec<_>>();
-                        if std::env::var_os("SCRIPTC_TRACE_DIRECT_CALLS").is_some()
+                        if std::env::var_os("JS_RUST_TRACE_DIRECT_CALLS").is_some()
                             && self
                                 .file
                                 .replace('\\', "/")
@@ -8316,7 +8316,7 @@ impl<'a> Lowerer<'a> {
                             && (18_500..18_900).contains(&node.pos())
                         {
                             eprintln!(
-                                "scriptc: direct call {}:{}..{} target={} symbol={} params={types:?} result={:?}",
+                                "js-rust: direct call {}:{}..{} target={} symbol={} params={types:?} result={:?}",
                                 self.file,
                                 node.pos(),
                                 node.end(),
@@ -8358,7 +8358,7 @@ impl<'a> Lowerer<'a> {
                         });
                     }
                 }
-                if std::env::var_os("SCRIPTC_TRACE_CALL_TARGETS").is_some() {
+                if std::env::var_os("JS_RUST_TRACE_CALL_TARGETS").is_some() {
                     let checked = self.ty(member);
                     let receiver = if member.kind() == SyntaxKind::PropertyAccessExpression {
                         Some(self.ty(member.expression()))
@@ -8371,7 +8371,7 @@ impl<'a> Lowerer<'a> {
                     });
                     let file = self.file.clone();
                     eprintln!(
-                        "scriptc: unresolved call target {:?} at {}:{}..{} checked={:?} receiver={:?} arms={:?}",
+                        "js-rust: unresolved call target {:?} at {}:{}..{} checked={:?} receiver={:?} arms={:?}",
                         member.kind(),
                         file,
                         node.pos(),
@@ -8383,7 +8383,7 @@ impl<'a> Lowerer<'a> {
                 }
                 {
                     // `new Function('return 2n ** 32n')()` (ssh2, under
-                    // try/catch): the constructor throws SC1031 before the
+                    // try/catch): the constructor throws JSR1031 before the
                     // call, which goes through the callable value.
                     let source = primitives::primitive_source(member);
                     if source.kind() == SyntaxKind::NewExpression

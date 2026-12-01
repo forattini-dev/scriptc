@@ -19,7 +19,7 @@ const cliEntry = join(repoRoot, "packages/cli/src/main.ts");
 const tsxLoader = join(dirname(require.resolve("tsx/package.json")), "dist/loader.mjs");
 
 test("a >64KB diagnostic render survives a piped stderr intact", async () => {
-  const dir = join(repoRoot, "node_modules/.cache/scriptc-tests/cli-flush");
+  const dir = join(repoRoot, "node_modules/.cache/js-rust-tests/cli-flush");
   mkdirSync(dir, { recursive: true });
   const entry = join(dir, "many-diags.ts");
   // 1200 unsupported statements: each renders a code frame, so the full

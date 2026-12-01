@@ -48,8 +48,8 @@ fn native_callable_attach(
     });
     if !native_value_eq(&view.function, &function) {
         runtime::throw_error_code(
-            "scriptc SC1031: callable property storage already has a different identity".into(),
-            "SC1031",
+            "js-rust JSR1031: callable property storage already has a different identity".into(),
+            "JSR1031",
         );
     }
     if !view.record_tags.contains(&tag) {
@@ -229,7 +229,7 @@ fn native_construct_callable(constructor: NativeValue, args: Vec<NativeValue>) -
         return native_regex_construct(args, true);
     }
     if matches!(constructor, NativeValue::DateConstructor) {
-        runtime::throw_error_code("scriptc: constructing through the Date constructor value is not ported".into(), "SC1031");
+        runtime::throw_error_code("js-rust: constructing through the Date constructor value is not ported".into(), "JSR1031");
     }
     if native_buffer_is_species(&constructor) {
         return native_fast_buffer_construct(args);

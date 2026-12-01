@@ -16,7 +16,7 @@ const child = execFile(
       (failed, failedOut, failedErr) => {
         console.log("fail", failed !== null, JSON.stringify(failedOut), JSON.stringify(failedErr));
         console.log("fail-message", JSON.stringify(failed === null ? "" : failed.message));
-        execFile("definitely-not-a-scriptc-binary", (missing) => {
+        execFile("definitely-not-a-js-rust-binary", (missing) => {
           console.log("missing", missing !== null, JSON.stringify(missing === null ? "" : missing.message));
           execFile("true", () => {
             console.log("zero-parameter callback");

@@ -75,7 +75,7 @@ function nullDefaultArgument(program: ts.Program, d: ts.Diagnostic): boolean {
 /** Every remaining error must match numeric codes and AST input sites.
  * Unrelated errors retain the existing per-package fallback policy. */
 function onlyInferredContextErrors(load: LoadedProgram, diags: readonly ScrDiagnostic[]): boolean {
-  if (diags.length === 0 || diags.some((d) => d.code !== "SC0001")) return false;
+  if (diags.length === 0 || diags.some((d) => d.code !== "JSR0001")) return false;
   const eligible = new Set(load.program.getSemanticDiagnostics()
     .filter((d) => ((d.code === 7006 || d.code === 7031) && callbackParameter(load.program, d)) ||
       nullDefaultArgument(load.program, d))

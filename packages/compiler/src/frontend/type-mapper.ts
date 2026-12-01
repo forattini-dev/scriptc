@@ -299,7 +299,7 @@ function esOwnKeyOrder(names: string[]): string[] {
 }
 
 /** True when a type contains a record anywhere (the trigger for the
- * shape-mismatch diagnostic SC2002 — non-record mismatches are tsc's or
+ * shape-mismatch diagnostic JSR2002 — non-record mismatches are tsc's or
  * the validator's business). */
 export function containsRecord(t: IrType): boolean {
   switch (t.kind) {
@@ -311,13 +311,13 @@ export function containsRecord(t: IrType): boolean {
       return t.params.some(containsRecord) || containsRecord(t.ret);
     default:
       // Unions deliberately return false: a union-involving mismatch has its
-      // own diagnostic (SC2003 via containsUnion), not the record one.
+      // own diagnostic (JSR2003 via containsUnion), not the record one.
       return false;
   }
 }
 
 /** True when a type contains a union anywhere reachable without a registry
- * (the trigger for the union-mismatch diagnostic SC2003 — e.g. a value
+ * (the trigger for the union-mismatch diagnostic JSR2003 — e.g. a value
  * narrowed to a SUB-union flowing into the full union's slot, which would
  * need a runtime re-tag). */
 export function containsUnion(t: IrType): boolean {
@@ -335,9 +335,9 @@ export function containsUnion(t: IrType): boolean {
 
 /** ts.Type → IrType. Returns null for anything outside the supported
  * surface; the caller (badType) classifies the shape and reports the
- * matching type fence — SC2005 generic signatures, SC2006 index
- * signatures, SC2007 overloads, SC2008 intersections, SC2009 component
- * fences, SC2020 library types, SC2001 for the remainder — with
+ * matching type fence — JSR2005 generic signatures, JSR2006 index
+ * signatures, JSR2007 overloads, JSR2008 intersections, JSR2009 component
+ * fences, JSR2020 library types, JSR2001 for the remainder — with
  * checker.typeToString.
  *
  * Literal types are widened FIRST (`const x = 1` has type `1`, `true` has
@@ -1186,7 +1186,7 @@ function mapTypeInner(type: ts.Type, ctx: TypeMapperCtx): IrType | null {
   // provenance, not the name (a user's own `interface Map` maps as a record
   // like any other). Keys are fenced to f64/string (SameValueZero hashing),
   // values to the supported kinds (see isSupportedMapValue); anything
-  // outside stays unmapped — callers report the component fence (SC2009)
+  // outside stays unmapped — callers report the component fence (JSR2009)
   // naming the offending half, as does the `new Map` lowering per site.
   const groupsType = regexGroupsType(widened, ctx);
   if (groupsType) return groupsType;
@@ -1216,17 +1216,17 @@ function mapTypeInner(type: ts.Type, ctx: TypeMapperCtx): IrType | null {
   // Object` still maps as a record. Its Object.prototype member surface
   // (`x.toString()`) fences at each use site, never silently.
   if (isStdlibInterface("Object")) return DYN;
-  // NodeJS.Module / the shipped fallback's ScriptcModule: a process-lifetime
+  // NodeJS.Module / the shipped fallback's JsRustModule: a process-lifetime
   // scalar handle into the compiled CommonJS module registry. Module
   // identity is numeric identity; dedicated lowering serves its fields
   // before generic number operations can observe the representation.
   if (
-    (psym?.name === "ScriptcModule" || psym?.name === "Module") &&
+    (psym?.name === "JsRustModule" || psym?.name === "Module") &&
     checker.declarationsOf(psym).some(
       (d) =>
         (ts.isInterfaceDeclaration(d) || ts.isClassDeclaration(d)) &&
         ctx.isStdlibFile(d.getSourceFile()) &&
-        (psym.name === "ScriptcModule" ||
+        (psym.name === "JsRustModule" ||
           isDeclaredInAmbientNamespace(d, "NodeJS") ||
           isDeclaredInAmbientModule(d, "module")),
     )
@@ -1349,7 +1349,7 @@ function mapTypeInner(type: ts.Type, ctx: TypeMapperCtx): IrType | null {
   // from the overrides declaration (or es2024's PromiseWithResolvers,
   // the same shape): a real data record, but its anonymous literal lives
   // in a declaration file, which recordProvenanceOk rightly refuses for
-  // lib type worlds. Map it manually with the executor's own scriptc
+  // lib type worlds. Map it manually with the executor's own js-rust
   // field shapes (plain-value resolve — () => void for Promise<void> —
   // and the Error-pinned reject), so both the destructured and the
   // record-holding binding forms compile. User-declared literals with
@@ -3638,7 +3638,7 @@ function mapRecordTypeInner(widened: ts.Type, ctx: TypeMapperCtx): IrType | Reco
   }
 }
 
-/* ── Component-fence classification (SC2009) ───────────────────────────────
+/* ── Component-fence classification (JSR2009) ───────────────────────────────
  * badType's post-hoc classifiers: given a type mapType REJECTED, decide
  * whether the failure lives in a COMPONENT of an otherwise supported shape
  * — and if so, name it. Pure description: these run only on the failure
@@ -3712,7 +3712,7 @@ function armHasUnionHome(arm: IrType, siblingCount: number): boolean {
 
 /** When an unmapped type is a SUPPORTED container/composite whose failure
  * lives in a component, answer a message tail naming the component (the
- * SC2009 story); null when the shape itself is the blocker (the caller
+ * JSR2009 story); null when the shape itself is the blocker (the caller
  * falls through to the other fences). Stdlib container heads (Map, Set,
  * Promise, generators) ALWAYS answer — their shapes have lowerings, so a
  * later "no lowering" claim about them would be false. */
@@ -3821,7 +3821,7 @@ export function describeComponentBlocker(widened: ts.Type, ctx: TypeMapperCtx): 
 
   // Single-signature, non-generic function types: rest parameters, a
   // parameter type, or the return type carries the failure. (Generic and
-  // overloaded signatures have their own fences — SC2005/SC2007 — and
+  // overloaded signatures have their own fences — JSR2005/JSR2007 — and
   // badType runs those first.)
   const callSigs = checker.getCallSignatures(widened);
   if (callSigs.length === 1) {
@@ -3862,7 +3862,7 @@ const blockerStack = new Set<ts.Type>(); const nestedBlocker = (t: ts.Type, ctx:
  * blocked by ONE member's type. Runs AFTER badType's stdlib/npm/index-
  * signature routing, so what reaches it is a plain data shape; a null
  * answer (no member pinpointed — provenance fences, accessor rules, shape
- * knots) keeps the residual SC2001 story. */
+ * knots) keeps the residual JSR2001 story. */
 export function describeRecordMemberBlocker(widened: ts.Type, ctx: TypeMapperCtx): string | null {
   const { checker } = ctx;
   if ((widened.flags & ts.TypeFlags.Object) === 0) return null;

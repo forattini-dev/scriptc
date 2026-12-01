@@ -5,7 +5,7 @@
  * leaving the machine.
  *
  * What respects it: Node's global fetch (undici) under NODE_USE_ENV_PROXY=1,
- * and scriptc's own fetch implements the same opt-in with relay parity
+ * and js-rust's own fetch implements the same opt-in with relay parity
  * (fetch.test.ts's proxy-optin case) — so the jail is lane-symmetric.
  * Verified for the vercel CLI by capturing `CONNECT api.vercel.com:443`
  * arriving at a loopback stand-in proxy (vercel-e2e.test.ts's beforeAll).

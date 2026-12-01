@@ -1,4 +1,4 @@
-//! The V8 island: scriptc's embedded JavaScript engine, behind a surface
+//! The V8 island: js-rust's embedded JavaScript engine, behind a surface
 //! that knows nothing about the runtime — values are opaque handles,
 //! host functions are closures over plain Rust types, modules come from a
 //! resolver closure. The runtime crate (`#![forbid(unsafe_code)]`) maps
@@ -160,7 +160,7 @@ static PLATFORM: Once = Once::new();
 fn with_engine<T>(f: impl FnOnce(&mut Engine) -> T) -> T {
     ENGINE.with(|slot| {
         let mut slot = slot.borrow_mut();
-        f(slot.as_mut().expect("scriptc island (v8): engine not initialized on this thread"))
+        f(slot.as_mut().expect("js-rust island (v8): engine not initialized on this thread"))
     })
 }
 
@@ -201,7 +201,7 @@ pub fn init() {
     PLATFORM.call_once(|| {
         // Engine flags for experiments (`--prof`, `--single-threaded`,
         // `--max-lazy`…); they must land before the platform starts.
-        if let Ok(flags) = std::env::var("SCRIPTC_V8_FLAGS")
+        if let Ok(flags) = std::env::var("JS_RUST_V8_FLAGS")
             && !flags.is_empty()
         {
             v8::V8::set_flags_from_string(&flags);
@@ -442,7 +442,7 @@ pub fn bytes(bytes: &[u8]) -> Value {
     enter!(scope);
     let store = v8::ArrayBuffer::new_backing_store_from_vec(bytes.to_vec()).make_shared();
     let buffer = v8::ArrayBuffer::with_backing_store(scope, &store);
-    let array = v8::Uint8Array::new(scope, buffer, 0, bytes.len()).expect("scriptc island (v8): Uint8Array");
+    let array = v8::Uint8Array::new(scope, buffer, 0, bytes.len()).expect("js-rust island (v8): Uint8Array");
     keep(scope, array.into())
 }
 
@@ -485,7 +485,7 @@ pub fn regexp(source: &str, flags: &str) -> Result<Value, Error> {
 
 pub fn date(ms: f64) -> Value {
     enter!(scope);
-    let date = v8::Date::new(scope, ms).expect("scriptc island (v8): Date");
+    let date = v8::Date::new(scope, ms).expect("js-rust island (v8): Date");
     keep(scope, date.into())
 }
 
@@ -645,7 +645,7 @@ fn host_trampoline(
     let index = match v8::Local::<v8::External>::try_from(args.data()) {
         Ok(external) => external.value() as usize,
         Err(_) => {
-            let message = v8::String::new(scope, "scriptc island (v8): host function without its index").unwrap();
+            let message = v8::String::new(scope, "js-rust island (v8): host function without its index").unwrap();
             let exception = v8::Exception::error(scope, message);
             scope.throw_exception(exception);
             return;
@@ -653,7 +653,7 @@ fn host_trampoline(
     };
     let host = with_engine(|engine| engine.host_fns.get(index).cloned());
     let Some(host) = host else {
-        let message = v8::String::new(scope, "scriptc island (v8): host function index out of range").unwrap();
+        let message = v8::String::new(scope, "js-rust island (v8): host function index out of range").unwrap();
         let exception = v8::Exception::error(scope, message);
         scope.throw_exception(exception);
         return;
@@ -666,7 +666,7 @@ fn host_trampoline(
         Ok(result) => result,
         Err(payload) => {
             PARKED.with(|slot| *slot.borrow_mut() = Some(payload));
-            let message = v8::String::new(scope, "scriptc: a host function is unwinding (parked)").unwrap();
+            let message = v8::String::new(scope, "js-rust: a host function is unwinding (parked)").unwrap();
             let exception = v8::Exception::error(scope, message);
             scope.throw_exception(exception);
             return;
@@ -685,7 +685,7 @@ fn host_trampoline(
             let store = v8::ArrayBuffer::new_backing_store_from_vec(b).make_shared();
             let buffer = v8::ArrayBuffer::with_backing_store(scope, &store);
             let length = buffer.byte_length();
-            let array = v8::Uint8Array::new(scope, buffer, 0, length).expect("scriptc island (v8): Uint8Array");
+            let array = v8::Uint8Array::new(scope, buffer, 0, length).expect("js-rust island (v8): Uint8Array");
             rv.set(array.into());
         }
         HostResult::Value(value) => {
@@ -712,7 +712,7 @@ pub fn host_function(name: &str, arity: i32, host: HostFn) -> Value {
         .data(data.into())
         .length(arity)
         .build(scope)
-        .expect("scriptc island (v8): host function");
+        .expect("js-rust island (v8): host function");
     if let Some(label) = v8::String::new(scope, name) {
         function.set_name(label);
     }
@@ -726,7 +726,7 @@ pub struct Resolver(v8::Global<v8::PromiseResolver>);
 
 pub fn promise_new() -> (Value, Resolver) {
     enter!(scope);
-    let resolver = v8::PromiseResolver::new(scope).expect("scriptc island (v8): PromiseResolver");
+    let resolver = v8::PromiseResolver::new(scope).expect("js-rust island (v8): PromiseResolver");
     let promise = resolver.get_promise(scope);
     (keep(scope, promise.into()), Resolver(v8::Global::new(scope, resolver)))
 }
@@ -1472,7 +1472,7 @@ mod tests {
     #[test]
     fn script_and_function_caches_round_trip() {
         setup();
-        let boot = eval_cached("boot", "(function (n) { return n + 1; })", "scriptc:test-boot", None).unwrap();
+        let boot = eval_cached("boot", "(function (n) { return n + 1; })", "js-rust:test-boot", None).unwrap();
         let wrapper = compile_function_cached("cjs:/m.js", "module.exports = exports.v = a * 2;".into(), "/m.js", &["exports", "module", "a"], None).unwrap();
         let exports = object();
         let module = object();
@@ -1490,7 +1490,7 @@ mod tests {
         }
         finish();
         init();
-        let boot = eval_cached("boot", "(function (n) { return n + 1; })", "scriptc:test-boot", store.get("boot").cloned()).unwrap();
+        let boot = eval_cached("boot", "(function (n) { return n + 1; })", "js-rust:test-boot", store.get("boot").cloned()).unwrap();
         assert_eq!(as_number(&call(&boot, None, &[number(41.0)]).unwrap()), Some(42.0));
         let wrapper = compile_function_cached("cjs:/m.js", "module.exports = exports.v = a * 2;".into(), "/m.js", &["exports", "module", "a"], store.get("cjs:/m.js").cloned()).unwrap();
         let exports = object();
@@ -1505,11 +1505,11 @@ mod tests {
     fn import_meta_url_of_a_path_key() {
         setup();
         set_module_resolver(Rc::new(|_, specifier| match specifier {
-            "/tmp/scriptc meta/mod.js" => Ok(ModuleSource { key: specifier.into(), source: "export const u = import.meta.url;".into(), json: false, code_cache: None }),
+            "/tmp/js-rust meta/mod.js" => Ok(ModuleSource { key: specifier.into(), source: "export const u = import.meta.url;".into(), json: false, code_cache: None }),
             other => Err(format!("no {other}")),
         }));
-        let ns = import_module("/tmp/scriptc meta/mod.js").unwrap().unwrap();
-        assert_eq!(as_string(&get(&ns, "u").unwrap()).as_deref(), Some("file:///tmp/scriptc%20meta/mod.js"));
+        let ns = import_module("/tmp/js-rust meta/mod.js").unwrap().unwrap();
+        assert_eq!(as_string(&get(&ns, "u").unwrap()).as_deref(), Some("file:///tmp/js-rust%20meta/mod.js"));
     }
 
     #[test]
@@ -1565,11 +1565,11 @@ mod tests {
     #[test]
     fn host_unwind_is_parked_and_reraised() {
         setup();
-        let bomb = host_function("bomb", 0, Rc::new(|_| -> HostResult { std::panic::resume_unwind(Box::new("scriptc-unwind")) }));
+        let bomb = host_function("bomb", 0, Rc::new(|_| -> HostResult { std::panic::resume_unwind(Box::new("js-rust-unwind")) }));
         set(&global(), "bomb", &bomb).unwrap();
         let outcome = std::panic::catch_unwind(|| eval("try { bomb() } catch (e) { 'swallowed' }", "test.js"));
         let payload = outcome.expect_err("the unwind must come back out");
-        assert_eq!(payload.downcast_ref::<&str>(), Some(&"scriptc-unwind"));
+        assert_eq!(payload.downcast_ref::<&str>(), Some(&"js-rust-unwind"));
         assert!(!unwind_parked());
         assert_eq!(as_number(&eval("1 + 1", "after.js").unwrap()), Some(2.0));
     }

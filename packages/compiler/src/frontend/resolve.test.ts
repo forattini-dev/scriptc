@@ -8,7 +8,7 @@ import { clearResolveCaches, projectDtsRuntimeSibling, resolveProjectModule, res
 const fixturesRoot = join(import.meta.dirname, "../../../..", "tests/fixtures");
 
 test("resolver reset clears the active project package realm", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-resolve-reset-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-resolve-reset-"));
   try {
     const src = join(dir, "src");
     const declaration = join(src, "value.d.ts");

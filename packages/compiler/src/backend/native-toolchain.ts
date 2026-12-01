@@ -63,7 +63,7 @@ const NATIVE_RECIPE_IMPLEMENTATION_PATHS = [
  * session; the cache-correctness suite removes the flag and exercises the
  * strict production path. */
 function stableTestToolchainSession(): boolean {
-  return process.env["SCRIPTC_TEST_STABLE_TOOLCHAIN"] === "1";
+  return process.env["JS_RUST_TEST_STABLE_TOOLCHAIN"] === "1";
 }
 
 /** Bound nested clang fan-out independently from the outer test worker pool. */
@@ -114,7 +114,7 @@ export function executableSectionEliminationFlags(platform: string): {
       };
     case "win32":
       // clang's MinGW driver forwards this to GNU-flavor ld/lld. A direct
-      // local lld-link invocation instead uses /OPT:REF, but scriptc only
+      // local lld-link invocation instead uses /OPT:REF, but js-rust only
       // drives the compiler's GNU-flavor route here.
       return {
         compile: ["-ffunction-sections", "-fdata-sections"],
@@ -242,7 +242,7 @@ export function toolchainEnvironmentFingerprint(env: NodeJS.ProcessEnv = process
 export async function executableNativeEnvironmentFingerprint(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string> {
-  const configuredCompiler = env["SCRIPTC_CC"] ?? "";
+  const configuredCompiler = env["JS_RUST_CC"] ?? "";
   let compilerIdentity: string;
   try {
     compilerIdentity = await effectiveCompilerEnvironmentIdentity(resolveCc(env), env);
@@ -261,10 +261,10 @@ export async function executableNativeEnvironmentFingerprint(
     .update(compilerIdentity).update("\0");
   for (const name of [
     "PATH",
-    "SCRIPTC_FETCH_CURL",
-    "SCRIPTC_TEST_RUNTIME_SRC_DIR",
-    "SCRIPTC_TEST_VENDOR_CACHE_DIR",
-    "SCRIPTC_TEST_TRUST_COMPILER_WRAPPER",
+    "JS_RUST_FETCH_CURL",
+    "JS_RUST_TEST_RUNTIME_SRC_DIR",
+    "JS_RUST_TEST_VENDOR_CACHE_DIR",
+    "JS_RUST_TEST_TRUST_COMPILER_WRAPPER",
   ]) {
     const value = env[name];
     hash.update(name).update(value === undefined ? "\0unset\0" : "\0set\0").update(value ?? "").update("\0");
@@ -283,7 +283,7 @@ export interface CcOptions {
    * dependency graph is owned by the caller. Persistent caching is disabled
    * when omitted: arbitrary C can depend on same-path edited headers and on
    * compiler-visible source spelling (`__FILE__`), neither of which the
-   * top-level bytes alone can safely represent. scriptc's frontend supplies
+   * top-level bytes alone can safely represent. js-rust's frontend supplies
    * this for its generated C/LLVM IR; `--from-c` deliberately does not. */
   cacheIdentity?: string;
   /** Native optimization posture. Release preserves the historical -O2
@@ -346,7 +346,7 @@ export interface CcOptions {
    * target the socket units reach: hosts, linux cross, win32 cross.
    * Static user-code fetch compiles the same TU without the engine; the
    * broader web surface still uses its dynamic half. Fetch-free builds
-   * keep their exact link line. SCRIPTC_FETCH_CURL=1 selects the retired
+   * keep their exact link line. JS_RUST_FETCH_CURL=1 selects the retired
    * curl reference instead
    * (scr_fetch_curl.c + system libcurl on hosts / the generated soname
    * stub on linux cross targets — ensureCurlStub), kept compilable for
@@ -500,7 +500,7 @@ export interface ValidatedNativeArtifact {
 /** Structured compiler-driver failure. Most callers still let this surface
  * as an internal build error; the TypeScript compiler pipeline recognizes it
  * when an outbound FFI profile is active and turns user-controlled native
- * link failures into SC5004. */
+ * link failures into JSR5004. */
 export class CcCompileError extends Error {
   constructor(
     readonly driver: string,
@@ -539,20 +539,20 @@ export function subprocessFailureDetail(err: unknown): string {
 }
 
 export function runtimeSrcDir(): string {
-  const testRoot = process.env["SCRIPTC_TEST_RUNTIME_SRC_DIR"];
+  const testRoot = process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
   if (testRoot !== undefined) return resolve(testRoot);
   const require = createRequire(import.meta.url);
-  return join(dirname(require.resolve("@scriptc/runtime/package.json")), "src");
+  return join(dirname(require.resolve("@js-rust/runtime/package.json")), "src");
 }
 
-/* ── alternate C compiler (SCRIPTC_CC) and cross target (SCRIPTC_TARGET) ──────────
- * SCRIPTC_CC=zigcc swaps the compiler driver to `zig cc` (clang underneath, with
+/* ── alternate C compiler (JS_RUST_CC) and cross target (JS_RUST_TARGET) ──────────
+ * JS_RUST_CC=zigcc swaps the compiler driver to `zig cc` (clang underneath, with
  * zig's bundled sysroots — the door to cross-compiling). Unset or
- * SCRIPTC_CC=clang is the default. Host Linux adds the two glibc requirements
+ * JS_RUST_CC=clang is the default. Host Linux adds the two glibc requirements
  * that macOS does not need: -D_GNU_SOURCE while compiling, and -lm after all
  * link inputs. Other hosts keep the historical bare-clang command line.
  *
- * SCRIPTC_TARGET=<triple> (zigcc only — plain clang has no cross sysroots here)
+ * JS_RUST_TARGET=<triple> (zigcc only — plain clang has no cross sysroots here)
  * adds `-target <triple>` to every compile. Linux triples also add
  * -D_GNU_SOURCE: glibc hides POSIX/GNU declarations (kill, realpath, stpcpy,
  * arc4random_buf, posix_spawn_file_actions_addchdir_np, ...) under plain
@@ -564,7 +564,7 @@ export function runtimeSrcDir(): string {
  *
  * Fetch is NATIVE everywhere (scr_fetch.c over the socket units — no
  * libcurl), so it cross-compiles wherever net/http/tls do, win32
- * included. The retired curl reference (SCRIPTC_FETCH_CURL=1) keeps the
+ * included. The retired curl reference (JS_RUST_FETCH_CURL=1) keeps the
  * historical host -lcurl link and the linux-gnu import-STUB arm (soname
  * libcurl.so.4 — see ensureCurlStub). The event-loop units
  * (net/http/dgram/watch) cross-compile to Linux: the readiness poller is
@@ -583,7 +583,7 @@ export function runtimeSrcDir(): string {
  * They additionally compile
  * scr_win.c, the win32 libc shim TU (stpcpy, arc4random_buf — see the
  * _WIN32 block in scr_runtime.h), linking -ladvapi32 for its CSPRNG
- * (RtlGenRandom) and GetUserNameA. Native zigcc builds (no SCRIPTC_TARGET)
+ * (RtlGenRandom) and GetUserNameA. Native zigcc builds (no JS_RUST_TARGET)
  * support everything: same platform, same archives, just a different
  * driver binary.
  * Mobile triples (aarch64-apple-ios, aarch64-apple-ios-simulator,
@@ -593,7 +593,7 @@ export function runtimeSrcDir(): string {
 export interface CcDriver {
   /** The compiler argv prefix: ["clang"] (default) or ["zig", "cc"]. */
   argv: string[];
-  /** The SCRIPTC_TARGET triple, or null for a host-native build. */
+  /** The JS_RUST_TARGET triple, or null for a host-native build. */
   target: string | null;
   /** The spelling handed to `zig cc -target` (and the relocatable-merge
    * link). Identical to `target` except for the mobile triples, whose
@@ -669,17 +669,17 @@ export function isMobileTarget(target: string | null): boolean {
   return isIosTarget(target) || isAndroidTarget(target);
 }
 
-/** The canonical mobile triple SCRIPTC_TARGET selects, or null when the
+/** The canonical mobile triple JS_RUST_TARGET selects, or null when the
  * environment names none. Pure string inspection — safe to consult before
  * any toolchain discovery runs. */
 export function mobileLibraryTarget(env: NodeJS.ProcessEnv = process.env): string | null {
-  const target = env["SCRIPTC_TARGET"] ?? "";
+  const target = env["JS_RUST_TARGET"] ?? "";
   return isMobileTarget(target) ? target : null;
 }
 
 /** The admission verdict for a mobile-family triple: null when the spelling
  * and host pairing are supported, otherwise the refusal text (the same text
- * resolveCc throws and compileLibrary reports as SC3002). Pure string/host
+ * resolveCc throws and compileLibrary reports as JSR3002). Pure string/host
  * inspection — no discovery, no subprocess. */
 export function mobileTargetRefusal(
   target: string,
@@ -811,19 +811,19 @@ export function resolveCc(
   env: NodeJS.ProcessEnv = process.env,
   hostPlatform: NodeJS.Platform = process.platform,
 ): CcDriver {
-  const cc = env["SCRIPTC_CC"] ?? "";
-  const target = env["SCRIPTC_TARGET"] ?? "";
+  const cc = env["JS_RUST_CC"] ?? "";
+  const target = env["JS_RUST_TARGET"] ?? "";
   const hostArgs = nativePlatformArgs(hostPlatform);
   if (cc === "" || cc === "clang") {
     if (target !== "") {
       throw new Error(
-        `SCRIPTC_TARGET=${target} requires SCRIPTC_CC=zigcc — the default clang path has no cross-target sysroots.`,
+        `JS_RUST_TARGET=${target} requires JS_RUST_CC=zigcc — the default clang path has no cross-target sysroots.`,
       );
     }
     return { argv: ["clang"], target: null, zigTarget: null, ...hostArgs };
   }
   if (cc !== "zigcc") {
-    throw new Error(`unknown SCRIPTC_CC '${cc}' (supported: clang, zigcc)`);
+    throw new Error(`unknown JS_RUST_CC '${cc}' (supported: clang, zigcc)`);
   }
   if (target === "") return { argv: ["zig", "cc"], target: null, zigTarget: null, ...hostArgs };
   // Validate the target spelling before any SDK/sysroot discovery. Source
@@ -903,7 +903,7 @@ function isMuslTarget(driver: Pick<CcDriver, "target">): boolean {
   return driver.target?.includes("linux-musl") ?? false;
 }
 
-/** The OS the produced binary runs on: the triple's OS under SCRIPTC_TARGET,
+/** The OS the produced binary runs on: the triple's OS under JS_RUST_TARGET,
  * the host's otherwise — so platform-conditional link flags follow the
  * TARGET, not the machine running the compiler. Exported for compile()/
  * analyze(): the FRONTEND consults it too (path.sep / os.EOL literals and
@@ -913,7 +913,7 @@ export function configuredTargetPlatform(
   env: NodeJS.ProcessEnv = process.env,
   hostPlatform: NodeJS.Platform = process.platform,
 ): string {
-  const target = env["SCRIPTC_TARGET"] ?? "";
+  const target = env["JS_RUST_TARGET"] ?? "";
   if (target === "") return hostPlatform;
   if (target === "wasm32-wasi") return "wasi";
   if (target.includes("wasi")) {
@@ -939,7 +939,7 @@ export function configuredTargetPlatform(
 
 export function targetPlatform(driver: CcDriver): string {
   if (driver.target === null) return process.platform;
-  return configuredTargetPlatform({ SCRIPTC_TARGET: driver.target });
+  return configuredTargetPlatform({ JS_RUST_TARGET: driver.target });
 }
 
 /** Architecture identity for host-native cache entries. Explicit cross targets
@@ -955,7 +955,7 @@ export function cacheTargetIdentity(
 }
 
 /* ── library mode: the static-archive artifact ────────────────────────────
- * One `scriptc build --lib` invocation produces <name>.lib.a: the program TU
+ * One `js-rust build --lib` invocation produces <name>.lib.a: the program TU
  * object plus exactly the runtime objects the program's IR gates in, every
  * TU compiled with -DSCR_LIB (the per-flavor discipline that keeps library
  * objects apart from executable-lane objects). Persistent builds cache the
@@ -972,7 +972,7 @@ export function cacheTargetIdentity(
  * scr_library.c (sink, arena, reset registry, library funnel) joins. The gated
  * units a library may reach are the pure-data ones (regex + the vendored matcher, assert,
  * inspect, symbol, searchParams, emitter+dyn_handle, zlib); every
- * loop-hooked or ambient unit was refused at SC4005 before emission.
+ * loop-hooked or ambient unit was refused at JSR4005 before emission.
  * External-symbol contract: undefined references only to the target's C/math
  * runtime and system APIs. Windows embedders additionally link advapi32,
  * iphlpapi, and ws2_32; the platform driver supplies its ordinary CRT and
@@ -1019,7 +1019,7 @@ export interface LibArchiveOptions {
   /** Native optimization posture: release = -O2, dev = -O0. */
   optimization?: "release" | "dev";
   /** Multi-instance library mode (the profile's abi.localize_runtime): the
-   * external symbols to KEEP global — every other scriptc external
+   * external symbols to KEEP global — every other js-rust external
    * definition in the archive (the runtime's internals, the program TU's
    * mangled functions and globals, vendor objects) is demoted to a local
    * symbol. Toolchain sanitizer ABI remains external as required,
@@ -1225,7 +1225,7 @@ async function compileLibArchiveUnbounded(opts: LibArchiveOptions): Promise<void
     try {
       await ensurePrivateCacheRoot(
         persistentCache.root,
-        process.env["SCRIPTC_CACHE_DIR"] === undefined,
+        process.env["JS_RUST_CACHE_DIR"] === undefined,
       );
     } catch {
       persistentCache = null;
@@ -1375,11 +1375,11 @@ async function compileLibArchiveUnbounded(opts: LibArchiveOptions): Promise<void
     ? null
     : join(
         tmpdir(),
-        `scriptc-lib-vendor-${process.pid}-${Math.random().toString(36).slice(2)}`,
+        `js-rust-lib-vendor-${process.pid}-${Math.random().toString(36).slice(2)}`,
       );
   const vendorCacheRoot = transientVendorRoot ?? vendorBuildCacheRoot(persistentCache?.root);
   try {
-    const buildDir = await mkdtemp(join(tmpdir(), "scriptc-lib-"));
+    const buildDir = await mkdtemp(join(tmpdir(), "js-rust-lib-"));
     try {
       const lreObjects = regex
         ? await stageVendorInputs(
@@ -1419,7 +1419,7 @@ async function compileLibArchiveUnbounded(opts: LibArchiveOptions): Promise<void
           const stderr = subprocessFailureDetail(err);
           throw new Error(
             `${driver.argv.join(" ")} failed compiling ${src} for the library archive.\n` +
-              `This is a scriptc bug (generated/runtime C should always compile) unless the compiler itself is missing/broken.\n\n${stderr}`,
+              `This is a js-rust bug (generated/runtime C should always compile) unless the compiler itself is missing/broken.\n\n${stderr}`,
           );
         }
         return obj;
@@ -1803,7 +1803,7 @@ export async function compileLibArchive(opts: LibArchiveOptions): Promise<void> 
 
 /* Multi-instance library mode's localization step: combine the program
  * object with exactly the runtime/vendor members it reaches into ONE
- * relocatable object, then demote every scriptc external definition except
+ * relocatable object, then demote every js-rust external definition except
  * the profile-declared symbols to a local symbol. The internals are not
  * renamed apart — they stop being visible to the embedder's linker at all,
  * so a second archive built under a different prefix brings its own private
@@ -2012,12 +2012,12 @@ async function localizeLibraryObjects(
  * linker script, or ambient resolution can change transitively without
  * changing the named input's bytes or spelling. Their runtime objects remain
  * cached, and every invocation performs the final link against current inputs.
- * SCRIPTC_CACHE_DIR overrides the root (the test lanes use this to stay
- * repo-local); an explicitly empty value or SCRIPTC_NO_CACHE=1 disables reads
+ * JS_RUST_CACHE_DIR overrides the root (the test lanes use this to stay
+ * repo-local); an explicitly empty value or JS_RUST_NO_CACHE=1 disables reads
  * and writes. With caching disabled compileC issues the exact historical
  * command line.
  *
- * Eviction: size-capped LRU over scriptc artifact namespaces (SCRIPTC_CACHE_MAX_MB,
+ * Eviction: size-capped LRU over js-rust artifact namespaces (JS_RUST_CACHE_MAX_MB,
  * default 4096). Explicit caps are checked after every successful write; the
  * large default is swept on the first and every 64th write so corpus/watch
  * loops do not repeatedly walk a growing tree. Reads bump mtimes. The harness's
@@ -2047,11 +2047,11 @@ async function effectiveCompilerEnvironmentIdentity(
   const compiler = driver.argv[0] ?? "clang";
   const resolvedDriver = await resolvedTool(compiler, env);
   if (resolvedDriver === null) return `<unresolved:${compiler}>`;
-  const probeDir = await mkdtemp(join(tmpdir(), "scriptc-early-cc-probe-"));
+  const probeDir = await mkdtemp(join(tmpdir(), "js-rust-early-cc-probe-"));
   try {
     const source = join(probeDir, "empty.c");
     const object = join(probeDir, "empty.o");
-    await writeFile(source, "int scriptc_early_driver_probe;\n");
+    await writeFile(source, "int js_rust_early_driver_probe;\n");
     const trace = await execFileAsync(
       compiler,
       [
@@ -2187,7 +2187,7 @@ export async function compilerDriverSupportsPersistentCache(
 ): Promise<boolean> {
   // Cache-race tests exercise publication below an intentionally instrumented
   // wrapper. This is deliberately undocumented and test-scoped.
-  if (process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] === "1") return true;
+  if (process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] === "1") return true;
 
   const driverKey = compilerDriverProbeKey(driver, environmentFingerprint);
   const compiler = driver.argv[0] ?? "clang";
@@ -2201,12 +2201,12 @@ export async function compilerDriverSupportsPersistentCache(
   const memoized = directCompilerDriverMemos.get(probeKey);
   if (memoized !== undefined) return memoized;
 
-  const probeDir = await mkdtemp(join(tmpdir(), "scriptc-driver-probe-"));
+  const probeDir = await mkdtemp(join(tmpdir(), "js-rust-driver-probe-"));
   let direct = false;
   try {
     const source = join(probeDir, "empty.c");
     const object = join(probeDir, "empty.o");
-    await writeFile(source, "int scriptc_driver_probe;\n");
+    await writeFile(source, "int js_rust_driver_probe;\n");
     const trace = await execFileAsync(
       compiler,
       [
@@ -2289,7 +2289,7 @@ export async function ccVersion(
     // probe directory avoids both caller pollution and the cross-process /
     // cross-user collision a fixed tmpdir()/a.o would create on Linux.
     (async () => {
-      const probeDir = await mkdtemp(join(tmpdir(), "scriptc-cc-version-"));
+      const probeDir = await mkdtemp(join(tmpdir(), "js-rust-cc-version-"));
       try {
         const r = await execFileAsync(
           argv[0] ?? "clang",
@@ -2474,15 +2474,15 @@ async function effectiveCompilerInvocationFingerprintFresh(
   }
   let probe: EffectiveCompilerInvocationProbe;
   {
-    const probeDir = await mkdtemp(join(tmpdir(), "scriptc-effective-cc-probe-"));
+    const probeDir = await mkdtemp(join(tmpdir(), "js-rust-effective-cc-probe-"));
     try {
       const source = join(probeDir, `program${sourceExtension}`);
       const output = join(probeDir, "program.o");
       await writeFile(
         source,
         sourceExtension === ".ll"
-          ? "define i32 @scriptc_effective_probe() { ret i32 0 }\n"
-          : "int scriptc_effective_probe(void) { return 0; }\n",
+          ? "define i32 @js_rust_effective_probe() { ret i32 0 }\n"
+          : "int js_rust_effective_probe(void) { return 0; }\n",
       );
       const prefix = [...driver.argv.slice(1), ...compileArgs];
       const [invocation, dependencyResult] = await Promise.all([
@@ -2597,7 +2597,7 @@ async function nativeSourceFiles(
   return files.sort();
 }
 
-/** Every system-header spelling consumed by a source tree scriptc owns. The
+/** Every system-header spelling consumed by a source tree js-rust owns. The
  * dependency probe preprocesses these spellings with the selected driver and
  * hashes the resolved files. Runtime-local and vendored source/header bytes
  * have their own content/version identities; scanning every owned file for
@@ -2708,7 +2708,7 @@ async function translationUnitDependencyFingerprintFresh(
   }
   let probe: TranslationUnitDependencyProbe;
   {
-    const probeDir = await mkdtemp(join(tmpdir(), "scriptc-tu-probe-"));
+    const probeDir = await mkdtemp(join(tmpdir(), "js-rust-tu-probe-"));
     try {
       const snapshot = join(probeDir, "program.c");
       await writeFile(snapshot, sourceBytes);
@@ -2813,7 +2813,7 @@ async function implicitToolchainFingerprintsFresh(
     throw new Error("compiler unavailable before implicit toolchain identity was established");
   }
   {
-    const probeDir = await mkdtemp(join(tmpdir(), "scriptc-toolchain-probe-"));
+    const probeDir = await mkdtemp(join(tmpdir(), "js-rust-toolchain-probe-"));
     try {
       const dependencyIncludes = await implicitDependencyProbeIncludes(runtimeSrcDir());
       // Clang's GNU cpuid.h and Windows intrin.h both define `__cpuid` with
@@ -2830,7 +2830,7 @@ async function implicitToolchainFingerprintsFresh(
         ...sources.map((source, index) =>
           writeFile(source, sourceGroups[index]!.map(implicitDependencyIncludeDirective).join("")),
         ),
-        writeFile(driverSource, "int scriptc_driver_probe;\n"),
+        writeFile(driverSource, "int js_rust_driver_probe;\n"),
       ]);
       const prefix = [...driver.argv.slice(1), ...driver.targetArgs];
       const probeArgs = [
@@ -2859,7 +2859,7 @@ async function implicitToolchainFingerprintsFresh(
         execFileAsync(compiler, [...prefix, "-print-prog-name=as"], { cwd: probeDir }),
         // `-###` exposes the effective cc1 invocation after compiler-driver
         // config and ordinary wrappers have injected their implicit flags. A
-        // wrapper can read environment variables unknown to scriptc; hashing
+        // wrapper can read environment variables unknown to js-rust; hashing
         // this trace keeps those flags from hiding behind an unchanged wrapper
         // executable/version and dependency set.
         execFileAsync(
@@ -3098,7 +3098,7 @@ export async function parseLinkTraceFiles(
  * target object plus the linker's trace mode resolves CRT objects, compiler
  * runtimes, linker scripts, SDK stubs/import libraries, and every ambient
  * default library without guessing platform search layouts. The caller adds
- * build-flavor flags such as ASan and scriptc's own fixed `-l` arguments.
+ * build-flavor flags such as ASan and js-rust's own fixed `-l` arguments.
  * Every cache-enabled invocation performs a fresh trace; a prior resolved path
  * list cannot reveal a newly selected higher-priority linker input. */
 async function implicitLinkerFingerprintFresh(
@@ -3118,7 +3118,7 @@ async function implicitLinkerFingerprintFresh(
   }
   let probe: ImplicitLinkerProbe;
   {
-    const probeDir = await mkdtemp(join(tmpdir(), "scriptc-linker-probe-"));
+    const probeDir = await mkdtemp(join(tmpdir(), "js-rust-linker-probe-"));
     try {
       const source = join(probeDir, "empty.c");
       const object = join(probeDir, "empty.o");
@@ -3149,7 +3149,7 @@ async function implicitLinkerFingerprintFresh(
       // The dry run exposes absolute files a wrapper injects for this exact
       // build flavor. Its unresolved -l spellings are supplemented by the
       // real trace below, which runs with the same flavor flags but omits
-      // not-yet-materialized scriptc-owned vendor prerequisites.
+      // not-yet-materialized js-rust-owned vendor prerequisites.
       const driverDependencies = await parseLinkTraceFiles(
         `${driverInvocation.stdout}\n${driverInvocation.stderr}`,
         probeDir,
@@ -3315,7 +3315,7 @@ function ccacheAvailable(): Promise<boolean> {
 
 /** Content hash of every owned native source/header plus this backend's build
  * recipe implementation. It keys complete artifacts, runtime objects, and the
- * separately built vendor prerequisites, so two installed scriptc versions or
+ * separately built vendor prerequisites, so two installed js-rust versions or
  * worktrees can share a user cache without exchanging outputs produced from
  * different vendored bytes or compile/archive recipes. Recursive enumeration
  * also catches a newly added nested header that begins shadowing a system
@@ -3698,7 +3698,7 @@ function nativeMetadataKey(
  * rediscover every SDK header and linker input merely to copy equivalent bytes
  * back onto the same path. This tier is deliberately narrower than the CAS:
  * only frontend-generated programs with no caller-owned native inputs opt in.
- * The generated TU bytes, every scriptc runtime source, the selected direct
+ * The generated TU bytes, every js-rust runtime source, the selected direct
  * compiler inode, target/options/environment, and the output path all join the
  * key. A digest rejects a modified/truncated output before the no-op hit. */
 function localArtifactIdentity(
@@ -3744,7 +3744,7 @@ function localArtifactIdentity(
     );
   }
   return hash
-    .update(process.env["SCRIPTC_FETCH_CURL"] === "1" ? "fetch-curl" : "fetch-native").update("\0")
+    .update(process.env["JS_RUST_FETCH_CURL"] === "1" ? "fetch-curl" : "fetch-native").update("\0")
     .update(JSON.stringify(normalizedOptions)).update("\0")
     .update(resolve(opts.cPath)).update("\0")
     .update(resolve(opts.outPath)).update("\0")
@@ -3893,12 +3893,12 @@ async function ensureRuntimeObjects(
     // ccache wraps only the default clang driver — multi-word drivers
     // (`zig cc`) run bare; their object sets are keyed apart anyway.
     const useCcache =
-      process.env["SCRIPTC_TEST_DISABLE_CCACHE"] !== "1" &&
+      process.env["JS_RUST_TEST_DISABLE_CCACHE"] !== "1" &&
       ccArgv.length === 1 &&
       ccArgv[0] === "clang" &&
       (await ccacheAvailable());
     await mkdir(objDir, { recursive: true });
-    const tmpDir = await mkdtemp(join(tmpdir(), "scriptc-cache-obj-"));
+    const tmpDir = await mkdtemp(join(tmpdir(), "js-rust-cache-obj-"));
     try {
       const compiled = new Map<string, string>();
       // Modest parallelism: a flavor's objects build once, but several cold
@@ -3913,14 +3913,14 @@ async function ensureRuntimeObjects(
               ? {
                   // ccache direct mode remembers only the headers selected by
                   // its previous manifest and can miss a newly created,
-                  // higher-priority header. The scriptc object-set key already
+                  // higher-priority header. The js-rust object-set key already
                   // includes the recursive runtime namespace fingerprint, so
                   // carry it into ccache's own keyspace as well.
                   env: {
                     ...process.env,
                     CCACHE_NAMESPACE: [
                       process.env["CCACHE_NAMESPACE"],
-                      `scriptc-${setKey}`,
+                      `js-rust-${setKey}`,
                     ].filter((value) => value !== undefined && value !== "").join(":"),
                   },
                 }
@@ -4006,7 +4006,7 @@ async function compileCInternal(
   // fetch's implementation switch: the default is the NATIVE bridge
   // (scr_fetch.c over scr_net + scr_tls + scr_http's client parser +
   // zlib — no libcurl anywhere), which implies the socket units into the
-  // link. SCRIPTC_FETCH_CURL=1 keeps the retired curl reference
+  // link. JS_RUST_FETCH_CURL=1 keeps the retired curl reference
   // (scr_fetch_curl.c + system libcurl / the linux soname stub)
   // compilable for one release as the flip's reference.
   const fetchOn = opts.fetch ?? false;
@@ -4014,7 +4014,7 @@ async function compileCInternal(
   // Static fetch always keeps the native runtime even when a developer
   // has the comparison switch exported in their shell.
   const curlFetch =
-    dynamic && fetchOn && process.env["SCRIPTC_FETCH_CURL"] === "1";
+    dynamic && fetchOn && process.env["JS_RUST_FETCH_CURL"] === "1";
   const nativeFetch = fetchOn && !curlFetch;
   // The island's node:http/https client bridge: embedded graphs that
   // import those builtins get working clients over the same socket units
@@ -4047,12 +4047,12 @@ async function compileCInternal(
   const programPublicSymbols = programShards === null ? undefined : opts.programPublicSymbols;
   // Mobile triples produce library archives, never standalone executables:
   // the executable-lane runtime (event loop, sockets, child processes) is
-  // not verified on those device classes. compile() reports the SC3002
+  // not verified on those device classes. compile() reports the JSR3002
   // diagnostic first; this is the backstop for direct compileC callers.
   if (isMobileTarget(driver.target)) {
     throw new Error(
-      `SCRIPTC_TARGET=${driver.target} builds library-mode static archives only — ` +
-        `compile with a library profile (SCRIPTC_CC=zigcc scriptc build --lib --profile <profile.json>) and link the archive from the app project.`,
+      `JS_RUST_TARGET=${driver.target} builds library-mode static archives only — ` +
+        `compile with a library profile (JS_RUST_CC=zigcc js-rust build --lib --profile <profile.json>) and link the archive from the app project.`,
     );
   }
   const runtimeSources = targetPlatform(driver) === "wasi"
@@ -4082,7 +4082,7 @@ async function compileCInternal(
     // the driver itself — win32 included (the Windows lane runs the
     // @dynamic corpus and the zlib program against the box's Node). The
     // NATIVE fetch rides the socket units and cross-compiles with them —
-    // no gate; only the retired curl REFERENCE (SCRIPTC_FETCH_CURL=1)
+    // no gate; only the retired curl REFERENCE (JS_RUST_FETCH_CURL=1)
     // keeps a linux-only arm (the vendored curl headers + the generated
     // soname stub, ensureCurlStub — win32 has no system libcurl contract
     // to bind at load time). The event-loop units, tls, and dgram cross-compile to Linux
@@ -4098,14 +4098,14 @@ async function compileCInternal(
         // The NATIVE fetch cross-compiles wherever the socket units do
         // (linux and win32 both); only the retired curl reference keeps
         // its linux-only soname-stub arm.
-        ["fetch (SCRIPTC_FETCH_CURL)", curlFetch && targetPlatform(driver) !== "linux"],
+        ["fetch (JS_RUST_FETCH_CURL)", curlFetch && targetPlatform(driver) !== "linux"],
       ] as const
     )
       .filter(([, on]) => on)
       .map(([name]) => name);
     if (unsupported.length > 0) {
       throw new Error(
-        `SCRIPTC_TARGET=${driver.target}: ${unsupported.join(", ")} not supported under a cross target yet ` +
+        `JS_RUST_TARGET=${driver.target}: ${unsupported.join(", ")} not supported under a cross target yet ` +
           `(host-built vendor archives / system libs — see docs/linux-port.md).`,
       );
     }
@@ -4135,7 +4135,7 @@ async function compileCInternal(
     try {
       await ensurePrivateCacheRoot(
         persistentCache.root,
-        process.env["SCRIPTC_CACHE_DIR"] === undefined,
+        process.env["JS_RUST_CACHE_DIR"] === undefined,
       );
     } catch (error) {
       if (cacheWarmOnly) {
@@ -4153,7 +4153,7 @@ async function compileCInternal(
     programBytes: Buffer;
     compilerPath: string;
   } | null = null;
-  // Generated executable TUs are closed over scriptc's own runtime tree. A
+  // Generated executable TUs are closed over js-rust's own runtime tree. A
   // same-output rebuild can therefore check those bytes directly before the
   // broader cross-output CAS performs its compiler/SDK/linker rediscovery.
   // FFI/native-input builds and the public arbitrary-C cache API stay on the
@@ -4162,10 +4162,10 @@ async function compileCInternal(
     !cacheWarmOnly &&
     persistentCache !== null &&
     cachePolicy.completeArtifacts &&
-    persistentCache.identity === "scriptc-generated-v1" &&
+    persistentCache.identity === "js-rust-generated-v1" &&
     (opts.linkInputs?.length ?? 0) === 0 &&
     (opts.systemLibraries?.length ?? 0) === 0 &&
-    process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] !== "1"
+    process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] !== "1"
   ) {
     try {
       const [compiler, runtimeHash, programBytes] = await Promise.all([
@@ -4219,7 +4219,7 @@ async function compileCInternal(
     persistentCache === null ||
       metadataCompiler === null ||
       metadataEffectiveCompiler === null ||
-      process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] === "1"
+      process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] === "1"
     ? null
     : nativeMetadataKey("toolchain", [
         cacheTargetIdentity(driver),
@@ -4305,7 +4305,7 @@ async function compileCInternal(
     ? null
     : join(
         tmpdir(),
-        `scriptc-vendor-${process.pid}-${Math.random().toString(36).slice(2)}`,
+        `js-rust-vendor-${process.pid}-${Math.random().toString(36).slice(2)}`,
       );
   const vendorCacheRoot = transientVendorRoot ?? vendorBuildCacheRoot(persistentCache?.root);
   // Every vendor output path is deterministic from pins, flags, driver, and
@@ -4555,7 +4555,7 @@ async function compileCInternal(
           ...(opts.inspect ? [rt(join(rtDir, "scr_inspect_island.c"))] : []),
           // fetch: the NATIVE bridge by default (its socket/tls/zlib
           // dependencies joined the link above); the curl REFERENCE
-          // (SCRIPTC_FETCH_CURL=1) keeps the historical system -lcurl /
+          // (JS_RUST_FETCH_CURL=1) keeps the historical system -lcurl /
           // linux soname-stub arms for one release.
           ...(nativeFetch ? [rt(join(rtDir, "scr_fetch.c"))] : []),
           // The island's node:http/https CLIENT bridge (scr_net_island.c):
@@ -4585,7 +4585,7 @@ async function compileCInternal(
         ]
       : []),
     // A .ll program TU (the LLVM backend) deliberately carries no target
-    // triple (byte-stable output; clang supplies the host/SCRIPTC_TARGET
+    // triple (byte-stable output; clang supplies the host/JS_RUST_TARGET
     // triple exactly as it does for .c) — silence the -Woverride-module
     // note about that. Never present for .c inputs, so the historical C
     // command line cannot change by a byte.
@@ -4651,7 +4651,7 @@ async function compileCInternal(
         (opts.systemLibraries?.length ?? 0) > 0
           ? "This build includes native FFI link inputs. Check that every symbol and system library exists, " +
             "that archive/object ordering is correct, and that each input matches the selected target."
-          : `This is a scriptc bug (generated C should always compile) unless ` +
+          : `This is a js-rust bug (generated C should always compile) unless ` +
             `${ccName} itself is missing/broken.`;
       throw new CcCompileError(
         ccName,
@@ -4664,7 +4664,7 @@ async function compileCInternal(
   const runUncachedBuild = async (): Promise<void> => {
     const privateVendorRoot = transientVendorRoot ?? join(
       tmpdir(),
-      `scriptc-vendor-fallback-${process.pid}-${Math.random().toString(36).slice(2)}`,
+      `js-rust-vendor-fallback-${process.pid}-${Math.random().toString(36).slice(2)}`,
     );
     try {
       await materializeVendorPrerequisites(undefined, privateVendorRoot);
@@ -4679,7 +4679,7 @@ async function compileCInternal(
   let payloadMetadata: Promise<[string, string, Buffer]> | null = null;
   let compileMetadataStamp: NativeMetadataStamp | null = null;
   const compileMetadataKey =
-    persistentCache === null || process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] === "1"
+    persistentCache === null || process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] === "1"
     ? null
     : nativeMetadataKey("compile", [
         cacheTargetIdentity(driver),
@@ -4833,7 +4833,7 @@ async function compileCInternal(
   ];
   // A complete hit is checked before cross-target curl's generated import stub
   // is materialized. Its -L spelling still joins the dry-run identity, while
-  // the real trace omits only that not-yet-existing scriptc-owned directory.
+  // the real trace omits only that not-yet-existing js-rust-owned directory.
   const linkTraceInvocationArgs =
     curlStubDir === null
       ? effectiveLinkInvocationArgs
@@ -4843,7 +4843,7 @@ async function compileCInternal(
   let localArtifactDependencyPaths: string[] | null = null;
   let linkMetadataStamp: NativeMetadataStamp | null = null;
   const linkMetadataKey =
-    process.env["SCRIPTC_TEST_TRUST_COMPILER_WRAPPER"] === "1"
+    process.env["JS_RUST_TEST_TRUST_COMPILER_WRAPPER"] === "1"
     ? null
     : nativeMetadataKey("link", [
         cacheTargetIdentity(driver),
@@ -4986,7 +4986,7 @@ async function compileCInternal(
     const key = createHash("sha256")
       // Sharded dev builds need the v10 identity below. Canonical single-TU
       // builds retain v9 so adding the opt-in mode does not evict release
-      // binaries compiled by an earlier scriptc.
+      // binaries compiled by an earlier js-rust.
       .update(programShards === null ? "bin-v9\0" : "bin-v10\0")
       .update(cacheTargetIdentity(driver)).update("\0")
       .update(toolchainEnv).update("\0")
@@ -5060,11 +5060,11 @@ async function compileCInternal(
     rtInputs.push(p);
     return p;
   });
-  const buildDir = await mkdtemp(join(tmpdir(), "scriptc-cache-build-"));
+  const buildDir = await mkdtemp(join(tmpdir(), "js-rust-cache-build-"));
   try {
     await materializeVendorPrerequisites(join(buildDir, "vendor-inputs"));
     // Freeze the exact bytes used for the key. Generated TUs live at stable
-    // paths under .scriptc/, so two builds can otherwise overwrite that path
+    // paths under .js-rust/, so two builds can otherwise overwrite that path
     // between hashing and clang and publish one invocation's code under the
     // other's key. The prefix map preserves the original __FILE__/debug-file
     // spelling while clang reads this invocation-private snapshot.
@@ -5391,12 +5391,12 @@ export async function warmNativeCaches(
   const cacheRoot = cacheRootDir();
   if (cacheRoot === null) {
     throw new Error(
-      "the native build cache is disabled (unset SCRIPTC_NO_CACHE and use a non-empty SCRIPTC_CACHE_DIR)",
+      "the native build cache is disabled (unset JS_RUST_NO_CACHE and use a non-empty JS_RUST_CACHE_DIR)",
     );
   }
   await ensurePrivateCacheRoot(
     cacheRoot,
-    process.env["SCRIPTC_CACHE_DIR"] === undefined,
+    process.env["JS_RUST_CACHE_DIR"] === undefined,
   );
   const known = new Set<NativeCacheWarmProfile>(["runtime", "tls", "dynamic"]);
   for (const profile of options.profiles ?? []) {
@@ -5406,26 +5406,26 @@ export async function warmNativeCaches(
   const mobileTarget = mobileLibraryTarget();
   if (mobileTarget !== null) {
     throw new Error(
-      `native cache warming targets executable builds and is unsupported for SCRIPTC_TARGET=${mobileTarget}`,
+      `native cache warming targets executable builds and is unsupported for JS_RUST_TARGET=${mobileTarget}`,
     );
   }
   const driver = resolveCc();
   const supported = supportedNativeCacheWarmProfiles(driver);
   if (supported.length === 0) {
     throw new Error(
-      `native cache warming targets persistently cached native executables and is unsupported for SCRIPTC_TARGET=${driver.target}`,
+      `native cache warming targets persistently cached native executables and is unsupported for JS_RUST_TARGET=${driver.target}`,
     );
   }
   const profiles = [...new Set(options.profiles ?? supported)];
   for (const profile of profiles) {
     if (!supported.includes(profile)) {
       throw new Error(
-        `native cache warm profile '${profile}' is unsupported for SCRIPTC_TARGET=${driver.target}`,
+        `native cache warm profile '${profile}' is unsupported for JS_RUST_TARGET=${driver.target}`,
       );
     }
   }
 
-  const workDir = await mkdtemp(join(tmpdir(), "scriptc-cache-warm-"));
+  const workDir = await mkdtemp(join(tmpdir(), "js-rust-cache-warm-"));
   const cPath = join(workDir, "warm.c");
   await writeFile(cPath, "int main(void) { return 0; }\n");
   const protectedPaths = new Set<string>();
@@ -5435,7 +5435,7 @@ export async function warmNativeCaches(
       await withNativeBuildSlot(() => compileCInternal({
           cPath,
           outPath: join(workDir, process.platform === "win32" ? `${profile}.exe` : profile),
-          cacheIdentity: "scriptc-native-cache-warm-v1",
+          cacheIdentity: "js-rust-native-cache-warm-v1",
           optimization: options.optimization ?? "release",
           sanitize: options.sanitize ?? false,
           ...(profile === "tls" ? { fetch: true } : {}),
@@ -5449,7 +5449,7 @@ export async function warmNativeCaches(
     await pruneCache(cacheRoot).catch(() => undefined);
     if (!(await Promise.all([...protectedPaths].map(fileExists))).every(Boolean)) {
       throw new Error(
-        `SCRIPTC_CACHE_MAX_MB is too small to retain the requested native cache warm profiles (${profiles.join(", ")})`,
+        `JS_RUST_CACHE_MAX_MB is too small to retain the requested native cache warm profiles (${profiles.join(", ")})`,
       );
     }
     return { cacheRoot, profiles: results };

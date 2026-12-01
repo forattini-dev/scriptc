@@ -549,7 +549,7 @@ function coffSectionContentsEqual(a: CoffSection, b: CoffSection): boolean {
  * outside `keep` to a static symbol. Support objects join on undefined-symbol
  * demand — the staging-archive member semantics the other formats get from
  * `ld -r` — so an unused member's undefined references never reach the
- * embedder's link. x86_64 only (the one COFF target scriptc produces). */
+ * embedder's link. x86_64 only (the one COFF target js-rust produces). */
 export function mergeAndLocalizeCoffObjects(
   roots: readonly Uint8Array[],
   support: readonly Uint8Array[],
@@ -772,7 +772,7 @@ export function mergeAndLocalizeCoffObjects(
     }
   }
   // A weak external's resolution happens at the embedder's link; a weak
-  // reference to a name this pass demotes would dangle there. scriptc's
+  // reference to a name this pass demotes would dangle there. js-rust's
   // toolchains emit no weak externals in these objects — refuse rather than
   // approximate if one ever appears against a demoted name.
   for (const object of selected) {

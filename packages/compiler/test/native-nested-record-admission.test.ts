@@ -13,7 +13,7 @@ console.log(view.leaf.coerce("value")); export {};
 `;
 
 test("Rust admits checked nested callable records without an engine", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-nested-record-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-nested-record-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, nested);
@@ -25,7 +25,7 @@ test("Rust admits checked nested callable records without an engine", () => {
 });
 
 test.each(["c", "llvm"] as const)("%s rejects nested shared callable exits before creating output", async backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-nested-record-refusal-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-nested-record-refusal-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, nested);
@@ -33,14 +33,14 @@ test.each(["c", "llvm"] as const)("%s rejects nested shared callable exits befor
     const result = await compile(entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC3001", message: expect.stringContaining("shared callable record exits") }),
+      expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("shared callable record exits") }),
     ]);
     expect(existsSync(outDir)).toBe(false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test.each(["c", "llvm"] as const)("%s keeps scalar callable exits supported", backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-callable-exit-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-callable-exit-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, 'const boxed: unknown = (n: number) => n + 1; const fn = boxed as (n: number) => number; console.log(fn(1)); export {};');
@@ -53,7 +53,7 @@ test.each(["c", "llvm"] as const)("%s keeps scalar callable exits supported", ba
 
 
 test.each(["c", "llvm"] as const)("%s rejects shared nested parameters in checked function adapters", async backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-nested-param-refusal-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-nested-param-refusal-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, `interface Outer { leaf: { coerce: (raw: string) => number } }
@@ -65,7 +65,7 @@ console.log(fn({ leaf: { coerce: (raw: string) => Number(raw) } })); export {};
     const result = await compile(entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC3001", message: expect.stringContaining("shared callable record exits") }),
+      expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("shared callable record exits") }),
     ]);
     expect(existsSync(outDir)).toBe(false);
   } finally { rmSync(dir, { recursive: true, force: true }); }

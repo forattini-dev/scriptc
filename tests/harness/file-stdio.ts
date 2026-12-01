@@ -7,7 +7,7 @@ import { join } from "node:path";
  * This preserves stdout/stderr bytes without relying on asynchronous pipe
  * flushing, which is unavailable in some restricted execution environments. */
 export async function runFileStdio(executable: string, args: readonly string[], env = process.env) {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-file-stdio-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-file-stdio-"));
   try {
     const stdout = await open(join(dir, "stdout"), "wx", 0o600);
     try {

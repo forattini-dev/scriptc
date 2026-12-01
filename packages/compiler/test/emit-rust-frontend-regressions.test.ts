@@ -14,7 +14,7 @@ async function expectRustOutput(
   stdout: string,
   options: { dynamic?: boolean; extension?: "ts" | "mjs" } = {},
 ): Promise<void> {
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-rust-frontend-${name}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-rust-frontend-${name}-`));
   try {
     const entry = join(dir, `${name}.${options.extension ?? "ts"}`);
     await writeFile(entry, source);
@@ -32,7 +32,7 @@ async function expectRustOutput(
     if (!result.ok) return;
 
     const run = await execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     });
     expect(run.stderr).toBe("");
     expect(run.stdout).toBe(stdout);

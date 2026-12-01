@@ -5,7 +5,7 @@ import { InternalCompilerError } from "../../errors.js";
  *
  * 7.0.2 has no createProgram(roots, options): the model is
  * new API({cwd, fs}) -> updateSnapshot({openProjects: [tsconfig]}) ->
- * snapshot.getProject(...), strictly tsconfig-driven. scriptc's no-tsconfig /
+ * snapshot.getProject(...), strictly tsconfig-driven. js-rust's no-tsconfig /
  * extra-roots story (entry + ambient dts + fallback/overrides dts, forced
  * options) maps onto that through a SYNTHESIZED IN-MEMORY tsconfig: the
  * virtual-FS hooks serve one nonexistent tsconfig path whose "files" lists
@@ -105,7 +105,7 @@ let nextConfigId = 0;
 
 
 /** The tsgo SERVER binary for one host, in priority order: an explicit
- * option, `SCRIPTC_TSGO_BIN`, then THE PROJECT'S OWN checker — the
+ * option, `JS_RUST_TSGO_BIN`, then THE PROJECT'S OWN checker — the
  * nearest `@typescript/native-preview` install above `cwd` (the tsgo the
  * project's own toolchain runs; the type world must be the project's
  * dialect, the same principle as the @types/bun surface), else undefined
@@ -114,7 +114,7 @@ let nextConfigId = 0;
  * with identical order-parity and diagnostics). */
 function binaryPathOf(explicit: string | undefined, cwd: string): string | undefined {
   if (explicit !== undefined) return explicit;
-  const env = process.env["SCRIPTC_TSGO_BIN"];
+  const env = process.env["JS_RUST_TSGO_BIN"];
   if (env !== undefined && env !== "") return env;
   let dir = cwd;
   for (;;) {
@@ -188,7 +188,7 @@ export class Ts7Host {
     /** The tsgo SERVER binary to spawn: the project's own checker binary
      * (the tsgo the project's own toolchain runs — the type world must be
      * the project's dialect, the same principle as the @types/bun
-     * surface), `SCRIPTC_TSGO_BIN` when pinned, or our own default. */
+     * surface), `JS_RUST_TSGO_BIN` when pinned, or our own default. */
     binaryPath?: string;
     /** Optional real-path shadow (the --npm-static resolution lever):
      * `readFile` may answer REPLACEMENT content for a real file (a
@@ -270,7 +270,7 @@ export class Ts7Host {
     const roots = rootNames.map((r) => resolve(r));
     const first = roots[0];
     if (first === undefined) throw new InternalCompilerError("ts7 createProgram: no root files");
-    const configPath = join(dirname(first), `__scriptc-ts7-${nextConfigId++}.tsconfig.json`);
+    const configPath = join(dirname(first), `__js_rust-ts7-${nextConfigId++}.tsconfig.json`);
     this.addVirtualFile(
       configPath,
       JSON.stringify({ compilerOptions: serializeOptions(options), files: roots, include: [] }),

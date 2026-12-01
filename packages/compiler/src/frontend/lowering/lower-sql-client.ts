@@ -49,7 +49,7 @@ export function lowerSqlClientDecorate(L: Lowerer, call: ts.CallExpression): IrE
   const loc = locOf(call);
   let source: ts.Expression = sourceNode;
   while (ts.isParenthesizedExpression(source)) source = source.expression;
-  if (!ts.isObjectLiteralExpression(source)) return L.unsupported("SC1090", sourceNode, "Object.assign onto a SqlClient from a value that is not an object literal");
+  if (!ts.isObjectLiteralExpression(source)) return L.unsupported("JSR1090", sourceNode, "Object.assign onto a SqlClient from a value that is not an object literal");
   let client = L.lowerExpr(targetNode);
   for (const property of source.properties) {
     let key: string | null = null;
@@ -67,7 +67,7 @@ export function lowerSqlClientDecorate(L: Lowerer, call: ts.CallExpression): IrE
         if (keyType.isStringLiteralType()) key = keyType.value;
       }
     }
-    if (key === null || valueNode === undefined) return L.unsupported("SC1090", property, "Object.assign onto a SqlClient with a member that is not a named property or a string-literal computed key");
+    if (key === null || valueNode === undefined) return L.unsupported("JSR1090", property, "Object.assign onto a SqlClient with a member that is not a named property or a string-literal computed key");
     client = lib("effect.sqlDecorate", [client, { kind: "strLit", value: key, type: STRING, loc }, L.lowerExpr(valueNode)], EFFECT_T, loc);
   }
   return client;
@@ -112,7 +112,7 @@ function distSqlErrorExport(L: Lowerer, node: ts.Expression, name: string): bool
 function classifiedMessage(L: Lowerer, call: ts.CallExpression, loc: SrcLoc): IrExpr {
   const [causeNode, optionsNode] = call.arguments;
   if (causeNode === undefined || call.arguments.length > 2) {
-    return L.unsupported("SC1090", call, "classifySqliteError in this call shape");
+    return L.unsupported("JSR1090", call, "classifySqliteError in this call shape");
   }
   const evaluated: IrStmt[] = [{ kind: "exprStmt", expr: L.lowerExpr(causeNode), loc }];
   let message: IrExpr = { kind: "strLit", value: "", type: STRING, loc };
@@ -120,11 +120,11 @@ function classifiedMessage(L: Lowerer, call: ts.CallExpression, loc: SrcLoc): Ir
     let options: ts.Expression = optionsNode;
     while (ts.isParenthesizedExpression(options)) options = options.expression;
     if (!ts.isObjectLiteralExpression(options)) {
-      return L.unsupported("SC1090", optionsNode, "classifySqliteError options that are not an object literal");
+      return L.unsupported("JSR1090", optionsNode, "classifySqliteError options that are not an object literal");
     }
     for (const property of options.properties) {
       if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) {
-        return L.unsupported("SC1090", property, "classifySqliteError options that are not plain property assignments");
+        return L.unsupported("JSR1090", property, "classifySqliteError options that are not plain property assignments");
       }
       const value = L.lowerExprExpecting(property.initializer, STRING);
       if (property.name.text === "message") message = value;
@@ -141,21 +141,21 @@ export function lowerSqlErrorNew(L: Lowerer, expr: ts.NewExpression): IrExpr | n
   const loc = locOf(expr);
   const [argument] = expr.arguments ?? [];
   if ((expr.arguments?.length ?? 0) !== 1 || argument === undefined) {
-    return L.unsupported("SC1090", expr, "new SqlError without its single props argument");
+    return L.unsupported("JSR1090", expr, "new SqlError without its single props argument");
   }
   let props: ts.Expression = argument;
   while (ts.isParenthesizedExpression(props)) props = props.expression;
   if (!ts.isObjectLiteralExpression(props) || props.properties.length !== 1) {
-    return L.unsupported("SC1090", argument, "new SqlError from props other than a `{ reason }` object literal");
+    return L.unsupported("JSR1090", argument, "new SqlError from props other than a `{ reason }` object literal");
   }
   const [property] = props.properties;
   if (property === undefined || !ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name) || property.name.text !== "reason") {
-    return L.unsupported("SC1090", props, "new SqlError props other than `reason`");
+    return L.unsupported("JSR1090", props, "new SqlError props other than `reason`");
   }
   let reason: ts.Expression = property.initializer;
   while (ts.isParenthesizedExpression(reason)) reason = reason.expression;
   if (!ts.isCallExpression(reason) || !distSqlErrorExport(L, reason.expression, "classifySqliteError")) {
-    return L.unsupported("SC1090", property.initializer, "a SqlError reason other than classifySqliteError(cause, options)");
+    return L.unsupported("JSR1090", property.initializer, "a SqlError reason other than classifySqliteError(cause, options)");
   }
   return lib("effect.sqlErrorNew", [classifiedMessage(L, reason, loc)], EFFECT_T, loc);
 }
@@ -181,7 +181,7 @@ export function lowerSqlHandleProperty(L: Lowerer, expr: ts.PropertyAccessExpres
     const run = lib("effect.sqlRun", [L.lowerExpr(expr.expression), { kind: "strLit", value: expr.name.text, type: STRING, loc }], EFFECT_T, loc);
     const success = effectSuccessOf(L, L.typeOf(expr));
     const target = success === null ? DYN : L.mapTypeOf(success);
-    if (target === null) return L.unsupported("SC1090", expr, `SQL rows of type '${L.checker.typeToString(success!)}'`);
+    if (target === null) return L.unsupported("JSR1090", expr, `SQL rows of type '${L.checker.typeToString(success!)}'`);
     return target.kind === "dyn" ? run : lib("effect.map", [run, liftedDynCheck(L, target, loc)], EFFECT_T, loc);
   }
   return null;
@@ -195,7 +195,7 @@ export function lowerSqlHandleCall(L: Lowerer, callee: ts.Expression, expr: ts.C
     // A member the program added (`client.loadExtension(path)`): call the stored function value.
     const fn = lowerSqlExtra(L, callee.expression, callee.name.text, callee, loc);
     if (fn.type.kind !== "func" || fn.type.rest !== undefined || fn.type.params.length !== expr.arguments.length) {
-      return L.unsupported("SC1090", expr, `calls of the SqlClient member '${callee.name.text}' in this call shape`);
+      return L.unsupported("JSR1090", expr, `calls of the SqlClient member '${callee.name.text}' in this call shape`);
     }
     const params = fn.type.params;
     const args = expr.arguments.map((arg, index) => L.lowerExprExpecting(arg, params[index]!));
@@ -212,7 +212,7 @@ export function lowerSqlHandleCall(L: Lowerer, callee: ts.Expression, expr: ts.C
     const body = L.lowerExpr(expr.arguments[0]!);
     if (body.type.kind === "effect") return lib("effect.sqlWithTransaction", [client, body], EFFECT_T, loc);
   }
-  return L.unsupported("SC1090", expr, `the effect kernel does not cover SqlClient.${callee.name.text} in this call shape`);
+  return L.unsupported("JSR1090", expr, `the effect kernel does not cover SqlClient.${callee.name.text} in this call shape`);
 }
 
 /** Namespace calls: `Statement.makeCompilerSqlite(...)` and `SqlClient.make({ … })`. */
@@ -232,7 +232,7 @@ export function lowerSqlNamespaceCall(L: Lowerer, ns: string, member: string, ex
 function sqlDyn(L: Lowerer, value: IrExpr, node: ts.Node): IrExpr {
   if (value.type.kind === "dyn") return value;
   if (L.dynConvertible(value.type)) return { kind: "dynFrom", value, type: DYN, loc: value.loc };
-  return L.unsupported("SC1090", node, `SQL parameters of type '${L.fmt(value.type)}'`);
+  return L.unsupported("JSR1090", node, `SQL parameters of type '${L.fmt(value.type)}'`);
 }
 
 /** `SqlClient.make({ acquirer, transactionAcquirer?, compiler, spanAttributes })`: the native client over the program's
@@ -243,9 +243,9 @@ function lowerSqlClientMake(L: Lowerer, options: ts.ObjectLiteralExpression, exp
   const evaluated: IrStmt[] = [];
   for (const property of options.properties) {
     if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property)) {
-      return L.unsupported("SC1090", property, "SqlClient.make options that are not plain property assignments");
+      return L.unsupported("JSR1090", property, "SqlClient.make options that are not plain property assignments");
     }
-    if (!ts.isIdentifier(property.name)) return L.unsupported("SC1090", property, "SqlClient.make options with computed keys");
+    if (!ts.isIdentifier(property.name)) return L.unsupported("JSR1090", property, "SqlClient.make options with computed keys");
     const node = ts.isShorthandPropertyAssignment(property) ? property.name : property.initializer;
     const name = property.name.text;
     if (name === "transformRows") {
@@ -253,7 +253,7 @@ function lowerSqlClientMake(L: Lowerer, options: ts.ObjectLiteralExpression, exp
         // effect hands this value to the CONNECTION as `execute(sql, params, transformRows)` and the program applies
         // it. Its type is a generic function the program never implements — effect supplies it — so no closure family
         // in the program has a body to dispatch to, and the kernel cannot carry it as a callable value.
-        return L.unsupported("SC1090", property, "SqlClient.make row transforms (transformRows): effect passes the transform to the connection, and a generic function value no implementation in this program fills has no native dispatch");
+        return L.unsupported("JSR1090", property, "SqlClient.make row transforms (transformRows): effect passes the transform to the connection, and a generic function value no implementation in this program fills has no native dispatch");
       }
       continue;
     }
@@ -261,14 +261,14 @@ function lowerSqlClientMake(L: Lowerer, options: ts.ObjectLiteralExpression, exp
     if (name === "acquirer") acquirer = { node, value };
     else if (name === "transactionAcquirer") transactionAcquirer = value;
     else if (name === "compiler" || name === "spanAttributes") evaluated.push({ kind: "exprStmt", expr: value, loc });
-    else return L.unsupported("SC1090", property, `the SqlClient.make option '${name}'`);
+    else return L.unsupported("JSR1090", property, `the SqlClient.make option '${name}'`);
   }
-  if (acquirer === undefined || acquirer.value.type.kind !== "effect") return L.unsupported("SC1090", expr, "SqlClient.make without an acquirer effect");
-  if (transactionAcquirer !== undefined && transactionAcquirer.type.kind !== "effect") return L.unsupported("SC1090", expr, "SqlClient.make with a non-effect transactionAcquirer");
+  if (acquirer === undefined || acquirer.value.type.kind !== "effect") return L.unsupported("JSR1090", expr, "SqlClient.make without an acquirer effect");
+  if (transactionAcquirer !== undefined && transactionAcquirer.type.kind !== "effect") return L.unsupported("JSR1090", expr, "SqlClient.make with a non-effect transactionAcquirer");
   const success = effectSuccessOf(L, L.typeOf(acquirer.node));
   const acquired = success === null ? null : L.mapTypeOf(success);
   if (acquired?.kind !== "record") {
-    return L.unsupported("SC1090", acquirer.node, `SqlClient.make over a connection of type '${success === null ? "unknown" : L.checker.typeToString(success)}' (a Connection record is required)`);
+    return L.unsupported("JSR1090", acquirer.node, `SqlClient.make over a connection of type '${success === null ? "unknown" : L.checker.typeToString(success)}' (a Connection record is required)`);
   }
   // The transaction service's `readonly [conn: Connection, depth: number]` names effect's own Connection record: the
   // client runs every connection at that shape, so an acquired subtype (a SqliteConnection) narrows on acquisition.
@@ -281,7 +281,7 @@ function lowerSqlClientMake(L: Lowerer, options: ts.ObjectLiteralExpression, exp
   const connection = tupleShape?.tuple === true ? tupleShape.fields.find((field) => field.name === "0")?.type : undefined;
   const depth = tupleShape?.fields.find((field) => field.name === "1")?.type;
   if (tuple === null || tupleShape === undefined || connection?.kind !== "record" || depth?.kind !== "f64") {
-    return L.unsupported("SC1090", expr, "SqlClient.make whose transaction service is not a [Connection, number] tuple");
+    return L.unsupported("JSR1090", expr, "SqlClient.make whose transaction service is not a [Connection, number] tuple");
   }
   const narrow = (source: IrExpr): IrExpr => acquired.shapeId === connection.shapeId ? source
     : lib("effect.map", [source, liftedSqlFn(L, [acquired], connection, ([value]) => L.coerceInto(acquirer.node, value!, connection), loc)], EFFECT_T, loc);

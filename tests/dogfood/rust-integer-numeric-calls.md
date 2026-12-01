@@ -77,4 +77,4 @@ superioridade para toda aplicação TypeScript nem para toda operação do Redwa
 
 O gate completo plain/sanitized continua não aprovado; a correção do bulk set
 de views e a falha já registrada de rejeição de import dinâmico seguem abertas.
-Evidências: `/tmp/scriptc-numeric-calls-20260909/`.
+Evidências: `/tmp/js-rust-numeric-calls-20260909/`.

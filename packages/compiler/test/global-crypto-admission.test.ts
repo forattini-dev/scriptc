@@ -7,7 +7,7 @@ import { analyze } from "../src/index.js";
 
 test("fallback declarations expose native global crypto UUID calls", async () => {
   await setImmediate();
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-global-crypto-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-global-crypto-"));
   try {
     const entry = join(directory, "main.ts");
     writeFileSync(entry, 'console.log(crypto.randomUUID().length, globalThis.crypto.randomUUID().length);\n');

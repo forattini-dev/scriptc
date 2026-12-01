@@ -89,7 +89,7 @@ function cleanupCall(lowerer: Lowerer, node: ts.Identifier, value: IrExpr, await
     const found = asyncFound ?? syncFound;
     if (!info || !member || !found) return null;
     if (found.sig.params.length !== 0) {
-      lowerer.unsupported("SC1090", node, `${member === "sym:asyncDispose" ? "[Symbol.asyncDispose]" : "[Symbol.dispose]"} methods with parameters`);
+      lowerer.unsupported("JSR1090", node, `${member === "sym:asyncDispose" ? "[Symbol.asyncDispose]" : "[Symbol.dispose]"} methods with parameters`);
     }
     return {
       call: lowerer.accessorCall(value.type.className, member, value, [], found.sig.ret, loc),
@@ -97,7 +97,7 @@ function cleanupCall(lowerer: Lowerer, node: ts.Identifier, value: IrExpr, await
     };
   }
   if (value.type.kind === "fileHandle") {
-    if (!awaited) lowerer.unsupported("SC1090", node, "synchronous 'using' with an async-only FileHandle (use 'await using')");
+    if (!awaited) lowerer.unsupported("JSR1090", node, "synchronous 'using' with an async-only FileHandle (use 'await using')");
     return {
       call: { kind: "libCall", fn: "fileHandle.close", args: [value], type: { kind: "promise", inner: VOID }, loc },
       async: true,
@@ -153,12 +153,12 @@ function cleanupForValue(lowerer: Lowerer, node: ts.Identifier, value: IrExpr, a
   }
   const cleanup = cleanupCall(lowerer, node, value, awaited);
   if (!cleanup) {
-    lowerer.unsupported("SC1090", node, `disposing values of type '${lowerer.fmt(value.type)}' (use a class with a zero-parameter [Symbol.dispose] or [Symbol.asyncDispose] method, or a supported Node resource)`);
+    lowerer.unsupported("JSR1090", node, `disposing values of type '${lowerer.fmt(value.type)}' (use a class with a zero-parameter [Symbol.dispose] or [Symbol.asyncDispose] method, or a supported Node resource)`);
   }
   const call = cleanup!.call;
   if (cleanup!.async) {
     if (call.type.kind !== "promise" || call.type.inner.kind !== "void") {
-      lowerer.unsupported("SC1090", node, "[Symbol.asyncDispose] methods whose result is not Promise<void>");
+      lowerer.unsupported("JSR1090", node, "[Symbol.asyncDispose] methods whose result is not Promise<void>");
     }
     return [{ kind: "exprStmt", expr: { kind: "awaitExpr", value: call, type: VOID, loc }, loc }];
   }
@@ -169,19 +169,19 @@ function cleanupForValue(lowerer: Lowerer, node: ts.Identifier, value: IrExpr, a
 
 function lowerUsingStatement(lowerer: Lowerer, stmt: ts.VariableStatement): UsingRegistration[] {
   if (ts.isSourceFile(stmt.parent)) {
-    lowerer.unsupported("SC1090", stmt, "top-level 'using' declarations (wrap the resource lifetime in a block or function)");
+    lowerer.unsupported("JSR1090", stmt, "top-level 'using' declarations (wrap the resource lifetime in a block or function)");
   }
   if (ts.isCaseClause(stmt.parent) || ts.isDefaultClause(stmt.parent)) {
-    lowerer.unsupported("SC1090", stmt, "'using' declarations directly in switch clauses (wrap the clause body in a block)");
+    lowerer.unsupported("JSR1090", stmt, "'using' declarations directly in switch clauses (wrap the clause body in a block)");
   }
   const awaited = isAwaitUsing(stmt.declarationList);
   if (awaited && !lowerer.ctx.isAsync) {
-    lowerer.unsupported("SC1090", stmt, "'await using' outside an async function or top-level-await module");
+    lowerer.unsupported("JSR1090", stmt, "'await using' outside an async function or top-level-await module");
   }
   const registrations: UsingRegistration[] = [];
   for (const decl of stmt.declarationList.declarations) {
-    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
-    if (decl.initializer === undefined) lowerer.unsupported("SC1090", decl, "a 'using' declaration without an initializer");
+    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
+    if (decl.initializer === undefined) lowerer.unsupported("JSR1090", decl, "a 'using' declaration without an initializer");
     const acquire = lowerer.lowerVarDecl(decl, false);
     if (!acquire) throw new InternalCompilerError("lowerer bug: using declaration emitted no acquisition");
     const symbol = lowerer.checker.getSymbolAtLocation(decl.name);
@@ -285,7 +285,7 @@ export function provenanceElidedConstDecl(lowerer: Lowerer, decl: ts.VariableDec
   if (!lowerer.provenanceElided.some((d) => d.loc.file === loc.file && d.loc.start === loc.start)) {
     const name = ts.isIdentifier(decl.name) ? `'${decl.name.text}'` : "a destructured";
     lowerer.provenanceElided.push({
-      code: "SC2001",
+      code: "JSR2001",
       message: `the ${name} declaration is a '@__PURE__'-annotated const whose type has no static lowering — elided (the bundler contract licenses dropping the unused initializer); any reached use fences per site`,
       loc,
     });
@@ -305,7 +305,7 @@ export function provenanceElidedConstDecl(lowerer: Lowerer, decl: ts.VariableDec
     // statement whose construct has no static lowering compiles to a
     // runtimeFence — a catchable, SC-coded throw at the statement's
     // position — instead of failing the whole build). TypeScript keeps
-    // compile fences. ICEs (SC9001) always stay compile errors.
+    // compile fences. ICEs (JSR9001) always stay compile errors.
     const sf = stmts[0]?.getSourceFile();
     const deferFences = sf !== undefined && isJsSourceFile(sf);
     // Register this list as open for the forward-capture machinery: a
@@ -377,9 +377,9 @@ export function provenanceElidedConstDecl(lowerer: Lowerer, decl: ts.VariableDec
           // meet their own per-site fences.
           if (deferFences && lowerer.diagSink === null && lowerer.diags.length > diagsBefore) {
             const flushed = lowerer.diags.splice(diagsBefore);
-            const ice = flushed.filter((d) => d.code === "SC9001");
+            const ice = flushed.filter((d) => d.code === "JSR9001");
             lowerer.diags.push(...ice);
-            lowerer.runtimeFences.push(...flushed.filter((d) => d.code !== "SC9001"));
+            lowerer.runtimeFences.push(...flushed.filter((d) => d.code !== "JSR9001"));
           }
         } catch (e) {
           // A Go panic inside tsgo, surfaced by the sync channel as a
@@ -408,7 +408,7 @@ export function provenanceElidedConstDecl(lowerer: Lowerer, decl: ts.VariableDec
           if (deferFences && lowerer.diagSink === null) {
             const fence = lowerer.deferToRuntimeFence(diagsBefore, stmt, {
               kind: "statement",
-              fallback: { code: "SC1090", message: "this statement uses a construct with no static lowering" },
+              fallback: { code: "JSR1090", message: "this statement uses a construct with no static lowering" },
             });
             if (fence) out.push(fence);
           }
@@ -708,7 +708,7 @@ export function provenanceElidedConstDecl(lowerer: Lowerer, decl: ts.VariableDec
 
 /** Records the symbols a poisoned DECLARATION statement would have bound
    * (identifier and pattern names alike, for-initializers included) so
-   * later references report the SC2004 cascade. Registered bindings win:
+   * later references report the JSR2004 cascade. Registered bindings win:
    * lowerVarDecl's salvage path declares the local when it can, and
    * resolution checks locals/globals before the fallthroughs consult
    * blockedBindings. */
@@ -893,7 +893,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
         value = lowerer.wrappedUndefined(lowerer.ctx.returnType, locOf(stmt));
         if (value === null) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             stmt,
             `bare 'return' where the declared return type is '${lowerer.fmt(lowerer.ctx.returnType)}' (JS hands the caller undefined, which this representation cannot hold — return a value, or widen the declared return type with undefined)`,
           );
@@ -902,7 +902,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
         value = dynUndefinedExpr(locOf(stmt));
       } else if (lowerer.ctx.returnType.kind !== "void") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           stmt,
           `bare 'return' where the declared return type is '${lowerer.fmt(lowerer.ctx.returnType)}' (JS hands the caller undefined, which this representation cannot hold — return a value, or widen the declared return type with undefined)`,
         );
@@ -922,7 +922,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
         const target = [...lowerer.ctx.ctl].reverse().find((c) => c.labels?.includes(label));
         if (!target || (kw === "continue" && target.kind !== "loop")) {
           lowerer.unsupported(
-            "SC1050",
+            "JSR1050",
             stmt,
             `'${kw} ${label}' targeting this statement form (the labeled statement lowers through a desugar that has no label point)`,
           );
@@ -950,7 +950,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
       if (value.type.kind === "void") lowerer.badType(stmt.expression, lowerer.typeOf(stmt.expression));
       if (value.type.kind === "date") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           stmt.expression,
           "throwing Date values (catch bindings cannot preserve Date's object kind; throw an Error or primitive instead)",
         );
@@ -978,7 +978,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
     // fence.
     if (ts.isExportAssignment(stmt) && stmt.isExportEquals) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt,
         "'export =' assignments (use named ESM exports: export function f() {} / export const x = ...)",
       );
@@ -1006,8 +1006,8 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
     if (ts.isImportEqualsDeclaration(stmt)) return lowerImportEquals(lowerer, stmt);
 
     const entry = UNSUPPORTED_STMT[stmt.kind];
-    if (entry) lowerer.unsupported(entry.code as `SC${number}` & keyof typeof UNSUPPORTED, stmt, entry.feature);
-    lowerer.unsupported("SC1090", stmt, `syntax '${ts.SyntaxKind[stmt.kind]}'`);
+    if (entry) lowerer.unsupported(entry.code as `JSR${number}` & keyof typeof UNSUPPORTED, stmt, entry.feature);
+    lowerer.unsupported("JSR1090", stmt, `syntax '${ts.SyntaxKind[stmt.kind]}'`);
   }
 
 /** A variable statement may carry several declarators (`let a = 1,
@@ -1019,7 +1019,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
   export function lowerVarStatement(lowerer: Lowerer, stmt: ts.VariableStatement): IrStmt[] {
     const list = stmt.declarationList;
     if ((list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isConst = (list.flags & ts.NodeFlags.Const) !== 0;
     const isLet = (list.flags & ts.NodeFlags.Let) !== 0 || (list.flags & ts.NodeFlags.BlockScoped) === 0;
@@ -1027,7 +1027,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
       if (isConst && createRequireProgramModuleDecl(lowerer, decl.name, decl.initializer)) {
         if (!ts.isSourceFile(stmt.parent)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             decl,
             "createRequire program-module bindings outside the module's top level (move the binding to the top of the file)",
           );
@@ -1069,7 +1069,7 @@ export function lowerStmt(lowerer: Lowerer, stmt: ts.Statement): IrStmt | IrStmt
           return [];
         }
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           decl,
           "require() with bindings outside the module's top level (move it to the top of the file)",
         );
@@ -1280,7 +1280,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     const loc = locOf(decl);
     if (!decl.initializer) {
       // tsc already rejects this (TS1182); defensive.
-      lowerer.unsupported("SC1031", decl);
+      lowerer.unsupported("JSR1031", decl);
     }
     // A STDLIB-GLOBAL source in a JavaScript file (`const { subtle } =
     // globalThis.crypto`, `const { Console } = console` — the suite's
@@ -1325,7 +1325,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       !checkerStringSource(lowerer, decl.initializer)
     ) {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         decl.name,
         ts.isArrayBindingPattern(decl.name)
           ? `array destructuring of non-array values (the source is '${lowerer.checker.typeToString(lowerer.typeOf(decl.initializer))}'-typed)`
@@ -1389,7 +1389,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
           cond: { kind: "unionIsTag", unionId: init.type.unionId, tag, negated: true, value: uref, type: BOOL, loc },
           then: [{
             kind: "runtimeFence",
-            code: "SC1031",
+            code: "JSR1031",
             message: `destructuring a null/undefined value (Node throws TypeError here)`,
             loc,
           }],
@@ -1512,7 +1512,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
                 return;
               }
             }
-            lowerer.unsupported("SC1031", el, "destructuring past the end of a tuple");
+            lowerer.unsupported("JSR1031", el, "destructuring past the end of a tuple");
           }
           let value: IrExpr = {
             kind: "recordGet",
@@ -1558,7 +1558,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
               continue;
             }
             if (el.initializer) {
-              lowerer.unsupported("SC1031", el, "binding defaults over class iterables");
+              lowerer.unsupported("JSR1031", el, "binding defaults over class iterables");
             }
             const rl = lowerer.declareHiddenLocal("%dir", citPat.resultT);
             out.push({ kind: "varDecl", localId: rl.id, init: step, loc: stepLoc });
@@ -1632,7 +1632,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
           if (ts.isOmittedExpression(el) || el.name === undefined) return; // hole: the position skips
           const elLoc = locOf(el);
           if (el.dotDotDotToken) {
-            lowerer.unsupported("SC1031", el, "rest elements over checked-dynamic sources");
+            lowerer.unsupported("JSR1031", el, "rest elements over checked-dynamic sources");
           }
           let value: IrExpr = {
             kind: "dynKeyGet",
@@ -1649,7 +1649,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
             const dflt = lowerer.coerceToExpected(lowerer.lowerExpr(el.initializer), DYN);
             if (dflt.type.kind !== "dyn") {
               lowerer.unsupported(
-                "SC1031",
+                "JSR1031",
                 el.initializer,
                 `defaults of '${lowerer.fmt(dflt.type)}' type over checked-dynamic sources (the value cannot convert into the checked-dynamic tree)`,
               );
@@ -1677,7 +1677,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
           const loc = locOf(el);
           if (el.dotDotDotToken) {
             if (el.initializer) {
-              lowerer.unsupported("SC1031", el, "defaults on rest elements");
+              lowerer.unsupported("JSR1031", el, "defaults on rest elements");
             }
             const all: IrExpr = {
               kind: "bytesIntrinsic",
@@ -1723,7 +1723,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       }
       if (srcType.kind !== "array") {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           pattern,
           `array destructuring of non-array values (the source is ${srcType.kind}-typed)`,
         );
@@ -1736,7 +1736,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         // destructure that materialized copy.
         if (el.dotDotDotToken) {
           if (el.initializer) {
-            lowerer.unsupported("SC1031", el, "defaults on rest elements"); // tsc rejects; defensive
+            lowerer.unsupported("JSR1031", el, "defaults on rest elements"); // tsc rejects; defensive
           }
           const value = arrayRestValue(srcRef(), i, srcType, loc);
           lowerer.bindPatternTarget(el.name, value, isLet, out);
@@ -1756,7 +1756,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
           loc,
         };
         // An array position may also sit PAST THE END — JS reads undefined
-        // there and the default fires, where scriptc's plain array read
+        // there and the default fires, where js-rust's plain array read
         // traps — so a defaulted position carries its own bounds test.
         if (el.initializer) {
           value = arrayPositionDefault(lowerer, el, value, srcRef, i, srcType.elem, out);
@@ -1781,7 +1781,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         (srcType.kind === "union" && (lowerer.unions.get(srcType.unionId)?.arms.some(isUnitType) ?? true))
       ) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           pattern,
           "empty-pattern destructuring from a possibly-nullish source (JS throws TypeError when it is null/undefined at runtime — narrow first)",
         );
@@ -1812,7 +1812,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         const spelling = ts.isVariableDeclaration(parent) && parent.initializer
           ? destrSpellingOf(parent.initializer)
           : null;
-        if (spelling === null) lowerer.unsupported("SC1031", pattern, "checked-dynamic object rest from a source that is not a plain variable (assign it to a variable first)");
+        if (spelling === null) lowerer.unsupported("JSR1031", pattern, "checked-dynamic object rest from a source that is not a plain variable (assign it to a variable first)");
         const first = pattern.elements[0];
         const prop = first && !first.dotDotDotToken ? first.propertyName ?? first.name : undefined;
         const firstProp = prop && (ts.isIdentifier(prop) || ts.isStringLiteralLike(prop) || ts.isNumericLiteral(prop)) ? prop.text : undefined;
@@ -1828,7 +1828,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         if (el.name === undefined) continue;
         const loc = locOf(el);
         if (el.dotDotDotToken) {
-          if (el.initializer) lowerer.unsupported("SC1031", el, "defaults on rest elements");
+          if (el.initializer) lowerer.unsupported("JSR1031", el, "defaults on rest elements");
           lowerer.bindPatternTarget(el.name, lowerDynamicObjectRest(lowerer, srcRef(), excluded, loc), isLet, out, allowDynObject);
           continue;
         }
@@ -1837,7 +1837,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
           ? patternKeyNameOf(lowerer, prop as ts.PropertyName)
           : null;
         if (propName === null) {
-          lowerer.unsupported("SC1031", el, "destructuring with computed keys that do not fold to one property name");
+          lowerer.unsupported("JSR1031", el, "destructuring with computed keys that do not fold to one property name");
         }
         excluded.push(propName);
         let value: IrExpr = {
@@ -1894,7 +1894,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
               if (keyNode === null) continue; // defensive: a pattern target always carries a propertyName
               const folded = patternKeyNameOf(lowerer, keyNode);
               if (folded === null) {
-                lowerer.unsupported("SC1031", el, "rest bindings beside computed keys (the consumed set is a runtime fact)");
+                lowerer.unsupported("JSR1031", el, "rest bindings beside computed keys (the consumed set is a runtime fact)");
               }
               consumed.add(folded);
             }
@@ -1911,7 +1911,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
             ? patternKeyNameOf(lowerer, prop as ts.PropertyName)
             : null;
           if (propName === null) {
-            lowerer.unsupported("SC1031", el, "destructuring with computed keys that do not fold to one property name");
+            lowerer.unsupported("JSR1031", el, "destructuring with computed keys that do not fold to one property name");
           }
           const fieldType = info.fields.get(propName);
           const getF = fieldType === undefined ? lowerer.findMethodOn(info, `get:${propName}`) : null;
@@ -1945,7 +1945,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
             }
           } else {
             lowerer.unsupported(
-              "SC1031",
+              "JSR1031",
               el,
               lowerer.findMethodOn(info, propName)
                 ? `destructuring the method '${propName}' (a detached method loses its receiver — call it through the instance)`
@@ -1975,7 +1975,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         const loc = locOf(el);
         if (el.dotDotDotToken) {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             el,
             "rest bindings over string sources (JS packs the wrapper's per-code-unit indices — split with [...s] instead)",
           );
@@ -1985,11 +1985,11 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
           ? patternKeyNameOf(lowerer, prop as ts.PropertyName)
           : null;
         if (propName === null) {
-          lowerer.unsupported("SC1031", el, "destructuring with computed keys that do not fold to one property name");
+          lowerer.unsupported("JSR1031", el, "destructuring with computed keys that do not fold to one property name");
         }
         if (propName !== "length") {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             el,
             Object.hasOwn(STR_METHODS, propName)
               ? `destructuring the method '${propName}' of a string (a detached method loses its receiver — call it through the value)`
@@ -2004,7 +2004,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     }
     if (srcType.kind !== "record") {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         pattern,
         srcType.kind === "object"
           ? "object destructuring of class instances (read the fields directly — accessors make the desugar observable)"
@@ -2032,7 +2032,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         ? patternKeyNameOf(lowerer, prop as ts.PropertyName)
         : null;
       if (propName === null) {
-        lowerer.unsupported("SC1031", el, "destructuring with computed keys that do not fold to one property name");
+        lowerer.unsupported("JSR1031", el, "destructuring with computed keys that do not fold to one property name");
       }
       // An ACCESSOR property (%get:/%set: closure slots): the element's
       // read IS a getter call — once, at the element's pattern position
@@ -2043,7 +2043,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       if (getSlotT !== undefined || shape.fields.some((f) => f.name === `%set:${propName}`)) {
         if (getSlotT?.kind !== "func") {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             el,
             `destructuring the setter-only property '${propName}' (Node would bind undefined)`,
           );
@@ -2103,7 +2103,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
           }
         }
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           el,
           `destructuring the field '${propName}' the source's shape does not carry`,
         );
@@ -2198,11 +2198,11 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       };
     }
     if (!ts.isPropertyAssignment(prop)) {
-      lowerer.unsupported("SC1031", prop, "destructuring assignment with getter/setter or method properties");
+      lowerer.unsupported("JSR1031", prop, "destructuring assignment with getter/setter or method properties");
     }
     const folded = patternKeyNameOf(lowerer, prop.name);
     if (folded === null) {
-      lowerer.unsupported("SC1031", prop, "destructuring assignment with computed keys that do not fold to one property name");
+      lowerer.unsupported("JSR1031", prop, "destructuring assignment with computed keys that do not fold to one property name");
     }
     let bindTo = prop.initializer;
     let defaultInit: ts.Expression | null = null;
@@ -2314,33 +2314,33 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     if (globalName === null) return null;
     if (!ts.isObjectBindingPattern(decl.name)) {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         decl.name,
         `array destructuring of the builtin global '${globalName}' (builtin globals are not iterable)`,
       );
     }
     if (isVarDeclared(decl)) {
-      lowerer.unsupported("SC1031", decl.name, `var-declared patterns over the builtin global '${globalName}'`);
+      lowerer.unsupported("JSR1031", decl.name, `var-declared patterns over the builtin global '${globalName}'`);
     }
     const srcT = lowerer.typeOf(decl.initializer);
     const binds: { name: ts.Identifier; token: string; alias: string | null; g: IrGlobal | undefined }[] = [];
     for (const el of decl.name.elements) {
       if (el.name === undefined) continue;
       if (el.dotDotDotToken) {
-        lowerer.unsupported("SC1031", el, `rest bindings over the builtin global '${globalName}' (the member set is not statically enumerable)`);
+        lowerer.unsupported("JSR1031", el, `rest bindings over the builtin global '${globalName}' (the member set is not statically enumerable)`);
       }
       if (el.initializer !== undefined) {
-        lowerer.unsupported("SC1031", el, `binding defaults over the builtin global '${globalName}' (member presence is not statically testable)`);
+        lowerer.unsupported("JSR1031", el, `binding defaults over the builtin global '${globalName}' (member presence is not statically testable)`);
       }
       if (!ts.isIdentifier(el.name)) {
-        lowerer.unsupported("SC1031", el, `nested patterns over the builtin global '${globalName}'`);
+        lowerer.unsupported("JSR1031", el, `nested patterns over the builtin global '${globalName}'`);
       }
       const prop = el.propertyName ?? el.name;
       const propName = ts.isIdentifier(prop) || ts.isComputedPropertyName(prop) || ts.isStringLiteralLike(prop) || ts.isNumericLiteral(prop)
         ? patternKeyNameOf(lowerer, prop as ts.PropertyName)
         : null;
       if (propName === null) {
-        lowerer.unsupported("SC1031", el, "destructuring with computed keys that do not fold to one property name");
+        lowerer.unsupported("JSR1031", el, "destructuring with computed keys that do not fold to one property name");
       }
       let token: string;
       let alias: string | null = null;
@@ -2350,7 +2350,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         // and this rule has none to give).
         const member = lowerer.checker.getPropertyOfType(srcT, propName);
         if (member === undefined || !lowerer.isStdlibSymbol(member)) {
-          lowerer.unsupported("SC1031", el, `destructuring the non-builtin member '${propName}' of 'globalThis'`);
+          lowerer.unsupported("JSR1031", el, `destructuring the non-builtin member '${propName}' of 'globalThis'`);
         }
         const canonical = member.name === "global" ? "globalThis" : member.name;
         token = `[builtin ${canonical}]`;
@@ -2361,18 +2361,18 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
         token = `[builtin ${globalName}.${propName}]`;
       } else {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           el,
           `destructuring the member '${propName}' of the builtin global '${globalName}' (a detached member loses its receiver-keyed lowering — call it through the global)`,
         );
       }
       const symbol = lowerer.checker.getSymbolAtLocation(el.name);
       if (!symbol || lowerer.tdzPredeclared.has(symbol)) {
-        lowerer.unsupported("SC1031", el, `bindings with predeclared slots over the builtin global '${globalName}'`);
+        lowerer.unsupported("JSR1031", el, `bindings with predeclared slots over the builtin global '${globalName}'`);
       }
       const g = lowerer.globalsBySymbol.get(symbol);
       if (g !== undefined && g.type.kind !== "string" && g.type.kind !== "dyn") {
-        lowerer.unsupported("SC1031", el, `bindings with '${lowerer.fmt(g.type)}' storage over the builtin global '${globalName}'`);
+        lowerer.unsupported("JSR1031", el, `bindings with '${lowerer.fmt(g.type)}' storage over the builtin global '${globalName}'`);
       }
       binds.push({ name: el.name, token, alias, g });
     }
@@ -2444,7 +2444,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     }
     if (!present) {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         blame,
         `defaults binding '${lowerer.fmt(fieldType)}' fields as '${lowerer.fmt(bodyT)}'`,
       );
@@ -2603,7 +2603,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     shape: { fields: readonly { name: string; type: IrType }[] },
     from: number,): IrExpr {
     if (el.initializer) {
-      lowerer.unsupported("SC1031", el, "defaults on rest elements"); // tsc rejects; defensive
+      lowerer.unsupported("JSR1031", el, "defaults on rest elements"); // tsc rejects; defensive
     }
     const restT = patternBindingType(lowerer, el.name!); // callers skip nameless elisions
     return tupleTailValue(lowerer, el, srcRef, srcType, shape, from, restT);
@@ -2649,7 +2649,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       }
     }
     lowerer.unsupported(
-      "SC1031",
+      "JSR1031",
       blame,
       restT
         ? `rest elements packing this tuple's tail as '${lowerer.fmt(restT)}'`
@@ -2690,7 +2690,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       const rem = shape.fields.filter((f) => !consumed.has(f.name));
       if (computedSibling || shape.indexValue || rem.some((f) => f.name.startsWith("%"))) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           el,
           computedSibling
             ? "rest bindings beside computed keys (the consumed set is a runtime fact)"
@@ -2724,7 +2724,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       const rem = shape.fields.filter((f) => !consumed.has(f.name));
       if (computedSibling || shape.indexValue || rem.some((f) => f.name.startsWith("%"))) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           el,
           computedSibling
             ? "rest bindings beside computed keys (the consumed set is a runtime fact)"
@@ -2744,7 +2744,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     }
     if (restT?.kind !== "record") {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         el,
         restT
           ? `rest bindings packing the remaining fields as '${lowerer.fmt(restT)}' (only plain record types pack)`
@@ -2754,12 +2754,12 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     const restShape = lowerer.shapes.get(restT.shapeId);
     if (!restShape) throw new InternalCompilerError(`lowerer bug: rest binding over unknown shape ${restT.shapeId}`);
     if (restShape.indexValue || shape.indexValue) {
-      lowerer.unsupported("SC1031", el, "rest bindings over index-signature shapes (the undeclared entries would need overflow packing)");
+      lowerer.unsupported("JSR1031", el, "rest bindings over index-signature shapes (the undeclared entries would need overflow packing)");
     }
     const fields = restShape.fields.map((f) => {
       const srcField = shape.fields.find((s) => s.name === f.name);
       if (!srcField) {
-        lowerer.unsupported("SC1031", el, `the rest field '${f.name}' the source's shape does not carry`);
+        lowerer.unsupported("JSR1031", el, `the rest field '${f.name}' the source's shape does not carry`);
       }
       const read: IrExpr = { kind: "recordGet", obj: srcRef(), shapeId: srcType.shapeId, field: srcField.name, type: srcField.type, loc };
       return { name: f.name, value: lowerer.coerceInto(el, read, f.type) };
@@ -2793,7 +2793,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     for (let c: ClassInfo | null = info; c; c = c.base) {
       if (c.builtinError || c.builtinEmitter || c.builtinStream) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           blame,
           "rest bindings over runtime-provided class instances (Error/EventEmitter/stream internals have no record form)",
         );
@@ -2801,7 +2801,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     }
     if (restT?.kind !== "record") {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         blame,
         restT
           ? `rest bindings packing the remaining properties as '${lowerer.fmt(restT)}' (only plain record types pack)`
@@ -2811,7 +2811,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     const restShape = lowerer.shapes.get(restT.shapeId);
     if (!restShape) throw new InternalCompilerError(`lowerer bug: rest binding over unknown shape ${restT.shapeId}`);
     if (restShape.indexValue || restShape.tuple) {
-      lowerer.unsupported("SC1031", blame, "rest bindings over index-signature shapes (the undeclared entries would need overflow packing)");
+      lowerer.unsupported("JSR1031", blame, "rest bindings over index-signature shapes (the undeclared entries would need overflow packing)");
     }
     const remaining = info.def.fields.filter(
       (f) => !f.name.startsWith("#") && !f.name.startsWith("%") && !consumed.has(f.name),
@@ -2819,7 +2819,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     for (const f of remaining) {
       if (!restShape.fields.some((rf) => rf.name === f.name)) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           blame,
           `rest bindings over instances of '${info.def.jsName ?? info.def.name}' (JS copies the non-public field '${f.name}' into the rest object, which the rest type cannot name)`,
         );
@@ -2828,7 +2828,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     for (const rf of restShape.fields) {
       if (!remaining.some((f) => f.name === rf.name)) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           blame,
           `the rest field '${rf.name}' is not an instance field of '${info.def.jsName ?? info.def.name}'`,
         );
@@ -2844,7 +2844,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
     if (!deferOrderCheck) {
       if (!orderMatches(emitOrder)) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           blame,
           "rest bindings over class instances whose packed key order cannot match Node's (Object.keys/JSON.stringify would enumerate the copied fields in a different order)",
         );
@@ -2872,7 +2872,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
             lowerer.bumpFileStat(sf.fileName, "failed");
           }
           lowerer.pushDiag({
-            code: "SC1031",
+            code: "JSR1031",
             message:
               "rest bindings over class instances whose packed key order cannot match Node's " +
               "(Object.keys/JSON.stringify would enumerate the copied fields in a different order) are not supported yet",
@@ -2902,10 +2902,10 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
    * machinery above. */
   export function checkBindingElement(lowerer: Lowerer, el: ts.BindingElement, allowDefault = false): void {
     if (el.dotDotDotToken) {
-      lowerer.unsupported("SC1031", el, "rest elements in destructuring patterns over island sources");
+      lowerer.unsupported("JSR1031", el, "rest elements in destructuring patterns over island sources");
     }
     if (el.initializer && !allowDefault) {
-      lowerer.unsupported("SC1031", el, "defaults in destructuring positions over island sources");
+      lowerer.unsupported("JSR1031", el, "defaults in destructuring positions over island sources");
     }
   }
 
@@ -3289,7 +3289,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
    * through lowerVarStatement. */
   export function lowerVarDeclList(lowerer: Lowerer, list: ts.VariableDeclarationList): IrStmt | null {
     if ((list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isConst = (list.flags & ts.NodeFlags.Const) !== 0;
     const isLet = (list.flags & ts.NodeFlags.Let) !== 0;
@@ -3308,7 +3308,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       return { kind: "block", body: out, loc: locOf(list) };
     }
     if (list.declarations.length !== 1) {
-      lowerer.unsupported("SC1090", list, "multi-declaration for-loop initializers");
+      lowerer.unsupported("JSR1090", list, "multi-declaration for-loop initializers");
     }
     const decl = list.declarations[0]!;
     if (ts.isArrayBindingPattern(decl.name) || ts.isObjectBindingPattern(decl.name)) {
@@ -3319,7 +3319,7 @@ export function isParseArgsDynCheckerType(lowerer: Lowerer, type: ts.Type): bool
       // share one binding. `var` heads above have no per-iteration story
       // and lower; let/const keep an honest fence.
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         decl.name,
         "let/const destructuring in for-loop initializers (declare the pattern before the loop, or use var)",
       );
@@ -3370,7 +3370,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
         };
       }
     }
-    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
 
     // A NULLISH generic binding (`const i: I<A & B> = null as any` — the
     // declared type has no mapping, the value is provably null/undefined
@@ -3412,7 +3412,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
       )
     ) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         decl.name,
         `initializer-less top-level declarations named '${decl.name.text}' in an import/export-free file (Node hosts the file as CommonJS, where the wrapper's own binding keeps its value — the declaration reads as the module object there, which has no lowering; rename the variable or give it an initializer)`,
       );
@@ -4090,7 +4090,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
     if (dk === "dyn") return lowerDynamicSwitch(lowerer, stmt, labels, disc);
     if (dk === "union") return lowerUnionSwitch(lowerer, stmt, disc);
     if (dk !== "f64" && dk !== "string" && dk !== "bool") {
-      lowerer.unsupported("SC1090", stmt.expression, "switch on non-primitive values");
+      lowerer.unsupported("JSR1090", stmt.expression, "switch on non-primitive values");
     }
     // The whole case-body sequence is ONE lexical scope in JS: a bare `let`
     // in one case is visible in later cases.
@@ -4102,7 +4102,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
           test = lowerer.lowerExpr(clause.expression);
           if (test.type.kind !== dk) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               clause.expression,
               "switch case tests of a different type than the discriminant",
             );
@@ -4141,7 +4141,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
     const unionType = disc.type;
     if (!lowerer.eqComparableUnion(unionType.unionId)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.expression,
         "switch on a union whose arms do not have static equality",
       );
@@ -4176,7 +4176,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
         const stray = s === last && ts.isBreakStatement(s) && !s.label ? null : findStrayBreak(s);
         if (stray) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             stray,
             "early 'break' inside a union-typed switch (only a trailing break exits the desugared chain — restructure with if/else)",
           );
@@ -4218,7 +4218,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
             !pureReemittable(test)
           ) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               clause.expression,
               "effectful case tests in a union-typed switch (bind the test value to a const first)",
             );
@@ -4254,7 +4254,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
           // JS — no if/else shape reproduces that (an EMPTY non-final
           // default falls through too; empty non-final cases just group).
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             clause,
             "fall-through between case bodies in a union-typed switch (end each case with break/return/throw/continue)",
           );
@@ -4295,8 +4295,8 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
    *   === "string"/"number"/"boolean"`), reads under a proven narrow
    *   (caughtRead bridges them with caughtNarrow, trust-the-checker like
    *   unionNarrow), and rethrow (`throw e`). Raw uses, captures, and
-   *   assignment are fenced (SC1063 and friends); destructuring patterns
-   *   are SC1062. The `: any` / `: unknown` annotations tsc admits both
+   *   assignment are fenced (JSR1063 and friends); destructuring patterns
+   *   are JSR1062. The `: any` / `: unknown` annotations tsc admits both
    *   lower the same way (tsc narrows either through the tests).
    * - `finally` runs on normal completion, exception paths, and every
    *   abrupt completion that crosses it. Return values are snapshotted
@@ -4311,7 +4311,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
     if (stmt.catchClause) {
       const vd = stmt.catchClause.variableDeclaration;
       if (vd && !ts.isIdentifier(vd.name)) {
-        lowerer.unsupported("SC1062", vd);
+        lowerer.unsupported("JSR1062", vd);
       }
       if (vd && ts.isIdentifier(vd.name)) {
         const name = vd.name;
@@ -4345,7 +4345,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
     let target: ts.Expression = expr.expression;
     while (ts.isParenthesizedExpression(target)) target = target.expression;
     if (!ts.isElementAccessExpression(target) && !ts.isPropertyAccessExpression(target)) {
-      lowerer.unsupported("SC1090", expr, "'delete' of non-property expressions");
+      lowerer.unsupported("JSR1090", expr, "'delete' of non-property expressions");
     }
     const lowerKey = (): IrExpr => {
       if (ts.isPropertyAccessExpression(target)) {
@@ -4358,7 +4358,7 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
       }
       if (key.type.kind !== "string") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           keyNode,
           `'delete' with '${lowerer.fmt(key.type)}' keys (index-signature and env keys are strings)`,
         );
@@ -4402,19 +4402,19 @@ export function lowerVarDecl(lowerer: Lowerer, decl: ts.VariableDeclaration, isL
       }
       if (shape?.indexValue) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "'delete' of hybrid index-signature keys (declared struct slots and overflow entries answer differently — model deletable dynamic keys with a pure Record<string, T>)",
         );
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "'delete' of required record fields (a monomorphic shape cannot remove its slot — only optional fields delete, becoming the undefined arm)",
       );
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `'delete' on '${lowerer.fmt(obj.type)}' receivers (process.env keys and pure Record<string, T> keys delete)`,
     );
@@ -4472,7 +4472,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     {
       const stmt = cjs.expr.parent;
       const discarded = ts.isExpressionStatement(stmt) ? cjsExportDiscardReason(stmt) : null;
-      if (discarded !== null) lowerer.unsupported("SC1090", cjs.expr, discarded);
+      if (discarded !== null) lowerer.unsupported("JSR1090", cjs.expr, discarded);
     }
     const assignExport = (nameNode: ts.Node, value: ts.Expression): IrStmt => {
       const symbol =
@@ -4491,7 +4491,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     };
     if (cjs.kind === "member") {
       if (!ts.isIdentifier(cjs.name)) {
-        lowerer.unsupported("SC1090", cjs.name, "computed or private export names");
+        lowerer.unsupported("JSR1090", cjs.name, "computed or private export names");
       }
       // A member export naming a CLASS declaration is alias plumbing (no
       // storage — collectGlobals skipped it; importers re-resolve through
@@ -4567,7 +4567,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         const single = lowerCjsSingleValueExport(lowerer, cjs.expr, loc);
         if (single) return single;
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           cjs.expr,
           "'module.exports =' with a non-literal value (export a class/function/const identifier, a scalar literal, or a literal table: module.exports = { f, g })",
         );
@@ -4585,7 +4585,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       const g = sym ? lowerer.globalsBySymbol.get(sym) : undefined;
       if (g?.mutable) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           nameNode,
           `exporting the mutable 'let' binding '${nameNode.text}' by reference (Node copies its VALUE at this statement — declare it const, or export a function that reads it)`,
         );
@@ -4605,7 +4605,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         // the const's own declaration; assigning here would re-run them.
         if (resolvedTarget) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             prop,
             "expression-valued entries in an exported-const table (module.exports = table — bind the value to its own const and export the name)",
           );
@@ -4631,7 +4631,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         if (requireSpecOf(inner) !== null) continue;
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         prop,
         "module.exports table entries beyond plain 'name: value' properties (methods, accessors, spreads, computed names)",
       );
@@ -4769,7 +4769,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       }
       if (topLevelJs) return { kind: "block", body: [], loc: locOf(expr) };
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "require() outside the module's top level (move it to the top of the file)",
       );
@@ -4833,7 +4833,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
             const loc = locOf(expr);
             const value = lowerer.lowerExpr(expr.right);
             if (value.type.kind !== "f64") {
-              lowerer.unsupported("SC1090", expr.right, "non-number process.exitCode values");
+              lowerer.unsupported("JSR1090", expr.right, "non-number process.exitCode values");
             }
             return {
               kind: "exprStmt",
@@ -4864,7 +4864,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
               const arr = lowerer.lowerExpr(expr.left.expression);
               if (arr.type.kind !== "array") {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   expr.left.expression,
                   "writing the length of an array-typed value that remains an island handle",
                 );
@@ -4884,7 +4884,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
             const value = lowerer.lowerExpr(expr.right);
             if (value.type.kind !== "string") {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 expr.right,
                 `assigning '${lowerer.fmt(value.type)}' values to process.env (env values are strings — convert first: \`\${v}\`)`,
               );
@@ -4914,7 +4914,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
               const key: IrExpr = { kind: "strLit", value: expr.left.name.text, type: STRING, loc: locOf(expr.left.name) };
               const value = lowerer.coerceToExpected(lowerer.lowerExpr(expr.right), DYN);
               if (value.type.kind !== "dyn") {
-                lowerer.unsupported("SC1100", expr.right, `assigning '${lowerer.fmt(value.type)}' values through 'unknown' receivers`);
+                lowerer.unsupported("JSR1100", expr.right, `assigning '${lowerer.fmt(value.type)}' values through 'unknown' receivers`);
               }
               return {
                 kind: "exprStmt",
@@ -4973,14 +4973,14 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
               if (found?.field !== undefined) {
                 if (found.declarer !== classInfo) {
                   lowerer.unsupported(
-                    "SC1090",
+                    "JSR1090",
                     expr.left,
                     `assigning the inherited static '${expr.left.name.text}' through a subclass name (JS creates an OWN property on the subclass — assign through '${found.declarer.def.jsName ?? found.declarer.def.name}' instead)`,
                   );
                 }
                 if (found.field.readonly) {
                   lowerer.unsupported(
-                    "SC1090",
+                    "JSR1090",
                     expr.left,
                     `assigning the readonly static '${expr.left.name.text}'`,
                   );
@@ -5009,13 +5009,13 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
                 }
                 if (vInfo && vFound?.field !== undefined && vFound.field.readonly) {
                   lowerer.unsupported(
-                    "SC1090",
+                    "JSR1090",
                     expr.left,
                     `assigning the readonly static '${expr.left.name.text}'`,
                   );
                 }
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   expr.left,
                   `assigning the static '${expr.left.name.text}' through a class value (JS creates an OWN property on the runtime class — assign through the declaring class's name${vInfo && vInfo.subclasses.length > 0 ? ", which subclasses here" : ""})`,
                 );
@@ -5113,7 +5113,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
           // erased at runtime — no shared slot exists to write).
           if (abstractPropertyDeclOf(lowerer, expr.left)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               expr.left,
               `writing the abstract property '${expr.left.name.text}' through a '${lowerer.checker.typeToString(lowerer.typeOf(expr.left.expression))}'-typed receiver (abstract property declarations are erased at runtime, so no shared slot exists — type the receiver as the concrete class, or declare an abstract accessor pair instead)`,
             );
@@ -5126,7 +5126,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
             const shape = lowerer.shapes.get(recvIr.shapeId);
             if (shape?.indexValue && !shape.fields.some((f) => f.name === (expr.left as ts.PropertyAccessExpression).name.text)) {
               lowerer.unsupported(
-                "SC1090",
+                "JSR1090",
                 expr.left,
                 `dot writes to index-signature keys (spell it r["${expr.left.name.text}"] = v — brackets are the index-signature form)`,
               );
@@ -5152,7 +5152,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
           return { kind: "block", body: parts.stmts, loc: locOf(expr) };
         }
         if (!ts.isIdentifier(expr.left)) {
-          lowerer.unsupported("SC1090", expr.left, "assignment to non-variables");
+          lowerer.unsupported("JSR1090", expr.left, "assignment to non-variables");
         }
         const target = lowerer.resolveWritable(expr.left);
         if (!target) lowerer.rejectUnresolved(expr.left, `assignment to '${expr.left.text}' (not a writable local or module global)`);
@@ -5169,7 +5169,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         // distinct fence: accessors would make the always-write observable.
         if (!ts.isIdentifier(expr.left)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr.left,
             "'??=' on non-variable targets (write it out: if (o.f === undefined) o.f = v)",
           );
@@ -5217,7 +5217,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
           return lowerer.lowerFieldCompound(expr.left, compound, expr.right, locOf(expr));
         }
         if (!ts.isIdentifier(expr.left)) {
-          lowerer.unsupported("SC1090", expr.left, "assignment to non-variables");
+          lowerer.unsupported("JSR1090", expr.left, "assignment to non-variables");
         }
         const target = lowerer.resolveWritable(expr.left);
         if (!target) lowerer.rejectUnresolved(expr.left, `assignment to '${expr.left.text}' (not a writable local or module global)`);
@@ -5228,7 +5228,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         opKind <= ts.SyntaxKind.LastCompoundAssignment
       ) {
         // Everything else is covered above; what remains is &&= and ||=.
-        lowerer.unsupported("SC1090", expr, "logical assignment (&&=, ||=) — write the if out");
+        lowerer.unsupported("JSR1090", expr, "logical assignment (&&=, ||=) — write the if out");
       }
     }
     if (
@@ -5261,10 +5261,10 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         );
       }
       if (!ts.isIdentifier(expr.operand)) {
-        lowerer.unsupported("SC1090", expr.operand, "increment/decrement of non-variables");
+        lowerer.unsupported("JSR1090", expr.operand, "increment/decrement of non-variables");
       }
       const target = lowerer.resolveWritable(expr.operand);
-      if (!target) lowerer.unsupported("SC1090", expr.operand, "increment/decrement of this target");
+      if (!target) lowerer.unsupported("JSR1090", expr.operand, "increment/decrement of this target");
       return lowerIncDecToTarget(lowerer, expr, target);
     }
     // A DISCARDED pure read/call over the standard-library globals: Node
@@ -5373,7 +5373,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     // result back into the dyn slot (the compound-assign stance).
     const dynTarget = target.type.kind === "dyn" && isJsSourceFile(expr.getSourceFile());
     if (target.type.kind !== "f64" && !dynTarget) {
-      lowerer.unsupported("SC1090", expr.operand, "increment/decrement of non-number targets");
+      lowerer.unsupported("JSR1090", expr.operand, "increment/decrement of non-number targets");
     }
     const computed: IrExpr = {
       kind: "bin",
@@ -5401,7 +5401,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     if (target.type.kind === "jsval" || rhs.type.kind === "jsval") {
       const JS_COMPOUND: Record<string, IrJsOp> = { "+": "add", "-": "sub", "*": "mul", "/": "div", "%": "mod", "**": "pow" };
       const jop = JS_COMPOUND[compound];
-      if (jop === undefined) lowerer.unsupported("SC1043", expr);
+      if (jop === undefined) lowerer.unsupported("JSR1043", expr);
       const wrapped: IrExpr = {
         kind: "jsOp", op: jop,
         args: [lowerer.jsvalIn(read, expr.left), lowerer.jsvalIn(rhs, expr.right)],
@@ -5426,7 +5426,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       const computed: IrExpr = { kind: "bin", op: compound, left: checkNum(read), right: checkNum(rhs), type: F64, loc };
       value = target.type.kind === "dyn" ? { kind: "dynFrom", value: computed, type: DYN, loc } : computed;
     } else {
-      lowerer.unsupported("SC1043", expr);
+      lowerer.unsupported("JSR1043", expr);
     }
     return { kind: "assign", localId: target.id, value, loc };
   }
@@ -5521,7 +5521,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     // exact destructure TypeErrors — the spelling embeds the source
     // text, which only a plain variable survives (corpus 2074). Chains
     // and non-variable sources ride the engine here (corpus 2054); the
-    // general path fences those with SC1031.
+    // general path fences those with JSR1031.
     if (patterns.length === 1 && ts.isIdentifier(strip(node))) return null;
     const shapes: NonNullable<ReturnType<typeof islandRunnablePattern>>[] = [];
     for (const p of patterns) {
@@ -5706,14 +5706,14 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         const globalName = stdlibGlobalNameOf(lowerer, rhs);
         if (globalName !== null) {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             blame,
             `destructuring assignment from the builtin global '${globalName}' (bind the members with a const destructuring declaration instead)`,
           );
         }
         if (init.type.kind === "string" && !checkerStringSource(lowerer, rhs)) {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             blame,
             ts.isArrayLiteralExpression(target)
               ? `array destructuring assignment from non-array values (the source is '${lowerer.checker.typeToString(lowerer.typeOf(rhs))}'-typed)`
@@ -5751,7 +5751,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         const spelling = rhs === null ? null : destrSpellingOf(rhs);
         if (spelling === null) {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             blame,
             "destructuring assignment from a checked-dynamic source that is not a plain variable (V8's TypeError spells the source expression — assign it to a variable first)",
           );
@@ -5801,7 +5801,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       // RHS's own evaluation; possibly-nullish unions would throw in JS
       // and keep a fence.
       if (init.type.kind === "union" && (lowerer.unions.get(init.type.unionId)?.arms.some(isUnitType) ?? true)) {
-        lowerer.unsupported("SC1031", blame, "empty-pattern destructuring from a possibly-nullish source (JS throws TypeError when it is null/undefined at runtime — narrow first)");
+        lowerer.unsupported("JSR1031", blame, "empty-pattern destructuring from a possibly-nullish source (JS throws TypeError when it is null/undefined at runtime — narrow first)");
       }
       return { stmts: out, value };
     }
@@ -5872,7 +5872,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
               }
             } else {
               lowerer.unsupported(
-                "SC1031",
+                "JSR1031",
                 prop,
                 lowerer.findMethodOn(info, fieldName)
                   ? `destructuring the method '${fieldName}' (a detached method loses its receiver — call it through the instance)`
@@ -5923,7 +5923,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         const propLoc = locOf(prop);
         if (ts.isSpreadAssignment(prop)) {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             prop,
             "rest bindings over string sources (JS packs the wrapper's per-code-unit indices — split with [...s] instead)",
           );
@@ -5933,7 +5933,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         let { bindTo } = decoded;
         if (fieldName !== "length") {
           lowerer.unsupported(
-            "SC1031",
+            "JSR1031",
             prop,
             Object.hasOwn(STR_METHODS, fieldName)
               ? `destructuring the method '${fieldName}' of a string (a detached method loses its receiver — call it through the value)`
@@ -5970,7 +5970,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     }
     if (init.type.kind !== "record") {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         blame,
         init.type.kind === "object"
           ? "destructuring assignment from class instances (read the fields directly — accessors make the desugar observable)"
@@ -5993,7 +5993,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         let restTo: ts.Expression = prop.expression;
         while (ts.isParenthesizedExpression(restTo)) restTo = restTo.expression;
         if (shape.indexValue) {
-          lowerer.unsupported("SC1031", prop, "rest bindings over index-signature shapes (the undeclared entries would need overflow packing)");
+          lowerer.unsupported("JSR1031", prop, "rest bindings over index-signature shapes (the undeclared entries would need overflow packing)");
         }
         const consumed = new Set<string>();
         for (const p of target.properties) {
@@ -6064,7 +6064,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
             // always undefined — the default IS the value (the identifier
             // path's rule below).
             if (dflt && targetT) return lowerer.lowerExprExpecting(dflt, targetT);
-            lowerer.unsupported("SC1031", prop, `destructuring the field '${fieldName}' the source shape does not carry`);
+            lowerer.unsupported("JSR1031", prop, `destructuring the field '${fieldName}' the source shape does not carry`);
           }
           let v: IrExpr = {
             kind: "recordGet",
@@ -6109,7 +6109,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
           });
           continue;
         }
-        lowerer.unsupported("SC1031", prop, `destructuring the field '${fieldName}' the source shape does not carry`);
+        lowerer.unsupported("JSR1031", prop, `destructuring the field '${fieldName}' the source shape does not carry`);
       }
       let value: IrExpr = {
         kind: "recordGet",
@@ -6157,7 +6157,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     if (ts.isObjectLiteralExpression(t) || ts.isArrayLiteralExpression(t)) {
       if (dflt) {
         lowerer.unsupported(
-          "SC1031",
+          "JSR1031",
           blame,
           "defaults on nested patterns in destructuring assignment (bind a variable with the default, then destructure it)",
         );
@@ -6189,7 +6189,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
           out.push({ kind: "varDecl", localId: recv.id, init: arr, loc });
           const index = lowerer.lowerExpr(t.argumentExpression);
           if (index.type.kind !== "f64") {
-            lowerer.unsupported("SC1090", t.argumentExpression, "indexing with non-number keys");
+            lowerer.unsupported("JSR1090", t.argumentExpression, "indexing with non-number keys");
           }
           const idx = lowerer.declareHiddenLocal("%dtIdx", F64);
           out.push({ kind: "varDecl", localId: idx.id, init: index, loc });
@@ -6228,7 +6228,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       }
     }
     lowerer.unsupported(
-      "SC1031",
+      "JSR1031",
       targetNode,
       "destructuring assignment to targets with no static write form (assign a variable, then write the parts out)",
     );
@@ -6245,7 +6245,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     let bindTo: ts.Expression;
     if (ts.isShorthandPropertyAssignment(prop)) {
       if (prop.objectAssignmentInitializer) {
-        lowerer.unsupported("SC1031", prop, "destructuring assignment with defaults (assign, then apply the default)");
+        lowerer.unsupported("JSR1031", prop, "destructuring assignment with defaults (assign, then apply the default)");
       }
       fieldName = (prop.name as ts.Identifier).text;
       bindTo = prop.name as ts.Identifier;
@@ -6261,17 +6261,17 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         if (islandSource && ts.isComputedPropertyName(prop.name)) {
           keyExpr = prop.name.expression;
         } else {
-          lowerer.unsupported("SC1031", prop, "destructuring assignment with computed keys that do not fold to one property name");
+          lowerer.unsupported("JSR1031", prop, "destructuring assignment with computed keys that do not fold to one property name");
         }
       }
       fieldName = folded ?? "";
       bindTo = prop.initializer;
     } else {
-      lowerer.unsupported("SC1031", prop, "destructuring assignment with rest or spread properties");
+      lowerer.unsupported("JSR1031", prop, "destructuring assignment with rest or spread properties");
     }
     if (!ts.isIdentifier(bindTo)) {
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         bindTo,
         "destructuring assignment to nested patterns or non-variable targets (assign a variable, then write the parts out)",
       );
@@ -6352,7 +6352,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         return;
       }
       lowerer.unsupported(
-        "SC1031",
+        "JSR1031",
         blame,
         `array destructuring assignment from non-array values (the source is ${lowerer.fmt(srcType)}-typed)`,
       );
@@ -6369,7 +6369,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       if (isTuple) {
         const fieldType = shape!.fields.find((f) => f.name === String(i))?.type;
         if (!fieldType) {
-          lowerer.unsupported("SC1031", at, `destructuring the element ${i} the source tuple does not carry`);
+          lowerer.unsupported("JSR1031", at, `destructuring the element ${i} the source tuple does not carry`);
         }
         return { kind: "recordGet", obj: tmpRef(), shapeId: (srcType as IrType & { kind: "record" }).shapeId, field: String(i), type: fieldType, loc: locOf(at) };
       }
@@ -6398,7 +6398,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         // target's own type. Checked-dynamic sources keep the fence (the
         // engine's iterator would have to drain into a compiled array).
         if (elemsRef) {
-          lowerer.unsupported("SC1031", el, "rest elements in destructuring assignment from checked-dynamic sources (collect with .slice() instead)");
+          lowerer.unsupported("JSR1031", el, "rest elements in destructuring assignment from checked-dynamic sources (collect with .slice() instead)");
         }
         isRest = true;
         targetNode = el.expression;
@@ -6550,7 +6550,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
           }
         }
       }
-      lowerer.unsupported("SC1070", stmt, "'for await' (async iteration over anything but typed async generators, process.stdin, and readable streams)");
+      lowerer.unsupported("JSR1070", stmt, "'for await' (async iteration over anything but typed async generators, process.stdin, and readable streams)");
     }
     lowerer.fenceStaticHeadersIteration(stmt.expression);
     // A stored numeric value iterator declared in this function keeps its
@@ -6742,7 +6742,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         const info = lowerer.classes.get(iterable.type.className);
         if (info && lowerer.findMethodOn(info, "sym:iterator")) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             stmt.expression,
             `for-of over this [Symbol.iterator] shape (the method must take no parameters and return an object whose zero-parameter next() returns a { value, done? } record with a boolean done; iterator classes declaring return()/throw() stay out — IteratorClose has no lowering)`,
           );
@@ -6880,7 +6880,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         }
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-of over a pre-declared variable (declare the loop variable in the loop: for (const x of ...))",
       );
@@ -6913,7 +6913,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         return forValues(tmp.id, [...binds, ...body]);
       });
     }
-    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
     const declName = decl.name;
 
     return lowerer.env.inScope(() => {
@@ -7031,7 +7031,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       }
       if (!exprTarget) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           stmt.initializer,
           "for-of over a stored numeric iterator assigning anything but a pre-declared identifier",
         );
@@ -7039,11 +7039,11 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     }
     const list = ts.isVariableDeclarationList(stmt.initializer) ? stmt.initializer : null;
     if (list && (list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isLet = list !== null && (list.flags & ts.NodeFlags.Let) !== 0;
     const decl = list ? list.declarations[0]! : null;
-    if (decl && !ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (decl && !ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
 
     const loc = locOf(stmt);
     const sourceT = state.sourceType;
@@ -7350,7 +7350,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       }
       if (!exprTarget) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           stmt.initializer,
           "for-of over a pre-declared variable (declare the loop variable in the loop: for (const x of ...))",
         );
@@ -7358,11 +7358,11 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     }
     const list = ts.isVariableDeclarationList(stmt.initializer) ? stmt.initializer : null;
     if (list && (list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isLet = list !== null && (list.flags & ts.NodeFlags.Let) !== 0;
     const decl = list ? list.declarations[0]! : null;
-    if (decl && !ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (decl && !ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
     const loc = locOf(stmt);
     return lowerer.env.inScope(() => {
       const recv = lowerer.declareHiddenLocal("%cit", iterable.type);
@@ -7503,7 +7503,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
           });
         } else {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             stmt.initializer,
             "for-of over a pre-declared variable (declare the loop variable in the loop: for (const x of ...))",
           );
@@ -7511,7 +7511,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       } else {
         const list = stmt.initializer;
         if ((list.flags & ts.NodeFlags.Using) !== 0) {
-          lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+          lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
         }
         const isLet = (list.flags & ts.NodeFlags.Let) !== 0 || (list.flags & ts.NodeFlags.BlockScoped) === 0;
         const decl = list.declarations[0]!;
@@ -7544,7 +7544,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
             binds.push({ kind: "varDecl", localId: local.id, init: elemInit(), loc });
           }
         } else {
-          lowerer.unsupported("SC1031", decl.name);
+          lowerer.unsupported("JSR1031", decl.name);
         }
       }
       const body = lowerer.inCtl("loop", () => lowerer.lowerScopedBlock(stmt.statement), labels);
@@ -7594,14 +7594,14 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     const loc = locOf(stmt);
     if (!ts.isVariableDeclarationList(stmt.initializer)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-of over a package ('any') iterable with a pre-declared loop variable (declare it in the loop: for (const x of ...))",
       );
     }
     const list = stmt.initializer;
     if ((list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isLet = (list.flags & ts.NodeFlags.Let) !== 0 || (list.flags & ts.NodeFlags.BlockScoped) === 0;
     const decl = list.declarations[0]!;
@@ -7624,12 +7624,12 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         );
       } else if (ts.isIdentifier(decl.name)) {
         if (forOfVarTarget(lowerer, decl)) {
-          lowerer.unsupported("SC1090", decl.name, "for (var x of ...) over a package ('any') iterable (use const or let)");
+          lowerer.unsupported("JSR1090", decl.name, "for (var x of ...) over a package ('any') iterable (use const or let)");
         }
         const local = lowerer.declareLocal(decl.name, decl.name.text, JSVAL, isLet);
         binds.push({ kind: "varDecl", localId: local.id, init: valueOf, loc });
       } else {
-        lowerer.unsupported("SC1031", decl.name);
+        lowerer.unsupported("JSR1031", decl.name);
       }
       const body = lowerer.inCtl("loop", () => lowerer.lowerScopedBlock(stmt.statement), labels);
       return {
@@ -7680,7 +7680,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
       }
       if (!exprTarget && !exprPattern) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           stmt.initializer,
           "for-of over a pre-declared variable (declare the loop variable in the loop: for (const x of ...))",
         );
@@ -7688,7 +7688,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     }
     const list = ts.isVariableDeclarationList(stmt.initializer) ? stmt.initializer : null;
     if (list && (list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isLet = list !== null && (list.flags & ts.NodeFlags.Let) !== 0;
     const decl = list ? list.declarations[0]! : null; // the grammar allows exactly one
@@ -7829,7 +7829,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         // fences rather than silently skip keys.
         if (shapeHasAccessorSlots(rShape)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             stmt.expression,
             "for-in over a shape carrying get/set accessor properties (Node visits the accessor names — the static key walk cannot; read the properties explicitly)",
           );
@@ -7869,20 +7869,20 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         return lowerForInOverKeys(lowerer, stmt, keys, labels);
       }
       lowerer.unsupported(
-        "SC1052",
+        "JSR1052",
         stmt.expression,
         "for-in over tuples (the positions are fixed — a for loop over indices reads them)",
       );
     }
     if (recvT?.kind === "object") {
       lowerer.unsupported(
-        "SC1052",
+        "JSR1052",
         stmt.expression,
         "for-in over class instances (which keys exist on an instance depends on runtime property creation the class model does not track — for-in over records and arrays compiles)",
       );
     }
     lowerer.unsupported(
-      "SC1052",
+      "JSR1052",
       stmt.expression,
       `for-in over '${lowerer.checker.typeToString(lowerer.typeOf(stmt.expression))}' receivers (records, index-signature shapes, arrays, and globalThis enumerate)`,
     );
@@ -7926,14 +7926,14 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         }
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-in over this assignment target (declare the key in the head — for (const k in obj) — or assign a plain declared variable)",
       );
     }
     const list = stmt.initializer;
     const decl = list.declarations[0]!; // the grammar allows exactly one
-    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
     const isLet = (list.flags & ts.NodeFlags.Let) !== 0 || (list.flags & ts.NodeFlags.BlockScoped) === 0;
     const declName = decl.name;
     return lowerer.env.inScope(() => {
@@ -7998,7 +7998,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         const writable = ts.isIdentifier(target) ? lowerer.resolveWritable(target) : null;
         if (!writable) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             stmt.initializer,
             "for-in over this assignment target (declare the key in the head — for (const k in arr) — or assign a plain declared variable)",
           );
@@ -8015,7 +8015,7 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
         ];
       } else {
         const decl = stmt.initializer.declarations[0]!;
-        if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+        if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
         const isLet =
           (stmt.initializer.flags & ts.NodeFlags.Let) !== 0 ||
           (stmt.initializer.flags & ts.NodeFlags.BlockScoped) === 0;
@@ -8090,11 +8090,11 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
    * parks their fiber). */
   function lowerForAwaitStdin(lowerer: Lowerer, stmt: ts.ForOfStatement): IrStmt {
     if (!lowerer.ctx.isAsync) {
-      lowerer.unsupported("SC1090", stmt, "top-level 'for await' (await outside async functions)");
+      lowerer.unsupported("JSR1090", stmt, "top-level 'for await' (await outside async functions)");
     }
     if (!ts.isVariableDeclarationList(stmt.initializer)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-await over a pre-declared variable (declare the loop variable in the loop: for await (const chunk of ...))",
       );
@@ -8105,9 +8105,9 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     // `for await (var chunk of ...)`: the chunk binding is per-await
     // machinery (a fresh value each pass, fiber-parked in between) —
     // threading it through a shared hoisted slot has no user yet.
-    if (!isConst && !isLet) lowerer.unsupported("SC1030", list, "'var' loop bindings in 'for await' (use const)");
+    if (!isConst && !isLet) lowerer.unsupported("JSR1030", list, "'var' loop bindings in 'for await' (use const)");
     const decl = list.declarations[0]!; // the grammar allows exactly one
-    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
     const loc = locOf(stmt);
     const promiseT: IrType = { kind: "promise", inner: BYTES_U8 };
     const declName = decl.name;
@@ -8165,11 +8165,11 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
    * once before the loop, while every line binding is fresh per iteration. */
   function lowerForAwaitReadline(lowerer: Lowerer, stmt: ts.ForOfStatement): IrStmt {
     if (!lowerer.ctx.isAsync) {
-      lowerer.unsupported("SC1090", stmt, "top-level 'for await' (await outside async functions)");
+      lowerer.unsupported("JSR1090", stmt, "top-level 'for await' (await outside async functions)");
     }
     if (!ts.isVariableDeclarationList(stmt.initializer)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-await over a pre-declared variable (declare the loop variable in the loop: for await (const line of ...))",
       );
@@ -8177,9 +8177,9 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     const list = stmt.initializer;
     const isConst = (list.flags & ts.NodeFlags.Const) !== 0;
     const isLet = (list.flags & ts.NodeFlags.Let) !== 0;
-    if (!isConst && !isLet) lowerer.unsupported("SC1030", list, "'var' loop bindings in 'for await' (use const)");
+    if (!isConst && !isLet) lowerer.unsupported("JSR1030", list, "'var' loop bindings in 'for await' (use const)");
     const decl = list.declarations[0]!;
-    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
     const loc = locOf(stmt);
     const lineT: IrType = { kind: "union", unionId: lowerer.unions.intern([STRING, UNDEFINED_T]) };
     const promiseT: IrType = { kind: "promise", inner: lineT };
@@ -8269,11 +8269,11 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
    * iterator return() would destroy it — a documented divergence). */
   function lowerForAwaitReadable(lowerer: Lowerer, stmt: ts.ForOfStatement, recvT: IrType & { kind: "object" }): IrStmt {
     if (!lowerer.ctx.isAsync) {
-      lowerer.unsupported("SC1090", stmt, "top-level 'for await' (await outside async functions)");
+      lowerer.unsupported("JSR1090", stmt, "top-level 'for await' (await outside async functions)");
     }
     if (!ts.isVariableDeclarationList(stmt.initializer)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-await over a pre-declared variable (declare the loop variable in the loop: for await (const chunk of ...))",
       );
@@ -8284,9 +8284,9 @@ function isEsModuleStamp(expr: ts.Expression): boolean {
     // `for await (var chunk of ...)`: the chunk binding is per-await
     // machinery (a fresh value each pass, fiber-parked in between) —
     // threading it through a shared hoisted slot has no user yet.
-    if (!isConst && !isLet) lowerer.unsupported("SC1030", list, "'var' loop bindings in 'for await' (use const)");
+    if (!isConst && !isLet) lowerer.unsupported("JSR1030", list, "'var' loop bindings in 'for await' (use const)");
     const decl = list.declarations[0]!;
-    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+    if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
     const loc = locOf(stmt);
     // The chunk is CHECKED-DYNAMIC in both lanes (the shim types the
     // iterator's element as any): the runtime boxes by tag — Buffers

@@ -418,7 +418,7 @@ function isParseArgsDynProperty(lowerer: Lowerer, expr: ts.PropertyAccessExpress
 
 export function lowerExpr(lowerer: Lowerer, expr: ts.Expression): IrExpr {
     if (lowerExprDepth >= LOWER_EXPR_MAX_DEPTH) {
-      lowerer.unsupported("SC1090", expr, `expressions nested deeper than ${LOWER_EXPR_MAX_DEPTH} levels`);
+      lowerer.unsupported("JSR1090", expr, `expressions nested deeper than ${LOWER_EXPR_MAX_DEPTH} levels`);
     }
     lowerExprDepth++;
     try {
@@ -437,7 +437,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
     if (chainRecv) return { ...chainRecv, loc };
 
     // --external-types supplies CHECKER truth only. A value rooted in one
-    // of those declarations has no runtime implementation in scriptc, so
+    // of those declarations has no runtime implementation in js-rust, so
     // every use fences at its expression instead of accidentally lowering
     // as an ambient ReferenceError or a structural value. This keeps the
     // rest of coverage measurable without overstating the host boundary.
@@ -549,7 +549,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         return { kind: "unitLit", unit: "undefined", type: UNDEFINED_T, loc: locOf(expr) };
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "'void' with an effectful operand in value position (hoist the operand to its own statement — statement-position 'void e' and void-returning arrow bodies compile)",
       );
@@ -716,7 +716,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
             if (cs && cs !== "unsupported" && !spread) {
               if (spreadSrcs.length > 0) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   prop,
                   "a conditional spread mixed with plain spreads in an 'any'-typed object literal",
                 );
@@ -724,7 +724,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
               const cond = lowerer.lowerCondition(cs.cond);
               if (!pureCondExpr(cond)) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   prop,
                   "conditional spreads with effectful conditions in an 'any'-typed object literal (bind the condition to a const first)",
                 );
@@ -746,7 +746,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
             if (cs && cs !== "unsupported" && spread) {
               if (spreadSrcs.length > 0 || getters.length > 0 || sawPlainPropAfterConditional) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   prop,
                   "conditional spread sequences mixed with other property forms in an 'any'-typed object literal",
                 );
@@ -775,7 +775,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
             if (cs === undefined || cs === null) {
               if (sawPlainProp || spread) {
                 lowerer.unsupported(
-                  "SC1090",
+                  "JSR1090",
                   prop,
                   "object spread after explicit properties (or mixed with a conditional spread) in an 'any'-typed object literal — spreads must come first",
                 );
@@ -784,7 +784,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
               continue;
             }
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               "this spread form in an 'any'-typed object literal (one `...(c ? { k: v } : {})` conditional spread is supported — bind other shapes to a const and set keys explicitly)",
             );
@@ -836,7 +836,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
             pushProp(name, value, prop, [argsWithout, argsWith]);
           } else {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               prop,
               "this property form in an 'any'-typed object literal (only `name: value`, shorthand names, methods, and get accessors are supported)",
             );
@@ -881,12 +881,12 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
           return withGetters(acc);
         }
         if (getters.length > 0) {
-          lowerer.unsupported("SC1090", expr, "get accessors combined with conditional spreads in an 'any'-typed object literal");
+          lowerer.unsupported("JSR1090", expr, "get accessors combined with conditional spreads in an 'any'-typed object literal");
         }
         if (conditionalSpreads.length > 1) {
           if (sawPlainPropAfterConditional || spreadSrcs.length > 0) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               expr,
               "conditional spread sequences mixed with other property forms in an 'any'-typed object literal",
             );
@@ -992,7 +992,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         // for every native dyn kind, including symbols).
         return { kind: "libCall", fn: "dyn.typeof", args: [operand], type: STRING, loc };
       }
-      lowerer.unsupported("SC1090", expr, "typeof expressions on statically-typed values");
+      lowerer.unsupported("JSR1090", expr, "typeof expressions on statically-typed values");
     }
     if (ts.isIdentifier(expr)) {
       const moduleValue = lowerNodeModuleIdentifier(lowerer, expr);
@@ -1021,16 +1021,16 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         const sym = lowerer.resolveValueSymbol(expr);
         if (sym && lowerer.promisifiedExecFile.has(sym)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `a promisified execFile as a value (call '${expr.text}' directly)`,
           );
         }
         if (sym && lowerer.promisifiedZlibRaw.has(sym)) {
-          lowerer.unsupported("SC1090", expr, `a promisified zlib function as a value (call '${expr.text}' directly)`);
+          lowerer.unsupported("JSR1090", expr, `a promisified zlib function as a value (call '${expr.text}' directly)`);
         }
         if (sym && lowerer.promisifiedDnsLookup.has(sym)) {
-          lowerer.unsupported("SC1090", expr, `a promisified dns.lookup as a value (call '${expr.text}' directly)`);
+          lowerer.unsupported("JSR1090", expr, `a promisified dns.lookup as a value (call '${expr.text}' directly)`);
         }
       }
       // Union-typed bindings read through tsc's control-flow narrowing:
@@ -1052,20 +1052,20 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
           if (active || captured) {
             const use = runtimeOptionalUseOf(expr);
             if (use?.complex) {
-              lowerer.unsupported("SC1090", expr, "a logical or conditional receiver containing a runtime-optional capture");
+              lowerer.unsupported("JSR1090", expr, "a logical or conditional receiver containing a runtime-optional capture");
             }
             if (use?.optional) return { kind: "varRef", localId: local.id, type: local.type, loc };
             if (use?.kind === "property") return runtimeOptionalReceiverRead(lowerer, expr, local, use.access.name.text, loc);
             if (use?.kind === "element") {
               const key = runtimeOptionalElementKey(use.access.argumentExpression);
               if (key === null) {
-                lowerer.unsupported("SC1090", use.access, "a computed read from a runtime-optional capture (use a literal key)");
+                lowerer.unsupported("JSR1090", use.access, "a computed read from a runtime-optional capture (use a literal key)");
               }
               return runtimeOptionalReceiverRead(lowerer, expr, local, key, loc);
             }
             if (use?.kind === "call") {
               if (use.comma && !use.optional) {
-                lowerer.unsupported("SC1090", use.access, "a direct call through a comma-wrapped runtime-optional capture");
+                lowerer.unsupported("JSR1090", use.access, "a direct call through a comma-wrapped runtime-optional capture");
               }
               return runtimeOptionalReceiverRead(lowerer, expr, local, null, loc);
             }
@@ -1164,7 +1164,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
           if (use?.kind === "property") return runtimeOptionalReceiverRead(lowerer, expr, g, use.access.name.text, loc);
           if (use?.kind === "element") {
             const key = runtimeOptionalElementKey(use.access.argumentExpression);
-            if (key === null) lowerer.unsupported("SC1090", use.access, "a computed read from a runtime-optional global (use a literal key)");
+            if (key === null) lowerer.unsupported("JSR1090", use.access, "a computed read from a runtime-optional global (use a literal key)");
             return runtimeOptionalReceiverRead(lowerer, expr, g, key, loc);
           }
           if (use?.kind === "call") return runtimeOptionalReceiverRead(lowerer, expr, g, null, loc);
@@ -1190,7 +1190,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         const sf = expr.getSourceFile();
         if (isNodeEsmFile(sf)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `'${expr.text}' in an ES module (Node defines the CJS module globals only in CommonJS modules)`,
           );
@@ -1277,7 +1277,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
           }
           if (builtinModuleFnOf(lowerer, bi.module, bi.member)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               expr,
               `library functions as values (call '${expr.text}' directly)`,
             );
@@ -1296,7 +1296,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // (`const lib = require("./lib.js")`) gets the same fence.
       if (lowerer.builtinNamespaceModuleOf(expr) !== null || lowerer.cjsLocalModuleBindingOf(expr)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `module namespace objects as values (access '${expr.text}' members directly)`,
         );
@@ -1305,7 +1305,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         // Island-backed functions have no closure representation (they
         // lower to engine ops at call sites only).
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `library functions as values (call '${expr.text}' directly)`,
         );
@@ -1330,7 +1330,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       {
         const spec = lowerer.fencedBuiltinImportOf(expr);
         if (spec !== null) {
-          lowerer.pushDiag(unsupportedDiag("SC1010", loc, unsupportedModuleFeatureOf(spec)));
+          lowerer.pushDiag(unsupportedDiag("JSR1010", loc, unsupportedModuleFeatureOf(spec)));
           throw new PoisonError();
         }
       }
@@ -1373,7 +1373,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // (Symbol, Reflect, Infinity, Date, ...) — and the adopted
       // @types/node resolves its whole global surface (Buffer, fetch,
       // setInterval, URL, ...). Reaching one that no lowering above
-      // claimed is SC2020, never an ICE — EXCEPT in JavaScript sources,
+      // claimed is JSR2020, never an ICE — EXCEPT in JavaScript sources,
       // where a stdlib global taken as a VALUE (never called through this
       // path — call sites lower earlier) becomes an opaque IDENTITY TOKEN:
       // an interned string naming the global. Identity flows (the
@@ -1500,7 +1500,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         // fence above; this names the non-generic spelling.
         if (mixinFnOfCallee(lowerer, expr)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `the mixin function '${expr.text}' as a value (mixin calls compile per call site — call it directly)`,
           );
@@ -1515,7 +1515,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         if (ns) return ns;
       }
       // Preflight guarantees no unresolved identifiers; anything else here
-      // is a blocked declaration's binding (the SC2004 cascade) or a
+      // is a blocked declaration's binding (the JSR2004 cascade) or a
       // binding form we don't model yet.
       lowerer.rejectUnresolved(expr, `the reference to '${expr.text}' (a binding form with no lowering)`);
     }
@@ -1570,12 +1570,12 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       }
       const receiver = lowerExplicitThis(lowerer, expr);
       if (receiver) return receiver;
-      lowerer.unsupported("SC1080", expr);
+      lowerer.unsupported("JSR1080", expr);
     }
     if (expr.kind === ts.SyntaxKind.SuperKeyword) {
       // super(...) and super.method(...) are handled at their call sites;
       // any other super position (field reads, bare references) stays out.
-      lowerer.unsupported("SC1090", expr, "'super' outside super() and super.method() calls");
+      lowerer.unsupported("JSR1090", expr, "'super' outside super() and super.method() calls");
     }
     if (ts.isNewExpression(expr)) {
       // `new <trapped-module member>` (bun:sqlite's Database): the whole
@@ -1594,7 +1594,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
         // and an async module initializer. CommonJS/script files are
         // normally rejected by tsc before lowering; keep the defensive
         // boundary for malformed/upstream ASTs.
-        lowerer.unsupported("SC1090", expr, "top-level await (await outside async functions)");
+        lowerer.unsupported("JSR1090", expr, "top-level await (await outside async functions)");
       }
       const nullishFallback = lowerAwaitedNullishFallbackCall(lowerer, expr.expression, loc);
       if (nullishFallback) return nullishFallback;
@@ -1631,7 +1631,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
           }
           if (!def.arms.every((a, i) => i === promiseTag || isUnitType(a))) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               expr,
               `awaiting '${lowerer.fmt(value.type)}' (plain arms must match the promise's inner type exactly)`,
             );
@@ -1641,7 +1641,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
             // A union inner would need an arm-wise re-tag into the result
             // union; dyn/jsval inners have their own boundary stories.
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               expr,
               `awaiting '${lowerer.fmt(value.type)}' (the promise's inner type has no combined result union — await the promise arm after narrowing instead)`,
             );
@@ -1653,7 +1653,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
             // `Promise<void> | null`: the result would mix undefined and
             // null units with no non-unit arm — degenerate; keep it out.
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               expr,
               `awaiting '${lowerer.fmt(value.type)}' (narrow the null away first)`,
             );
@@ -1982,7 +1982,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
             };
           }
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "'arguments.length' in functions with optional, default, or rest parameters (the count varies per call — a fixed-arity signature folds to a constant)",
           );
@@ -2166,7 +2166,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // IDENTITY TOKEN the bare spelling answers (`globalThis.crypto` IS
       // `crypto` — one global, one token, or identity flows through Sets
       // and === would disagree between the two spellings). TypeScript
-      // sources keep the SC2020 member fence below, like the bare form.
+      // sources keep the JSR2020 member fence below, like the bare form.
       if (
         !expr.questionDotToken &&
         stdlibGlobalNameOf(lowerer, expr.expression) === "globalThis" &&
@@ -2288,7 +2288,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       }
       // parseArgs results/tokens live in the checked-dynamic tree. A token
       // discriminant check narrows its checker type to one anonymous arm,
-      // whose ambient property symbols would otherwise hit SC2020 before
+      // whose ambient property symbols would otherwise hit JSR2020 before
       // the generic dyn receiver path below. Provenance is limited to the
       // node:util parseArgs family; every other stdlib member keeps its
       // ordinary surface fence.
@@ -2334,7 +2334,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       }
       // The lib fence's PROPERTY chokepoint: a stdlib-declared member that
       // no lowering above claimed ([1,2].entries, Math.SQRT2, Promise.all,
-      // re.exec as a value, ...) reports SC2020 here.
+      // re.exec as a value, ...) reports JSR2020 here.
       lowerer.fenceStaticAbortControllerMemberRead(expr);
       lowerer.fenceStaticResponseMember(expr, "read");
       lowerer.fenceStaticHeadersMember(expr, "read");
@@ -2344,7 +2344,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // static build — attributed to the package, like every other site.
       lowerer.npmMemberFence(expr);
       // A property read rooted at a BLOCKED binding: the declaration
-      // carries the real diagnostic — the SC2004 cascade, not a generic
+      // carries the real diagnostic — the JSR2004 cascade, not a generic
       // "property access" rejection.
       {
         let root: ts.Expression = expr.expression;
@@ -2384,13 +2384,13 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // ACCESSORS are the supported spelling: they declare a vtable slot.
       if (recvLowered.type.kind === "object" && abstractPropertyDeclOf(lowerer, expr)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `reading the abstract property '${expr.name.text}' through a '${lowerer.checker.typeToString(lowerer.typeOf(expr.expression))}'-typed receiver (abstract property declarations are erased at runtime, so no shared slot exists — type the receiver as the concrete class, or declare an abstract getter instead)`,
         );
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `reading '${expr.name.text}' from a value of type '${lowerer.checker.typeToString(lowerer.typeOf(expr.expression))}'`,
       );
@@ -2405,7 +2405,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       const name =
         expr.keywordToken === ts.SyntaxKind.NewKeyword ? "new.target" : `import.${expr.name.text}`;
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         name === "new.target"
           ? "'new.target' (no runtime invocation record exists in compiled code)"
@@ -2414,8 +2414,8 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
     }
 
     const entry = UNSUPPORTED_EXPR[expr.kind];
-    if (entry) lowerer.unsupported(entry.code as `SC${number}` & keyof typeof UNSUPPORTED, expr, entry.feature);
-    lowerer.unsupported("SC1090", expr, `syntax '${ts.SyntaxKind[expr.kind]}'`);
+    if (entry) lowerer.unsupported(entry.code as `JSR${number}` & keyof typeof UNSUPPORTED, expr, entry.feature);
+    lowerer.unsupported("JSR1090", expr, `syntax '${ts.SyntaxKind[expr.kind]}'`);
   }
 
 /** `c ? a : b` — see the inline comments. `expected` plays the contextual
@@ -2689,14 +2689,14 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // "ternary must not be void" ICE downstream.
       if (type.kind === "void" && !discardedVoidTernarySite(lowerer, expr)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "a conditional expression over 'void' in value position (write it as an if/else statement, or as a void-returning arrow body)",
         );
       }
       // Each arm flows into the ternary's type through the slot-coercion
       // path: union arms wrap, dyn slots reject the non-dyn arm with
-      // SC1101, mismatched record shapes get SC2002; coerceInto is
+      // JSR1101, mismatched record shapes get JSR2002; coerceInto is
       // inert when the types already agree.
       const intoDyn = (e: IrExpr): IrExpr =>
         e.type.kind === "dyn" ? e : { kind: "dynFrom", value: e, type: DYN, loc: e.loc };
@@ -2944,7 +2944,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
     }
     const narrowed = lowerer.mapTypeOf(lowerer.typeOf(narrowedNode));
     if (!narrowed || isUnitType(narrowed)) {
-      lowerer.unsupported("SC1090", expr, "a runtime-optional capture whose narrowed value type is not representable");
+      lowerer.unsupported("JSR1090", expr, "a runtime-optional capture whose narrowed value type is not representable");
     }
     if (narrowed.kind === "union") {
       // The checker may keep the receiver at the storage union unchanged
@@ -2963,13 +2963,13 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // the surviving record arms.
       const helper = lowerer.narrowedRetagHelper(expr, local.type.unionId, narrowed.unionId, loc);
       if (!helper) {
-        lowerer.unsupported("SC1090", expr, "a runtime-optional capture whose narrowed union is not representable");
+        lowerer.unsupported("JSR1090", expr, "a runtime-optional capture whose narrowed union is not representable");
       }
       return { kind: "call", callee: helper, args: [varRef(local.id, local.type, loc)], type: narrowed, loc };
     }
     const valueTag = lowerer.armTag(local.type.unionId, narrowed);
     const undefTag = lowerer.armTag(local.type.unionId, UNDEFINED_T);
-    if (valueTag < 0 || undefTag < 0) lowerer.unsupported("SC1090", expr, `a runtime-optional read narrowed to '${lowerer.fmt(narrowed)}', which is not one of its stored '${lowerer.fmt(local.type)}' arms`);
+    if (valueTag < 0 || undefTag < 0) lowerer.unsupported("JSR1090", expr, `a runtime-optional read narrowed to '${lowerer.fmt(narrowed)}', which is not one of its stored '${lowerer.fmt(local.type)}' arms`);
     const def = lowerer.unions.get(local.type.unionId);
     if (!def || def.arms.length !== 2) {
       // The checker may narrow a runtime-optional capture to one arm of a
@@ -2980,7 +2980,7 @@ function lowerExprInner(lowerer: Lowerer, expr: ts.Expression): IrExpr {
       // a catchable TypeError rather than an unchecked payload read.
       const helper = lowerer.narrowedArmHelper(local.type.unionId, narrowed, loc);
       if (!helper) {
-        lowerer.unsupported("SC1090", expr, "a direct read from a runtime-optional capture with multiple value arms");
+        lowerer.unsupported("JSR1090", expr, "a direct read from a runtime-optional capture with multiple value arms");
       }
       return { kind: "call", callee: helper, args: [varRef(local.id, local.type, loc)], type: narrowed, loc };
     }
@@ -3225,10 +3225,10 @@ function runtimeTypeRead(value: IrExpr): IrExpr {
       // (De Morgan for `!=`). The operand IrExpr rides both tests, so the
       // backend emits it per test — restricted to re-emittable pure reads;
       // anything effectful gets its own actionable fence (the generic
-      // SC1040 hint would wrongly suggest `== null` as the fix).
+      // JSR1040 hint would wrongly suggest `== null` as the fix).
       if (!pureReemittable(other)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `'== null' / '!= null' on a '${lowerer.fmt(ut)}' value that isn't a plain read ` +
             `(both unit arms need the operand twice — bind it to a const first)`,
@@ -3387,7 +3387,7 @@ export function pureReemittable(e: IrExpr): boolean {
       // with no dyn representation keeps the fence.
       const right = lowerer.coerceToExpected(lowerer.lowerExpr(expr.right), DYN);
       if (right.type.kind !== "dyn") {
-        lowerer.unsupported("SC1100", expr, "nullish coalescing on 'unknown' values against defaults with no dynamic representation");
+        lowerer.unsupported("JSR1100", expr, "nullish coalescing on 'unknown' values against defaults with no dynamic representation");
       }
       return { kind: "nullish", left, right, type: DYN, loc };
     }
@@ -3424,7 +3424,7 @@ export function pureReemittable(e: IrExpr): boolean {
     const callable = lowerNullishFunction(lowerer, left, expr.right, type, loc);
     if (callable) return callable;
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `'??' where the result cannot represent every non-nullish arm (left is '${lowerer.fmt(left.type)}' but the whole expression is '${lowerer.fmt(type)}')`,
     );
@@ -3583,7 +3583,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         // A `f?.()` step under a member tail, or no token at all (a
         // dispatch bug): short-circuiting those is not modeled.
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "multi-step optional chains (split them: const v = a?.b; then use v?.c)",
         );
@@ -3634,7 +3634,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         if (body.type.kind !== "dyn") {
           if (body.type.kind !== "void" && !lowerer.dynConvertible(body.type)) {
             lowerer.unsupported(
-              "SC1100",
+              "JSR1100",
               expr,
               `optional METHOD calls on 'unknown' values where the result ('${lowerer.fmt(body.type)}' ` +
                 `from '.${m}(...)') has no dynamic representation`,
@@ -3647,7 +3647,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         }
         return { kind: "optChain", id, receiver, body, type: DYN, loc };
       }
-      lowerer.unsupported("SC1100", expr, "optional chaining on 'unknown' values");
+      lowerer.unsupported("JSR1100", expr, "optional chaining on 'unknown' values");
     }
     // An 'any' (island-handle) receiver: the nullish test asks the ENGINE
     // value at runtime — null/undefined short-circuit to the engine's
@@ -3675,7 +3675,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
             return { kind: "jsOp", op: "optCallMethod", name: recvNode.name.text, args: [obj, ...args], type: JSVAL, loc };
           }
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "optional calls of computed 'any' member values (a[k]?.() — bind the member to a const first)",
           );
@@ -3740,7 +3740,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
     // directly (no member dispatch exists to re-enter).
     if (dotNode === expr && ts.isCallExpression(expr)) {
       if (rest.length !== 1) {
-        lowerer.unsupported("SC1090", expr, `'?.()' on '${lowerer.fmt(receiver.type)}' (the guarded callee is a sub-union)`);
+        lowerer.unsupported("JSR1090", expr, `'?.()' on '${lowerer.fmt(receiver.type)}' (the guarded callee is a sub-union)`);
       }
       if (narrowed.kind !== "func") lowerer.badType(recvNode, lowerer.typeOf(recvNode));
       const params = narrowed.params;
@@ -3824,7 +3824,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
     if (hiddenOptionalResult) type = hiddenOptionalResult;
     if (type.kind !== "union" || lowerer.armTag(type.unionId, UNDEFINED_T) < 0) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `'?.' where the result '${lowerer.fmt(type)}' has no undefined arm (narrow the receiver with 'if (x !== undefined)' instead)`,
       );
@@ -3986,7 +3986,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
     const def = lowerer.unions.get(unionId);
     if (def && def.arms.every((a) => a.kind !== "dyn" && a.kind !== "caught")) return;
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `union-typed conditions with 'unknown' arms (${NARROW_FIRST})`,
     );
@@ -4079,7 +4079,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "libCall", fn: "child.killed", args: [receiver], type: BOOL, loc };
       }
       if (name === "on" || name === "once" || name === "kill" || name === "unref") {
-        lowerer.unsupported("SC1090", expr, `child methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `child methods as values (call '${name}' directly)`);
       }
       lowerer.noLowering(
         `ChildProcess.${name}`,
@@ -4142,7 +4142,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "libCall", fn: "stats.size", args: [receiver], type: F64, loc: locOf(expr) };
       }
       if (name === "isFile" || name === "isDirectory") {
-        lowerer.unsupported("SC1090", expr, `Stats methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `Stats methods as values (call '${name}' directly)`);
       }
       lowerer.noLowering(
         `Stats.${name}`,
@@ -4161,7 +4161,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         "getTimezoneOffset",
       ]);
       if (methods.has(name)) {
-        lowerer.unsupported("SC1090", expr, `Date methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `Date methods as values (call '${name}' directly)`);
       }
       lowerer.noLowering(
         `Date.prototype.${name}`,
@@ -4184,7 +4184,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "libCall", fn: "sym.desc", args: [receiver], type, loc };
       }
       if (name === "toString" || name === "valueOf") {
-        lowerer.unsupported("SC1090", expr, `symbol methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `symbol methods as values (call '${name}' directly)`);
       }
       lowerer.noLowering(
         `Symbol.prototype.${name}`,
@@ -4212,7 +4212,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       // A Map, NOT an object literal: an object literal inherits
       // Object.prototype, so a member named `toString` / `valueOf` /
       // `constructor` would look up a FUNCTION, pass the undefined guard,
-      // and emit a libCall with a junk `fn` — shadowing the SC1090 fence
+      // and emit a libCall with a junk `fn` — shadowing the JSR1090 fence
       // for `u.toString` as a value just below.
       const URL_STRING_GETTERS = new Map<string, IrLibFn>([
         ["protocol", "url.protocol"],
@@ -4240,7 +4240,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "libCall", fn: "url.searchParams", args: [receiver], type: SEARCH_PARAMS_T, loc: locOf(expr) };
       }
       if (name === "toString" || name === "toJSON") {
-        lowerer.unsupported("SC1090", expr, `URL methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `URL methods as values (call '${name}' directly)`);
       }
       lowerer.noLowering(
         `URL.${name}`,
@@ -4258,7 +4258,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "libCall", fn: "sp.size", args: [receiver], type: F64, loc: locOf(expr) };
       }
       if (SEARCH_PARAMS_METHODS.has(name)) {
-        lowerer.unsupported("SC1090", expr, `URLSearchParams methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `URLSearchParams methods as values (call '${name}' directly)`);
       }
       lowerer.noLowering(
         `URLSearchParams.${name}`,
@@ -4279,7 +4279,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "strIntrinsic", method: "includes", receiver: flags, args: [{ kind: "strLit", value: "g", type: STRING, loc }], type: BOOL, loc };
       }
       if (name === "test") {
-        lowerer.unsupported("SC1090", expr, "regex methods as values (call 'test' directly)");
+        lowerer.unsupported("JSR1090", expr, "regex methods as values (call 'test' directly)");
       }
       return null;
     }
@@ -4287,7 +4287,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       // The only ambient members on numbers are island-backed methods; a
       // bare reference has no value form regardless of --dynamic.
       if (own(ISLAND_SURFACE.number, name) !== undefined) {
-        lowerer.unsupported("SC1090", expr, `number methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `number methods as values (call '${name}' directly)`);
       }
       return null;
     }
@@ -4318,7 +4318,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "bytesIntrinsic", method: name, receiver, args: [], type: F64, loc };
       }
       if (name === "byteOffset") {
-        // 0 for owners (scriptc typed arrays own their whole storage —
+        // 0 for owners (js-rust typed arrays own their whole storage —
         // SEMANTICS.md notes the divergence from Node's Buffer pooling),
         // the view's real offset for a DataView. A runtime read, so the
         // receiver's evaluation is never discarded.
@@ -4330,16 +4330,16 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         // one composed position that consumes it, the DataView
         // constructor's first argument (lowerDataViewNew peels it).
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "'.buffer' outside new DataView(x.buffer, ...) / Buffer.from(x.buffer, ...) " +
             "(no free-standing ArrayBuffer value exists; subarray() answers an aliasing view directly)",
         );
       }
       if (name === "slice" || name === "subarray" || name === "set" || name === "toString") {
-        lowerer.unsupported("SC1090", expr, `typed-array methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `typed-array methods as values (call '${name}' directly)`);
       }
-      return null; // fill, reverse, ... → the SC2020 member fence
+      return null; // fill, reverse, ... → the JSR2020 member fence
     }
     if (kind === "map") {
       if (name === "size") {
@@ -4347,7 +4347,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "mapIntrinsic", method: "size", receiver, args: [], type: F64, loc: locOf(expr) };
       }
       if (MAP_METHODS.has(name) || name === "forEach") {
-        lowerer.unsupported("SC1090", expr, `Map methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `Map methods as values (call '${name}' directly)`);
       }
       return null;
     }
@@ -4357,7 +4357,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         return { kind: "setIntrinsic", method: "size", receiver, args: [], type: F64, loc: locOf(expr) };
       }
       if (SET_METHODS.has(name)) {
-        lowerer.unsupported("SC1090", expr, `Set methods as values (call '${name}' directly)`);
+        lowerer.unsupported("JSR1090", expr, `Set methods as values (call '${name}' directly)`);
       }
       return null;
     }
@@ -4413,7 +4413,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         ? own(STR_METHODS, name) !== undefined || STRING_INDEX_METHODS.has(name) || own(ISLAND_SURFACE.string, name) !== undefined
         : ARRAY_METHODS.has(name)
     ) {
-      lowerer.unsupported("SC1090", expr, `${kind} methods as values (call '${name}' directly)`);
+      lowerer.unsupported("JSR1090", expr, `${kind} methods as values (call '${name}' directly)`);
     }
     return null;
   }
@@ -4421,7 +4421,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
 /** `[a, b, c]`. The element type comes from the contextual type when tsc
    * has one (`const a: number[] = []`, arguments, nested literals) and from
    * the literal's own inferred type otherwise. A bare `[]` with no context
-   * is `never[]` — unmappable, rejected with the component fence (SC2009). `expected` overrides
+   * is `never[]` — unmappable, rejected with the component fence (JSR2009). `expected` overrides
    * the contextual lookup where the caller knows the slot's array type and
    * tsc's API doesn't surface it (ternary arms under an array context —
    * tsc accepts the arm covariantly, but a tagged element representation
@@ -4543,7 +4543,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         const spread = expr.elements.find(ts.isSpreadElement);
         if (spread) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             spread,
             "spread elements in tuple literals (positions must be spelled out)",
           );
@@ -4592,7 +4592,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       expr.elements.some(ts.isSpreadElement)
     ) {
       if (expr.elements.some(ts.isOmittedExpression)) {
-        lowerer.unsupported("SC1090", expr, "array holes combined with spreads in a dynamic (unknown[]) array literal");
+        lowerer.unsupported("JSR1090", expr, "array holes combined with spreads in a dynamic (unknown[]) array literal");
       }
       return packDynamicRest(lowerer, expr.elements, expr, loc);
     }
@@ -4610,7 +4610,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       if (isJsSourceFile(expr.getSourceFile()) || mapped?.kind === "dyn") {
         if (expr.elements.some(ts.isSpreadElement)) {
           if (expr.elements.some(ts.isOmittedExpression)) {
-            lowerer.unsupported("SC1090", expr, "array holes combined with spreads in a dynamic (unknown[]) array literal");
+            lowerer.unsupported("JSR1090", expr, "array holes combined with spreads in a dynamic (unknown[]) array literal");
           }
           return packDynamicRest(lowerer, expr.elements, expr, loc);
         }
@@ -4618,7 +4618,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
           const v = lowerer.coerceToExpected(lowerer.lowerExpr(el), DYN);
           if (v.type.kind !== "dyn") {
             lowerer.unsupported(
-              "SC1101",
+              "JSR1101",
               el,
               `holding '${lowerer.fmt(v.type)}' values in a dynamic (unknown[]) array literal`,
             );
@@ -4724,7 +4724,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         }
         if (!typeEquals(src.type, type)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             el,
             `spreading '${lowerer.fmt(src.type)}' into a '${lowerer.fmt(type)}' literal (only a same-element-type array spreads)`,
           );
@@ -5002,7 +5002,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
           ? boxValue(prop.expression, raw)
           : lowerer.coerceToExpected(raw, DYN);
         if (source.type.kind !== "dyn") {
-          lowerer.unsupported("SC1101", prop.expression, `spreading '${lowerer.fmt(source.type)}' into a checked-dynamic object literal`);
+          lowerer.unsupported("JSR1101", prop.expression, `spreading '${lowerer.fmt(source.type)}' into a checked-dynamic object literal`);
         }
         acc ??= { kind: "dynObjLit", fields: [], type: DYN, loc };
         acc = { kind: "libCall", fn: "dyn.assign", args: [acc, source], type: DYN, loc: locOf(prop) };
@@ -5014,7 +5014,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         !ts.isMethodDeclaration(prop)
       ) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           "accessors in a runtime-keyed (computed-key) object literal",
         );
@@ -5033,7 +5033,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       } else if (ts.isNumericLiteral(name)) {
         key = { kind: "strLit", value: String(Number(name.text)), type: STRING, loc: locOf(name) };
       } else {
-        lowerer.unsupported("SC1090", prop, "non-identifier property names");
+        lowerer.unsupported("JSR1090", prop, "non-identifier property names");
       }
       const valueExpr: ts.Node = ts.isMethodDeclaration(prop)
         ? prop
@@ -5076,7 +5076,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
         const convDiagsBefore = lowerer.diags.length;
         try {
           lowerer.unsupported(
-            "SC1101",
+            "JSR1101",
             valueExpr,
             `holding '${lowerer.fmt(v.type)}' values in a runtime-keyed (computed-key) object literal`,
           );
@@ -5154,7 +5154,7 @@ export function lowerOptionalNumber(
  * only if something CALLS it). The failed lambda's diagnostics move to the
  * runtime-fence inventory, exactly like a fenced JS statement. Null when
  * the fallback does not apply (not a JS file, not a lambda, no func slot)
- * — the caller lowers normally. ICEs (SC9001) never convert. */
+ * — the caller lowers normally. ICEs (JSR9001) never convert. */
 export function fenceClosureProbe(
   lowerer: Lowerer,
   node: ts.Node,
@@ -5189,7 +5189,7 @@ export function fenceClosureProbe(
       returnType: fieldType.ret,
       paramsMutable: true,
       type: fieldType,
-      fallback: { code: "SC1090", message: "this function's body has no static lowering" },
+      fallback: { code: "JSR1090", message: "this function's body has no static lowering" },
       bareMessage: true,
       allowDiagSink: true,
     });
@@ -5281,7 +5281,7 @@ export function fenceClosureProbe(
       }
       if (lowerer.genericFnsBySymbol.has(resolved)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           prop,
           `generic functions as values (call '${propName.text}' directly)`,
         );
@@ -5319,7 +5319,7 @@ export function fenceClosureProbe(
 
   export function rejectThisInObjectMethod(lowerer: Lowerer, node: ts.Node): void {
     if (node.kind === ts.SyntaxKind.ThisKeyword) {
-      lowerer.unsupported("SC1090", node, "references to 'this' in object literal methods");
+      lowerer.unsupported("JSR1090", node, "references to 'this' in object literal methods");
     }
     ts.forEachChild(node, (child) => lowerer.rejectThisInObjectMethod(child));
   }
@@ -5400,7 +5400,7 @@ export function fenceClosureProbe(
       const native = lowerNativeSymbolKeyRead(lowerer, expr, chainGuardedByQuestionDot(expr.expression));
       if (native) return native;
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "symbol-keyed property access outside class fields keyed by a module-level `const k = Symbol('desc')` (static shapes have no symbol-keyed storage)",
       );
@@ -5472,7 +5472,7 @@ export function fenceClosureProbe(
       if (recv.type.kind === "jsval") return islandElementRead(lowerer, expr, recv);
       const index = lowerer.lowerExpr(expr.argumentExpression);
       if (index.type.kind !== "f64") {
-        lowerer.unsupported("SC1090", expr.argumentExpression, "indexing with non-number keys");
+        lowerer.unsupported("JSR1090", expr.argumentExpression, "indexing with non-number keys");
       }
       return { kind: "bytesIntrinsic", method: "get", receiver: recv, args: [index], type: F64, loc: locOf(expr) };
     }
@@ -5507,7 +5507,7 @@ export function fenceClosureProbe(
           const read = lowerHomogeneousTupleRead(lowerer, expr, obj);
           if (read) return read;
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr.argumentExpression,
             "tuple indexing with a non-literal index (tuples are fixed-shape — use t[0], t[1], ...)",
           );
@@ -5629,7 +5629,7 @@ export function fenceClosureProbe(
       if (receiverIr?.kind === "string") {
         return lowerStringIndexAccess(lowerer, expr);
       }
-      lowerer.unsupported("SC1090", expr, "element access on non-array values");
+      lowerer.unsupported("JSR1090", expr, "element access on non-array values");
     }
     let arr = lowerer.lowerExpr(expr.expression);
     const runtimeOptionalSource = lowerer.runtimeOptionalSourceValue(expr.expression, arr);
@@ -5737,7 +5737,7 @@ export function fenceClosureProbe(
         arr = { kind: "dynCheck", value: arr, type: receiverIr, loc: locOf(expr) };
       } else {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `element access on checked-dynamic values with '${lowerer.fmt(receiverIr)}' elements`,
         );
@@ -5745,7 +5745,7 @@ export function fenceClosureProbe(
     }
     const index = lowerer.lowerExpr(expr.argumentExpression);
     if (index.type.kind !== "f64") {
-      lowerer.unsupported("SC1090", expr.argumentExpression, "indexing with non-number keys");
+      lowerer.unsupported("JSR1090", expr.argumentExpression, "indexing with non-number keys");
     }
     // The LOWERED receiver's element type wins over the checker's when
     // both are arrays: a spoke result can be more precise than the
@@ -5882,7 +5882,7 @@ export function fenceClosureProbe(
       // key (agent.sockets[agent.getName(...)]) stringifies the same way.
       dk = lowerRecordPropertyKey(lowerer, dk, keyNode);
       if (dk.type.kind !== "string") {
-        lowerer.unsupported("SC1090", keyNode, "indexing records with non-string or non-number keys");
+        lowerer.unsupported("JSR1090", keyNode, "indexing records with non-string or non-number keys");
       }
       const read: IrExpr = { kind: "dynKeyGet", key: dk, value: obj, type: DYN, loc };
       // Absence probes must keep the checked-dynamic undefined produced by
@@ -5913,7 +5913,7 @@ export function fenceClosureProbe(
     // in JS — the number-keyed-signature access path).
     key = lowerRecordPropertyKey(lowerer, key, keyNode);
     if (key.type.kind !== "string") {
-      lowerer.unsupported("SC1090", keyNode, "indexing records with non-string or non-number keys");
+      lowerer.unsupported("JSR1090", keyNode, "indexing records with non-string or non-number keys");
     }
     // The DECLARED result type of the access — the index signature's value
     // type (armed with undefined under noUncheckedIndexedAccess), or the
@@ -5938,7 +5938,7 @@ export function fenceClosureProbe(
       const shared = lowerSharedRecordKeyRead(lowerer, expr, obj, key) ?? lowerHeterogeneousRecordKeyRead(lowerer, expr, obj, key, shape);
       if (shared) return shared;
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `dynamic keyed reads of '${lowerer.fmt({ kind: "record", shapeId })}' (the declared fields have no one common type)`,
       );
@@ -5948,7 +5948,7 @@ export function fenceClosureProbe(
     const overflowOnly = litKey !== null && !!shape.indexValue;
     if (!recordKeyResultOk(lowerer, overflowOnly ? { ...shape, fields: [] } : shape, declared)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `dynamic keyed reads of '${lowerer.fmt({ kind: "record", shapeId })}' as '${lowerer.fmt(declared)}' (every declared field must be readable at that type)`,
       );
@@ -6111,7 +6111,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
     if (record) return record;
   }
   if (receiverType?.kind !== "array" && receiverType?.kind !== "bytes") {
-    lowerer.unsupported("SC1090", target, "compound assignment to non-array elements");
+    lowerer.unsupported("JSR1090", target, "compound assignment to non-array elements");
   }
   let receiver = lowerer.lowerExpr(target.expression);
   if (receiver.type.kind === "union" && lowerer.armTag(receiver.type.unionId, UNDEFINED_T) >= 0) {
@@ -6122,10 +6122,10 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
     if (helper) receiver = { kind: "call", callee: helper, args: [receiver], type: present, loc: locOf(target.expression) };
   }
   if (receiver.type.kind !== receiverType.kind) {
-    lowerer.unsupported("SC1090", target.expression, "compound assignment through a non-native array or byte view");
+    lowerer.unsupported("JSR1090", target.expression, "compound assignment through a non-native array or byte view");
   }
   const index = lowerer.lowerExpr(target.argumentExpression);
-  if (index.type.kind !== "f64") lowerer.unsupported("SC1090", target.argumentExpression, "indexing with non-number keys");
+  if (index.type.kind !== "f64") lowerer.unsupported("JSR1090", target.argumentExpression, "indexing with non-number keys");
   const receiverLocal = lowerer.declareHiddenLocal("%compoundArray", receiver.type);
   const indexLocal = lowerer.declareHiddenLocal("%compoundIndex", F64);
   const receiverRef = (): IrExpr => varRef(receiverLocal.id, receiver.type, loc);
@@ -6147,7 +6147,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
   } else if (valueType.kind === "f64" && numericRhs.type.kind === "f64") {
     computed = { kind: "bin", op, left: lowerOptionalNumber(lowerer, oldRef(), loc), right: numericRhs, type: F64, loc };
   } else {
-    lowerer.unsupported("SC1043", expr);
+    lowerer.unsupported("JSR1043", expr);
   }
   const resultLocal = lowerer.declareHiddenLocal("%compoundResult", computed.type);
   const resultRef = (): IrExpr => varRef(resultLocal.id, computed.type, loc);
@@ -6179,12 +6179,12 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
       const loc = locOf(expr);
       const key = lowerer.lowerExpr(target.argumentExpression);
       if (key.type.kind !== "string") {
-        lowerer.unsupported("SC1090", target.argumentExpression, "indexing process.env with non-string keys");
+        lowerer.unsupported("JSR1090", target.argumentExpression, "indexing process.env with non-string keys");
       }
       const value = lowerer.lowerExpr(expr.right);
       if (value.type.kind !== "string") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr.right,
           `assigning '${lowerer.fmt(value.type)}' values to process.env (env values are strings — convert first: \`\${v}\`)`,
         );
@@ -6206,7 +6206,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
         return lowerer.fieldSetStmt(fieldT, value, locOf(expr), target);
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         target,
         "symbol-keyed property writes outside class fields keyed by a module-level `const k = Symbol('desc')` (static shapes have no symbol-keyed storage)",
       );
@@ -6226,11 +6226,11 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
             ? { kind: "toString", operand: rawKey, type: STRING, loc: rawKey.loc }
             : rawKey;
         if (key.type.kind !== "string") {
-          lowerer.unsupported("SC1090", target.argumentExpression, `'${lowerer.fmt(key.type)}'-typed keys in keyed writes through 'unknown' values`);
+          lowerer.unsupported("JSR1090", target.argumentExpression, `'${lowerer.fmt(key.type)}'-typed keys in keyed writes through 'unknown' values`);
         }
         const value = lowerThrowingDynamicValue(lowerer, expr.right, lowerer.lowerExpr(expr.right));
         if (value.type.kind !== "dyn") {
-          lowerer.unsupported("SC1100", expr.right, `assigning '${lowerer.fmt(value.type)}' values through 'unknown' receivers`);
+          lowerer.unsupported("JSR1100", expr.right, `assigning '${lowerer.fmt(value.type)}' values through 'unknown' receivers`);
         }
         return {
           kind: "exprStmt",
@@ -6258,12 +6258,12 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
         let key = lowerer.lowerExpr(target.argumentExpression);
         if (key.type.kind === "f64" || key.type.kind === "bool" || key.type.kind === "dyn") key = lowerer.ensureString(key, target.argumentExpression);
         if (key.type.kind !== "string") {
-          lowerer.unsupported("SC1090", target.argumentExpression, "indexing with non-string or non-number keys");
+          lowerer.unsupported("JSR1090", target.argumentExpression, "indexing with non-string or non-number keys");
         }
         const value = lowerThrowingDynamicValue(lowerer, expr.right, lowerer.lowerExpr(expr.right));
         if (value.type.kind !== "dyn") {
           lowerer.unsupported(
-            "SC1101",
+            "JSR1101",
             expr.right,
             `storing '${lowerer.fmt(value.type)}' values in a checked-dynamic array (the value cannot convert into the checked-dynamic tree)`,
           );
@@ -6286,7 +6286,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
       }
       const index = lowerer.lowerExpr(target.argumentExpression);
       if (index.type.kind !== "f64") {
-        lowerer.unsupported("SC1090", target.argumentExpression, "indexing with non-number keys");
+        lowerer.unsupported("JSR1090", target.argumentExpression, "indexing with non-number keys");
       }
       const value = lowerer.lowerExprExpecting(expr.right, F64);
       return { kind: "bytesSet", arr: recv, index, value, loc: locOf(expr) };
@@ -6321,12 +6321,12 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
               : lowerer.lowerExpr(target.argumentExpression);
           key = lowerRecordPropertyKey(lowerer, key, target.argumentExpression);
           if (key.type.kind !== "string") {
-            lowerer.unsupported("SC1090", target.argumentExpression, "indexing records with non-string or non-number keys");
+            lowerer.unsupported("JSR1090", target.argumentExpression, "indexing records with non-string or non-number keys");
           }
           const value = lowerThrowingDynamicValue(lowerer, expr.right, lowerer.lowerExpr(expr.right));
           if (value.type.kind !== "dyn") {
             lowerer.unsupported(
-              "SC1101",
+              "JSR1101",
               expr.right,
               `storing '${lowerer.fmt(value.type)}' values in a checked-dynamic object (the value cannot convert into the checked-dynamic tree)`,
             );
@@ -6338,7 +6338,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
         const idx = tupleLiteralIndex(target.argumentExpression);
         if (idx === null) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             target.argumentExpression,
             "tuple indexing with a non-literal index (tuples are fixed-shape — use t[0], t[1], ...)",
           );
@@ -6398,7 +6398,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
               : null;
           if (!common) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               target,
               "dynamic keyed writes to records without an index signature (declared fields of ONE shared type dispatch by key — spell the field name otherwise)",
             );
@@ -6412,7 +6412,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
           // exactly the index-signature path's rule.
           key = lowerRecordPropertyKey(lowerer, key, target.argumentExpression);
           if (key.type.kind !== "string") {
-            lowerer.unsupported("SC1090", target.argumentExpression, "indexing records with non-string or non-number keys");
+            lowerer.unsupported("JSR1090", target.argumentExpression, "indexing records with non-string or non-number keys");
           }
           const value = lowerer.coerceInto(expr.right, lowerer.lowerExpr(expr.right), common);
           if (!typeEquals(value.type, common)) lowerer.badType(expr.right, lowerer.typeOf(expr.right));
@@ -6432,7 +6432,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
             : shape.fields.every((f) => typeEquals(f.type, shape.indexValue!)));
         if (!writable) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             target,
             `dynamic keyed writes to '${lowerer.fmt(receiverIr)}' (a declared field's type cannot take the index signature's value at runtime)`,
           );
@@ -6446,7 +6446,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
         // (o[n] = v writes o[String(n)] — the number-keyed-signature path).
         key = lowerRecordPropertyKey(lowerer, key, target.argumentExpression);
         if (key.type.kind !== "string") {
-          lowerer.unsupported("SC1090", target.argumentExpression, "indexing records with non-string or non-number keys");
+          lowerer.unsupported("JSR1090", target.argumentExpression, "indexing records with non-string or non-number keys");
         }
         const value = lowerer.intoIndexValueSlot(lowerer.lowerExpr(expr.right), shape.indexValue, expr.right);
         return {
@@ -6481,12 +6481,12 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
             : lowerer.lowerExpr(target.argumentExpression);
         key = lowerRecordPropertyKey(lowerer, key, target.argumentExpression);
         if (key.type.kind !== "string") {
-          lowerer.unsupported("SC1090", target.argumentExpression, "indexing checked-dynamic values with non-string or non-number keys");
+          lowerer.unsupported("JSR1090", target.argumentExpression, "indexing checked-dynamic values with non-string or non-number keys");
         }
         const value = lowerThrowingDynamicValue(lowerer, expr.right, lowerer.lowerExpr(expr.right));
         if (value.type.kind !== "dyn") {
           lowerer.unsupported(
-            "SC1101",
+            "JSR1101",
             expr.right,
             `storing '${lowerer.fmt(value.type)}' values in a checked-dynamic object (the value cannot convert into the checked-dynamic tree)`,
           );
@@ -6495,7 +6495,7 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
       }
     }
     if (receiverIr?.kind !== "array") {
-      lowerer.unsupported("SC1090", target, "assignment to non-array elements");
+      lowerer.unsupported("JSR1090", target, "assignment to non-array elements");
     }
     let arr = lowerer.lowerExpr(target.expression);
     // The write twin of the island element read: an array-typed .d.ts
@@ -6521,11 +6521,11 @@ export function lowerElementCompound(lowerer: Lowerer, expr: ts.BinaryExpression
       }
     }
     if (arr.type.kind !== "array") {
-      lowerer.unsupported("SC1090", target.expression, "assignment through a possibly missing nested array receiver");
+      lowerer.unsupported("JSR1090", target.expression, "assignment through a possibly missing nested array receiver");
     }
     const index = lowerer.lowerExpr(target.argumentExpression);
     if (index.type.kind !== "f64") {
-      lowerer.unsupported("SC1090", target.argumentExpression, "indexing with non-number keys");
+      lowerer.unsupported("JSR1090", target.argumentExpression, "indexing with non-number keys");
     }
     // Optional array reads carry the source array's payload type plus an
     // undefined arm. arrayValueStore turns that arm into the runtime's
@@ -6589,7 +6589,7 @@ export function ensureString(lowerer: Lowerer, e: IrExpr, node: ts.Node): IrExpr
         return { kind: "toString", operand: value, type: STRING, loc: e.loc };
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         `string conversions of unions with object arms (${NARROW_FIRST})`,
       );
@@ -6600,7 +6600,7 @@ export function ensureString(lowerer: Lowerer, e: IrExpr, node: ts.Node): IrExpr
       // honor both — fence with the sanctioned spelling instead of
       // guessing the context.
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         "string conversions of symbol values (template literals throw in JS — call .toString() explicitly)",
       );
@@ -6609,7 +6609,7 @@ export function ensureString(lowerer: Lowerer, e: IrExpr, node: ts.Node): IrExpr
       // `${undefined}` / "" + null: Node prints "undefined"/"null", but
       // these only arise spelled literally — reject rather than special-case.
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         `string conversions of '${e.type.kind === "undefinedT" ? "undefined" : "null"}' values`,
       );
@@ -6750,7 +6750,7 @@ export function lowerTemplate(lowerer: Lowerer, expr: ts.TemplateExpression): Ir
         (narrowed.kind === "f64" || narrowed.kind === "bool" || narrowed.kind === "string" ||
           narrowed.kind === "object" ||
           (narrowed.kind === "dyn" && isJsSourceFile(expr.getSourceFile())));
-      if (!bridged) lowerer.unsupported("SC1063", expr);
+      if (!bridged) lowerer.unsupported("JSR1063", expr);
     }
     const inner = lowerYieldAsHandle(lowerer, expr) ?? lowerer.lowerExpr(expr.expression); // `(yield* service) as Database`: the kernel box's own type (lower-generators.ts)
     const use = runtimeOptionalUseOf(expr);
@@ -6765,7 +6765,7 @@ export function lowerTemplate(lowerer: Lowerer, expr: ts.TemplateExpression): Ir
       // Static assertions normally erase, but record layouts are
       // monomorphic: a consumer must see the asserted shape. Plain
       // widths share their established copy semantics. Supported dictionary
-      // refinements use a checked shared view; unsupported pairs retain SC2002.
+      // refinements use a checked shared view; unsupported pairs retain JSR2002.
       if (
         inner.type.kind === "record" &&
         target?.kind === "record" &&
@@ -6811,7 +6811,7 @@ export function lowerTemplate(lowerer: Lowerer, expr: ts.TemplateExpression): Ir
       if (callableRecord) return callableRecord;
       if (!lowerer.boundarySafe(target)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `a checked cast of 'any' to '${lowerer.fmt(target)}' ` +
             `(an 'any' value can only be validated against JSON-representable types: ` +
@@ -6882,7 +6882,7 @@ export function lowerTemplate(lowerer: Lowerer, expr: ts.TemplateExpression): Ir
         }
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `a checked cast of 'unknown' to '${target.kind === "void" ? "void" : lowerer.fmt(target)}' ` +
           `(a dynamic value can only be validated against JSON-representable types: ` +
@@ -6893,7 +6893,7 @@ export function lowerTemplate(lowerer: Lowerer, expr: ts.TemplateExpression): Ir
     // function members, e.g. a service key cast to its interface) must fence HERE, not reach the IR validator as an ICE.
     if (!canDynCheckTo(target, (id) => lowerer.shapes.get(id), (id) => lowerer.unions.get(id))) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `a checked cast of a dynamic value to '${lowerer.fmt(target)}' ` +
           `(a dynamic value can only be validated against JSON-representable types: ` +
@@ -6912,7 +6912,7 @@ export function lowerPrefixUnary(lowerer: Lowerer, expr: ts.PrefixUnaryExpressio
           return { kind: "jsOp", op: "neg", args: [lowerer.jsvalIn(raw, expr.operand)], type: JSVAL, loc };
         }
         const operand = lowerOptionalNumber(lowerer, raw, loc, expr.operand);
-        if (operand.type.kind !== "f64") lowerer.unsupported("SC1043", expr);
+        if (operand.type.kind !== "f64") lowerer.unsupported("JSR1043", expr);
         if (operand.kind === "numLit") return { ...operand, value: -operand.value, loc };
         return { kind: "unary", op: "-", operand, type: F64, loc };
       }
@@ -6928,7 +6928,7 @@ export function lowerPrefixUnary(lowerer: Lowerer, expr: ts.PrefixUnaryExpressio
           return { kind: "libCall", fn: "num.fromString", args: [raw], type: F64, loc };
         }
         const operand = lowerOptionalNumber(lowerer, raw, loc, expr.operand);
-        if (operand.type.kind !== "f64") lowerer.unsupported("SC1043", expr);
+        if (operand.type.kind !== "f64") lowerer.unsupported("JSR1043", expr);
         return operand;
       }
       case ts.SyntaxKind.ExclamationToken: {
@@ -6942,7 +6942,7 @@ export function lowerPrefixUnary(lowerer: Lowerer, expr: ts.PrefixUnaryExpressio
         const operand = raw.type.kind === "dyn"
           ? { kind: "libCall" as const, fn: "dyn.toNumberCoerce" as const, args: [raw], type: F64, loc }
           : lowerOptionalNumber(lowerer, raw, loc, expr.operand);
-        if (operand.type.kind !== "f64") lowerer.unsupported("SC1043", expr);
+        if (operand.type.kind !== "f64") lowerer.unsupported("JSR1043", expr);
         return { kind: "unary", op: "~", operand, type: F64, loc };
       }
       case ts.SyntaxKind.PlusPlusToken:
@@ -6950,7 +6950,7 @@ export function lowerPrefixUnary(lowerer: Lowerer, expr: ts.PrefixUnaryExpressio
         // `++x` / `--x` in expression position: yields the NEW value.
         return lowerIncDec(lowerer, expr, true);
     }
-    lowerer.unsupported("SC1090", expr, `syntax '${ts.SyntaxKind[expr.kind]}'`);
+    lowerer.unsupported("JSR1090", expr, `syntax '${ts.SyntaxKind[expr.kind]}'`);
   }
 
 /** `x++`/`x--`/`++x`/`--x` in EXPRESSION position — the incDec node:
@@ -7006,7 +7006,7 @@ export function lowerPrefixUnary(lowerer: Lowerer, expr: ts.PrefixUnaryExpressio
       // computed receiver — statement position has that desugar; value
       // position does not yet. The message names the working forms.
       lowerer.unsupported(
-        "SC1045",
+        "JSR1045",
         expr,
         "increment/decrement of record fields or elements in expression position",
       );
@@ -7015,7 +7015,7 @@ export function lowerPrefixUnary(lowerer: Lowerer, expr: ts.PrefixUnaryExpressio
     if (!target) {
       lowerer.rejectUnresolved(expr.operand, `increment/decrement of '${expr.operand.text}' (not a writable local or module global)`);
     }
-    if (target.type.kind !== "f64") lowerer.unsupported("SC1043", expr);
+    if (target.type.kind !== "f64") lowerer.unsupported("JSR1043", expr);
     return { kind: "incDec", op, prefix, localId: target.id, type: F64, loc };
   }
 
@@ -7073,7 +7073,7 @@ function lowerAnyBinaryInIsland(
   };
   const jop = JS_BIN[op];
   if (jop === undefined) {
-    lowerer.unsupported("SC1090", expr, `operator '${ts.tokenToString(op) ?? ts.SyntaxKind[op]}' on 'any' values`);
+    lowerer.unsupported("JSR1090", expr, `operator '${ts.tokenToString(op) ?? ts.SyntaxKind[op]}' on 'any' values`);
   }
   const type = jsOpResultKind(jop) === "bool" ? BOOL : JSVAL;
   return {
@@ -7221,7 +7221,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
             const valRef = (): IrExpr => ({ kind: "varRef", localId: valTmp.id, type: rhsVal.type, loc });
             const stored = lowerer.coerceToExpected(valRef(), DYN);
             if (stored.type.kind !== "dyn") {
-              lowerer.unsupported("SC1101", expr.right, `assigning '${lowerer.fmt(rhsVal.type)}' values into a checked-dynamic member`);
+              lowerer.unsupported("JSR1101", expr.right, `assigning '${lowerer.fmt(rhsVal.type)}' values into a checked-dynamic member`);
             }
             const key: IrExpr = { kind: "strLit", value: expr.left.name.text, type: STRING, loc: locOf(expr.left.name) };
             const recvRef: IrExpr = { kind: "varRef", localId: recvTmp.id, type: recv.type, loc };
@@ -7263,7 +7263,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         return { kind: "seqExpr", stmts: parts.stmts, result: parts.value, type: parts.value.type, loc };
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         op === ts.SyntaxKind.EqualsToken
           ? "assignment to non-variables as an expression (only `x = e` over a variable yields a value; write property/destructuring assignments as statements)"
@@ -7282,7 +7282,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       );
       if (loose) return loose;
       lowerer.unsupported(
-        "SC1040",
+        "JSR1040",
         expr,
         undefined,
         "object-to-primitive loose equality can call user-defined valueOf/toString methods — compare explicit primitive conversions instead",
@@ -7333,7 +7333,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         const l = lowerer.coerceToExpected(left, DYN);
         const r = lowerer.coerceToExpected(right, DYN);
         if (l.type.kind !== "dyn" || r.type.kind !== "dyn") {
-          lowerer.unsupported("SC1100", expr, "logical operators on 'unknown' values");
+          lowerer.unsupported("JSR1100", expr, "logical operators on 'unknown' values");
         }
         return {
           kind: "logical",
@@ -7420,7 +7420,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           }
         }
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `logical operators on union-typed values outside conditions (${NARROW_FIRST})`,
         );
@@ -7446,7 +7446,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
             type: target, loc,
           };
         }
-        lowerer.unsupported("SC1042", expr);
+        lowerer.unsupported("JSR1042", expr);
       }
       return {
         kind: "logical",
@@ -7469,7 +7469,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       const effect = lowerer.lowerExprStatement(expr.left);
       if (!seqExprSafeStmt(effect)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr.left,
           "comma expressions whose left operand needs control flow (run it as its own statement first)",
         );
@@ -7600,7 +7600,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       // `unknown`, so in a checker-clean TS program only `any` reaches
       // here): JS's full coercion semantics (ToPrimitive, NaN, string +)
       // live in the engine — the dynamic-family fence, so the island
-      // retry lifts the site. Genuine unknown keeps the SC1100 story.
+      // retry lifts the site. Genuine unknown keeps the JSR1100 story.
       const dynAnyOperand =
         (left.type.kind === "dyn" && lowerer.anyOrigin(expr.left)) ||
         (right.type.kind === "dyn" && lowerer.anyOrigin(expr.right));
@@ -7609,7 +7609,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         lowerer.anyOpFence(`the '${ts.tokenToString(op) ?? ts.SyntaxKind[op]}' operator`, expr);
       }
       // Remaining unknown operations have no supported native representation.
-      lowerer.unsupported("SC1100", expr, "operators on 'unknown' values");
+      lowerer.unsupported("JSR1100", expr, "operators on 'unknown' values");
     }
     // Operators over 'any' execute in the island with JS-exact semantics
     // (ToPrimitive, NaN, string +): both operands marshal in, the engine
@@ -7735,14 +7735,14 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         }
         const optionalStringPlus = lowerOptionalStringPlus();
         if (optionalStringPlus) return optionalStringPlus;
-        lowerer.unsupported("SC1043", expr);
+        lowerer.unsupported("JSR1043", expr);
         break;
       case ts.SyntaxKind.MinusToken:
       case ts.SyntaxKind.AsteriskToken:
       case ts.SyntaxKind.SlashToken:
       case ts.SyntaxKind.PercentToken:
       case ts.SyntaxKind.AsteriskAsteriskToken: {
-        if (!bothNum) lowerer.unsupported("SC1043", expr);
+        if (!bothNum) lowerer.unsupported("JSR1043", expr);
         const binOp = op === ts.SyntaxKind.MinusToken ? "-"
           : op === ts.SyntaxKind.AsteriskToken ? "*"
           : op === ts.SyntaxKind.SlashToken ? "/"
@@ -7759,7 +7759,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       case ts.SyntaxKind.LessThanLessThanToken:
       case ts.SyntaxKind.GreaterThanGreaterThanToken:
       case ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken: {
-        if (!bothNum) lowerer.unsupported("SC1043", expr);
+        if (!bothNum) lowerer.unsupported("JSR1043", expr);
         const bitOp = op === ts.SyntaxKind.AmpersandToken ? "&"
           : op === ts.SyntaxKind.BarToken ? "|"
           : op === ts.SyntaxKind.CaretToken ? "^"
@@ -7862,7 +7862,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
             }
           }
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `comparisons of union-typed values (${NARROW_FIRST})`,
           );
@@ -7919,7 +7919,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         if (DYN_HANDLE_KINDS.has(idLeft.type.kind) && typeEquals(idLeft.type, idRight.type)) {
           return { kind: "bin", op: negated ? "!==" : "===", left: idLeft, right: idRight, type: BOOL, loc };
         }
-        lowerer.unsupported("SC1043", expr);
+        lowerer.unsupported("JSR1043", expr);
         break;
       }
       case ts.SyntaxKind.LessThanToken:
@@ -7940,13 +7940,13 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           }
           return { kind: "strCmp", op: cmpOp, left, right, utf16: true, type: BOOL, loc };
         }
-        lowerer.unsupported("SC1043", expr);
+        lowerer.unsupported("JSR1043", expr);
         break;
       }
       default:
         break;
     }
-    lowerer.unsupported("SC1090", expr, `operator '${ts.tokenToString(op) ?? ts.SyntaxKind[op]}'`);
+    lowerer.unsupported("JSR1090", expr, `operator '${ts.tokenToString(op) ?? ts.SyntaxKind[op]}'`);
   }
 
   function lowerAbsenceAwareOrChain(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr | null {
@@ -8090,7 +8090,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       if (!local) continue;
       if (!ts.isStringLiteral(b)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "'typeof' catch-binding tests against non-literal strings",
         );
@@ -8106,7 +8106,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         };
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         b,
         `'typeof' catch-binding tests against "${b.text}" (only "string"/"number"/"boolean" ` +
           `narrow a catch binding; use 'instanceof' for objects)`,
@@ -8282,7 +8282,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       if (tags.length === 0 || tags.length === def.arms.length) {
         if (!pureReemittable(value)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "statically-decided 'typeof' tests over effectful operands (bind the value to a const first)",
           );
@@ -8295,7 +8295,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       if (tags.length === 1) return isTag(tags[0]!);
       if (!pureReemittable(value)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "'typeof' tests matching several union arms over operands that aren't plain reads (bind the value to a const first)",
         );
@@ -8377,7 +8377,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       }
       if (!ts.isStringLiteral(b)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "'typeof' tests on 'unknown' values against non-literal strings",
         );
@@ -8420,7 +8420,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         };
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         b,
         `'typeof' tests against "${b.text}" on 'unknown' values (only "string"/"number"/` +
           `"boolean"/"undefined"/"object" narrow; use a checked cast — 'v as T' — to extract)`,
@@ -8559,7 +8559,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     if (narrowed?.kind === "dyn" || (checkerType.flags & ts.TypeFlags.Any) !== 0) {
       return { kind: "caughtToDyn", value: ref, type: DYN, loc };
     }
-    lowerer.unsupported("SC1063", node);
+    lowerer.unsupported("JSR1063", node);
   }
 
 /** `String(e)` / `${e}` where e is a catch binding: JS's String() over
@@ -8719,7 +8719,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           // its diagnostics and poison the test site, never an ICE.
           lowerer.flushDeferredClass(rhsClassval.className);
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "'instanceof' against a class value whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)",
           );
@@ -8727,13 +8727,13 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         const left = lowerer.lowerExpr(expr.left);
         if (left.type.kind !== "object") {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "'instanceof' on values other than class instances (narrow union-typed values first)",
           );
         }
         const lhsInfo = lowerer.classes.get(left.type.className);
-        if (!lhsInfo) { lowerer.flushDeferredClass(left.type.className); lowerer.unsupported("SC1090", expr, "'instanceof' on an instance whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)"); }
+        if (!lhsInfo) { lowerer.flushDeferredClass(left.type.className); lowerer.unsupported("JSR1090", expr, "'instanceof' on an instance whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)"); }
         if (lowerer.inHierarchy(targetInfo) && lowerer.inHierarchy(lhsInfo)) {
           const classValue = lowerer.lowerExpr(expr.right);
           if (classValue.type.kind !== "classval") lowerer.badType(expr.right, lowerer.typeOf(expr.right));
@@ -8750,13 +8750,13 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           return { kind: "boolLit", value, type: BOOL, loc };
         }
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "statically-decided 'instanceof' on computed operands (bind the values to variables first)",
         );
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr.right,
         "'instanceof' right-hand sides other than classes declared in the program",
       );
@@ -8768,7 +8768,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     if (caughtLocal) {
       if (!lowerer.inHierarchy(target)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `'instanceof' on a catch binding against the standalone class '${target.def.name}' ` +
             `(only classes in extends hierarchies carry the vtable the payload test needs)`,
@@ -8804,7 +8804,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       if (tags.length === 0 || tags.length === def.arms.length) {
         if (!droppableStatic(left)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             "statically-decided 'instanceof' tests over effectful union operands (bind the value to a const first)",
           );
@@ -8823,7 +8823,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       if (tags.length === 1) return isTag(tags[0]!);
       if (!pureReemittable(left)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "'instanceof' tests matching several union arms over operands that aren't plain reads (bind the value to a const first)",
         );
@@ -8874,7 +8874,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         };
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `'instanceof ${target.def.name.replace(/^%/, "")}' on 'unknown' values (only the Error classes answer — test 'instanceof Error' and read '.name')`,
       );
@@ -8882,7 +8882,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     if (left.type.kind !== "object") {
       if (!droppableStatic(left)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "statically-false 'instanceof' tests over effectful primitive operands (bind the value to a const first)",
         );
@@ -8890,7 +8890,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       return { kind: "boolLit", value: false, type: BOOL, loc };
     }
     const lhsInfo = lowerer.classes.get(left.type.className);
-    if (!lhsInfo) { lowerer.flushDeferredClass(left.type.className); lowerer.unsupported("SC1090", expr, "'instanceof' on an instance whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)"); }
+    if (!lhsInfo) { lowerer.flushDeferredClass(left.type.className); lowerer.unsupported("JSR1090", expr, "'instanceof' on an instance whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)"); }
     if (lowerer.inHierarchy(lhsInfo) && lowerer.inHierarchy(target)) {
       return { kind: "instanceOf", value: left, className: target.def.name, type: BOOL, loc };
     }
@@ -8901,7 +8901,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       return { kind: "boolLit", value, type: BOOL, loc };
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       "statically-decided 'instanceof' on computed operands (bind the value to a variable first)",
     );
@@ -8945,10 +8945,10 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       }
     }
     // tsc rejects the spelling outside a declaring class body; defensive.
-    if (!classDecl) lowerer.unsupported("SC1090", expr, `'${pname} in …' outside a class declaring '${pname}'`);
+    if (!classDecl) lowerer.unsupported("JSR1090", expr, `'${pname} in …' outside a class declaring '${pname}'`);
     if (staticBrand) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `'${pname} in …' brand checks for private STATICS (JS brands the declaring class OBJECT, not instances — compare against the class value directly)`,
       );
@@ -8962,7 +8962,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           })();
     if (!info) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `'${pname} in …' where the declaring class has no lowering (see the class declaration's own diagnostic)`,
       );
@@ -8973,7 +8973,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     // true, so the family fences rather than silently splitting the brand.
     if (info.generic || info.genericInstance) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `'${pname} in …' inside a generic class (JS shares one brand across every instantiation; these layouts mint one class per instantiation)`,
       );
@@ -9037,7 +9037,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           return out;
         }
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `statically-decided '${pname} in …' on computed receivers (bind the value to a variable first)`,
         );
@@ -9045,14 +9045,14 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     }
     if (recv.type.kind !== "object") {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `'${pname} in …' on '${lowerer.fmt(recv.type)}' receivers (only class-instance receivers — and unions of classes below or beside the declarer — have a static brand answer; narrow first)`,
       );
     }
     const lhsName = recv.type.className;
     const lhsInfo = lowerer.classes.get(lhsName);
-    if (!lhsInfo) { lowerer.flushDeferredClass(lhsName); lowerer.unsupported("SC1090", expr, `'${pname} in …' on an instance whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)`); }
+    if (!lhsInfo) { lowerer.flushDeferredClass(lhsName); lowerer.unsupported("JSR1090", expr, `'${pname} in …' on an instance whose class has no lowering (the class declaration itself was rejected — see its own diagnostic)`); }
     if (lowerer.isSubclassOf(declName, lhsName)) {
       // The narrowing direction: the declarer strictly below the
       // receiver's static class — a strict subclass relation puts both in
@@ -9062,7 +9062,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     const value = lhsName === declName || lowerer.isSubclassOf(lhsName, declName);
     if (recv.kind === "varRef") return { kind: "boolLit", value, type: BOOL, loc };
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `statically-decided '${pname} in …' on computed operands (bind the value to a variable first)`,
     );
@@ -9144,7 +9144,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         }
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr.left,
         "'in' with computed (non-literal) keys (a const whose type is one string literal folds; a string-typed key answers over index-signature record receivers)",
       );
@@ -9208,7 +9208,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           return { kind: "boolLit", value: true, type: BOOL, loc };
         }
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `'in' with the key '${key}' on Error receivers (code answers from the error's code slot; message and name are always present)`,
         );
@@ -9292,12 +9292,12 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
           }
           return out;
         }
-        lowerer.unsupported("SC1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
+        lowerer.unsupported("JSR1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
       }
     }
     if (recv.type.kind !== "record") {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         `'in' on '${lowerer.fmt(recv.type)}' receivers (only process.env, Error instances, record-typed values, and unions of fixed record shapes answer; ${NARROW_FIRST})`,
       );
@@ -9317,7 +9317,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       if (recv.kind === "varRef" || recv.kind === "recordGet" || recv.kind === "fieldGet" || pureRecvNode) {
         return { kind: "boolLit", value: true, type: BOOL, loc };
       }
-      lowerer.unsupported("SC1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
+      lowerer.unsupported("JSR1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
     }
     // Accessor properties answer `in` as own members (Node: true, getter
     // NOT invoked) — statically true under the same purity discipline as
@@ -9326,15 +9326,15 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
       if (recv.kind === "varRef" || recv.kind === "recordGet" || recv.kind === "fieldGet" || pureRecvNode) {
         return { kind: "boolLit", value: true, type: BOOL, loc };
       }
-      lowerer.unsupported("SC1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
+      lowerer.unsupported("JSR1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
     }
     if (shape.indexValue) {
-      lowerer.unsupported("SC1090", expr, "'in' over index-signature keys (read the key and test '!== undefined' instead)");
+      lowerer.unsupported("JSR1090", expr, "'in' over index-signature keys (read the key and test '!== undefined' instead)");
     }
     if (recv.kind === "varRef" || recv.kind === "recordGet" || recv.kind === "fieldGet" || pureRecvNode) {
       return { kind: "boolLit", value: false, type: BOOL, loc };
     }
-    lowerer.unsupported("SC1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
+    lowerer.unsupported("JSR1090", expr, "statically-decided 'in' on computed receivers (bind the value to a variable first)");
   }
 
 /** A regex literal `/ab+c/gi` → regexLit (interned per (pattern, flags)
@@ -9355,7 +9355,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     for (const f of flags) {
       if (!"gimsuy".includes(f)) {
         lowerer.unsupported(
-          "SC1120",
+          "JSR1120",
           expr,
           f === "d"
             ? "the regex 'd' flag (match indices)"
@@ -9827,7 +9827,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     }
     if (!errorRootedObjectOf(lowerer, lowerer.typeOf(reasonNode))) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         reasonNode,
         `Promise.reject reasons of type '${lowerer.checker.typeToString(lowerer.typeOf(reasonNode))}' ` +
           "(rejection payloads share the thrown-Error representation: pass an Error instance)",
@@ -9896,10 +9896,10 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     rhsNode: ts.Expression | null,
     loc: SrcLoc,): IrStmt {
     if (access.expression.kind === ts.SyntaxKind.SuperKeyword) {
-      lowerer.unsupported("SC1090", access, "compound assignment through 'super' (read and write separately)");
+      lowerer.unsupported("JSR1090", access, "compound assignment through 'super' (read and write separately)");
     }
     if (!ts.isIdentifier(access.expression) && access.expression.kind !== ts.SyntaxKind.ThisKeyword) {
-      lowerer.unsupported("SC1090", access, "compound assignment to fields of computed receivers");
+      lowerer.unsupported("JSR1090", access, "compound assignment to fields of computed receivers");
     }
     // A CHECKED-DYNAMIC receiver (`context.actual++` — test/common's call
     // accounting; dot spelling only — symbol-keyed element targets are
@@ -9918,7 +9918,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         const rhs: IrExpr = rhsNode
           ? lowerer.lowerExpr(rhsNode)
           : { kind: "numLit", value: 1, type: F64, loc };
-        if (rhs.type.kind !== "f64") lowerer.unsupported("SC1043", access);
+        if (rhs.type.kind !== "f64") lowerer.unsupported("JSR1043", access);
         const value: IrExpr = { kind: "bin", op, left: cur, right: rhs, type: F64, loc };
         const recv2 = lowerer.lowerExpr(access.expression);
         const boxed: IrExpr = { kind: "dynFrom", value, type: DYN, loc };
@@ -9932,7 +9932,7 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
     const targetOf = (): FieldTarget | null =>
       ts.isPropertyAccessExpression(access) ? lowerer.fieldTarget(access) : symbolFieldTarget(lowerer, access);
     const target = targetOf();
-    if (!target) lowerer.unsupported("SC1090", access, "compound assignment to unsupported field targets");
+    if (!target) lowerer.unsupported("JSR1090", access, "compound assignment to unsupported field targets");
     // Through an accessor target this desugars to get, op, set — with the
     // receiver an identifier/this, the observable order matches JS exactly:
     // getter, rhs side effects, setter (verified against Node).
@@ -9974,10 +9974,10 @@ export function lowerBinary(lowerer: Lowerer, expr: ts.BinaryExpression): IrExpr
         const bin: IrExpr = { kind: "bin", op, left: checkNum(read), right: checkNum(rhs), type: F64, loc };
         value = { kind: "dynFrom", value: bin, type: DYN, loc };
       } else {
-        lowerer.unsupported("SC1043", access);
+        lowerer.unsupported("JSR1043", access);
       }
     } else {
-      lowerer.unsupported("SC1043", access);
+      lowerer.unsupported("JSR1043", access);
     }
     // Second, independent evaluation of the (side-effect-free) receiver.
     const reevaluatedTarget = targetOf()!;

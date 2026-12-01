@@ -1,7 +1,7 @@
 /* Deterministic coverage for the in-process localization transforms: the
  * fixtures are synthesized byte-level objects (no toolchain), so every
  * suite exercises these paths — the toolchain-driven integration lives in
- * tests/harness/library-multi.test.ts (M10/M11) behind SCRIPTC_CROSS. */
+ * tests/harness/library-multi.test.ts (M10/M11) behind JS_RUST_CROSS. */
 import { describe, expect, test } from "vitest";
 import { localizeElfObject, mergeAndLocalizeCoffObjects } from "./object-localize.js";
 

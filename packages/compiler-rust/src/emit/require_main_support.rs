@@ -1,5 +1,5 @@
 // `require.main` in a compiled binary: one stable Proxy over an empty object
-// whose get trap (the argument, built by the frontend) throws SC1031.
+// whose get trap (the argument, built by the frontend) throws JSR1031.
 thread_local! {
     static NATIVE_REQUIRE_MAIN: std::cell::RefCell<Option<NativeValue>> = const { std::cell::RefCell::new(None) };
 }

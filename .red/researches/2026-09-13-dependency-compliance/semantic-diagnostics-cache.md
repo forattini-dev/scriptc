@@ -4,7 +4,7 @@ Continuação do checkpoint `e50752ff`, mantendo o backend Rust, `allowEngine: f
 
 ## Causa isolada e correção
 
-A instrumentação da tentativa `/tmp/scriptc-redcode-memory-20260913a` mostrou que a carga, os diagnósticos do programa de lowering, os diagnósticos da visão original do projeto e o prefetch estrutural terminavam. O crescimento que levou o cgroup à pressão de memória ocorreu durante uma nova consulta de diagnósticos semânticos ao mesmo programa. O chamador é a conferência de perda de contexto de callbacks em `npm-static-context.ts`, posterior ao preflight. O programa TS7 é um snapshot imutável, mas a fachada encaminhava cada solicitação ao servidor novamente.
+A instrumentação da tentativa `/tmp/js-rust-redcode-memory-20260913a` mostrou que a carga, os diagnósticos do programa de lowering, os diagnósticos da visão original do projeto e o prefetch estrutural terminavam. O crescimento que levou o cgroup à pressão de memória ocorreu durante uma nova consulta de diagnósticos semânticos ao mesmo programa. O chamador é a conferência de perda de contexto de callbacks em `npm-static-context.ts`, posterior ao preflight. O programa TS7 é um snapshot imutável, mas a fachada encaminhava cada solicitação ao servidor novamente.
 
 `Ts7Program` agora memoriza os diagnósticos semânticos por instância e por escopo: programa inteiro e cada arquivo são consultas distintas. Não há cache global por filename, redução de regras de validação nem substituição de diagnósticos. Falhas de consulta não são memorizadas; o cache é limpo no descarte do programa.
 
@@ -32,13 +32,13 @@ As capturas de `c` e `d` diferem em 51 arquivos JS internos de `undici@8.3.0` na
 
 - Build do workspace aprovada.
 - Lint completo: zero erros; o aviso introduzido inicialmente no teste foi removido e os dois arquivos alterados foram revalidados sem avisos. Os avisos anteriores do repositório permanecem.
-- Seleção de fachada, ciclo de vida, cache e configuração: 32 testes aprovados e duas falhas. Ambas se reproduzem no baseline isolado `e50752ff`: helper LLVM ausente (`scriptc-llvm-codegen`) e snapshot `node-types-fenced.txt` ainda esperando a recusa SC2001 de bigint. Não houve atualização de snapshot para esconder a diferença.
+- Seleção de fachada, ciclo de vida, cache e configuração: 32 testes aprovados e duas falhas. Ambas se reproduzem no baseline isolado `e50752ff`: helper LLVM ausente (`js-rust-llvm-codegen`) e snapshot `node-types-fenced.txt` ainda esperando a recusa JSR2001 de bigint. Não houve atualização de snapshot para esconder a diferença.
 - Teste final do cache e de ciclo de vida: dois aprovados.
 - Aquisição de tipos: dois aprovados, incluindo execução diferencial Rust/Node.
 - Depois da liberação da visão temporária: cinco testes focados aprovados (vida útil, cache, descarte de snapshots e as duas variantes JSON.parse de preflight), mais 26 de integração (declarações configuradas, aquisição e fachada TS7). Build e lint completos aprovados novamente, com os mesmos 3.140 avisos anteriores.
 - Gates completos locais finais plain e sanitized: ambos pararam em `native-toolchain.test.ts:330`, sem `ccache.log`; seis testes aprovados e um reprovado em cada faixa (execução com `--bail=1`). Ver resultado consolidado no JSON. O fallback local usa a indisponibilidade de acesso Sandbox registrada no checkpoint anterior. Gates vermelhos impedem publicação.
 
-Os marcadores temporários foram removidos do código. Logs, capturas de fontes e séries de memória ficam nos diretórios `/tmp/scriptc-redcode-memory-20260913{a,b,c,d,e}`. O baseline dos testes é `/tmp/scriptc-memory-baseline-20260913`, com arquivos versionados intactos e links de dependências não versionados.
+Os marcadores temporários foram removidos do código. Logs, capturas de fontes e séries de memória ficam nos diretórios `/tmp/js-rust-redcode-memory-20260913{a,b,c,d,e}`. O baseline dos testes é `/tmp/js-rust-memory-baseline-20260913`, com arquivos versionados intactos e links de dependências não versionados.
 
 ## Próxima investigação
 

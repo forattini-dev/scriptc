@@ -103,21 +103,21 @@ export function lowerFamilyImpl(L: Lowerer, node: FamilyFn, familyId: string | n
   const loc = locOf(node);
   const r = registry(L);
   const id = familyId ?? familyIdOf(L.checker, L.typeOf(node));
-  if (id === null) L.unsupported("SC1090", node, "a generic function value whose signature has no family identity");
+  if (id === null) L.unsupported("JSR1090", node, "a generic function value whose signature has no family identity");
   // One AST node can occur in several specializations of its enclosing
   // generic function. Each frame owns different locals and capture types;
   // reusing another frame's implementation also skips boxing these locals.
   const owner = L.fnStack.at(-1);
   const existing = r.implsByNode.get(node)?.get(owner);
   if (existing !== undefined && existing.family !== undefined) {
-    if (existing.family.id !== id) L.unsupported("SC1090", node, "one generic function value joining two families");
+    if (existing.family.id !== id) L.unsupported("JSR1090", node, "one generic function value joining two families");
     return { kind: "familyClosure", familyId: id, impl: existing.qualifiedName, captures: existing.family.captureSources, type: { kind: "genericFunc", familyId: id }, loc };
   }
-  if (node.asteriskToken !== undefined) L.unsupported("SC1071", node, "generator generic function values");
+  if (node.asteriskToken !== undefined) L.unsupported("JSR1071", node, "generator generic function values");
   // Generic instances already use the async function path: the body lowers
   // against the promise's inner type and the emitted entry returns a promise.
   // Family dispatch calls that same entry with its boxed captures.
-  if (ts.isMethodDeclaration(node) && node.body === undefined) L.unsupported("SC1090", node, "body-less generic methods");
+  if (ts.isMethodDeclaration(node) && node.body === undefined) L.unsupported("JSR1090", node, "body-less generic methods");
   // Captures: every identifier of the body that resolves to a local of an ENCLOSING frame, threaded through a scratch
   // lifted context so resolveLocal records (and boxes) exactly what a closure would.
   const scratch = newFnCtx(true, null, null, { kind: "void" });
@@ -160,7 +160,7 @@ export function lowerFamilyImpl(L: Lowerer, node: FamilyFn, familyId: string | n
     for (const p of node.parameters) visit(p);
     if (node.body) visit(node.body);
   });
-  if (origins.length !== captureSymbols.length) L.unsupported("SC1090", node, "a generic function value whose captures have no origin frame");
+  if (origins.length !== captureSymbols.length) L.unsupported("JSR1090", node, "a generic function value whose captures have no origin frame");
   // The instantiation's type parameters: the node's own when it declares them, otherwise the SLOT's (a plain arrow
   // cast into a generic signature borrows that signature's — `T` in the body's types is the interface's `T`).
   const own = (node.typeParameters ?? []).map((tp) => L.checker.getSymbolAtLocation(tp.name)).filter((s): s is ts.Symbol => s !== undefined);
@@ -171,7 +171,7 @@ export function lowerFamilyImpl(L: Lowerer, node: FamilyFn, familyId: string | n
     const slotSigs = slot === undefined ? [] : L.checker.getCallSignatures(slot);
     typeParams = (slotSigs.length === 1 ? (slotSigs[0]!.getTypeParameters() ?? []) : [])
       .map((tp) => tp.getSymbol()).filter((s): s is ts.Symbol => s !== undefined);
-    if (typeParams.length === 0) L.unsupported("SC1090", node, "a generic function value whose type parameters do not resolve at its slot");
+    if (typeParams.length === 0) L.unsupported("JSR1090", node, "a generic function value whose type parameters do not resolve at its slot");
   }
   const index = r.counter++;
   const build = buildOf(L, id);
@@ -210,14 +210,14 @@ export function demandFamilyInstance(L: Lowerer, familyId: string, params: Param
 
 export function lowerFamilyCall(L: Lowerer, call: ts.CallExpression, callee: IrExpr): IrExpr {
   const loc = locOf(call);
-  if (callee.type.kind !== "genericFunc") L.unsupported("SC1090", call, "a family call over a non-family value");
+  if (callee.type.kind !== "genericFunc") L.unsupported("JSR1090", call, "a family call over a non-family value");
   const familyId = callee.type.familyId;
   const rsig = L.checker.getResolvedSignature(call);
-  if (!rsig) L.unsupported("SC1090", call, "this call form");
-  if (call.arguments.some((a) => ts.isSpreadElement(a))) L.unsupported("SC1090", call, "spread arguments to a generic function value");
+  if (!rsig) L.unsupported("JSR1090", call, "this call form");
+  if (call.arguments.some((a) => ts.isSpreadElement(a))) L.unsupported("JSR1090", call, "spread arguments to a generic function value");
   const params: ParamShape[] = rsig.getParameters().map((p) => {
     const decl = L.checker.valueDeclarationOf(p);
-    if (decl !== undefined && ts.isParameter(decl) && decl.dotDotDotToken !== undefined) L.unsupported("SC1090", call, "rest parameters of a generic function value");
+    if (decl !== undefined && ts.isParameter(decl) && decl.dotDotDotToken !== undefined) L.unsupported("JSR1090", call, "rest parameters of a generic function value");
     const tsType = L.checker.getTypeOfSymbol(p);
     const type = L.mapTypeOf(tsType);
     if (type === null) L.badType(call, tsType);
@@ -278,7 +278,7 @@ export function familiesIr(L: Lowerer): IrFamily[] {
         ret: demand.ret,
         targets: build.impls.map((impl) => {
           const inst = impl.instances.get(demand.key);
-          if (inst === undefined) throw new Error(`scriptc: family '${build.id}' implementation '${impl.qualifiedName}' has no body for '${demand.key}'`);
+          if (inst === undefined) throw new Error(`js-rust: family '${build.id}' implementation '${impl.qualifiedName}' has no body for '${demand.key}'`);
           return inst.name;
         }),
       })),

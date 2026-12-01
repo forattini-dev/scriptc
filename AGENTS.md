@@ -10,15 +10,15 @@ Write prose paragraphs and list items as single source lines and let editors and
 
 ```bash
 pnpm install && pnpm -r build                    # build the workspace
-SCRIPTC_TEST_WORKERS=4 pnpm test                 # full gate: plain lane
-SCRIPTC_TEST_WORKERS=4 SCRIPTC_SAN=1 pnpm test   # full gate: sanitized lane
+JS_RUST_TEST_WORKERS=4 pnpm test                 # full gate: plain lane
+JS_RUST_TEST_WORKERS=4 JS_RUST_SAN=1 pnpm test   # full gate: sanitized lane
 ```
 
-The ordinary workspace build does not rebuild packaged native artifacts. When changing native assembly/object emission or runtime-pack selection, install CMake, Ninja, the pinned LLVM 22 development package, and Zig 0.16.0, then run the matching `@scriptc/llvm-<platform>` and `@scriptc/runtime-<platform>` `build:native` scripts explicitly. The macOS full test suite also needs its generated artifacts.
+The ordinary workspace build does not rebuild packaged native artifacts. When changing native assembly/object emission or runtime-pack selection, install CMake, Ninja, the pinned LLVM 22 development package, and Zig 0.16.0, then run the matching `@js-rust/llvm-<platform>` and `@js-rust/runtime-<platform>` `build:native` scripts explicitly. The macOS full test suite also needs its generated artifacts.
 
 Use focused local tests while iterating, then run both full lanes locally before shipping. Both lanes green is the bar before shipping any change. Linux hosts run their supported native-clang contracts locally, and macOS retains the Darwin-native contracts.
 
-`SCRIPTC_TEST_WORKERS` caps the vitest worker pool so concurrent agents don't
+`JS_RUST_TEST_WORKERS` caps the vitest worker pool so concurrent agents don't
 contend for cores. Direct local runs default to two workers, two nested native
 compiler jobs per worker, and one Cargo job. Full local suites share one
 cross-lane advisory lock.
@@ -33,7 +33,7 @@ pnpm limit -- pnpm exec vitest run <test-file> -t <focused-test> --maxWorkers=1
 The wrapper uses a transient user cgroup and defaults to half of one CPU, a
 2 GiB memory-high threshold, a 3 GiB hard memory limit, no swap, and one test,
 native compiler, and Cargo worker. Override the ceilings only through the
-documented `SCRIPTC_LIMIT_*` environment variables when the machine has spare
+documented `JS_RUST_LIMIT_*` environment variables when the machine has spare
 capacity.
 
 Corpus programs are differential tests against Node: every program runs under Node and as a compiled native binary, and stdout, stderr, and exit codes must match byte-for-byte. A new feature lands with corpus programs that pin its behavior both ways.
@@ -57,17 +57,17 @@ new tests should follow this convention.
 
 ## Where things live
 
-- `packages/compiler-rust` — the destination native compiler, implemented in Rust: source frontend → scriptc IR → Rust source → Cargo/rustc, without an engine or compiler fallback. Native feature work belongs here; see its README for phase ownership and migration gates.
+- `packages/compiler-rust` — the destination native compiler, implemented in Rust: source frontend → js-rust IR → Rust source → Cargo/rustc, without an engine or compiler fallback. Native feature work belongs here; see its README for phase ownership and migration gates.
 - `packages/compiler` — the frontend (tsc API to IR), the typed IR with validator and serializer, and the LLVM, C, and Rust backends.
-- `packages/runtime` — the C runtime compiled into every C/LLVM-backed scriptc binary.
+- `packages/runtime` — the C runtime compiled into every C/LLVM-backed js-rust binary.
 - `packages/runtime-rust` — the memory-safe Rust runtime (`#![forbid(unsafe_code)]`) linked by `--backend rust` binaries; its own gate is `cargo test` + `cargo clippy -- -D warnings` on the toolchain pinned in its `rust-toolchain.toml` (CI job `runtime_rust`).
-- `packages/cli` — `scriptc build | run | coverage`.
+- `packages/cli` — `js-rust build | run | coverage`.
 - `internal/compatibility` — generated Node.js parity inventory, implementation-owned compatibility manifests, and engineering backlog.
 - `tests/` — the differential corpus, diagnostics snapshots, and harness.
 - `docs/` — the standalone Next.js App Router + MDX documentation workspace.
 - `scripts/` — repository tooling, including the release version stamp.
 
-During migration, `packages/compiler` and `packages/cli` remain the compatibility/reference pipeline. `pnpm scriptc:native` selects the Rust driver; `pnpm scriptc:legacy` selects the previous CLI; `pnpm scriptc` retains its compatibility behavior until a validated distribution cutover. The Rust compiler never retries through the legacy path. Preserve the shared Rust runtime, existing corpus and IR interoperability oracle while porting contracts. Retire legacy components only after their callers, build paths and replacement evidence have been reconciled.
+During migration, `packages/compiler` and `packages/cli` remain the compatibility/reference pipeline. `pnpm js-rust:native` selects the Rust driver; `pnpm js-rust:legacy` selects the previous CLI; `pnpm js-rust` retains its compatibility behavior until a validated distribution cutover. The Rust compiler never retries through the legacy path. Preserve the shared Rust runtime, existing corpus and IR interoperability oracle while porting contracts. Retire legacy components only after their callers, build paths and replacement evidence have been reconciled.
 
 ## Node.js compatibility
 
@@ -90,7 +90,7 @@ Treat static-native and dynamic-island compatibility independently. Support in o
 - `partial` — a useful implemented subset. This requires test evidence, but evidence may cover an API family rather than every documented overload.
 - `refused` — a named compiler diagnostic or explicit dynamic throwing or rejecting stub exists. Never infer this status from absence.
 - `not-implemented` — no implementation claim. Its verification basis decides whether it is ready to implement or must first be investigated.
-- `by-design` — intentionally outside a scriptc execution model. This requires an explicit implementation-owned architectural policy.
+- `by-design` — intentionally outside a js-rust execution model. This requires an explicit implementation-owned architectural policy.
 - `unreviewed` — no compatibility subsystem owns a reliable classification. Do not treat this as unsupported or as an implementation ticket.
 - `not-applicable` — documentation, configuration, executable behavior, or an embedding model that does not map to the execution tier.
 
@@ -148,7 +148,7 @@ The public docs artifact must not expose repository test paths, internal source 
 For each API family:
 
 1. Start from the backlog action and verification basis. Verify every `registry-gap` before assuming code is missing.
-2. Read the pinned Node documentation, stability metadata, relevant Node source when needed, and existing scriptc implementation paths.
+2. Read the pinned Node documentation, stability metadata, relevant Node source when needed, and existing js-rust implementation paths.
 3. Decide static-native and dynamic-island scope separately.
 4. Implement the smallest coherent behavior family. Preserve explicit refusals for unimplemented forms rather than silently diverging.
 5. Add differential evidence that executes under Node and as a compiled binary. Cover stdout, stderr, exit status, success behavior, and important error shapes. Dynamic-island work needs island-executed differential fixtures; a load-only export check does not prove behavior.
@@ -171,9 +171,9 @@ The docs site is a standalone pnpm workspace under `docs/`. It uses Next.js App 
 
 ### Naming and content
 
-- The project is **scriptc**, lowercase, everywhere: page titles, prose, and code samples.
+- The project is **js-rust**, lowercase, everywhere: page titles, prose, and code samples.
 - Name-bearing strings such as the site name, tagline, GitHub URL, and canonical origin `https://scriptc.dev` live in `docs/src/lib/site.ts`.
-- Coverage numbers on a page may only be output from `scriptc coverage` for a specific program shown in the same block; never publish invented aggregate coverage statistics.
+- Coverage numbers on a page may only be output from `js-rust coverage` for a specific program shown in the same block; never publish invented aggregate coverage statistics.
 - Every shell command shown in a fence must have run successfully against the current build. Output blocks contain real output; trimming is acceptable, invention is not.
 - Document limitations plainly on the limitations page rather than scattering them as fine print.
 

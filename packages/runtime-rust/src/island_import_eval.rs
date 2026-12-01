@@ -1,6 +1,6 @@
 /// Why an embedded module could not be made available.
 ///
-/// `Coded` is a scriptc-level refusal carrying a Node error code (the key
+/// `Coded` is a js-rust-level refusal carrying a Node error code (the key
 /// is not in the build's table, or the module never finished evaluating);
 /// `Engine` is the module's own thrown value. Static `island_import`
 /// raises either as a throw at the import site; dynamic
@@ -84,11 +84,11 @@ fn island_module_evaluate(
     key: &str,
     binding: Option<(&str, &str)>,
 ) -> Result<(), IslandImportFailure> {
-    // SCRIPTC_ISLAND_TRACE: name the module whose graph links and
+    // JS_RUST_ISLAND_TRACE: name the module whose graph links and
     // evaluates — an engine panic during compilation (boa's bytecompiler
     // aborts the process) is otherwise unlocatable.
-    if std::env::var_os("SCRIPTC_ISLAND_TRACE").is_some() {
-        eprintln!("scriptc island: evaluate {key}");
+    if std::env::var_os("JS_RUST_ISLAND_TRACE").is_some() {
+        eprintln!("js-rust island: evaluate {key}");
     }
     let loaded = module.load(&mut state.context);
     island_wait_import_promise(state, loaded, key)?;
@@ -133,7 +133,7 @@ fn island_wait_import_promise(
     }
 }
 
-/// Raise an import failure as a static scriptc throw.
+/// Raise an import failure as a static js-rust throw.
 fn island_import_throw(failure: IslandImportFailure, context: &mut Context) -> ! {
     match failure {
         IslandImportFailure::Coded(message, code) => throw_error_code(message, code),

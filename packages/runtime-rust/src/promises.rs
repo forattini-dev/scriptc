@@ -215,7 +215,7 @@ where
         identity,
         own: promise_properties(promise),
         catch: Rc::new(move |callback| {
-            let source = source.upgrade().expect("scriptc: cleared Promise handle");
+            let source = source.upgrade().expect("js-rust: cleared Promise handle");
             let result = promise_new::<()>();
             let target = result.clone();
             promise_then(
@@ -236,7 +236,7 @@ where
             promise_to_handle(&result)
         }),
         observe: Rc::new(move |callback| {
-            let observed_source = observed_source.upgrade().expect("scriptc: cleared Promise handle");
+            let observed_source = observed_source.upgrade().expect("js-rust: cleared Promise handle");
             let map = map.clone();
             promise_then(
                 &observed_source,
@@ -246,14 +246,14 @@ where
             );
         }),
         observe_traced: Rc::new(move |callback, trace| {
-            let source = traced_observed_source.upgrade().expect("scriptc: cleared Promise handle");
+            let source = traced_observed_source.upgrade().expect("js-rust: cleared Promise handle");
             let map = traced_map.clone();
             promise_then_internal(&source, Box::new(move |outcome| {
                 callback(promise_view_map_outcome(outcome, map.as_ref()));
             }), Some(trace));
         }),
         poll: Rc::new(move || {
-            let polled_source = polled_source.upgrade().expect("scriptc: cleared Promise handle");
+            let polled_source = polled_source.upgrade().expect("js-rust: cleared Promise handle");
             promise_poll(&polled_source).map(|outcome| promise_view_map_outcome(outcome, poll_map.as_ref()))
         }),
         trace: Gc::new(PromiseHandleEdges { trace: Some(Rc::new(move |tracer| tracer.edge(&traced_source))) }),
@@ -267,7 +267,7 @@ pub fn promise_from_handle<T: HeapValue>(handle: &JsPromiseHandle) -> JsPromise<
         Ok(value) => {
             let value = *value
                 .downcast::<T>()
-                .expect("scriptc: dynamic promise handle payload type mismatch");
+                .expect("js-rust: dynamic promise handle payload type mismatch");
             let _ = promise_fulfill(&target, value);
         }
         Err(reason) => {
@@ -469,7 +469,7 @@ where
                             state.settled = true;
                             let values = std::mem::take(&mut state.values)
                                 .into_iter()
-                                .map(|value| value.expect("scriptc: missing Promise.all value"))
+                                .map(|value| value.expect("js-rust: missing Promise.all value"))
                                 .collect();
                             (state.result.clone(), Ok(array_new(values)))
                         }
@@ -577,7 +577,7 @@ where
     let weak = frame.downgrade();
     let trace: PromiseTrace = Rc::new(move |tracer| tracer.edge(&frame));
     let reaction = Box::new(move |outcome| {
-        let frame = weak.upgrade().expect("scriptc: cleared Promise reaction frame");
+        let frame = weak.upgrade().expect("js-rust: cleared Promise reaction frame");
         callback(frame, outcome);
     });
     promise_then_internal(promise, reaction, Some(trace));
@@ -602,16 +602,16 @@ fn promise_then_internal<T: HeapValue>(promise: &JsPromise<T>, reaction: Promise
         data.handled = true;
         let settled = match &mut data.state {
             PromiseState::Pending(reactions) => {
-                reactions.push(reaction.take().expect("scriptc: missing promise reaction"));
+                reactions.push(reaction.take().expect("js-rust: missing promise reaction"));
                 None
             }
             PromiseState::Fulfilled(value) => Some(Ok(value
                 .as_ref()
-                .expect("scriptc: cleared fulfilled promise")
+                .expect("js-rust: cleared fulfilled promise")
                 .clone())),
             PromiseState::Rejected(reason) => Some(Err(reason
                 .as_ref()
-                .expect("scriptc: cleared rejected promise")
+                .expect("js-rust: cleared rejected promise")
                 .clone())),
         };
         (settled, rejection_handled)
@@ -623,7 +623,7 @@ fn promise_then_internal<T: HeapValue>(promise: &JsPromise<T>, reaction: Promise
     }
     if let Some(outcome) = settled {
         promise_schedule(
-            reaction.expect("scriptc: settled promise consumed its reaction"),
+            reaction.expect("js-rust: settled promise consumed its reaction"),
             outcome,
         );
     }
@@ -641,11 +641,11 @@ pub fn promise_poll<T: HeapValue>(promise: &JsPromise<T>) -> Option<Result<T, Ca
             PromiseState::Pending(_) => None,
             PromiseState::Fulfilled(value) => Some(Ok(value
                 .as_ref()
-                .expect("scriptc: cleared fulfilled promise")
+                .expect("js-rust: cleared fulfilled promise")
                 .clone())),
             PromiseState::Rejected(reason) => Some(Err(reason
                 .as_ref()
-                .expect("scriptc: cleared rejected promise")
+                .expect("js-rust: cleared rejected promise")
                 .clone())),
         };
         (settled, rejection_handled)
@@ -878,7 +878,7 @@ pub fn cell_get<T: HeapValue>(cell: &JsCell<T>) -> T {
     cell.with(|data| {
         data.value
             .as_ref()
-            .expect("scriptc: read of an uninitialized captured binding")
+            .expect("js-rust: read of an uninitialized captured binding")
             .clone()
     })
 }

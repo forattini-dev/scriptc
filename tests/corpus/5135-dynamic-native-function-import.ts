@@ -7,7 +7,7 @@ interface Check {
 const checks: Check[] = [{
   applies: async () => {
     const { existsSync } = await import("node:fs");
-    return existsSync("scriptc-path-that-does-not-exist");
+    return existsSync("js-rust-path-that-does-not-exist");
   },
 }];
 

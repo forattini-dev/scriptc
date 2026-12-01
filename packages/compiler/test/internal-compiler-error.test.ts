@@ -50,8 +50,8 @@ test("emitter invariant failures preserve their message and public type", () => 
 });
 
 test("caller configuration and input failures are not internal compiler errors", () => {
-  const configuration = captureError(() => resolveCc({ SCRIPTC_CC: "unsupported" }));
-  expect(configuration.message).toContain("unknown SCRIPTC_CC");
+  const configuration = captureError(() => resolveCc({ JS_RUST_CC: "unsupported" }));
+  expect(configuration.message).toContain("unknown JS_RUST_CC");
   expect(configuration).not.toBeInstanceOf(InternalCompilerError);
 
   const externalIr = captureError(() => deserializeModule('{"irVersion": 5}'));

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../src/index.js";
 
 test.each(["2976-json-stringify-no-arguments.js", "3321-json-stringify-no-arguments.js", "3322-json-stringify-optional-roots.ts"])("Rust emits %s without an engine", async fixture => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-json-roots-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-json-roots-"));
   try {
     const result = await compile(resolve("tests/corpus", fixture), {
       backend: "rust", allowEngine: false, outputKind: "rust", outDir: directory, outPath: join(directory, "program.rs"),
@@ -17,7 +17,7 @@ test.each(["2976-json-stringify-no-arguments.js", "3321-json-stringify-no-argume
 });
 
 test("Rust refuses unmodeled extra JSON.stringify argument effects", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-json-extra-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-json-extra-"));
   try {
     const entry = join(directory, "main.js");
     await writeFile(entry, "console.log(JSON.stringify(undefined, null, 2, console.log('extra')));\n");
@@ -33,7 +33,7 @@ test("Rust refuses unmodeled extra JSON.stringify argument effects", async () =>
 });
 
 test.each(["c", "llvm"] as const)("%s keeps its existing JSON root refusal", async backend => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-json-roots-refusal-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-json-roots-refusal-"));
   try {
     const result = await compile(resolve("tests/corpus/3321-json-stringify-no-arguments.js"), {
       backend, allowEngine: false, outputKind: backend, outDir: directory, outPath: join(directory, "program.source"),

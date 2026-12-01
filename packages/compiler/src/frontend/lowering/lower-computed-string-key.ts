@@ -12,7 +12,7 @@ export function lowerComputedStringKey(lowerer: Lowerer, name: ts.ComputedProper
   }
   if (key.type.kind !== "string") {
     lowerer.unsupported(
-      "SC1090", name,
+      "JSR1090", name,
       `'${lowerer.fmt(key.type)}'-typed computed property keys (string, number, boolean, and unknown keys stringify)`,
     );
   }

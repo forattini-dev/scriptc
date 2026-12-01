@@ -7,12 +7,12 @@ import { runFileStdio } from "../../../tests/harness/file-stdio.js";
 import { analyze, compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 
 test.each(["rust", "llvm"] as const)("%s npm-static implicit methods preserve base-typed virtual dispatch and super calls", async (backend) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inherited-methods-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inherited-methods-"));
   try {
     const entry = resolve("tests/fixtures/npm-static/inherited-methods-cli.ts");
     const result = await compile(entry, {
       backend, allowEngine: false, npmStatic: ["inherited-methods"],
-      sanitize: backend === "llvm" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend === "llvm" && process.env["JS_RUST_SAN"] === "1",
       optimization: "dev", outDir: dir, outPath: join(dir, "program"),
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
@@ -21,7 +21,7 @@ test.each(["rust", "llvm"] as const)("%s npm-static implicit methods preserve ba
     expect(result.runtimeFences).toEqual([]);
     const [node, native] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code).toBe(0);
     expect(node.signal).toBe(null);
@@ -34,7 +34,7 @@ test.each(["rust", "llvm"] as const)("%s npm-static implicit methods preserve ba
 });
 
 test("explicit generic methods keep their static-dispatch override refusal", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-generic-override-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-generic-override-"));
   try {
     const entry = join(dir, "main.ts");
     await writeFile(entry, `
@@ -44,7 +44,7 @@ new Derived();
 `);
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     expect(coverage.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "SC1090", message: expect.stringContaining("overriding the inherited generic method 'setSerdeContext'") }),
+      expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("overriding the inherited generic method 'setSerdeContext'") }),
     ]));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

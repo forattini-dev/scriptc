@@ -92,7 +92,7 @@ void scr_exc_clear(void) { scr_exc_reset(); }
 ScrCaught *scr_exc_take(void) {
   ScrCaught *c = calloc(1, sizeof *c);
   if (!c) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   c->rc = 1;
   c->kind = scr_exc_kind;
@@ -217,7 +217,7 @@ ScrStr *scr_caught_to_string(const ScrCaught *c) {
  * arms, buffer-writing), release the payload, and route the text through
  * the trap funnel — one failure channel at the boundary. The funnel
  * (scr_library.c) assembles the rendered line into the structured
- * trap-teaching form (code SC4013, the trapping entry's symbol) before
+ * trap-teaching form (code JSR4013, the trapping entry's symbol) before
  * delivery; only the 0x01-led verbatim path below bypasses assembly. */
 void scr_library_check_exc(void) {
   if (!scr_exc_pending()) return;
@@ -363,7 +363,7 @@ void scr_exc_print_uncaught(void) {
   case SCR_EXC_OBJ:
     /* Error instances (builtin or user subclass) render like Node's first
      * line: "name: message" (toString rules for the empty halves). Node
-     * appends a stack trace; scriptc has none (documented divergence). */
+     * appends a stack trace; js-rust has none (documented divergence). */
     if (scr_error_is(scr_exc_payload)) {
       ScrStr *s = scr_error_to_string((ScrError *)scr_exc_payload);
       fwrite(s->data, 1, s->len, stderr);

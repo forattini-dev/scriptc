@@ -3,13 +3,13 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const entry = join(repoRoot, "tests/fixtures/workspace-source/main.ts");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/workspace-source");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/workspace-source");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 test.for(["c", "llvm"] as const)(
   "a TypeScript-source workspace package compiles as program modules with the %s backend",

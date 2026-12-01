@@ -1,6 +1,6 @@
 'use strict';
 
-/** @type {ScriptcModule | null | undefined} */
+/** @type {JsRustModule | null | undefined} */
 const parent = module.parent;
 console.log(
   'leaf-init',

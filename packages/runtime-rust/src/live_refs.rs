@@ -20,7 +20,7 @@ pub fn dyn_from_enter(identity: usize) -> DynFromGuard {
 }
 
 fn dyn_from_cycle_trap() -> ! {
-    const MESSAGE: &str = "scriptc: cannot convert a circular structure into a checked-dynamic value (unknown-typed slots deep-copy; break the cycle first)";
+    const MESSAGE: &str = "js-rust: cannot convert a circular structure into a checked-dynamic value (unknown-typed slots deep-copy; break the cycle first)";
     #[cfg(test)]
     panic!("{MESSAGE}");
     #[cfg(not(test))]
@@ -36,7 +36,7 @@ impl Drop for DynFromGuard {
             let identity = stack
                 .borrow_mut()
                 .pop()
-                .expect("scriptc: dynamic conversion stack underflow");
+                .expect("js-rust: dynamic conversion stack underflow");
             assert_eq!(identity, self.identity);
         });
     }

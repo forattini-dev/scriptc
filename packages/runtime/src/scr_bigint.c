@@ -20,7 +20,7 @@ struct ScrBigInt {
  * refuses any operation that would materialize a wider BigInt. */
 #define BI_MAX_BITS ((size_t)1 << 30)
 
-static void bi_oom(void) { scr_trap("scriptc: out of memory\n"); }
+static void bi_oom(void) { scr_trap("js-rust: out of memory\n"); }
 
 static bool bi_max_size_exceeded(void) {
   static const char msg[] = "Maximum BigInt size exceeded";

@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust async loops remain stackless without changing their synchronous prefix", async () => {
   const fixture = resolve("tests/corpus/2812-async-loop-trampoline.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-async-trampoline-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-async-trampoline-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -27,7 +27,7 @@ test("Rust async loops remain stackless without changing their synchronous prefi
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe("before\nafter-call\n50000\n");

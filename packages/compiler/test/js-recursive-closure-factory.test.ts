@@ -12,12 +12,12 @@ test.each([
   { backend: "rust" as const, fixture: "3362-js-untyped-closure-factory.js", expected: "7 0\n9 7\n" },
   { backend: "llvm" as const, fixture: "3362-js-untyped-closure-factory.js", expected: "7 0\n9 7\n" },
 ])("$backend module-scope factories preserve captures and independent instance state: $fixture", async ({ backend, fixture, expected }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-closure-factory-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-closure-factory-"));
   try {
     const entry = resolve("tests/corpus", fixture);
     const result = await compile(entry, {
       backend, allowEngine: false, optimization: "dev",
-      sanitize: backend === "llvm" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend === "llvm" && process.env["JS_RUST_SAN"] === "1",
       outDir: dir, outPath: join(dir, "program"),
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
@@ -26,7 +26,7 @@ test.each([
     expect(result.runtimeFences).toEqual([]);
     const [node, native] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code).toBe(0);
     expect(node.signal).toBe(null);

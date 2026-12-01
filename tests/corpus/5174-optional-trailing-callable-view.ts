@@ -5,4 +5,4 @@ function commandPath(name: string, options?: Options): string {
 }
 
 const locate: (name: string) => string = commandPath;
-console.log(locate("scriptc"));
+console.log(locate("js-rust"));

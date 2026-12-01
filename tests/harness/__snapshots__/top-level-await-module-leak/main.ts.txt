@@ -1,4 +1,4 @@
-top-level-await-module-leak/b.ts:2:13 - error SC0001: Cannot find name 'shared'.
+top-level-await-module-leak/b.ts:2:13 - error JSR0001: Cannot find name 'shared'.
 
   1 | await Promise.resolve();
   2 | console.log(shared);

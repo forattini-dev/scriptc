@@ -22,7 +22,7 @@ test.each([
   "3342-async-spread-sequence-completions.ts",
   "3343-process-record-own-order.ts",
 ])("Rust compiles per-instance order regression %s without an engine", async name => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-instance-order-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-instance-order-"));
   try {
     const result = await compile(resolve("tests/corpus", name), {
       backend: "rust", allowEngine: false,
@@ -37,7 +37,7 @@ test.each([
 
 test("Rust retained record lowering preserves declaration order", async () => {
   const fixture = resolve("tests/corpus/2691-retained-lowering-record-order.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-record-order-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-record-order-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -53,7 +53,7 @@ test("Rust retained record lowering preserves declaration order", async () => {
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

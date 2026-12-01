@@ -31,7 +31,7 @@
 #include <string.h>
 
 static void insp_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* ── a tiny append-only byte buffer ──────────────────────────────────── */

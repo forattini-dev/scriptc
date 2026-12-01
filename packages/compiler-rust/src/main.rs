@@ -17,10 +17,10 @@ use std::{
 
 fn main() -> ExitCode {
     let worker = std::thread::Builder::new()
-        .name("scriptc-frontend".into())
+        .name("js-rust-frontend".into())
         .stack_size(32 * 1024 * 1024)
         .spawn(run)
-        .expect("scriptc: cannot start frontend worker");
+        .expect("js-rust: cannot start frontend worker");
     worker
         .join()
         .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
@@ -40,13 +40,13 @@ fn execute() -> Result<(), String> {
     let mut args = std::env::args_os().skip(1);
     let command = args
         .next()
-        .ok_or("usage: scriptc build|inspect|diagnose <file.ts|file.js> [--project <tsconfig>] --out <path>; scriptc build <file> [--release] --out <binary>; scriptc build <file> --emit chunks|chunk-abi [--chunk-bytes N] --out <plan.json>; scriptc survey <manifest.json> --out <report.json>; scriptc builtins")?;
+        .ok_or("usage: js-rust build|inspect|diagnose <file.ts|file.js> [--project <tsconfig>] --out <path>; js-rust build <file> [--release] --out <binary>; js-rust build <file> --emit chunks|chunk-abi [--chunk-bytes N] --out <plan.json>; js-rust survey <manifest.json> --out <report.json>; js-rust builtins")?;
     if command == "survey" {
         return survey::run(args);
     }
     if command == "builtins" {
         if args.next().is_some() {
-            return Err("SCN0001: builtins takes no arguments".into());
+            return Err("JSRN0001: builtins takes no arguments".into());
         }
         println!(
             "{}",
@@ -56,24 +56,24 @@ fn execute() -> Result<(), String> {
     }
     if command == "--version" {
         println!(
-            "scriptc native 0.1.1-rust.0; frontend {}; IR {}; engine none",
+            "js-rust native 0.1.1-rust.0; frontend {}; IR {}; engine none",
             frontend::REVISION,
             ir::VERSION
         );
         return Ok(());
     }
     if command != "build" && command != "inspect" && command != "diagnose" {
-        return Err("SCN0001: expected build, inspect, diagnose, survey or builtins".into());
+        return Err("JSRN0001: expected build, inspect, diagnose, survey or builtins".into());
     }
     let input = fs::canonicalize(PathBuf::from(
-        args.next().ok_or("SCN0001: missing input file")?,
+        args.next().ok_or("JSRN0001: missing input file")?,
     ))
-    .map_err(|e| format!("SCN0001: input: {e}"))?;
+    .map_err(|e| format!("JSRN0001: input: {e}"))?;
     if !matches!(
         input.extension().and_then(|e| e.to_str()),
         Some("ts" | "js" | "mts" | "mjs" | "cjs")
     ) {
-        return Err("SCN0001: expected a TypeScript/JavaScript file".into());
+        return Err("JSRN0001: expected a TypeScript/JavaScript file".into());
     }
     let mut kind = String::from("bin");
     let mut out = None;
@@ -87,27 +87,27 @@ fn execute() -> Result<(), String> {
     while let Some(arg) = args.next() {
         if arg == "--emit" {
             if command != "build" {
-                return Err("SCN0001: --emit is only for build".into());
+                return Err("JSRN0001: --emit is only for build".into());
             }
             kind = args
                 .next()
-                .ok_or("SCN0001: missing --emit value")?
+                .ok_or("JSRN0001: missing --emit value")?
                 .into_string()
-                .map_err(|_| "SCN0001: invalid --emit")?;
+                .map_err(|_| "JSRN0001: invalid --emit")?;
         } else if arg == "--project" {
             project_path = Some(PathBuf::from(
-                args.next().ok_or("SCN0001: missing --project value")?,
+                args.next().ok_or("JSRN0001: missing --project value")?,
             ));
         } else if arg == "--out" {
             out = Some(PathBuf::from(
-                args.next().ok_or("SCN0001: missing --out value")?,
+                args.next().ok_or("JSRN0001: missing --out value")?,
             ));
         } else if arg == "--chunk-bytes" && command == "build" {
             chunk_bytes = args
                 .next()
                 .and_then(|arg| arg.to_str().and_then(|value| value.parse().ok()))
                 .filter(|value| *value > 0)
-                .ok_or("SCN0001: --chunk-bytes expects a positive integer")?;
+                .ok_or("JSRN0001: --chunk-bytes expects a positive integer")?;
         } else if arg == "--release" && command == "build" {
             release = true;
         } else if arg == "--allow-semantic-errors" && command == "build" {
@@ -119,7 +119,7 @@ fn execute() -> Result<(), String> {
                 .next()
                 .and_then(|arg| arg.to_str().and_then(|s| s.parse().ok()))
                 .filter(|n| *n <= 10000)
-                .ok_or("SCN0001: --max-units expects an integer from 0 to 10000")?;
+                .ok_or("JSRN0001: --max-units expects an integer from 0 to 10000")?;
         } else if arg == "--all" && command == "diagnose" {
             max_units = usize::MAX;
         } else if arg == "--linked" && command == "diagnose" {
@@ -128,21 +128,21 @@ fn execute() -> Result<(), String> {
             start_unit = args
                 .next()
                 .and_then(|arg| arg.to_str().and_then(|s| s.parse().ok()))
-                .ok_or("SCN0001: --start-unit expects a nonnegative integer")?;
+                .ok_or("JSRN0001: --start-unit expects a nonnegative integer")?;
         } else if arg != "--no-engine" {
-            return Err(format!("SCN0001: unsupported option {arg:?}"));
+            return Err(format!("JSRN0001: unsupported option {arg:?}"));
         }
     }
     if !matches!(
         kind.as_str(),
         "bin" | "ir" | "rust" | "chunks" | "chunk-abi"
     ) {
-        return Err("SCN0001: --emit expects bin, ir, rust, chunks or chunk-abi".into());
+        return Err("JSRN0001: --emit expects bin, ir, rust, chunks or chunk-abi".into());
     }
     if release && kind != "bin" {
-        return Err("SCN0001: --release requires binary emission".into());
+        return Err("JSRN0001: --release requires binary emission".into());
     }
-    let out = out.ok_or("SCN0001: --out is required")?;
+    let out = out.ok_or("JSRN0001: --out is required")?;
     let out = if out.is_absolute() {
         out
     } else {
@@ -151,13 +151,13 @@ fn execute() -> Result<(), String> {
             .join(out)
     };
     if fs::canonicalize(&out).is_ok_and(|path| path == input) {
-        return Err("SCN0001: output would overwrite the input".into());
+        return Err("JSRN0001: output would overwrite the input".into());
     }
     if command == "build"
         && kind == "bin"
         && (out.with_extension("rs") == out || out.with_extension("ir.json") == out)
     {
-        return Err("SCN0001: binary output collides with an IR/Rust sidecar".into());
+        return Err("JSRN0001: binary output collides with an IR/Rust sidecar".into());
     }
     if cfg!(windows)
         && command == "build"
@@ -166,18 +166,18 @@ fn execute() -> Result<(), String> {
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
     {
-        return Err("SCN0001: Windows binary output must end in .exe".into());
+        return Err("JSRN0001: Windows binary output must end in .exe".into());
     }
-    let parent = out.parent().ok_or("SCN0001: output has no parent")?;
+    let parent = out.parent().ok_or("JSRN0001: output has no parent")?;
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let work = tempfile::Builder::new()
-        .prefix("scriptc-native-")
+        .prefix("js-rust-native-")
         .tempdir()
         .map_err(|e| e.to_string())?;
     let project = project::discover(&input, project_path.as_deref())?;
     if command == "diagnose" {
         if out.extension().and_then(|ext| ext.to_str()) != Some("json") {
-            return Err("SCN0001: diagnose output must be a .json report".into());
+            return Err("JSRN0001: diagnose output must be a .json report".into());
         }
         if out.exists() {
             let old = fs::read(&out)
@@ -186,7 +186,7 @@ fn execute() -> Result<(), String> {
             if !old.is_some_and(|value| {
                 value["kind"] == "isolated-lowering-diagnostics" && value["schemaVersion"] == 1
             }) {
-                return Err("SCN0001: diagnose only replaces an existing diagnostic report".into());
+                return Err("JSRN0001: diagnose only replaces an existing diagnostic report".into());
             }
         }
         let report = frontend::diagnose(
@@ -210,7 +210,7 @@ fn execute() -> Result<(), String> {
     if command == "inspect" {
         if kind != "bin" {
             return Err(
-                "SCN0001: inspect writes a JSON inventory; --emit is only for build".into(),
+                "JSRN0001: inspect writes a JSON inventory; --emit is only for build".into(),
             );
         }
         let report = frontend::inspect::inspect(&input, work.path(), project.as_deref())?;
@@ -234,7 +234,7 @@ fn execute() -> Result<(), String> {
         })?;
         let plan = trace_phase("chunk planning", || {
             emit::chunks::plan_sources(&diagnostics.source_modules, chunk_bytes)
-                .map_err(|e| format!("SCN9001: {e}"))
+                .map_err(|e| format!("JSRN9001: {e}"))
         })?;
         atomic_write(
             &out,
@@ -261,16 +261,16 @@ fn execute() -> Result<(), String> {
             allow_semantic_errors,
         )
     })?;
-    if let Some(path) = std::env::var_os("SCRIPTC_TRACE_FRONTEND_IR") {
+    if let Some(path) = std::env::var_os("JS_RUST_TRACE_FRONTEND_IR") {
         let json = serde_json::to_vec_pretty(&module).map_err(|error| error.to_string())?;
         std::fs::write(path, json).map_err(|error| error.to_string())?;
     }
     trace_phase("IR validation", || {
-        ir::validate(&module).map_err(|e| format!("SCN9001: {e}"))
+        ir::validate(&module).map_err(|e| format!("JSRN9001: {e}"))
     })?;
     if kind == "chunk-abi" {
         let emission = trace_phase("measured Rust emission", || {
-            emit::rust_with_metrics(&module).map_err(|e| format!("SCN9001: {e}"))
+            emit::rust_with_metrics(&module).map_err(|e| format!("JSRN9001: {e}"))
         })?;
         let total_bytes = emission.source.len();
         let function_body_bytes = emission.function_body_bytes.values().sum();
@@ -279,7 +279,7 @@ fn execute() -> Result<(), String> {
         let retained_adapters = emission.retained_adapters;
         let removed_adapter_bytes = emission.removed_adapter_bytes;
         let mut plan = trace_phase("chunk ABI planning", || {
-            emit::chunks::plan_abi(&module, chunk_bytes).map_err(|e| format!("SCN9001: {e}"))
+            emit::chunks::plan_abi(&module, chunk_bytes).map_err(|e| format!("JSRN9001: {e}"))
         })?;
         plan.measured_rust = Some(emit::chunks::MeasuredRust {
             total_bytes,
@@ -338,7 +338,7 @@ fn execute() -> Result<(), String> {
         None
     } else {
         Some(trace_phase("Rust emission", || {
-            emit::rust_with_metrics(&module).map_err(|e| format!("SCN9001: {e}"))
+            emit::rust_with_metrics(&module).map_err(|e| format!("JSRN9001: {e}"))
         })?)
     };
     let (ir_path, rust_path, binary_path) = match kind.as_str() {
@@ -356,7 +356,7 @@ fn execute() -> Result<(), String> {
             let ir_path = out.with_extension("ir.json");
             let rust_path = out.with_extension("rs");
             let partition = emit::chunks::plan_abi(&module, chunk_bytes)
-                .map_err(|error| format!("SCN9001: {error}"))?
+                .map_err(|error| format!("JSRN9001: {error}"))?
                 .partition;
             // Compile before publishing any artifacts. A failed build leaves
             // previous successful outputs intact.
@@ -403,14 +403,14 @@ fn trace_elapsed_ms() -> u128 {
 }
 
 fn trace_phase<T>(name: &str, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    if !std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
+    if !std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1") {
         return work();
     }
-    eprintln!("scriptc: {name} started");
+    eprintln!("js-rust: {name} started");
     let start = std::time::Instant::now();
     let result = work();
     eprintln!(
-        "scriptc: {name} {} ({} ms)",
+        "js-rust: {name} {} ({} ms)",
         if result.is_ok() { "finished" } else { "failed" },
         start.elapsed().as_millis()
     );
@@ -426,7 +426,7 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 fn cargo_executable() -> PathBuf {
-    for variable in ["SCRIPTC_CARGO", "CARGO"] {
+    for variable in ["JS_RUST_CARGO", "CARGO"] {
         if let Some(value) = std::env::var_os(variable).filter(|value| !value.is_empty()) {
             return PathBuf::from(value);
         }
@@ -465,7 +465,7 @@ fn split_rust_source(
     }
     for pair in ranges.windows(2) {
         if pair[0].end != pair[1].start {
-            return Err("SCN9001: emitted function ranges are not contiguous".into());
+            return Err("JSRN9001: emitted function ranges are not contiguous".into());
         }
     }
     let mut owner = std::collections::BTreeMap::<&str, &str>::new();
@@ -481,7 +481,7 @@ fn split_rust_source(
                 owner
                     .get(range.source_file.as_str())
                     .copied()
-                    .unwrap_or("scriptc_abi")
+                    .unwrap_or("js_rust_abi")
                     .into(),
             )
             .or_default()
@@ -490,7 +490,7 @@ fn split_rust_source(
     let mut declarations = String::new();
     let mut modules = Vec::with_capacity(groups.len());
     for (index, (_, ranges)) in groups.into_iter().enumerate() {
-        let name = format!("scriptc_functions_{index:04}");
+        let name = format!("js_rust_functions_{index:04}");
         declarations.push_str(&format!("mod {name};\npub(crate) use {name}::*;\n"));
         let body_bytes: usize = ranges.iter().map(|range| range.end - range.start).sum();
         let mut module_source = String::with_capacity("use super::*;\n".len() + body_bytes);
@@ -499,7 +499,7 @@ fn split_rust_source(
             let function = &source[range.start..range.end];
             let function = function
                 .strip_prefix("\nfn ")
-                .ok_or("SCN9001: emitted function does not start at its Rust item boundary")?;
+                .ok_or("JSRN9001: emitted function does not start at its Rust item boundary")?;
             module_source.push_str("\npub(crate) fn ");
             module_source.push_str(function);
         }
@@ -527,7 +527,7 @@ fn compile(
     let source = &emission.source;
     fs::create_dir(work.join("src")).map_err(|e| e.to_string())?;
     let (root_source, modules) =
-        if std::env::var("SCRIPTC_NATIVE_RUST_MODULES").is_ok_and(|value| value == "1") {
+        if std::env::var("JS_RUST_NATIVE_RUST_MODULES").is_ok_and(|value| value == "1") {
             split_rust_source(source, &emission.function_ranges, partition)?
         } else {
             (source.clone(), Vec::new())
@@ -540,9 +540,9 @@ fn compile(
         )
         .map_err(|e| e.to_string())?;
     }
-    if std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
+    if std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1") {
         eprintln!(
-            "scriptc: Cargo source uses {} generated function module(s)",
+            "js-rust: Cargo source uses {} generated function module(s)",
             modules.len()
         );
     }
@@ -568,12 +568,12 @@ fn compile(
         } else {
             ""
         };
-        manifest.push_str(&format!("scriptc-runtime = {{ path = {}, default-features = false{features} }}\n[patch.crates-io]\nzlib-rs = {{path = {}}}\nurl = {{path = {}}}\n", quote_path(&runtime)?, quote_path(&runtime.join("vendor/zlib-rs"))?, quote_path(&runtime.join("vendor/url"))?));
+        manifest.push_str(&format!("js-rust-runtime = {{ path = {}, default-features = false{features} }}\n[patch.crates-io]\nzlib-rs = {{path = {}}}\nurl = {{path = {}}}\n", quote_path(&runtime)?, quote_path(&runtime.join("vendor/zlib-rs"))?, quote_path(&runtime.join("vendor/url"))?));
         fs::copy(runtime.join("Cargo.lock"), work.join("Cargo.lock")).map_err(|e| e.to_string())?;
     }
     manifest.push_str("[profile.dev]\ndebug = 0\nincremental = false\n[profile.release]\ndebug = 0\nincremental = false\nopt-level = 3\n");
     fs::write(work.join("Cargo.toml"), manifest).map_err(|e| e.to_string())?;
-    let target = std::env::var_os("SCRIPTC_NATIVE_CARGO_TARGET_DIR")
+    let target = std::env::var_os("JS_RUST_NATIVE_CARGO_TARGET_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| compiler_root.join("target/native-programs"));
     // The only executable used by the compiler is the Rust build toolchain.
@@ -608,7 +608,7 @@ fn compile(
     // under Cargo's one-worker jobserver, release backend state incrementally
     // and completed the same crate below an 18 GiB observed peak. Builders can
     // override the partition count for a different memory/size tradeoff.
-    let codegen_units = std::env::var("SCRIPTC_NATIVE_CODEGEN_UNITS")
+    let codegen_units = std::env::var("JS_RUST_NATIVE_CODEGEN_UNITS")
         .ok()
         .filter(|value| value.parse::<usize>().is_ok_and(|units| units > 0))
         .unwrap_or_else(|| "16".to_owned());
@@ -627,10 +627,10 @@ fn compile(
     }
     let output = command
         .output()
-        .map_err(|e| format!("SCN0003: cannot start Cargo: {e}"))?;
+        .map_err(|e| format!("JSRN0003: cannot start Cargo: {e}"))?;
     if !output.status.success() {
         return Err(format!(
-            "SCN0003: Rust compilation failed:\n{}",
+            "JSRN0003: Rust compilation failed:\n{}",
             String::from_utf8_lossy(&output.stderr)
         ));
     }
@@ -693,13 +693,13 @@ mod tests {
             total_weight: 2,
             total_source_bytes: 2,
             chunks: vec![
-                chunk("scriptc_chunk_0000", "a.ts"),
-                chunk("scriptc_chunk_0001", "b.ts"),
+                chunk("js_rust_chunk_0000", "a.ts"),
+                chunk("js_rust_chunk_0001", "b.ts"),
             ],
         };
         let (root, modules) = split_rust_source(&source, &ranges, &partition).unwrap();
         assert_eq!(modules.len(), 2);
-        assert!(root.contains("support\nmod scriptc_functions_0000;"));
+        assert!(root.contains("support\nmod js_rust_functions_0000;"));
         assert!(root.contains("fn main() { second(); }"));
         assert!(!root.contains("fn first()"));
         assert!(modules[0].source.contains("fn first()"));

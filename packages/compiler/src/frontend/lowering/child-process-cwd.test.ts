@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../../index.js";
 
 test("Rust emits native cwd spawn calls and other backends preserve a named refusal", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-spawn-cwd-emission-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-spawn-cwd-emission-"));
   try {
     const entry = join(directory, "main.ts");
     await writeFile(entry, `import { spawnSync } from "node:child_process"; const result = spawnSync("tool", [], { cwd: ".", encoding: "utf8", env: { MARK: "kept" } }); console.log(result.status);`);

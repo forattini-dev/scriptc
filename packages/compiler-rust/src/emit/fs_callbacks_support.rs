@@ -114,8 +114,8 @@ fn native_fs_operation(operation: &str, args: &[NativeValue]) -> Vec<NativeValue
                 && !matches!(&flag, NativeValue::String(flag) if flag == "r")
             {
                 runtime::throw_error_code(
-                    "scriptc: fs.readFile with a non-'r' flag is not ported".into(),
-                    "SC1031",
+                    "js-rust: fs.readFile with a non-'r' flag is not ported".into(),
+                    "JSR1031",
                 );
             }
             match encoding {
@@ -127,8 +127,8 @@ fn native_fs_operation(operation: &str, args: &[NativeValue]) -> Vec<NativeValue
                     vec![native_bytes_value(runtime::buffer_from_bytes(&bytes))]
                 }
                 _ => runtime::throw_error_code(
-                    "scriptc: fs.readFile with a non-string encoding option is not ported".into(),
-                    "SC1031",
+                    "js-rust: fs.readFile with a non-string encoding option is not ported".into(),
+                    "JSR1031",
                 ),
             }
         }

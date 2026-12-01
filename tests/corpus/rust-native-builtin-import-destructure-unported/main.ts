@@ -1,6 +1,6 @@
 // Recker's client converts a fetch body with
 // `const { Readable } = await import('stream')`. Ported members destructure
-// natively; `Readable` (no native value form) rejects with SC1031 when the
+// natively; `Readable` (no native value form) rejects with JSR1031 when the
 // import settles (`node main.ts reach`).
 async function toNodeStream(reach: boolean): Promise<string> {
   const { basename } = await import('node:path');

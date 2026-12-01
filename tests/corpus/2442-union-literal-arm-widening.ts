@@ -1,4 +1,4 @@
-// SC2003 field-widening literal admission: an object
+// JSR2003 field-widening literal admission: an object
 // literal whose fields widen PER FIELD into exactly one union arm
 // ({ kind: "got", parsed: 4 } — parsed widens into number | null)
 // builds AS that arm; a redundant kind guard inside a narrowed arm

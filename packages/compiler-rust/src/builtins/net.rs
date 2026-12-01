@@ -90,7 +90,7 @@ pub fn apis() -> Vec<Api> {
                     implementation: Implementation::Emitter("network"),
                 },
             ],
-            "One local-domain socket path, or host/port options with an optional idle timeout; other options throw SC1031; returns the shared native Socket view",
+            "One local-domain socket path, or host/port options with an optional idle timeout; other options throw JSR1031; returns the shared native Socket view",
             &["tests/corpus/rust-native-net-local/main.ts"],
         ),
         Api::native(

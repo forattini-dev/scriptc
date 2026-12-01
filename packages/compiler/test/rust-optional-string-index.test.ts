@@ -10,7 +10,7 @@ import { compile } from "../src/index.js";
 const run = promisify(execFile);
 
 test("Rust optional string indexing retains lone UTF-16 surrogate payloads without an engine", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-optional-string-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-optional-string-"));
   const entry = join(dir, "main.ts");
   await writeFile(join(dir, "tsconfig.json"), JSON.stringify({
     compilerOptions: { target: "ES2022", strict: true, noUncheckedIndexedAccess: true, types: [] },
@@ -33,7 +33,7 @@ console.log(text[100] === undefined);
   expect(result.runtimeFences).toEqual([]);
   const [node, rust] = await Promise.all([
     run(nodeOracleExecutable(), [entry]),
-    run(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+    run(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
   ]);
   expect(node.stdout).toBe("1 97\n1 55357\n1 56960\n1 122\ntrue\n");
   expect(rust.stdout).toBe(node.stdout);

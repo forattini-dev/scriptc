@@ -1,7 +1,7 @@
 {
-  "name": "@scriptc/runtime-linux-arm64-gnu",
+  "name": "@js-rust/runtime-linux-arm64-gnu",
   "version": "0.1.1-rust.0",
-  "description": "Precompiled scriptc runtime pack for Linux arm64 glibc",
+  "description": "Precompiled js-rust runtime pack for Linux arm64 glibc",
   "license": "Apache-2.0",
   "homepage": "https://scriptc.dev",
   "repository": {

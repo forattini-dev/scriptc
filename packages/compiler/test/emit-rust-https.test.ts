@@ -18,7 +18,7 @@ interface HttpsFixtureOutcome {
 function runHttpsFixture(program: string, args: string[], driver: string): Promise<HttpsFixtureOutcome> {
   return new Promise((resolveRun, rejectRun) => {
     const child = spawn(program, args, {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
       stdio: ["ignore", "pipe", "pipe"],
     });
     const stdout: Buffer[] = [];
@@ -79,7 +79,7 @@ test.each([
   const fixtureRoot = resolve("tests/fixtures/server/cases", fixture);
   const entry = join(fixtureRoot, "main.ts");
   const driver = join(fixtureRoot, "driver.mjs");
-  const output = await mkdtemp(join(tmpdir(), `scriptc-rust-${fixture}-`));
+  const output = await mkdtemp(join(tmpdir(), `js-rust-rust-${fixture}-`));
   const compiled = await compile(entry, {
     backend: "rust",
     optimization: "dev",
@@ -101,7 +101,7 @@ test.each([
 
 test("Rust TLS clients and servers interoperate in one event loop", async () => {
   const entry = resolve("tests/fixtures/server/cases/tls-connect-basic/main.ts");
-  const output = await mkdtemp(join(tmpdir(), "scriptc-rust-tls-roundtrip-"));
+  const output = await mkdtemp(join(tmpdir(), "js-rust-rust-tls-roundtrip-"));
   const compiled = await compile(entry, {
     backend: "rust",
     optimization: "dev",
@@ -115,7 +115,7 @@ test("Rust TLS clients and servers interoperate in one event loop", async () => 
   if (!compiled.ok) return;
   const node = await execFileAsync(nodeOracleExecutable(), ["--no-warnings", entry]);
   const rust = await execFileAsync(compiled.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);
@@ -127,7 +127,7 @@ test.each([
   "2690-https-server-timeout-option.ts",
 ])("Rust TLS server options corpus matches Node: %s", async (fixture) => {
   const entry = resolve("tests/corpus", fixture);
-  const output = await mkdtemp(join(tmpdir(), "scriptc-rust-tls-options-"));
+  const output = await mkdtemp(join(tmpdir(), "js-rust-rust-tls-options-"));
   const compiled = await compile(entry, {
     backend: "rust",
     optimization: "dev",
@@ -141,7 +141,7 @@ test.each([
   if (!compiled.ok) return;
   const node = await execFileAsync(nodeOracleExecutable(), ["--no-warnings", entry]);
   const rust = await execFileAsync(compiled.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);

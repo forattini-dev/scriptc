@@ -1,5 +1,5 @@
 [package]
-name = "scriptc-runtime"
+name = "js-rust-runtime"
 version = "0.0.35"
 edition = "2024"
 # Edition 2024 implies 1.85, but the runtime already uses `as_chunks` and
@@ -8,11 +8,11 @@ edition = "2024"
 # exact toolchain pinned in rust-toolchain.toml.
 rust-version = "1.88"
 license = "Apache-2.0"
-description = "Memory-safe Rust runtime for scriptc-generated programs"
+description = "Memory-safe Rust runtime for js-rust-generated programs"
 publish = false
 
 [lib]
-name = "scriptc_runtime"
+name = "js_rust_runtime"
 path = "src/lib.rs"
 
 [features]
@@ -22,7 +22,7 @@ sqlite = ["dep:rusqlite"]
 # lane serves, through the sibling crate packages/island-v8 (the only
 # place the rusty_v8 scope API's `unsafe` lives). Mutually exclusive with
 # island-eval (lib.rs checks).
-island-v8 = ["dep:scriptc-island-v8"]
+island-v8 = ["dep:js-rust-island-v8"]
 island-eval = ["dep:boa_engine", "boa_engine/intl_bundled", "boa_engine/temporal", "boa_engine/annex-b"]
 
 [dependencies]
@@ -34,7 +34,7 @@ chrono-tz = "=0.10.4"
 flate2 = { version = "=1.1.9", default-features = false, features = ["zlib-rs"] }
 fs2 = "=0.4.3"
 # Select Node-compatible matching for levels 6 and 9 without changing their tuning.
-zlib-rs = { version = "=0.6.7", default-features = false, features = ["scriptc-node-level6"] }
+zlib-rs = { version = "=0.6.7", default-features = false, features = ["js-rust-node-level6"] }
 getrandom = "=0.4.3"
 iana-time-zone = "=0.1.60"
 icu_datetime = "=2.3.0"
@@ -45,7 +45,7 @@ num-traits = "=0.2.19"
 pkcs8 = { version = "=0.10.2", features = ["encryption", "pem", "sha1-insecure"] }
 regress = { version = "0.12.0", features = ["prohibit-unsafe", "utf16"] }
 ring = "=0.17.14"
-scriptc-island-v8 = { path = "island-v8", optional = true }
+js-rust-island-v8 = { path = "island-v8", optional = true }
 rusqlite = { version = "=0.40.1", default-features = false, features = ["bundled", "serialize", "cache"], optional = true }
 rustls = { version = "=0.23.43", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-pemfile = "=2.2.0"

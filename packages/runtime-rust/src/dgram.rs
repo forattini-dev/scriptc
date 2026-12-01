@@ -354,7 +354,7 @@ pub fn dgram_connect(socket: &JsDgramSocket, port: f64, host: &JsString) {
         state
             .socket
             .as_ref()
-            .expect("scriptc: dgram socket missing after bind")
+            .expect("js-rust: dgram socket missing after bind")
             .connect(address)
     });
     match result {
@@ -454,7 +454,7 @@ fn dgram_send_attempt(
         state
             .socket
             .as_ref()
-            .expect("scriptc: dgram socket missing before send")
+            .expect("js-rust: dgram socket missing before send")
             .send_to(&data, address)
     });
     result.err().map(|error| dgram_error("send", address, &error))

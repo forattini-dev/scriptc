@@ -1,5 +1,5 @@
 const { env: settings } = require("node:process");
-const key = "SCRIPTC_PROCESS_ALIAS_PROBE";
+const key = "JS_RUST_PROCESS_ALIAS_PROBE";
 delete process.env[key];
 console.log(settings[key] ?? "absent");
 process.env[key] = "global";

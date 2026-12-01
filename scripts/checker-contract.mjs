@@ -217,10 +217,10 @@ async function runWorker(config, root) {
   const args = [fileURLToPath(import.meta.url), "--worker", job];
   let command = process.execPath, argv = args;
   if (process.platform === "win32") {
-    const discovered = process.env.SCRIPTC_RUST_WINDOWS_JOB_PYTHON ? undefined :
+    const discovered = process.env.JS_RUST_RUST_WINDOWS_JOB_PYTHON ? undefined :
       spawnSync("mise", ["which", "python"], { encoding: "utf8", timeout: 30000, windowsHide: true });
-    const python = process.env.SCRIPTC_RUST_WINDOWS_JOB_PYTHON ?? (discovered?.status === 0 ? discovered.stdout.trim() : undefined);
-    if (!python) throw new Error("Windows checker contracts require SCRIPTC_RUST_WINDOWS_JOB_PYTHON for bounded process jobs");
+    const python = process.env.JS_RUST_RUST_WINDOWS_JOB_PYTHON ?? (discovered?.status === 0 ? discovered.stdout.trim() : undefined);
+    if (!python) throw new Error("Windows checker contracts require JS_RUST_RUST_WINDOWS_JOB_PYTHON for bounded process jobs");
     command = python;
     argv = [join(repo, "tests/harness/windows-job.py"), join(directory, "job-receipt.json"), "32", process.execPath, ...args];
   }

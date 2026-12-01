@@ -80,7 +80,7 @@ export function nativeModuleExports(L: Lowerer, root: ts.SourceFile, site: ts.Ca
     const cached = tables.get(sf);
     if (cached) return cached;
     const moduleSymbol = L.checker.getSymbolAtLocation(sf);
-    if (!moduleSymbol) L.unsupported("SC1090", site, "native import() namespace without a module export table");
+    if (!moduleSymbol) L.unsupported("JSR1090", site, "native import() namespace without a module export table");
     const table: ExportTable = { direct: new Map(), stars: [] };
     tables.set(sf, table);
     for (const [key, symbol] of moduleSymbol.getExports()) {
@@ -93,7 +93,7 @@ export function nativeModuleExports(L: Lowerer, root: ts.SourceFile, site: ts.Ca
     for (const [stmt, dep] of dependenciesOf(sf)) {
       if (!ts.isExportDeclaration(stmt) || stmt.exportClause !== undefined) continue;
       if (!compiledEsm(dep)) {
-        L.unsupported("SC1090", stmt,
+        L.unsupported("JSR1090", stmt,
           "native import() runtime 'export *' requires a compiled ESM dependency");
       }
       table.stars.push(dep);
@@ -124,7 +124,7 @@ export function nativeModuleExports(L: Lowerer, root: ts.SourceFile, site: ts.Ca
     if (direct) {
       if ("symbol" in direct) return direct.symbol;
       const target = resolve(direct.module, direct.name, visited);
-      if (target === AMBIGUOUS) L.unsupported("SC1090", direct.site,
+      if (target === AMBIGUOUS) L.unsupported("JSR1090", direct.site,
         `native import() named re-export '${name}' resolves to conflicting wildcard bindings`);
       return target;
     }

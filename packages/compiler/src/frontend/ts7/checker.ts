@@ -87,7 +87,7 @@ function chunked<T, R>(items: readonly T[], fetch: (chunk: readonly T[]) => read
 }
 
 /** The prefetch sweep's depth floor. The lowering fences expressions at 200
- * nesting levels (SC1090) and never queries below its fence, so nodes much
+ * nesting levels (JSR1090) and never queries below its fence, so nodes much
  * deeper than that can only belong to a program the build is about to
  * refuse — and batch-querying them is where a pathological file's cost
  * lives (the ~6500-term binderBinaryExpressionStress chains spent minutes
@@ -182,7 +182,7 @@ function isDeferredExecutableRoot(node: Node, walk: PrefetchWalk): boolean {
 /** Preorder sweep of one or more roots, ITERATIVE (walkPreorder): the obvious
  * recursive forEachChild walk overflowed the stack HERE, in the prefetch
  * sweep, on the binderBinaryExpressionStress chains — before lowering could
- * answer with its SC1090 nesting fence. Overlapping roots are identity-
+ * answer with its JSR1090 nesting fence. Overlapping roots are identity-
  * deduped so a header/body wave never sends the same node twice. */
 function collectNodes(roots: readonly Node[], walk: PrefetchWalk = "all"): Node[] {
   const nodes: Node[] = [];
@@ -819,7 +819,7 @@ export class CheckerFacade {
   }
 
   /** The type argument of a Promise/PromiseLike reference, or null when the
-   * type is not one. Global-ness is approximated by symbol name — scriptc
+   * type is not one. Global-ness is approximated by symbol name — js-rust
    * programs see the es2025 lib's Promise (the ambient world forces it). */
   private promiseArgumentOf(type: Type): Type | null {
     if (!type.isTypeReference()) return null;

@@ -1,5 +1,5 @@
 {
-  "name": "scriptc-dynamic-self",
+  "name": "js-rust-dynamic-self",
   "type": "module",
   "exports": {
     "./dep": "./dep.ts"

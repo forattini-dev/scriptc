@@ -55,7 +55,7 @@ pub fn inspect(input: &Path, work: &Path, project: Option<&Path>) -> Result<Repo
         .iter()
         .copied()
         .find(|f| source_file_info(*f).file_name == entry)
-        .ok_or("SCN0002: inspection entry not loaded")?;
+        .ok_or("JSRN0002: inspection entry not loaded")?;
     program::with_type_checker_for_file(file, move |checker| {
         let plan = modules::ModulePlan::link(checker, file, false);
         let mut report = Report {

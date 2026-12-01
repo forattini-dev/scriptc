@@ -8,7 +8,7 @@ import { compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 
 async function differentialProgram(file: string, expected: string, optimization: "dev" | "release") {
   const entry = resolve("tests/corpus", file);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-zlib-node-parity-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-zlib-node-parity-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code, node.stderr.toString()).toBe(0);
@@ -23,7 +23,7 @@ async function differentialProgram(file: string, expected: string, optimization:
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);

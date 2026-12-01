@@ -22,15 +22,15 @@ import { globSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, analyze, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, analyze, compile } from "@js-rust/compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const fixturesRoot = join(repoRoot, "tests/fixtures");
 const pilotRoot = join(fixturesRoot, "npm-static");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 // SEMANTIC oracle (differential.test.ts's rationale, node-matrix.ts's
 // header): stdout must match ONE Node's fixed behavior, so this pins to
 // the compat matrix primary rather than whichever `node` the PATH happens
@@ -58,7 +58,7 @@ function comparableStderr(stderr: Buffer): Buffer {
   if (!sanitize) return stderr;
   const kept = stderr.toString("utf8").split("\n").filter(
     (line) =>
-      !line.startsWith("scriptc RC audit skipped:") &&
+      !line.startsWith("js-rust RC audit skipped:") &&
       !/^==\d+==WARNING: ASan doesn't fully support makecontext\/swapcontext/.test(line),
   );
   return Buffer.from(kept.join("\n"), "utf8");
@@ -189,7 +189,7 @@ describe(`npm-static pilots${sanitize ? " (sanitized)" : ""}`, () => {
     expect(coverage.npmStatic).toEqual([{ package: "picocolors", status: "static" }]);
     expect(coverage.preflightFailed).toBe(false);
     expect(coverage.runtimeFences ?? []).toHaveLength(0);
-    expect(coverage.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["SC2020"]);
+    expect(coverage.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["JSR2020"]);
     expect(coverage.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
       expect.stringContaining(".valueOf' is part of the standard library types"),
     ]);
@@ -319,7 +319,7 @@ describe(`npm-static pilots${sanitize ? " (sanitized)" : ""}`, () => {
     const binary = await buildStatic(entry, ["statuses"], backend);
     const [node, native] = await Promise.all([
       execFileAsync(oracleExecutable, [entry]),
-      execFileAsync(binary, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+      execFileAsync(binary, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
     ]);
     expect(native.stdout).toBe(node.stdout);
     expect(native.stdout).toBe('404\n200\n500\n404\ninvalid status message: "missing status message"\n');
@@ -405,7 +405,7 @@ describe(`npm-static pilots${sanitize ? " (sanitized)" : ""}`, () => {
     // consumer's any-value fence — the same story a flagless island
     // import of an untyped package tells.
     expect(coverage.diagnostics).toHaveLength(1);
-    expect(coverage.diagnostics[0]?.code).toBe("SC1090");
+    expect(coverage.diagnostics[0]?.code).toBe("JSR1090");
     expect(coverage.diagnostics[0]?.message).toMatch(/console\.log of 'any'/);
   }, 120_000);
 
@@ -573,7 +573,7 @@ describe(`npm-static pilots${sanitize ? " (sanitized)" : ""}`, () => {
 
   // The interop's require edge is a require like any other: with only
   // gtwrap opted in, the erased wrapper's require("gtcore") meets the
-  // existing SC1010 fence anchored in gtwrap's files, and the package
+  // existing JSR1010 fence anchored in gtwrap's files, and the package
   // degrades with the module-naming note — preflight and lowering agree.
   test("__toESM of an unopted dependency degrades the wrapping package with the require note", () => {
     const entry = join(fixturesRoot, "npm/cases/2556-toesm-external/main.ts");
@@ -625,7 +625,7 @@ describe(`npm-static pilots${sanitize ? " (sanitized)" : ""}`, () => {
   }, 120_000);
 
   // 2469: a TYPE-ONLY surface name (an interface) has no JS value the
-  // inferred surface can carry — the import-site SC0001 NAMES the package,
+  // inferred surface can carry — the import-site JSR0001 NAMES the package,
   // and the consumer-anchored attribution degrades exactly it to the
   // island with the note, never a failed gate. Explicit opt-ins degrade
   // like auto's: the ratified bundle-shape behavior.

@@ -56,7 +56,7 @@ export const hexHelper: TemplateHelper = async function (
   count: number = 4,
   encoding: BufferEncoding = "hex",
 ): Promise<string> {
-  return Buffer.from("scriptc-helper".slice(0, count)).toString(encoding);
+  return Buffer.from("js-rust-helper".slice(0, count)).toString(encoding);
 };
 
 export const splitHelper: TemplateHelper = async function (

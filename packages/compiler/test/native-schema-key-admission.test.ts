@@ -10,7 +10,7 @@ function read<S extends Record<string, Entry>>(schema: S, name: string): Entry |
 console.log(read(source, "count") === read(source, "count")); export {};`;
 
 test("Rust admits heterogeneous keyed record views without losing missing keys", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-schema-key-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-schema-key-"));
   try {
     const entry = join(dir, "main.ts"); writeFileSync(entry, scalar);
     const coverage = analyze(entry, { backend: "rust", allowEngine: false }).coverage;
@@ -21,13 +21,13 @@ test("Rust admits heterogeneous keyed record views without losing missing keys",
 });
 
 test.each(["c", "llvm"] as const)("%s refuses shared heterogeneous scalar-record reads before output", async backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-schema-key-refusal-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-schema-key-refusal-"));
   try {
     const entry = join(dir, "main.ts"); writeFileSync(entry, scalar);
     const outDir = join(dir, "out");
     const result = await compile(entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.diagnostics).toEqual([expect.objectContaining({ code: "SC3001", message: expect.stringContaining("shared heterogeneous record keyed reads") })]);
+    if (!result.ok) expect(result.diagnostics).toEqual([expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("shared heterogeneous record keyed reads") })]);
     expect(existsSync(outDir)).toBe(false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

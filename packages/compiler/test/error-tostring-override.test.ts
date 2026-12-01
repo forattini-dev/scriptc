@@ -31,12 +31,12 @@ test.each((["rust", "llvm", "c"] as const).flatMap((backend) => [
     "1554-caught-into-unknown.ts", "2722-unknown-custom-error-instanceof.ts", "2750-unknown-error-subclass-fields.ts",
   ].map(fixture => ({ backend, fixture, behavior: "existing Error behavior stays Node-exact", expected: null })),
 ]))("$backend: $fixture: $behavior", async ({ backend, fixture, expected }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-error-tostring-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-error-tostring-"));
   try {
     const entry = resolve("tests/corpus", fixture);
     const result = await compile(entry, {
       backend, allowEngine: false, optimization: "dev",
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
       outDir: dir, outPath: join(dir, "program"),
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
@@ -45,7 +45,7 @@ test.each((["rust", "llvm", "c"] as const).flatMap((backend) => [
     expect(result.runtimeFences).toEqual([]);
     const [node, native] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code).toBe(0);
     expect(node.signal).toBe(null);
@@ -61,13 +61,13 @@ test.each((["rust", "llvm", "c"] as const).flatMap(backend => [
   { backend, base: "Error", prefix: "" },
   { backend, base: "Known", prefix: 'class Known extends Error { toString() { return "known"; } }' },
 ]))("$backend refuses an async Error.toString override through $base", async ({ backend, base, prefix }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-error-tostring-async-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-error-tostring-async-"));
   try {
     const entry = join(dir, "main.mjs");
     await writeFile(entry, `// @ts-nocheck\n${prefix}\nclass AsyncError extends ${base} { async toString() { return "async"; } }\nnew AsyncError("message");\n`);
     const { coverage } = analyze(entry, { backend, allowEngine: false, target: "node24", dynamic: false });
     expect(coverage.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "SC3003", message: expect.stringContaining("[SC1090] overriding a method with an async method 'toString'") }),
+      expect.objectContaining({ code: "JSR3003", message: expect.stringContaining("[JSR1090] overriding a method with an async method 'toString'") }),
     ]));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

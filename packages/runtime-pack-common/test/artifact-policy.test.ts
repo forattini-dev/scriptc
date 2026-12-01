@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { assertArtifactsExcludeStrings } from "../scripts/artifact-policy.mjs";
 
 test("accepts artifacts whose imports stay within the declared libc floor", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-artifact-policy-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-artifact-policy-"));
   try {
     await writeFile(join(root, "runtime.o"), Buffer.from("strtol\0__isoc99_sscanf\0"));
     await expect(assertArtifactsExcludeStrings(root, ["__isoc23_", "__ubsan_"])).resolves.toBeUndefined();
@@ -18,7 +18,7 @@ test.each([
   ["__isoc23_sscanf", "__isoc23_"],
   ["__ubsan_handle_add_overflow", "__ubsan_"],
 ])("rejects the %s import in nested runtime artifacts", async (symbol, family) => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-artifact-policy-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-artifact-policy-"));
   try {
     await mkdir(join(root, "release", "runtime"), { recursive: true });
     await writeFile(join(root, "release", "runtime", "scr_lib.o"), Buffer.from(`${symbol}\0`));

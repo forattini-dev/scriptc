@@ -1,7 +1,7 @@
 export {};
 
 async function readName(): Promise<string> {
-  return "scriptc";
+  return "js-rust";
 }
 
 async function main(): Promise<void> {

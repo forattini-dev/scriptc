@@ -17,14 +17,14 @@ export function lowerComputedAssignment(L: Lowerer, target: ts.ElementAccessExpr
   const loc = locOf(target);
   const recv = L.declareHiddenLocal("%computedSetRecv", object.type);
   const rawKey = lowerThrowingDynamicValue(L, target.argumentExpression, L.lowerExpr(target.argumentExpression));
-  if (rawKey.type.kind !== "dyn") L.unsupported("SC1090", target.argumentExpression, `computed assignment with '${L.fmt(rawKey.type)}' keys`);
+  if (rawKey.type.kind !== "dyn") L.unsupported("JSR1090", target.argumentExpression, `computed assignment with '${L.fmt(rawKey.type)}' keys`);
   const key = L.declareHiddenLocal("%computedSetKey", rawKey.type);
   let valueNode = right;
   while (ts.isParenthesizedExpression(valueNode)) valueNode = valueNode.expression;
   const value = ts.isObjectLiteralExpression(valueNode)
     ? L.lowerExprExpecting(right, DYN)
     : lowerThrowingDynamicValue(L, right, L.lowerExpr(right));
-  if (value.type.kind !== "dyn") L.unsupported("SC1101", right, `assigning '${L.fmt(value.type)}' values into a checked-dynamic member`);
+  if (value.type.kind !== "dyn") L.unsupported("JSR1101", right, `assigning '${L.fmt(value.type)}' values into a checked-dynamic member`);
   const stored = L.declareHiddenLocal("%computedSetValue", value.type);
   const valueRef: IrExpr = { kind: "varRef", localId: stored.id, type: value.type, loc };
   const keyRef: IrExpr = { kind: "varRef", localId: key.id, type: rawKey.type, loc };

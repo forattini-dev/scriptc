@@ -24,7 +24,7 @@
 //   pnpm test:conformance:node26
 //
 // Locating an interpreter, in order:
-//   1. SCRIPTC_NODE_<TARGET ID>, e.g. SCRIPTC_NODE_NODE26=/path/to/node —
+//   1. JS_RUST_NODE_<TARGET ID>, e.g. JS_RUST_NODE_NODE26=/path/to/node —
 //      the escape hatch for a host that manages Node some other way;
 //   2. the interpreter running this script, when its version matches;
 //   3. the mise install tree ($MISE_DATA_DIR, else ~/.local/share/mise);
@@ -104,7 +104,7 @@ for (const target of selectedTargets) {
     execFileSync(
       executable,
       [join(repoRoot, "node_modules/vitest/vitest.mjs"), "run", ...CONFORMANCE_SUITES, ...passthrough],
-      { cwd: repoRoot, stdio: "inherit", env: { ...process.env, SCRIPTC_NODE_ORACLE: oracle } },
+      { cwd: repoRoot, stdio: "inherit", env: { ...process.env, JS_RUST_NODE_ORACLE: oracle } },
     );
     console.log(`─── ${target.id}: PASS`);
   } catch {

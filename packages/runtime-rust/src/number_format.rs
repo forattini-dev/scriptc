@@ -16,10 +16,10 @@ pub fn format_number(value: f64) -> String {
         let scientific = format!("{value:e}");
         let (mantissa, exponent) = scientific
             .split_once('e')
-            .expect("scriptc: Rust scientific number without an exponent");
+            .expect("js-rust: Rust scientific number without an exponent");
         let exponent = exponent
             .parse::<i32>()
-            .expect("scriptc: invalid Rust scientific exponent");
+            .expect("js-rust: invalid Rust scientific exponent");
         return format!(
             "{mantissa}e{}{exponent}",
             if exponent >= 0 { "+" } else { "" }
@@ -364,7 +364,7 @@ impl FixedInteger {
             reversed.push(DIGITS[value.divide_small(radix) as usize]);
         }
         reversed.reverse();
-        String::from_utf8(reversed).expect("scriptc: radix formatter emitted non-ASCII digits")
+        String::from_utf8(reversed).expect("js-rust: radix formatter emitted non-ASCII digits")
     }
 }
 
@@ -438,7 +438,7 @@ fn decimal_exponent(value: f64) -> i32 {
     if let Some((_, exponent)) = plain.split_once('e') {
         return exponent
             .parse::<i32>()
-            .expect("scriptc: formatted number has an invalid exponent");
+            .expect("js-rust: formatted number has an invalid exponent");
     }
     if let Some(decimal) = plain.find('.') {
         if decimal != 1 || !plain.starts_with('0') {
@@ -447,7 +447,7 @@ fn decimal_exponent(value: f64) -> i32 {
         let first = plain
             .bytes()
             .position(|digit| (b'1'..=b'9').contains(&digit))
-            .expect("scriptc: non-zero number formatted without a non-zero digit");
+            .expect("js-rust: non-zero number formatted without a non-zero digit");
         return 1 - first as i32;
     }
     plain.len() as i32 - 1
@@ -466,7 +466,7 @@ fn shortest_decimal_digits(value: f64) -> (Vec<u8>, i32) {
         }
         let exponent = exponent
             .parse::<i32>()
-            .expect("scriptc: shortest number has an invalid exponent");
+            .expect("js-rust: shortest number has an invalid exponent");
         return (digits, exponent + 1);
     }
 
@@ -476,7 +476,7 @@ fn shortest_decimal_digits(value: f64) -> (Vec<u8>, i32) {
             let first = bytes
                 .iter()
                 .position(|byte| byte.is_ascii_digit() && *byte != b'0')
-                .expect("scriptc: non-zero shortest number has no non-zero digit");
+                .expect("js-rust: non-zero shortest number has no non-zero digit");
             let mut digits = bytes[first..].to_vec();
             while digits.len() > 1 && digits.last() == Some(&b'0') {
                 digits.pop();
@@ -586,7 +586,7 @@ fn intl_number_format_default(value: f64, grouping_separator: char, decimal_sepa
         output.push(decimal_separator);
         output.push_str(
             std::str::from_utf8(&fraction[..fraction_len])
-                .expect("scriptc: Intl formatter emitted non-ASCII fraction digits"),
+                .expect("js-rust: Intl formatter emitted non-ASCII fraction digits"),
         );
     }
     JsString::from(output)
@@ -654,7 +654,7 @@ pub fn number_to_fixed(value: f64, fraction_digits: f64) -> JsString {
     }
     let mut decimal = chunks
         .pop()
-        .expect("scriptc: fixed integer rendered without a chunk")
+        .expect("js-rust: fixed integer rendered without a chunk")
         .to_string();
     while let Some(chunk) = chunks.pop() {
         decimal.push_str(&format!("{chunk:09}"));
@@ -710,14 +710,14 @@ pub fn number_to_exponential(value: f64) -> JsString {
             mantissa.chars().filter(|ch| *ch != '.').collect::<String>(),
             exponent
                 .parse::<i32>()
-                .expect("scriptc: formatted number has an invalid exponent"),
+                .expect("js-rust: formatted number has an invalid exponent"),
         )
     } else if let Some(decimal) = plain.find('.') {
         let compact = plain.chars().filter(|ch| *ch != '.').collect::<String>();
         let first = compact
             .bytes()
             .position(|digit| digit != b'0')
-            .expect("scriptc: non-zero number formatted without a non-zero digit");
+            .expect("js-rust: non-zero number formatted without a non-zero digit");
         (
             compact[first..].to_owned(),
             decimal as i32 - first as i32 - 1,
@@ -970,7 +970,7 @@ pub fn number_to_radix_string(value: f64, radix: f64) -> JsString {
     }
     JsString::from(
         std::str::from_utf8(&buffer[integer_cursor..fraction_cursor])
-            .expect("scriptc: radix formatter emitted non-ASCII digits"),
+            .expect("js-rust: radix formatter emitted non-ASCII digits"),
     )
 }
 

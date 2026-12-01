@@ -180,7 +180,7 @@ export function computeMayThrow(mod: IrModule): { fns: Set<string>; indirect: bo
           if (MAY_THROW_LIB_FNS.has(rec["fn"] as IrLibFn)) f.throws = true;
           break;
         case "ffiCall":
-          // A native callback may run arbitrary scriptc code. With retained
+          // A native callback may run arbitrary js-rust code. With retained
           // descriptors any manifest binding may pump a previously stored
           // callback, so every FFI call is conservatively a checkpoint.
           if (

@@ -26,8 +26,8 @@ console.log(load(-1)?.config.turbo !== false ? "turbo" : "no-turbo");
 
 type EnvBag = Record<string, string | undefined> | Record<string, string>;
 function readDot(env: EnvBag): string {
-  if (env.SCRIPTC_TEST_ENV) {
-    return env.SCRIPTC_TEST_ENV;
+  if (env.JS_RUST_TEST_ENV) {
+    return env.JS_RUST_TEST_ENV;
   }
   return "(unset)";
 }
@@ -36,10 +36,10 @@ function readKey(env: EnvBag, key: string): string {
   if (value) return value;
   return "(unset)";
 }
-const bag: Record<string, string> = { SCRIPTC_TEST_ENV: "from-bag", OTHER: "x" };
+const bag: Record<string, string> = { JS_RUST_TEST_ENV: "from-bag", OTHER: "x" };
 const empty: Record<string, string> = {};
 console.log(readDot(process.env), readDot(bag), readDot(empty));
-console.log(readKey(process.env, "SCRIPTC_TEST_ENV"), readKey(bag, "OTHER"), readKey(empty, "MISSING"));
+console.log(readKey(process.env, "JS_RUST_TEST_ENV"), readKey(bag, "OTHER"), readKey(empty, "MISSING"));
 
 // Mixed-type shared fields: the arms answer DIFFERENT types and the read
 // joins them (number | string here) — narrowing tests extract as usual.

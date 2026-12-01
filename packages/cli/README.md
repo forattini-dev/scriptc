@@ -1,4 +1,4 @@
-# scriptc
+# js-rust
 
 Compile ordinary TypeScript and JavaScript to small, fast native executables or WASI WebAssembly modules — no Node, no V8, no JavaScript engine in the artifact.
 
@@ -9,17 +9,17 @@ function fib(n: number): number {
 }
 console.log(fib(30));
 
-$ scriptc run fib.ts
+$ js-rust run fib.ts
 832040
 
-$ scriptc build fib.ts -o fib && ./fib
+$ js-rust build fib.ts -o fib && ./fib
 832040
 ```
 
 ## Install
 
 ```console
-$ npm install -g scriptc
+$ npm install -g js-rust
 ```
 
 Requires Node.js 24 or newer. The default Rust backend requires Cargo and rustc. Explicit LLVM executable builds use the platform helper and runtime pack where available, plus a linker driver and SDK/sysroot; explicit C and sanitizer builds require a C compiler. Source outputs (`--emit=ir|c|rust|llvm`) require only Node. Native assembly/object output uses the matching LLVM helper.
@@ -29,7 +29,7 @@ Rust is the primary and default backend, currently targeting native builds. It e
 or falling back through C:
 
 ```console
-$ scriptc build fib.ts --backend rust -o fib-rust
+$ js-rust build fib.ts --backend rust -o fib-rust
 $ ./fib-rust
 832040
 ```
@@ -47,7 +47,7 @@ Common string searches, slicing, trimming, repetition, case conversion, and
 UTF-16 indexed access, splitting, and integer parsing are also available. Basic `process` reads (`argv`,
 `env`, platform, cwd, pid, identity, executable, architecture, and compatibility
 versions) and POSIX `path` operations are available as well. Other unsupported Rust-lane
-constructs fail with `SC3001`. Synchronous UTF-8 filesystem reads, writes,
+constructs fail with `JSR3001`. Synchronous UTF-8 filesystem reads, writes,
 appends, existence checks, directory creation/listing/removal, file removal,
 canonical paths, temporary directories, recursive removal, permissions,
 copying, and renaming throw catchable JavaScript errors with errno codes on failure.
@@ -56,15 +56,15 @@ support construction, element coercion, copies, shared subarray views, slicing,
 bulk set, Buffer encodings/concatenation, numeric reads/writes, and byte-exact
 synchronous filesystem round-trips.
 
-Rust reuses its compiled runtime through Cargo caching. Its whole-program startup cache is still pending. Explicit C/LLVM builds use a bounded persistent cache. Exact unchanged library builds validate their recorded TypeScript/module-resolution inputs and restore the generated C/LLVM unit before starting the frontend. TypeScript comment-only edits can restore validated lowered IR instead, rebasing source locations and regenerating exact-source build identity before emission; directives, JSDoc-bearing JavaScript, token edits, configuration, package resolution, and newly appearing candidates still invalidate it. Library identity getters live in a tiny C translation unit, so build-id-only changes reuse the large compiled program object and compile only that small member before rearchiving. The native cache then applies its independent toolchain checks. Unchanged executables and library archives skip native code generation and linking after fresh compiler metadata probes, while edited builds reuse stable runtime objects. Experimental provenance-source builds bypass the early frontend tier because their fetched-source registry is process state. FFI builds with archive/object inputs or ambient `system_libraries` relink every time but still reuse runtime objects. Mutable compiler input paths such as `CPATH` and `SDKROOT`, and compiler wrappers, bypass persistent native artifacts and objects so same-path dependency edits cannot go stale. Opaque archiver wrappers rebuild library program members and archives while retaining runtime-object reuse. Direct Clang, Apple's system Clang shim, `zig cc`, trusted platform archivers, and `zig ar` retain their applicable persistent tiers. Set `SCRIPTC_NO_CACHE=1` to bypass every cache or `SCRIPTC_CACHE_DIR` to choose its location; an existing POSIX override must already be private, otherwise caching is bypassed without changing its permissions.
+Rust reuses its compiled runtime through Cargo caching. Its whole-program startup cache is still pending. Explicit C/LLVM builds use a bounded persistent cache. Exact unchanged library builds validate their recorded TypeScript/module-resolution inputs and restore the generated C/LLVM unit before starting the frontend. TypeScript comment-only edits can restore validated lowered IR instead, rebasing source locations and regenerating exact-source build identity before emission; directives, JSDoc-bearing JavaScript, token edits, configuration, package resolution, and newly appearing candidates still invalidate it. Library identity getters live in a tiny C translation unit, so build-id-only changes reuse the large compiled program object and compile only that small member before rearchiving. The native cache then applies its independent toolchain checks. Unchanged executables and library archives skip native code generation and linking after fresh compiler metadata probes, while edited builds reuse stable runtime objects. Experimental provenance-source builds bypass the early frontend tier because their fetched-source registry is process state. FFI builds with archive/object inputs or ambient `system_libraries` relink every time but still reuse runtime objects. Mutable compiler input paths such as `CPATH` and `SDKROOT`, and compiler wrappers, bypass persistent native artifacts and objects so same-path dependency edits cannot go stale. Opaque archiver wrappers rebuild library program members and archives while retaining runtime-object reuse. Direct Clang, Apple's system Clang shim, `zig cc`, trusted platform archivers, and `zig ar` retain their applicable persistent tiers. Set `JS_RUST_NO_CACHE=1` to bypass every cache or `JS_RUST_CACHE_DIR` to choose its location; an existing POSIX override must already be private, otherwise caching is bypassed without changing its permissions.
 
 ## Commands
 
-- `scriptc build <file.ts>` — compile to a native executable or selected target artifact
-- `scriptc run <file.ts>` — compile and run
-- `scriptc coverage <file.ts>` — what compiles statically, and why the rest doesn't
+- `js-rust build <file.ts>` — compile to a native executable or selected target artifact
+- `js-rust run <file.ts>` — compile and run
+- `js-rust coverage <file.ts>` — what compiles statically, and why the rest doesn't
 
-`scriptc build app.ts --emit=ir|c|llvm|asm|obj` selects serialized typed IR,
+`js-rust build app.ts --emit=ir|c|llvm|asm|obj` selects serialized typed IR,
 readable C, textual LLVM IR, target assembly, or a relocatable program object
 as the one primary artifact. `--emit=exe` is the default. Assembly/object
 emission uses the matching helper on supported macOS, Linux, and Windows hosts
@@ -72,7 +72,7 @@ emission uses the matching helper on supported macOS, Linux, and Windows hosts
 Objects retain undefined `scr_*` runtime references plus the
 `scr_runtime_abi_v1` compatibility marker; they are not library archives.
 External consumption is experimental and requires the exact matching runtime.
-`scriptc build app.ts --print=native-link-info -o app.o` prints the versioned
+`js-rust build app.ts --print=native-link-info -o app.o` prints the versioned
 JSON target/runtime/link recipe without performing a link.
 `--emit=asm|obj --sanitize` is rejected until ASan pipeline parity is
 available.
@@ -85,7 +85,7 @@ reported as blockers.
 
 No annotations, no dialect, no special stdlib: the same TypeScript you run on Node, type-checked by the real TypeScript compiler. Programs outside the static tier can opt into `--dynamic`, which explicitly embeds a JavaScript engine (V8 by default in Rust; quickjs-ng in C/LLVM) for the parts that can't be static; everything else fails the build with a specific error code and usually a rewrite hint.
 
-WebAssembly uses the explicit LLVM compatibility target. The latest local WASI smoke is blocked in the C runtime; see the repository native-gate report. It emits a WASI Preview 1 `.wasm` module, and `scriptc run` supplies a WASI host. The complete executable language tier—including async, generators, timers, and `--dynamic`—is supported. APIs needing capabilities WASI P1 does not expose (network sockets/fetch, child processes, OS signals, and filesystem watching), sanitizer builds, native FFI, and library-mode archive builds are rejected with `SC3002`.
+WebAssembly uses the explicit LLVM compatibility target. The latest local WASI smoke is blocked in the C runtime; see the repository native-gate report. It emits a WASI Preview 1 `.wasm` module, and `js-rust run` supplies a WASI host. The complete executable language tier—including async, generators, timers, and `--dynamic`—is supported. APIs needing capabilities WASI P1 does not expose (network sockets/fetch, child processes, OS signals, and filesystem watching), sanitizer builds, native FFI, and library-mode archive builds are rejected with `JSR3002`.
 
 Native code can be called through an explicit, link-time C ABI manifest: declare the function signature in TypeScript, bind it to a C symbol, and build with `--ffi <manifest.json>`. See the [Native FFI guide](https://scriptc.dev/ffi).
 

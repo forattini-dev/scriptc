@@ -52,5 +52,5 @@ test.each([
     (e: Error & { signal?: string; stderr?: string }) => e,
   );
   expect(err.signal).toBe("SIGABRT");
-  expect(err.stderr).toContain(`scriptc: RangeError: ${message}`);
+  expect(err.stderr).toContain(`js-rust: RangeError: ${message}`);
 });

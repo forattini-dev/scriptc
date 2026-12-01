@@ -1,6 +1,6 @@
 // CB6 refusal fixture: the configured channel name resolves to a
 // program-authored ambient function VALUE, not the supported signature-only
-// function-declaration form. The call must refuse SC4024; it must never be
+// function-declaration form. The call must refuse JSR4024; it must never be
 // mistaken for unused capacity and silently erased.
 declare const orphan: (x: number) => void;
 

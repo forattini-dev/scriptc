@@ -9,7 +9,7 @@ test.each([
   ["type-only export-star", 'export type * from "./leaf.ts";'],
   ["named re-exports", 'export { value, bump } from "./leaf.ts";'],
 ] as const)("native namespace admission preserves %s semantics", (_name, reexport) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-native-reexports-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-native-reexports-"));
   try {
     const entry = join(directory, "main.ts");
     writeFileSync(entry, `
@@ -38,7 +38,7 @@ test.each([
   ["scalar fields", "{ count: 1 }"],
   ["nested typed fields", "{ nested: { count: 1 } }"],
 ] as const)("star exports preserve record admission for %s", (_name, value) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-native-star-identity-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-native-star-identity-"));
   try {
     const entry = join(directory, "main.ts");
     writeFileSync(entry, 'async function main() { await import("./barrel.ts"); } main();');
@@ -59,7 +59,7 @@ test.each([
   ["after a previously visited star", 'export * from "./left.ts";\n// @ts-ignore\nexport * from "./outer.ts";'],
   ["hidden by an explicit root export", 'export { conflict } from "./left.ts"; export * from "./outer.ts";'],
 ])("an ambiguous named re-export stays refused when %s", (_name, root) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-native-star-conflict-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-native-star-conflict-"));
   try {
     const entry = join(directory, "main.ts");
     writeFileSync(entry, 'async function main() { await import("./root.ts"); } main();');
@@ -75,7 +75,7 @@ test.each([
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
     expect(coverage.preflightFailed).toBe(false);
     expect(coverage.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC1090", message: expect.stringContaining("conflicting wildcard bindings") }),
+      expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("conflicting wildcard bindings") }),
     ]);
   } finally {
     rmSync(directory, { recursive: true, force: true });

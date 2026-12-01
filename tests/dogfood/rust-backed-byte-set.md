@@ -36,4 +36,4 @@ O gate completo segue pendente. A falha de import dinâmico registrada no
 baseline foi corrigida na etapa seguinte, descrita em
 `rust-module-evaluation-rejections.md`.
 
-Evidências: `/tmp/scriptc-backed-set-20260909/`.
+Evidências: `/tmp/js-rust-backed-set-20260909/`.

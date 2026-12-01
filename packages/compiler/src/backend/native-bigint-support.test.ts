@@ -14,7 +14,7 @@ test("a BigInt global emits as C and refuses LLVM before emitting source", () =>
   expect(nativeModuleBackendDiagnostics(mod, "c")).toEqual([]);
   expect(() => emitCModule(mod)).not.toThrow();
   expect(nativeModuleBackendDiagnostics(mod, "llvm")).toEqual([{
-    code: "SC3001", loc: { file: "bigint.ts", start: 0, end: 0 },
+    code: "JSR3001", loc: { file: "bigint.ts", start: 0, end: 0 },
     message: "the llvm backend does not support native BigInt values yet; use --backend rust",
   }]);
 });
@@ -31,7 +31,7 @@ test("refuses a BigInt kind test without any statically typed BigInt value", () 
   expect(nativeModuleBackendDiagnostics(mod, "rust")).toEqual([]);
   for (const backend of ["c", "llvm"] as const) {
     expect(nativeModuleBackendDiagnostics(mod, backend)).toEqual([{
-      code: "SC3001", loc,
+      code: "JSR3001", loc,
       message: `the ${backend} backend does not support native BigInt values yet; use --backend rust`,
     }]);
   }

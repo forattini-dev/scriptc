@@ -18,7 +18,7 @@
     const MessageChannel = globalThis.MessageChannel;
     const receiveMessageOnPort = (port) => (port._queue.length > 0 ? port._queue.shift() : undefined);
     class Worker {
-      constructor() { throw new Error("node:worker_threads 'Worker' is not supported in the scriptc island (the embedded engine has no worker runtime)"); }
+      constructor() { throw new Error("node:worker_threads 'Worker' is not supported in the js-rust island (the embedded engine has no worker runtime)"); }
     }
     const wt = {
       isMainThread: true, parentPort: null, threadId: 0, workerData: null, resourceLimits: {},

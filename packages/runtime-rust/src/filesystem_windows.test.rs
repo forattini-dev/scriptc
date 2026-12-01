@@ -1,7 +1,7 @@
 #[cfg(windows)]
 #[test]
 fn windows_creation_mode_chmod_and_access_use_readonly_attributes() {
-    let prefix = format!("{}\\scriptc-win-mode-", std::env::temp_dir().display());
+    let prefix = format!("{}\\js-rust-win-mode-", std::env::temp_dir().display());
     let directory = fs_mkdtemp(&string(&prefix));
     let path = string(&format!("{}\\value.txt", directory));
     fs_write_file_mode(&path, &string("first"), 0o600 as f64);

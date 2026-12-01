@@ -1,6 +1,6 @@
 // The JS INFERENCE-GAP fixture: noImplicitAny is off (this directory's
 // tsconfig), so the untyped parameter types `any` — landing exactly where
-// `any` lands in TS: SC2011 (runs with --dynamic) in a static analysis,
+// `any` lands in TS: JSR2011 (runs with --dynamic) in a static analysis,
 // compiled-dynamically under --dynamic. JSDoc-typed code right next to it
 // stays fully static.
 'use strict';

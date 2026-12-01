@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust enumerates a concretely instantiated generic Record<K, V>", async () => {
   const fixture = resolve("tests/corpus/2847-generic-record-enumeration.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-generic-record-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-generic-record-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -27,7 +27,7 @@ test("Rust enumerates a concretely instantiated generic Record<K, V>", async () 
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

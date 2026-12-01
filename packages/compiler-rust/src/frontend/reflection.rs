@@ -94,14 +94,14 @@ impl Lowerer<'_> {
         node: Node,
     ) -> Result<Option<Expr>, String> {
         let member = node.expression();
-        if std::env::var_os("SCRIPTC_TRACE_REFLECTION").is_some()
+        if std::env::var_os("JS_RUST_TRACE_REFLECTION").is_some()
             && member.kind() == SyntaxKind::PropertyAccessExpression
             && member.name().text() == "getOwnPropertySymbols"
         {
             let receiver = member.expression();
             let symbol = self.symbol(receiver);
             eprintln!(
-                "scriptc: getOwnPropertySymbols receiver={:?} text={} symbol={} standard={}",
+                "js-rust: getOwnPropertySymbols receiver={:?} text={} symbol={} standard={}",
                 receiver.kind(),
                 receiver.text(),
                 symbol,

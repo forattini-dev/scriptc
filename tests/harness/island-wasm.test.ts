@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 const backends = sanitize ? ["c", "llvm"] as const : ["rust", "c", "llvm"] as const;
 
 test.each(backends)("%s enforces the catchable WebAssembly policy in compiled modules", async (backend) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-wasm-policy-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-wasm-policy-"));
   try {
     const result = await compile(resolve("tests/fixtures/npm/divergent/wasm.ts"), {
       outDir: directory, outPath: join(directory, "program"),
@@ -19,7 +19,7 @@ test.each(backends)("%s enforces the catchable WebAssembly policy in compiled mo
     });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
     const native = await execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     });
     // Match the existing npm harness: remove only ASan's documented
     // fiber advisory, retaining every program byte and sanitizer error.
@@ -28,7 +28,7 @@ test.each(backends)("%s enforces the catchable WebAssembly policy in compiled mo
     ) : native.stderr;
     expect(stderr).toBe("");
     expect(native.stdout).toBe(
-      "WebAssembly.instantiate is not supported in scriptc binaries (the embedded engine has no wasm runtime)\n" +
+      "WebAssembly.instantiate is not supported in js-rust binaries (the embedded engine has no wasm runtime)\n" +
       "true|RuntimeError|Aborted(Error: boom)\nfalse\n" +
       "compile:true|instantiate:true|compileStreaming:true|instantiateStreaming:true|" +
       "Module:true|Instance:true|Memory:true|Table:true|Global:true|" +

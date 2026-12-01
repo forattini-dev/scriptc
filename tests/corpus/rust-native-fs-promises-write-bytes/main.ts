@@ -9,7 +9,7 @@ const adapter = {
   },
 };
 async function main(): Promise<void> {
-  const root = join(tmpdir(), `scriptc-write-bytes-${process.pid}`);
+  const root = join(tmpdir(), `js-rust-write-bytes-${process.pid}`);
   const file = join(root, "nested", "blob.bin");
   await adapter.writeFile(file, new Uint8Array([104, 105, 0, 255]));
   const back = await readFile(file);

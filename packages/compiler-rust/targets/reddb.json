@@ -18,7 +18,7 @@
   },
   "constraints": {
     "frontend": "Rust",
-    "ir": "scriptc-owned",
+    "ir": "js-rust-owned",
     "backend": "Rust",
     "engine": false,
     "compilerFallback": false,
@@ -28,7 +28,7 @@
     {
       "id": "whole-target-inventory",
       "status": "implemented",
-      "evidence": "scriptc inspect; distinguishes linkedSources from all resolver sources; records prerequisites and direct builtin import calls"
+      "evidence": "js-rust inspect; distinguishes linkedSources from all resolver sources; records prerequisites and direct builtin import calls"
     },
     {
       "id": "protected-completions",

@@ -11,4 +11,4 @@ function required(
 }
 
 const text = readFileSync(required({ manifest: "Cargo.toml" }, "manifest"), "utf8");
-console.log(text.includes('name = "scriptc-compiler"'));
+console.log(text.includes('name = "js-rust-compiler"'));

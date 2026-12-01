@@ -2,7 +2,7 @@
 
 Checkpoint on 2026-09-10 in `rust-effect-native`, HEAD `143bd19c` plus WIP.
 
-Corpus 2852 was refused by C with SC3001 because the frontend converted a
+Corpus 2852 was refused by C with JSR3001 because the frontend converted a
 boolean-only flag through a dynamic check of the whole callable flag union.
 When exactly one union arm has a structural width plan, lowering now uses
 that existing adapter and union wrapping. Ambiguous conversions retain the
@@ -36,7 +36,7 @@ Those receipts now record the failure. Reviewed extractions reduced
 lower-exprs to 11099 lines and lower-stmts to 8018; their frozen debt entries
 were reduced here. This does not change the earlier test/build results.
 
-Evidence: `/tmp/scriptc-schema-cast-20260910/`. Valid red evidence is in
+Evidence: `/tmp/js-rust-schema-cast-20260910/`. Valid red evidence is in
 `rust-retag-valid-red.log` and `planning-order-valid-red.log`; initial probes
 with invalid TS/IR are not regression evidence. Full plain/sanitized gates
 and the current-source Redwall/Bun benchmark are still pending.

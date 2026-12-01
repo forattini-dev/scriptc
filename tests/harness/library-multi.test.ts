@@ -17,17 +17,17 @@
  *                        embedder threads (one per instance — the
  *                        documented contract), independent init and
  *                        collect, a deliberate trap in A delivered to A's
- *                        sink exactly once (structured: SC4014, ma_boom,
+ *                        sink exactly once (structured: JSR4014, ma_boom,
  *                        A's ctx) while B keeps answering through and after
  *                        the trap window; B's sink never fires. Runs per
  *                        emission and once with mixed emissions (one
  *                        archive per backend).
- *   M3 profile shape     abi.localize_runtime is strictly boolean (SC4001)
+ *   M3 profile shape     abi.localize_runtime is strictly boolean (JSR4001)
  *   M4 target posture    localization is per OBJECT FORMAT: ELF and COFF
  *                        localize from any host, Mach-O runs the macOS
  *                        host linker — so a macos target off a darwin
  *                        host, and any host outside darwin/linux/win32,
- *                        refuses SC3002 before emission with the pairing
+ *                        refuses JSR3002 before emission with the pairing
  *                        named
  *
  * Thread-instanced state (the profile's abi.instance_per_thread): every
@@ -41,10 +41,10 @@
  *                        workloads: concurrent instance-local inits,
  *                        independent state and collects, a deliberate trap
  *                        on thread 0 delivered to ITS sink exactly once
- *                        (SC4014, mt_boom, its ctx) poisoning only its
+ *                        (JSR4014, mt_boom, its ctx) poisoning only its
  *                        instance while the other three keep answering
  *                        through and after the trap window; sanitized in
- *                        the SCRIPTC_SAN=1 flavor like M1/M2
+ *                        the JS_RUST_SAN=1 flavor like M1/M2
  *   M6 inspect TLS       deterministic two-thread runtime seam proving
  *                        circular-target pointers cannot cross instances
  *   M7 composition       a thread-instanced AND runtime-localized archive
@@ -57,9 +57,9 @@
  *                        precedent: the plain flavor carries an
  *                        instrumented pairing too)
  *   M9 profile shape     abi.instance_per_thread is strictly boolean
- *                        (SC4001)
+ *                        (JSR4001)
  *
- * Cross-target localization (SCRIPTC_CROSS=1 — zig on PATH, the
+ * Cross-target localization (JS_RUST_CROSS=1 — zig on PATH, the
  * library-cross lane's gate; never part of the default suites):
  *
  *   M10 cross conformance  per cross target and emission: localized a/b
@@ -71,19 +71,19 @@
  *                        libc (plus the documented win32 embedder libs)
  *   M11 cross execution  the M2 acceptance probe runs on the real target:
  *                        linux triples in the differential containers
- *                        (SCRIPTC_LINUX=1), the windows triple on the ssh
- *                        box (SCRIPTC_WIN=1) — including the M7-style
+ *                        (JS_RUST_LINUX=1), the windows triple on the ssh
+ *                        box (JS_RUST_WIN=1) — including the M7-style
  *                        thread-instanced+localized composition there
  *
  * Mobile library targets (aarch64-apple-ios, aarch64-apple-ios-simulator,
  * aarch64-linux-android — library-mode-only triples):
  *
  *   M12 admission        always-run refusal shape: an iOS triple off a
- *                        darwin host refuses SC3002 before any toolchain
+ *                        darwin host refuses JSR3002 before any toolchain
  *                        runs; near-miss mobile spellings refuse with the
  *                        supported set named; the executable lane refuses
  *                        mobile triples with the pointer to --lib
- *   M13 iOS              SCRIPTC_IOS=1 (darwin host, Xcode with the
+ *   M13 iOS              JS_RUST_IOS=1 (darwin host, Xcode with the
  *                        iPhoneOS + iPhoneSimulator SDKs, zig): localized
  *                        a/b archives build per target and emission with
  *                        M1's symbol exactness, the ambient audit, and the
@@ -93,7 +93,7 @@
  *                        four-thread instancing run, byte-for-byte against
  *                        the desktop expectations; device-arch archives
  *                        are build+link verified (no device to execute)
- *   M14 Android          SCRIPTC_ANDROID=1 (an NDK plus adb/emulator):
+ *   M14 Android          JS_RUST_ANDROID=1 (an NDK plus adb/emulator):
  *                        localized a/b archives build per emission with
  *                        the same symbol/audit bars, probes link with the
  *                        NDK's API-26 clang, and EXECUTE on an emulator
@@ -112,7 +112,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, wr
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
-import { compile, compileLibrary, IPHONEOS_MIN_VERSION, ANDROID_MIN_API, loadLibraryProfile } from "@scriptc/compiler";
+import { compile, compileLibrary, IPHONEOS_MIN_VERSION, ANDROID_MIN_API, loadLibraryProfile } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureDir = join(repoRoot, "tests/library-mode/multi");
@@ -140,11 +140,11 @@ const WIN32_EMBEDDER_LIBS = ["-ladvapi32", "-liphlpapi", "-lws2_32"];
 const normalizeProbeOut = (out: string): string =>
   process.platform === "win32" ? out.replaceAll("\r\n", "\n") : out;
 /* Suite-flavor segment (the library suites' convention): the plain and
- * SCRIPTC_SAN=1 suites may run concurrently and must never share build
+ * JS_RUST_SAN=1 suites may run concurrently and must never share build
  * dirs. */
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 const flavor = sanitize ? "san" : "plain";
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/library-multi", flavor);
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/library-multi", flavor);
 
 type Emission = "llvm" | "c";
 const EMISSIONS: Emission[] = ["llvm", "c"];
@@ -204,7 +204,7 @@ const B_SYMBOLS = ["mb_add", "mb_collect", "mb_init", "mb_set_panic_sink", "mb_s
 const PROBE_EXPECTED = `multi-a ready
 multi-b ready
 a: bump(1) x200 -> 201, calls_seen 200, trap fell through 0
-a sink: calls=1 ctx_ok=1 fields=3 code=[SC4014] symbol=[ma_boom] text_printable=1 addr_nonzero=1
+a sink: calls=1 ctx_ok=1 fields=3 code=[JSR4014] symbol=[ma_boom] text_printable=1 addr_nonzero=1
 b: concurrent sums_ok=1 adds_ok=1 reached_200=1
 b: post-trap answers ok=1
 b sink: calls=0
@@ -316,7 +316,7 @@ test("M3: abi.localize_runtime is strictly boolean", () => {
     const refused = loadLibraryProfile(path);
     expect(refused.ok).toBe(false);
     if (!refused.ok) {
-      expect(refused.diagnostics[0]!.code).toBe("SC4001");
+      expect(refused.diagnostics[0]!.code).toBe("JSR4001");
       expect(refused.diagnostics[0]!.message).toContain("abi.localize_runtime");
     }
   }
@@ -334,7 +334,7 @@ test("M3: abi.localize_runtime is strictly boolean", () => {
 
 /* ── M4: host-native posture ─────────────────────────────────────────────── */
 
-test("M4: a macos cross target refuses runtime localization off a darwin host with SC3002", async () => {
+test("M4: a macos cross target refuses runtime localization off a darwin host with JSR3002", async () => {
   const outDir = join(cacheDir, "cross-refusal");
   mkdirSync(outDir, { recursive: true });
   const profile = JSON.parse(readFileSync(join(fixtureDir, "profile_a.json"), "utf8")) as {
@@ -343,31 +343,31 @@ test("M4: a macos cross target refuses runtime localization off a darwin host wi
   profile.entry = join(fixtureDir, profile.entry);
   const profilePath = join(outDir, "profile.json");
   writeFileSync(profilePath, JSON.stringify(profile, null, 2));
-  // compileLibrary reads SCRIPTC_CC/SCRIPTC_TARGET at call time; the
+  // compileLibrary reads JS_RUST_CC/JS_RUST_TARGET at call time; the
   // refusal fires before any toolchain runs, so zig need not exist here.
   // Mach-O localization runs the macOS host linker, so a macos target is
   // exactly the pairing a non-darwin host still refuses.
   const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform")!;
-  const prevCc = process.env["SCRIPTC_CC"];
-  const prevTarget = process.env["SCRIPTC_TARGET"];
-  process.env["SCRIPTC_CC"] = "zigcc";
-  process.env["SCRIPTC_TARGET"] = "x86_64-macos";
+  const prevCc = process.env["JS_RUST_CC"];
+  const prevTarget = process.env["JS_RUST_TARGET"];
+  process.env["JS_RUST_CC"] = "zigcc";
+  process.env["JS_RUST_TARGET"] = "x86_64-macos";
   Object.defineProperty(process, "platform", { ...platformDescriptor, value: "linux" });
   try {
     const result = await compileLibrary({ profilePath, outDir });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.diagnostics[0]!.code).toBe("SC3002");
+      expect(result.diagnostics[0]!.code).toBe("JSR3002");
       expect(result.diagnostics[0]!.message).toContain("x86_64-macos");
       expect(result.diagnostics[0]!.message).toContain("runtime-localized");
       expect(result.diagnostics[0]!.message).toContain("linux hosts");
     }
   } finally {
     Object.defineProperty(process, "platform", platformDescriptor);
-    if (prevCc === undefined) delete process.env["SCRIPTC_CC"];
-    else process.env["SCRIPTC_CC"] = prevCc;
-    if (prevTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-    else process.env["SCRIPTC_TARGET"] = prevTarget;
+    if (prevCc === undefined) delete process.env["JS_RUST_CC"];
+    else process.env["JS_RUST_CC"] = prevCc;
+    if (prevTarget === undefined) delete process.env["JS_RUST_TARGET"];
+    else process.env["JS_RUST_TARGET"] = prevTarget;
   }
 });
 
@@ -375,7 +375,7 @@ test.each([
   ["aarch64-windows-gnu", "COFF localization currently requires x86_64"],
   ["x86-linux-gnu", "cross-ELF localization currently requires x86_64 or aarch64"],
 ] as const)(
-  "M4: unsupported localization object class %s refuses before emission with SC3002",
+  "M4: unsupported localization object class %s refuses before emission with JSR3002",
   async (target, reason) => {
     const outDir = join(cacheDir, `object-class-refusal-${target}`);
     mkdirSync(outDir, { recursive: true });
@@ -385,28 +385,28 @@ test.each([
     profile.entry = join(fixtureDir, profile.entry);
     const profilePath = join(outDir, "profile.json");
     writeFileSync(profilePath, JSON.stringify(profile, null, 2));
-    const prevCc = process.env["SCRIPTC_CC"];
-    const prevTarget = process.env["SCRIPTC_TARGET"];
-    process.env["SCRIPTC_CC"] = "zigcc";
-    process.env["SCRIPTC_TARGET"] = target;
+    const prevCc = process.env["JS_RUST_CC"];
+    const prevTarget = process.env["JS_RUST_TARGET"];
+    process.env["JS_RUST_CC"] = "zigcc";
+    process.env["JS_RUST_TARGET"] = target;
     try {
       const result = await compileLibrary({ profilePath, outDir });
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.diagnostics[0]!.code).toBe("SC3002");
+        expect(result.diagnostics[0]!.code).toBe("JSR3002");
         expect(result.diagnostics[0]!.message).toContain(target);
         expect(result.diagnostics[0]!.message).toContain(reason);
       }
     } finally {
-      if (prevCc === undefined) delete process.env["SCRIPTC_CC"];
-      else process.env["SCRIPTC_CC"] = prevCc;
-      if (prevTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-      else process.env["SCRIPTC_TARGET"] = prevTarget;
+      if (prevCc === undefined) delete process.env["JS_RUST_CC"];
+      else process.env["JS_RUST_CC"] = prevCc;
+      if (prevTarget === undefined) delete process.env["JS_RUST_TARGET"];
+      else process.env["JS_RUST_TARGET"] = prevTarget;
     }
   },
 );
 
-test("M4: an unsupported native host refuses runtime localization with SC3002", async () => {
+test("M4: an unsupported native host refuses runtime localization with JSR3002", async () => {
   const outDir = join(cacheDir, "native-refusal");
   mkdirSync(outDir, { recursive: true });
   const profile = JSON.parse(readFileSync(join(fixtureDir, "profile_a.json"), "utf8")) as {
@@ -416,25 +416,25 @@ test("M4: an unsupported native host refuses runtime localization with SC3002", 
   const profilePath = join(outDir, "profile.json");
   writeFileSync(profilePath, JSON.stringify(profile, null, 2));
   const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform")!;
-  const prevCc = process.env["SCRIPTC_CC"];
-  const prevTarget = process.env["SCRIPTC_TARGET"];
-  delete process.env["SCRIPTC_CC"];
-  delete process.env["SCRIPTC_TARGET"];
+  const prevCc = process.env["JS_RUST_CC"];
+  const prevTarget = process.env["JS_RUST_TARGET"];
+  delete process.env["JS_RUST_CC"];
+  delete process.env["JS_RUST_TARGET"];
   Object.defineProperty(process, "platform", { ...platformDescriptor, value: "freebsd" });
   try {
     const result = await compileLibrary({ profilePath, outDir });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.diagnostics[0]!.code).toBe("SC3002");
+      expect(result.diagnostics[0]!.code).toBe("JSR3002");
       expect(result.diagnostics[0]!.message).toContain("freebsd");
       expect(result.diagnostics[0]!.message).toContain("runtime-localized");
     }
   } finally {
     Object.defineProperty(process, "platform", platformDescriptor);
-    if (prevCc === undefined) delete process.env["SCRIPTC_CC"];
-    else process.env["SCRIPTC_CC"] = prevCc;
-    if (prevTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-    else process.env["SCRIPTC_TARGET"] = prevTarget;
+    if (prevCc === undefined) delete process.env["JS_RUST_CC"];
+    else process.env["JS_RUST_CC"] = prevCc;
+    if (prevTarget === undefined) delete process.env["JS_RUST_TARGET"];
+    else process.env["JS_RUST_TARGET"] = prevTarget;
   }
 });
 
@@ -455,10 +455,10 @@ test.skipIf(process.platform !== "darwin" && process.platform !== "linux")(
     writeFileSync(profilePath, JSON.stringify(profile, null, 2));
 
     const oldPath = process.env["PATH"];
-    const oldCc = process.env["SCRIPTC_CC"];
-    const oldTarget = process.env["SCRIPTC_TARGET"];
-    const oldRealAr = process.env["SCRIPTC_TEST_REAL_AR"];
-    const oldForbiddenOutput = process.env["SCRIPTC_TEST_FORBIDDEN_ARCHIVE_OUTPUT"];
+    const oldCc = process.env["JS_RUST_CC"];
+    const oldTarget = process.env["JS_RUST_TARGET"];
+    const oldRealAr = process.env["JS_RUST_TEST_REAL_AR"];
+    const oldForbiddenOutput = process.env["JS_RUST_TEST_FORBIDDEN_ARCHIVE_OUTPUT"];
     const originalAr = (oldPath ?? "")
       .split(delimiter)
       .map((entry) => join(entry === "" ? process.cwd() : entry, "ar"))
@@ -470,21 +470,21 @@ test.skipIf(process.platform !== "darwin" && process.platform !== "linux")(
       wrapper,
       `#!/bin/sh
 for arg in "$@"; do
-  if [ "$arg" = "$SCRIPTC_TEST_FORBIDDEN_ARCHIVE_OUTPUT" ]; then
+  if [ "$arg" = "$JS_RUST_TEST_FORBIDDEN_ARCHIVE_OUTPUT" ]; then
     echo "archiver received caller-visible output" >&2
     exit 97
   fi
 done
-exec "$SCRIPTC_TEST_REAL_AR" "$@"
+exec "$JS_RUST_TEST_REAL_AR" "$@"
 `,
     );
     chmodSync(wrapper, 0o755);
 
     process.env["PATH"] = `${binDir}${delimiter}${oldPath ?? ""}`;
-    process.env["SCRIPTC_TEST_REAL_AR"] = originalAr!;
-    process.env["SCRIPTC_TEST_FORBIDDEN_ARCHIVE_OUTPUT"] = outPath;
-    delete process.env["SCRIPTC_CC"];
-    delete process.env["SCRIPTC_TARGET"];
+    process.env["JS_RUST_TEST_REAL_AR"] = originalAr!;
+    process.env["JS_RUST_TEST_FORBIDDEN_ARCHIVE_OUTPUT"] = outPath;
+    delete process.env["JS_RUST_CC"];
+    delete process.env["JS_RUST_TARGET"];
     try {
       const result = await compileLibrary({ profilePath, outDir, outPath, sanitize });
       expect(result.ok, result.ok ? undefined : result.diagnostics.map((d) => `${d.code}: ${d.message}`).join("\n")).toBe(true);
@@ -492,14 +492,14 @@ exec "$SCRIPTC_TEST_REAL_AR" "$@"
     } finally {
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldCc === undefined) delete process.env["SCRIPTC_CC"];
-      else process.env["SCRIPTC_CC"] = oldCc;
-      if (oldTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-      else process.env["SCRIPTC_TARGET"] = oldTarget;
-      if (oldRealAr === undefined) delete process.env["SCRIPTC_TEST_REAL_AR"];
-      else process.env["SCRIPTC_TEST_REAL_AR"] = oldRealAr;
-      if (oldForbiddenOutput === undefined) delete process.env["SCRIPTC_TEST_FORBIDDEN_ARCHIVE_OUTPUT"];
-      else process.env["SCRIPTC_TEST_FORBIDDEN_ARCHIVE_OUTPUT"] = oldForbiddenOutput;
+      if (oldCc === undefined) delete process.env["JS_RUST_CC"];
+      else process.env["JS_RUST_CC"] = oldCc;
+      if (oldTarget === undefined) delete process.env["JS_RUST_TARGET"];
+      else process.env["JS_RUST_TARGET"] = oldTarget;
+      if (oldRealAr === undefined) delete process.env["JS_RUST_TEST_REAL_AR"];
+      else process.env["JS_RUST_TEST_REAL_AR"] = oldRealAr;
+      if (oldForbiddenOutput === undefined) delete process.env["JS_RUST_TEST_FORBIDDEN_ARCHIVE_OUTPUT"];
+      else process.env["JS_RUST_TEST_FORBIDDEN_ARCHIVE_OUTPUT"] = oldForbiddenOutput;
     }
   },
 );
@@ -569,7 +569,7 @@ function buildThreadProbe(
 }
 
 const THREADED_EXPECTED = `t0: bump x100 -> 101, calls_seen 100, sums_ok=1, clocks_ok=1, index_ok=1, trap fell through 0
-t0 sink: calls=1 ctx_ok=1 fields=3 code=[SC4014] symbol=[mt_boom] addr_nonzero=1
+t0 sink: calls=1 ctx_ok=1 fields=3 code=[JSR4014] symbol=[mt_boom] addr_nonzero=1
 t1: bump x150 -> 151, calls_seen 150, sums_ok=1, clocks_ok=1, index_ok=1, post_ok=1
 t2: bump x200 -> 201, calls_seen 200, sums_ok=1, clocks_ok=1, index_ok=1, post_ok=1
 t3: bump x250 -> 251, calls_seen 250, sums_ok=1, clocks_ok=1, index_ok=1, post_ok=1
@@ -632,7 +632,7 @@ localizationTest("M7: thread-instanced and runtime-localized archives compose in
   // thread-local storage adds no external definitions (M1's one Darwin
   // ASan image-registration common included in a sanitized build), and the
   // TLS access machinery undefineds are the platform runtime's, never
-  // scriptc's.
+  // js-rust's.
   const { defined, undef } = nmSymbols(archiveT);
   const toolchainDefinitions = sanitize
     ? [process.platform === "darwin" ? "___asan_globals_registered" : "__asan_globals_registered"]
@@ -650,7 +650,7 @@ localizationTest("M7: thread-instanced and runtime-localized archives compose in
   expect(run.status).toBe(0);
   expect(normalizeProbeOut(run.stdout)).toBe(`multi-b ready
 t0: bump x100 -> 101, calls_seen 100, sums_ok=1, index_ok=1, trap fell through 0
-t0 sink: calls=1 ctx_ok=1 code=[SC4014] symbol=[mt_boom]
+t0 sink: calls=1 ctx_ok=1 code=[JSR4014] symbol=[mt_boom]
 t1: bump x200 -> 201, calls_seen 200, sums_ok=1, index_ok=1, post_ok=1
 b: sums_ok=1 adds_ok=1 post_ok=1
 other sinks: t1=0 b=0
@@ -704,7 +704,7 @@ test("M9: abi.instance_per_thread is strictly boolean", () => {
     const refused = loadLibraryProfile(path);
     expect(refused.ok).toBe(false);
     if (!refused.ok) {
-      expect(refused.diagnostics[0]!.code).toBe("SC4001");
+      expect(refused.diagnostics[0]!.code).toBe("JSR4001");
       expect(refused.diagnostics[0]!.message).toContain("abi.instance_per_thread");
     }
   }
@@ -719,13 +719,13 @@ test("M9: abi.instance_per_thread is strictly boolean", () => {
   }
 });
 
-/* ── M10/M11: cross-target localization (SCRIPTC_CROSS=1) ─────────────────
+/* ── M10/M11: cross-target localization (JS_RUST_CROSS=1) ─────────────────
  * Gated exactly like library-cross.test.ts: zig on PATH is the lane's hard
  * requirement, execution legs additionally gate on the docker daemon
- * (SCRIPTC_LINUX=1) and the ssh box (SCRIPTC_WIN=1). Never part of the
+ * (JS_RUST_LINUX=1) and the ssh box (JS_RUST_WIN=1). Never part of the
  * default suites. */
 
-const crossOn = process.env["SCRIPTC_CROSS"] === "1";
+const crossOn = process.env["JS_RUST_CROSS"] === "1";
 
 /* The embedder-relevant cross list (library-cross's, minus the macos
  * triple off darwin hosts — Mach-O localization runs the macOS host
@@ -740,7 +740,7 @@ const CROSS_TARGETS = [
 ] as const;
 type CrossTarget = (typeof CROSS_TARGETS)[number];
 
-/** buildInstance with SCRIPTC_CC/SCRIPTC_TARGET threaded through the env
+/** buildInstance with JS_RUST_CC/JS_RUST_TARGET threaded through the env
  * the cc driver reads (the library-cross pattern — tests in this file run
  * sequentially and every build is awaited, so the flips never interleave).
  * Cross builds are plain-flavor: the sanitized lanes stay host contracts. */
@@ -763,10 +763,10 @@ function buildInstanceCross(
       profile.entry = join(fixtureDir, profile.entry);
       const profilePath = join(outDir, "profile.json");
       writeFileSync(profilePath, JSON.stringify(profile, null, 2));
-      const prevCc = process.env["SCRIPTC_CC"];
-      const prevTarget = process.env["SCRIPTC_TARGET"];
-      process.env["SCRIPTC_CC"] = "zigcc";
-      process.env["SCRIPTC_TARGET"] = target;
+      const prevCc = process.env["JS_RUST_CC"];
+      const prevTarget = process.env["JS_RUST_TARGET"];
+      process.env["JS_RUST_CC"] = "zigcc";
+      process.env["JS_RUST_TARGET"] = target;
       try {
         const result = await compileLibrary({ profilePath, outDir });
         if (!result.ok) {
@@ -775,10 +775,10 @@ function buildInstanceCross(
         expect(result.backend).toBe(emission);
         return result.archivePath;
       } finally {
-        if (prevCc === undefined) delete process.env["SCRIPTC_CC"];
-        else process.env["SCRIPTC_CC"] = prevCc;
-        if (prevTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-        else process.env["SCRIPTC_TARGET"] = prevTarget;
+        if (prevCc === undefined) delete process.env["JS_RUST_CC"];
+        else process.env["JS_RUST_CC"] = prevCc;
+        if (prevTarget === undefined) delete process.env["JS_RUST_TARGET"];
+        else process.env["JS_RUST_TARGET"] = prevTarget;
       }
     })();
     built.set(key, archive);
@@ -813,7 +813,7 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
     try {
       execFileSync("zig", ["version"], { encoding: "utf8" });
     } catch {
-      throw new Error("SCRIPTC_CROSS=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
+      throw new Error("JS_RUST_CROSS=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
     }
   });
 
@@ -842,8 +842,8 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
 
   /* ── M11: execution where infrastructure exists ─────────────────────── */
   describe("M11 execution probes", () => {
-    const linuxOn = process.env["SCRIPTC_LINUX"] === "1";
-    const winOn = process.env["SCRIPTC_WIN"] === "1";
+    const linuxOn = process.env["JS_RUST_LINUX"] === "1";
+    const winOn = process.env["JS_RUST_WIN"] === "1";
     const nodeVersion = (): string => readFileSync(join(repoRoot, ".node-version"), "utf8").trim();
 
     test.skipIf(!linuxOn).for([
@@ -883,8 +883,8 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
     test.skipIf(!winOn).for(EMISSIONS)(
       "M11: the two-instance probe runs on the Windows box (%s emission)",
       async (emission) => {
-        const host = process.env["SCRIPTC_WIN_HOST"] ?? "windows-dev";
-        const dirWin = "C:\\Users\\rdp\\work\\scriptc-mloc-lane";
+        const host = process.env["JS_RUST_WIN_HOST"] ?? "windows-dev";
+        const dirWin = "C:\\Users\\rdp\\work\\js-rust-mloc-lane";
         const archiveA = await buildInstanceCross("a", emission, "x86_64-windows-gnu");
         const archiveB = await buildInstanceCross("b", emission, "x86_64-windows-gnu");
         const probe = buildCrossProbe(
@@ -897,7 +897,7 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
           execFileSync("ssh", ["-o", "ConnectTimeout=15", host, cmd], { encoding: "utf8", timeout: 120_000 });
         try {
           ssh(`cmd /c if not exist ${dirWin} mkdir ${dirWin}`);
-          execFileSync("scp", ["-q", probe, `${host}:C:/Users/rdp/work/scriptc-mloc-lane/probe-${emission}.exe`], {
+          execFileSync("scp", ["-q", probe, `${host}:C:/Users/rdp/work/js-rust-mloc-lane/probe-${emission}.exe`], {
             timeout: 120_000,
           });
           const out = ssh(`cd /d ${dirWin} && probe-${emission}.exe`);
@@ -918,8 +918,8 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
     test.skipIf(!winOn)(
       "M11: a thread-instanced and runtime-localized archive runs on the Windows box",
       async () => {
-        const host = process.env["SCRIPTC_WIN_HOST"] ?? "windows-dev";
-        const dirWin = "C:\\Users\\rdp\\work\\scriptc-mloc-lane-t";
+        const host = process.env["JS_RUST_WIN_HOST"] ?? "windows-dev";
+        const dirWin = "C:\\Users\\rdp\\work\\js-rust-mloc-lane-t";
         const key = "x-t-llvm-win";
         let archive = built.get(key);
         if (archive === undefined) {
@@ -936,10 +936,10 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
             profile.abi["localize_runtime"] = true;
             const profilePath = join(outDir, "profile.json");
             writeFileSync(profilePath, JSON.stringify(profile, null, 2));
-            const prevCc = process.env["SCRIPTC_CC"];
-            const prevTarget = process.env["SCRIPTC_TARGET"];
-            process.env["SCRIPTC_CC"] = "zigcc";
-            process.env["SCRIPTC_TARGET"] = "x86_64-windows-gnu";
+            const prevCc = process.env["JS_RUST_CC"];
+            const prevTarget = process.env["JS_RUST_TARGET"];
+            process.env["JS_RUST_CC"] = "zigcc";
+            process.env["JS_RUST_TARGET"] = "x86_64-windows-gnu";
             try {
               const result = await compileLibrary({ profilePath, outDir });
               if (!result.ok) {
@@ -947,10 +947,10 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
               }
               return result.archivePath;
             } finally {
-              if (prevCc === undefined) delete process.env["SCRIPTC_CC"];
-              else process.env["SCRIPTC_CC"] = prevCc;
-              if (prevTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-              else process.env["SCRIPTC_TARGET"] = prevTarget;
+              if (prevCc === undefined) delete process.env["JS_RUST_CC"];
+              else process.env["JS_RUST_CC"] = prevCc;
+              if (prevTarget === undefined) delete process.env["JS_RUST_TARGET"];
+              else process.env["JS_RUST_TARGET"] = prevTarget;
             }
           })();
           built.set(key, archive);
@@ -965,7 +965,7 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
           execFileSync("ssh", ["-o", "ConnectTimeout=15", host, cmd], { encoding: "utf8", timeout: 120_000 });
         try {
           ssh(`cmd /c if not exist ${dirWin} mkdir ${dirWin}`);
-          execFileSync("scp", ["-q", probe, `${host}:C:/Users/rdp/work/scriptc-mloc-lane-t/probe-t.exe`], {
+          execFileSync("scp", ["-q", probe, `${host}:C:/Users/rdp/work/js-rust-mloc-lane-t/probe-t.exe`], {
             timeout: 120_000,
           });
           const out = ssh(`cd /d ${dirWin} && probe-t.exe`);
@@ -985,9 +985,9 @@ describe.skipIf(!crossOn)("cross-target localization", () => {
 
 /* ── M12–M14: mobile library targets ──────────────────────────────────────
  * M12 runs everywhere (pure admission shape, no toolchain). The executed
- * lanes are env-gated like M10/M11: SCRIPTC_IOS=1 needs a darwin host with
+ * lanes are env-gated like M10/M11: JS_RUST_IOS=1 needs a darwin host with
  * Xcode's iPhoneOS/iPhoneSimulator SDKs, zig, and a bootable simulator;
- * SCRIPTC_ANDROID=1 needs an NDK plus adb (a running emulator/device is
+ * JS_RUST_ANDROID=1 needs an NDK plus adb (a running emulator/device is
  * reused; otherwise a headless arm64 AVD is created and booted). Mobile
  * builds are plain-flavor: the sanitized lanes stay host contracts. */
 
@@ -998,30 +998,30 @@ const MOBILE_TARGETS = [
 ] as const;
 type MobileTarget = (typeof MOBILE_TARGETS)[number];
 
-const iosOn = process.env["SCRIPTC_IOS"] === "1";
-const androidOn = process.env["SCRIPTC_ANDROID"] === "1";
+const iosOn = process.env["JS_RUST_IOS"] === "1";
+const androidOn = process.env["JS_RUST_ANDROID"] === "1";
 
-/** Run a fixture build with SCRIPTC_CC/SCRIPTC_TARGET threaded through the
+/** Run a fixture build with JS_RUST_CC/JS_RUST_TARGET threaded through the
  * env the cc driver reads (the buildInstanceCross pattern, for arbitrary
  * fixture profiles). */
 async function withMobileTarget<T>(target: string, body: () => Promise<T>): Promise<T> {
-  const prevCc = process.env["SCRIPTC_CC"];
-  const prevTarget = process.env["SCRIPTC_TARGET"];
-  process.env["SCRIPTC_CC"] = "zigcc";
-  process.env["SCRIPTC_TARGET"] = target;
+  const prevCc = process.env["JS_RUST_CC"];
+  const prevTarget = process.env["JS_RUST_TARGET"];
+  process.env["JS_RUST_CC"] = "zigcc";
+  process.env["JS_RUST_TARGET"] = target;
   try {
     return await body();
   } finally {
-    if (prevCc === undefined) delete process.env["SCRIPTC_CC"];
-    else process.env["SCRIPTC_CC"] = prevCc;
-    if (prevTarget === undefined) delete process.env["SCRIPTC_TARGET"];
-    else process.env["SCRIPTC_TARGET"] = prevTarget;
+    if (prevCc === undefined) delete process.env["JS_RUST_CC"];
+    else process.env["JS_RUST_CC"] = prevCc;
+    if (prevTarget === undefined) delete process.env["JS_RUST_TARGET"];
+    else process.env["JS_RUST_TARGET"] = prevTarget;
   }
 }
 
 /* ── M12: admission (always runs — no toolchain, no SDKs) ────────────────── */
 
-test("M12: an iOS target refuses library builds off a darwin host with SC3002", async () => {
+test("M12: an iOS target refuses library builds off a darwin host with JSR3002", async () => {
   const outDir = join(cacheDir, "mobile-host-refusal");
   mkdirSync(outDir, { recursive: true });
   const profile = JSON.parse(readFileSync(join(fixtureDir, "profile_a.json"), "utf8")) as {
@@ -1039,7 +1039,7 @@ test("M12: an iOS target refuses library builds off a darwin host with SC3002", 
       const result = await compileLibrary({ profilePath, outDir });
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.diagnostics[0]!.code).toBe("SC3002");
+        expect(result.diagnostics[0]!.code).toBe("JSR3002");
         expect(result.diagnostics[0]!.message).toContain("aarch64-apple-ios");
         expect(result.diagnostics[0]!.message).toContain("macOS hosts");
       }
@@ -1064,7 +1064,7 @@ test.each(["aarch64-ios", "x86_64-linux-android", "armv7-linux-androideabi"])(
       const result = await compileLibrary({ profilePath, outDir });
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.diagnostics[0]!.code).toBe("SC3002");
+        expect(result.diagnostics[0]!.code).toBe("JSR3002");
         expect(result.diagnostics[0]!.message).toContain(target);
         for (const supported of MOBILE_TARGETS) {
           expect(result.diagnostics[0]!.message).toContain(supported);
@@ -1085,9 +1085,9 @@ test.each(MOBILE_TARGETS)(
       const result = await compile(entry, { outDir, outPath: join(outDir, "main") });
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.diagnostics[0]!.code).toBe("SC3002");
+        expect(result.diagnostics[0]!.code).toBe("JSR3002");
         expect(result.diagnostics[0]!.message).toContain(target);
-        expect(result.diagnostics[0]!.message).toContain("SCRIPTC_CC=zigcc scriptc build --lib --profile <profile.json>");
+        expect(result.diagnostics[0]!.message).toContain("JS_RUST_CC=zigcc js-rust build --lib --profile <profile.json>");
       }
     });
   },
@@ -1121,7 +1121,7 @@ test("M12: Android emulator port claims skip live serials and do not collide", (
   }
 });
 
-/* ── M13: iOS (SCRIPTC_IOS=1) ─────────────────────────────────────────────── */
+/* ── M13: iOS (JS_RUST_IOS=1) ─────────────────────────────────────────────── */
 
 const APPLE_MOBILE_TARGETS = ["aarch64-apple-ios", "aarch64-apple-ios-simulator"] as const;
 
@@ -1204,7 +1204,7 @@ function ensureBootedSimulator(): string {
   }
   const candidate = devices[0];
   if (candidate === undefined) {
-    throw new Error("SCRIPTC_IOS=1 needs at least one available simulator (xcrun simctl list devices available).");
+    throw new Error("JS_RUST_IOS=1 needs at least one available simulator (xcrun simctl list devices available).");
   }
   execFileSync("xcrun", ["simctl", "boot", candidate.udid]);
   bootedSimulator = { udid: candidate.udid, bootedByUs: true };
@@ -1217,13 +1217,13 @@ function ensureBootedSimulator(): string {
   return candidate.udid;
 }
 
-describe.skipIf(!iosOn)("mobile targets: iOS (SCRIPTC_IOS=1)", () => {
+describe.skipIf(!iosOn)("mobile targets: iOS (JS_RUST_IOS=1)", () => {
   afterAll(() => {
     shutdownOwnedSimulator();
   });
 
   test("the iOS toolchain is present", () => {
-    // Fail, never skip: SCRIPTC_IOS=1 promises an iOS verdict.
+    // Fail, never skip: JS_RUST_IOS=1 promises an iOS verdict.
     for (const sdk of ["iphoneos", "iphonesimulator"] as const) {
       const path = execFileSync("xcrun", ["--sdk", sdk, "--show-sdk-path"], { encoding: "utf8" }).trim();
       expect(path, `xcrun --sdk ${sdk} --show-sdk-path`).not.toBe("");
@@ -1320,7 +1320,7 @@ describe.skipIf(!iosOn)("mobile targets: iOS (SCRIPTC_IOS=1)", () => {
   });
 });
 
-/* ── M14: Android (SCRIPTC_ANDROID=1) ─────────────────────────────────────── */
+/* ── M14: Android (JS_RUST_ANDROID=1) ─────────────────────────────────────── */
 
 /** The SDK roots the NDK/emulator discovery searches: the explicit
  * environment first, then the platform-default install location. */
@@ -1370,7 +1370,7 @@ function buildAndroidProbe(archives: string[], source: string, tag: string): str
   mkdirSync(outDir, { recursive: true });
   const bin = join(outDir, `probe-${tag}`);
   const clang = androidNdkClang();
-  if (clang === null) throw new Error("SCRIPTC_ANDROID=1 needs an NDK (ANDROID_NDK_ROOT or <sdk>/ndk).");
+  if (clang === null) throw new Error("JS_RUST_ANDROID=1 needs an NDK (ANDROID_NDK_ROOT or <sdk>/ndk).");
   execFileSync(clang, [
     `--target=aarch64-linux-android${ANDROID_MIN_API}`,
     "-std=c11",
@@ -1405,11 +1405,11 @@ type AndroidDevice =
 
 let androidDevice: AndroidDevice | null = null;
 const ANDROID_LANE_OWNER = `${process.pid}-${randomUUID()}`;
-const ANDROID_LANE_AVD = `scriptc-mobile-lane-${ANDROID_LANE_OWNER}`;
+const ANDROID_LANE_AVD = `js-rust-mobile-lane-${ANDROID_LANE_OWNER}`;
 const ANDROID_PORT_MIN = 5554;
 const ANDROID_PORT_MAX = 5682;
-const ANDROID_PORT_LOCK_ROOT = join(tmpdir(), "scriptc-mobile-emulator-ports");
-const ANDROID_AVD_OWNER_FILE = ".scriptc-owner";
+const ANDROID_PORT_LOCK_ROOT = join(tmpdir(), "js-rust-mobile-emulator-ports");
+const ANDROID_AVD_OWNER_FILE = ".js-rust-owner";
 
 function adbDevices(adb: string): string[] {
   return execFileSync(adb, ["devices"], { encoding: "utf8" })
@@ -1605,7 +1605,7 @@ async function ensureAndroidDevice(): Promise<string> {
   })();
   if (image === null) {
     throw new Error(
-      "SCRIPTC_ANDROID=1 needs a compatible running device or an installed API-26+ arm64-v8a system image " +
+      "JS_RUST_ANDROID=1 needs a compatible running device or an installed API-26+ arm64-v8a system image " +
         "(sdkmanager 'system-images;android-<api>;google_apis;arm64-v8a') to boot one.",
     );
   }
@@ -1684,7 +1684,7 @@ async function ensureAndroidDevice(): Promise<string> {
 /** Push a probe and run it on the device, returning its stdout. */
 function adbRun(serial: string, probe: string, tag: string): string {
   const adb = androidTool("adb");
-  const remote = `/data/local/tmp/scriptc-mobile-lane-${tag}`;
+  const remote = `/data/local/tmp/js-rust-mobile-lane-${tag}`;
   execFileSync(adb, ["-s", serial, "push", probe, remote], { timeout: 60_000 });
   try {
     return execFileSync(adb, ["-s", serial, "shell", `chmod 755 ${remote} && ${remote}`], {
@@ -1700,13 +1700,13 @@ function adbRun(serial: string, probe: string, tag: string): string {
   }
 }
 
-describe.skipIf(!androidOn)("mobile targets: Android (SCRIPTC_ANDROID=1)", () => {
+describe.skipIf(!androidOn)("mobile targets: Android (JS_RUST_ANDROID=1)", () => {
   afterAll(() => {
     stopOwnedAndroidDevice();
   });
 
   test("the Android toolchain is present", () => {
-    // Fail, never skip: SCRIPTC_ANDROID=1 promises an Android verdict.
+    // Fail, never skip: JS_RUST_ANDROID=1 promises an Android verdict.
     expect(androidNdkClang(), "an NDK (ANDROID_NDK_ROOT or <sdk>/ndk)").not.toBeNull();
     execFileSync("zig", ["version"], { encoding: "utf8" });
   });

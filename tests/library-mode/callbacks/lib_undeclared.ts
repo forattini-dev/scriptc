@@ -1,6 +1,6 @@
 // CB6 refusal fixture: `sneaky` is a program-authored signature-only
 // ambient function the profile's channels do not declare — with a declared
-// callback surface, calling it refuses SC4024 (the author reached for the
+// callback surface, calling it refuses JSR4024 (the author reached for the
 // host seam the profile does not provide). With the callbacks section
 // stripped, the same source keeps Node's ambient ReferenceError semantics
 // (the standing guarantee's behavioral half).

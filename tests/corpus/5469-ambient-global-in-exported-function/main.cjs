@@ -1,6 +1,6 @@
 "use strict";
 
-const globalOrigin = Symbol.for("scriptc.globalOrigin.1");
+const globalOrigin = Symbol.for("js-rust.globalOrigin.1");
 
 function getGlobalOrigin() {
   return globalThis[globalOrigin];

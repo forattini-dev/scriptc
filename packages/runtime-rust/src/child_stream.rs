@@ -132,7 +132,7 @@ fn child_stream_start(stream: &JsChildStream) {
     stream.with_mut(|stream| stream.receiver = Some(receiver));
     // Node listeners retain their bounded one-chunk backpressure boundary.
     let worker = std::thread::Builder::new()
-        .name("scriptc-child-pipe".to_owned())
+        .name("js-rust-child-pipe".to_owned())
         .spawn(move || {
             loop {
                 let mut buffer = vec![0_u8; 65_536];

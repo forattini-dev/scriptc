@@ -15,12 +15,12 @@ const cases = [
 const differentialCases: Array<{ backend: "rust" | "llvm" | "c"; file: string; stdout: string }> = (["rust", "llvm", "c"] as const).flatMap(backend => cases.map(([file, stdout]) => ({ backend, file, stdout })));
 differentialCases.push({ backend: "rust", file: "3374-js-object-rest-symbol.js", stdout: "secret undefined\nvisible\n" });
 test.each(differentialCases)("$backend: $file matches Node with fresh shallow rest", async ({ backend, file, stdout }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-js-object-rest-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-js-object-rest-"));
   try {
     const entry = resolve("tests/corpus", file);
     const result = await compile(entry, {
       backend, allowEngine: false, optimization: "dev",
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
       outDir: dir, outPath: join(dir, "program"),
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
@@ -29,7 +29,7 @@ test.each(differentialCases)("$backend: $file matches Node with fresh shallow re
     expect(result.runtimeFences).toEqual([]);
     const [node, native] = await Promise.all([
       runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]),
-      runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+      runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
     ]);
     expect(node.code).toBe(0);
     expect(node.signal).toBe(null);
@@ -49,28 +49,28 @@ test.each([
   { backend: "llvm", file: "source-boundary.js" },
   { backend: "c", file: "source-boundary.js" },
 ] as const)("$backend: $file retains a named refusal outside ordinary data objects", async ({ backend, file }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-js-object-rest-boundary-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-js-object-rest-boundary-"));
   try {
     const result = await compile(resolve("tests/fixtures/checked-dynamic-object-rest", file), {
       backend, allowEngine: false, optimization: "dev", outDir: dir, outPath: join(dir, "program"),
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString("utf8")).toBe(0);
     expect(native.signal).toBe(null);
-    const line = "SC1031 scriptc SC1031: checked-dynamic object rest requires an ordinary object without descriptor-defined properties\n";
+    const line = "JSR1031 js-rust JSR1031: checked-dynamic object rest requires an ordinary object without descriptor-defined properties\n";
     expect(native.stdout.toString("utf8")).toBe(line.repeat(file === "source-boundary.js" ? 5 : 1));
     expect(native.stderr.toString("utf8")).toBe("");
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
 test.each(["llvm", "c"] as const)("%s: descriptor-defined modules retain a compiler refusal for object rest", async backend => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-js-object-rest-descriptor-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-js-object-rest-descriptor-"));
   try {
     const entry = resolve("tests/fixtures/checked-dynamic-object-rest/descriptor-boundary.js");
-    const diagnostic = expect.objectContaining({ code: "SC3001", message: expect.stringContaining("object rest in a module with dyn.defineProps") });
+    const diagnostic = expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("object rest in a module with dyn.defineProps") });
     expect(analyze(entry, { backend, allowEngine: false }).coverage.diagnostics).toEqual(expect.arrayContaining([diagnostic]));
     for (const outputKind of ["native", backend] as const) {
       const result = await compile(entry, { backend, outputKind, allowEngine: false, optimization: "dev", outDir: dir, outPath: join(dir, outputKind) });

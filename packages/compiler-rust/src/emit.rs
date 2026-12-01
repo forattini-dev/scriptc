@@ -238,12 +238,12 @@ pub fn rust(module: &Module) -> Result<String, String> {
 }
 
 pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String> {
-    let tracing = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
+    let tracing = std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1");
     let mut stamp = std::time::Instant::now();
     let mut mark = |name: &str| {
         if tracing {
             eprintln!(
-                "scriptc: emission {name} ({} ms)",
+                "js-rust: emission {name} ({} ms)",
                 stamp.elapsed().as_millis()
             );
         }
@@ -254,9 +254,9 @@ pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String>
     async_normalize::normalize(&mut normalized);
     mark("normalization");
     let dead_locals = crate::ir::optimize::eliminate_dead_locals(&mut normalized);
-    if std::env::var("SCRIPTC_TRACE_DCE").is_ok_and(|value| value == "1") {
+    if std::env::var("JS_RUST_TRACE_DCE").is_ok_and(|value| value == "1") {
         eprintln!(
-            "scriptc: DCE removed {} locals, {} declarations, and {} assignments; preserved {} effectful expressions",
+            "js-rust: DCE removed {} locals, {} declarations, and {} assignments; preserved {} effectful expressions",
             dead_locals.locals,
             dead_locals.declarations,
             dead_locals.assignments,
@@ -265,7 +265,7 @@ pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String>
     }
     mark("dead local elimination");
     async_finally::rewrite_unplannable(&mut normalized, async_plannable);
-    if let Some(path) = std::env::var_os("SCRIPTC_TRACE_NORMALIZED_IR") {
+    if let Some(path) = std::env::var_os("JS_RUST_TRACE_NORMALIZED_IR") {
         let json = serde_json::to_vec_pretty(&normalized).map_err(|error| error.to_string())?;
         std::fs::write(path, json).map_err(|error| error.to_string())?;
     }
@@ -322,9 +322,9 @@ pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String>
                     || protected_exit
                     || structured_async))
         {
-            if std::env::var("SCRIPTC_TRACE_ASYNC_PLAN").is_ok_and(|value| value == "1") {
+            if std::env::var("JS_RUST_TRACE_ASYNC_PLAN").is_ok_and(|value| value == "1") {
                 eprintln!(
-                    "scriptc: rejected async plan for {} (awaits={awaits}, terminal={terminal}, local={local_await}, protected={protected_await}, catch={protected_catch}, two={protected_two}, linear={protected_linear}, exit={protected_exit}, cfg={structured_async})\n{function:#?}",
+                    "js-rust: rejected async plan for {} (awaits={awaits}, terminal={terminal}, local={local_await}, protected={protected_await}, catch={protected_catch}, two={protected_two}, linear={protected_linear}, exit={protected_exit}, cfg={structured_async})\n{function:#?}",
                     function.name
                 );
             }
@@ -370,12 +370,12 @@ pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String>
         section_start = end;
     };
     let mut output = String::from(
-        "// scriptc native IR v13; engine: none\n#![forbid(unsafe_code)]\n#![allow(warnings)]\n",
+        "// js-rust native IR v13; engine: none\n#![forbid(unsafe_code)]\n#![allow(warnings)]\n",
     );
     output.push_str(include_str!("program_support.rs"));
     finish_section("preamble", output.len());
     if uses_runtime(module) {
-        output.push_str("\nuse scriptc_runtime as runtime;\nuse runtime::JsStringSource;\n");
+        output.push_str("\nuse js_rust_runtime as runtime;\nuse runtime::JsStringSource;\n");
         output.push_str(include_str!("heap_support.rs"));
         output.push_str(include_str!("collections_support.rs"));
         finish_section("shared support", output.len());
@@ -867,7 +867,7 @@ fn emit_protected_one_frame(
     let boxed = values::box_value(&function.return_type, "value", module);
     let checked = values::checked_value(&function.return_type, "value.clone()", module);
     output.push_str(&format!("struct NativeProtectedAwait{index} {{ target: Option<runtime::JsPromise<NativeValue>> }}\nimpl runtime::Trace for NativeProtectedAwait{index} {{ fn trace(&self, tracer: &mut runtime::Tracer<'_>) {{ if let Some(target) = &self.target {{ target.trace_native(tracer); }} }} }}\nimpl runtime::ClearEdges for NativeProtectedAwait{index} {{ fn clear_edges(&mut self) {{ self.target = None; }} }}\n"));
-    output.push_str(&format!("fn native_protected_one_{index}(frame: runtime::Gc<NativeProtectedAwait{index}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"scriptc: cleared protected target\").clone()); let guard = target.clone(); runtime::promise_run_segment(&guard, move || match outcome {{ Ok(value) => {{ let _ = {checked}; let _ = runtime::promise_fulfill(&target, value); }}, Err(_) => {{ let value = {fallback}; let value = {boxed}; native_promise_plain(&value); let _ = runtime::promise_fulfill(&target, value); }} }}); }}\n"));
+    output.push_str(&format!("fn native_protected_one_{index}(frame: runtime::Gc<NativeProtectedAwait{index}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"js-rust: cleared protected target\").clone()); let guard = target.clone(); runtime::promise_run_segment(&guard, move || match outcome {{ Ok(value) => {{ let _ = {checked}; let _ = runtime::promise_fulfill(&target, value); }}, Err(_) => {{ let value = {fallback}; let value = {boxed}; native_promise_plain(&value); let _ = runtime::promise_fulfill(&target, value); }} }}); }}\n"));
 }
 
 struct ProtectedCatchCapture<'a> {
@@ -1023,14 +1023,14 @@ fn emit_protected_catch_frame(
     }
     output.push_str("} }\n");
     output.push_str(&format!("fn native_protected_catch_{index}(frame: runtime::Gc<{name}>, outcome: Result<NativeValue, runtime::Caught>) {{\n"));
-    output.push_str("let target = frame.with(|frame| frame.target.as_ref().expect(\"scriptc: cleared protected catch target\").clone());\n");
+    output.push_str("let target = frame.with(|frame| frame.target.as_ref().expect(\"js-rust: cleared protected catch target\").clone());\n");
     for (i, capture) in plan.captures.iter().enumerate() {
         let mutable = if capture.mutable && !capture.boxed {
             "mut "
         } else {
             ""
         };
-        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"scriptc: cleared protected catch capture\").clone());\n", capture.id));
+        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"js-rust: cleared protected catch capture\").clone());\n", capture.id));
     }
     let checked = values::checked_value(&function.return_type, "value.clone()", module);
     let mut catch = String::new();
@@ -1161,17 +1161,17 @@ fn emit_protected_two_frame(
     }
     output.push_str("} }\n");
     output.push_str(&format!("fn native_protected_catch_{index}(target: &runtime::JsPromise<NativeValue>) {{ let value = {fallback}; let value = {boxed}; native_promise_plain(&value); let _ = runtime::promise_fulfill(target, value); }}\n"));
-    output.push_str(&format!("fn native_protected_first_{index}(frame: runtime::Gc<NativeProtectedAwait{index}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"scriptc: cleared protected target\").clone());\n"));
+    output.push_str(&format!("fn native_protected_first_{index}(frame: runtime::Gc<NativeProtectedAwait{index}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"js-rust: cleared protected target\").clone());\n"));
     for (i, captured) in plan.captures.iter().enumerate() {
         let mutable = if captured.mutable && !captured.boxed {
             "mut "
         } else {
             ""
         };
-        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"scriptc: cleared protected capture\").clone());\n", captured.id));
+        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"js-rust: cleared protected capture\").clone());\n", captured.id));
     }
     output.push_str(&format!("let guard = target.clone(); runtime::promise_run_segment(&guard, move || match outcome {{ Err(_) => native_protected_catch_{index}(&target), Ok(value) => {{ let source = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{ let {local} = {first_value}; {second} }})); match source {{ Ok(source) => runtime::promise_then_traced(&source, frame, native_protected_second_{index}), Err(payload) => {{ let _ = runtime::caught_from_panic(payload); native_protected_catch_{index}(&target); }} }} }} }}); }}\n"));
-    output.push_str(&format!("fn native_protected_second_{index}(frame: runtime::Gc<NativeProtectedAwait{index}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"scriptc: cleared protected target\").clone()); let guard = target.clone(); runtime::promise_run_segment(&guard, move || match outcome {{ Err(_) => native_protected_catch_{index}(&target), Ok(value) => {{ let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{ let _ = {second_value}; }})); match checked {{ Ok(()) => {{ let _ = runtime::promise_fulfill(&target, value); }}, Err(payload) => {{ let _ = runtime::caught_from_panic(payload); native_protected_catch_{index}(&target); }} }} }} }}); }}\n"));
+    output.push_str(&format!("fn native_protected_second_{index}(frame: runtime::Gc<NativeProtectedAwait{index}>, outcome: Result<NativeValue, runtime::Caught>) {{ let target = frame.with(|frame| frame.target.as_ref().expect(\"js-rust: cleared protected target\").clone()); let guard = target.clone(); runtime::promise_run_segment(&guard, move || match outcome {{ Err(_) => native_protected_catch_{index}(&target), Ok(value) => {{ let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{ let _ = {second_value}; }})); match checked {{ Ok(()) => {{ let _ = runtime::promise_fulfill(&target, value); }}, Err(payload) => {{ let _ = runtime::caught_from_panic(payload); native_protected_catch_{index}(&target); }} }} }} }}); }}\n"));
 }
 
 fn simple_await_local(function: &Function) -> Option<SimpleAwaitLocal<'_>> {
@@ -1365,14 +1365,14 @@ fn emit_await_frame(
     }
     output.push_str("} }\n");
     output.push_str(&format!("fn native_await_resume_{index}(frame: runtime::Gc<{name}>, outcome: Result<NativeValue, runtime::Caught>) {{\n"));
-    output.push_str("let target = frame.with(|frame| frame.target.as_ref().expect(\"scriptc: cleared await target\").clone());\n");
+    output.push_str("let target = frame.with(|frame| frame.target.as_ref().expect(\"js-rust: cleared await target\").clone());\n");
     for (i, local) in plan.captures.iter().enumerate() {
         let mutable = if local.mutable && !local.boxed {
             "mut "
         } else {
             ""
         };
-        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"scriptc: cleared await capture\").clone());\n", local.id));
+        output.push_str(&format!("let {mutable}{} = frame.with(|frame| frame.c{i}.as_ref().expect(\"js-rust: cleared await capture\").clone());\n", local.id));
     }
     let local = function
         .locals
@@ -1843,13 +1843,13 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
                 );
             }
             if record_storage::shared(&module.records[*shape_id], module) {
-                if let Some(call) = fields.iter().find(|field| field.name == "\0scriptc.call") {
+                if let Some(call) = fields.iter().find(|field| field.name == "\0js-rust.call") {
                     let function_value = expr(&call.value, function, module);
                     let function_box =
                         values::box_value(&call.value.ty(), "function_value", module);
                     let properties = fields
                         .iter()
-                        .filter(|field| field.name != "\0scriptc.call")
+                        .filter(|field| field.name != "\0js-rust.call")
                         .map(|field| {
                             let value = expr(&field.value, function, module);
                             if field.absent {
@@ -1928,13 +1928,13 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
                     .expect("validated tuple field");
                 let checked = values::checked_value(r#type, "raw", module);
                 format!(
-                    "{{ let object = {}; if let Some(source) = object.with(|object| object.source.clone()) {{ let raw = runtime::array_get(&source, {index}.0); {checked} }} else {{ object.with(|object| object.{}.as_ref().expect(\"scriptc: cleared record\").clone()) }} }}",
+                    "{{ let object = {}; if let Some(source) = object.with(|object| object.source.clone()) {{ let raw = runtime::array_get(&source, {index}.0); {checked} }} else {{ object.with(|object| object.{}.as_ref().expect(\"js-rust: cleared record\").clone()) }} }}",
                     expr(obj, function, module),
                     field_name(field)
                 )
             } else {
                 format!(
-                    "{{ let object = {}; let value = object.with(|object| object.{}.as_ref().expect(\"scriptc: cleared record\").clone()); value }}",
+                    "{{ let object = {}; let value = object.with(|object| object.{}.as_ref().expect(\"js-rust: cleared record\").clone()); value }}",
                     expr(obj, function, module),
                     field_name(field)
                 )
@@ -2234,7 +2234,7 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
                 "NativeValue::Undefined".to_owned()
             };
             format!(
-                "{{ let options = {options}; if !matches!(options, NativeValue::Undefined | NativeValue::Null | NativeValue::Number(_)) && native_value_test(&native_value_get(options.clone(), runtime::string(\"all\")), \"truthy\") {{ runtime::throw_error_code(\"scriptc: dns/promises.lookup with all: true is not ported\".into(), \"SC1031\") }} native_dns_lookup_promisified(runtime::array_new(vec![NativeValue::String({}), options])) }}",
+                "{{ let options = {options}; if !matches!(options, NativeValue::Undefined | NativeValue::Null | NativeValue::Number(_)) && native_value_test(&native_value_get(options.clone(), runtime::string(\"all\")), \"truthy\") {{ runtime::throw_error_code(\"js-rust: dns/promises.lookup with all: true is not ported\".into(), \"JSR1031\") }} native_dns_lookup_promisified(runtime::array_new(vec![NativeValue::String({}), options])) }}",
                 expr(&args[0], function, module),
             )
         }

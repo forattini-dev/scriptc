@@ -28,7 +28,7 @@ license = "Zlib"
 repository = "https://github.com/trifectatechfoundation/zlib-rs"
 
 [features]
-scriptc-node-level6 = []
+js-rust-node-level6 = []
 ZLIB_DEBUG = []
 __internal-api = []
 __internal-fuzz = ["arbitrary"]

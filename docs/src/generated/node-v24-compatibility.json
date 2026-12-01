@@ -4268,7 +4268,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -4296,7 +4296,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -4324,7 +4324,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -4352,7 +4352,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -5136,7 +5136,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -5164,7 +5164,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -5192,7 +5192,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -5220,7 +5220,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -11510,7 +11510,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -11538,7 +11538,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -11790,7 +11790,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -11846,7 +11846,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -11902,7 +11902,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -12042,7 +12042,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -12238,7 +12238,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -12266,7 +12266,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -12322,7 +12322,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -12350,7 +12350,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -12378,7 +12378,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -12462,7 +12462,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -35746,7 +35746,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -36138,7 +36138,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -36306,7 +36306,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -36390,7 +36390,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -40926,7 +40926,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -40954,7 +40954,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -41262,7 +41262,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -44958,7 +44958,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45406,7 +45406,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45518,7 +45518,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45546,7 +45546,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45574,7 +45574,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45602,7 +45602,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45630,7 +45630,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45686,7 +45686,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45714,7 +45714,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45742,7 +45742,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45770,7 +45770,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45798,7 +45798,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45882,7 +45882,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -45910,7 +45910,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46134,7 +46134,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46162,7 +46162,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46190,7 +46190,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46218,7 +46218,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46274,7 +46274,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46330,7 +46330,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46498,7 +46498,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46610,7 +46610,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46638,7 +46638,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46722,7 +46722,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46778,7 +46778,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46806,7 +46806,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46834,7 +46834,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46862,7 +46862,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46890,7 +46890,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46946,7 +46946,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -46974,7 +46974,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47030,7 +47030,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47394,7 +47394,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47422,7 +47422,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47450,7 +47450,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47506,7 +47506,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47534,7 +47534,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47562,7 +47562,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47590,7 +47590,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47618,7 +47618,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47674,7 +47674,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -47898,7 +47898,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48094,7 +48094,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48374,7 +48374,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48402,7 +48402,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48430,7 +48430,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48458,7 +48458,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48486,7 +48486,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48514,7 +48514,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48570,7 +48570,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48598,7 +48598,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48934,7 +48934,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -48962,7 +48962,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -49018,7 +49018,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -49074,7 +49074,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -49158,7 +49158,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -49438,7 +49438,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -49578,7 +49578,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -50110,7 +50110,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -50138,7 +50138,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -50194,7 +50194,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56326,7 +56326,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56354,7 +56354,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56382,7 +56382,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56410,7 +56410,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56466,7 +56466,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56494,7 +56494,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56522,7 +56522,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56550,7 +56550,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56578,7 +56578,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -56606,7 +56606,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56662,7 +56662,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56690,7 +56690,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56718,7 +56718,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56746,7 +56746,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56774,7 +56774,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56802,7 +56802,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56830,7 +56830,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56858,7 +56858,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56886,7 +56886,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56914,7 +56914,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56942,7 +56942,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56970,7 +56970,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -56998,7 +56998,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57026,7 +57026,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57082,7 +57082,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57110,7 +57110,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57138,7 +57138,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57166,7 +57166,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57194,7 +57194,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57222,7 +57222,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57250,7 +57250,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57278,7 +57278,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57306,7 +57306,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57334,7 +57334,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57362,7 +57362,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57390,7 +57390,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57418,7 +57418,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57446,7 +57446,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57474,7 +57474,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57502,7 +57502,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57530,7 +57530,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57558,7 +57558,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57586,7 +57586,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57614,7 +57614,7 @@
       },
       "static": {
         "status": "not-implemented",
-        "detail": "Not implemented in scriptc's static module-loader subset yet.",
+        "detail": "Not implemented in js-rust's static module-loader subset yet.",
         "verification": "declared-gap"
       },
       "dynamic": {
@@ -57642,7 +57642,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57711,7 +57711,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57762,7 +57762,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57869,7 +57869,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -57892,7 +57892,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58478,7 +58478,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58501,7 +58501,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58524,7 +58524,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58547,7 +58547,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58570,7 +58570,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58593,7 +58593,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58616,7 +58616,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -58672,7 +58672,7 @@
       },
       "static": {
         "status": "supported",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -64971,7 +64971,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -65017,7 +65017,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -65413,7 +65413,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -66097,7 +66097,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -66595,7 +66595,7 @@
       "nodeStability": null,
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -68831,7 +68831,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -78491,7 +78491,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -78715,7 +78715,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -82523,7 +82523,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -82719,7 +82719,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {
@@ -85519,7 +85519,7 @@
       },
       "static": {
         "status": "partial",
-        "detail": "Implemented for the documented scriptc module-loader subset.",
+        "detail": "Implemented for the documented js-rust module-loader subset.",
         "verification": "test-backed"
       },
       "dynamic": {

@@ -1,8 +1,8 @@
 // An optional dependency loaded through a non-literal dynamic import: the
 // module namespace type (an `export =` class) is only a static view of a
 // dynamically loaded value, mirroring recker's requireOptional/loadSFTP.
-import type Client from 'scriptc-missing-optional';
-import type { ConnectOptions } from 'scriptc-missing-optional';
+import type Client from 'js-rust-missing-optional';
+import type { ConnectOptions } from 'js-rust-missing-optional';
 
 class MissingDependencyError extends Error {
   readonly packageName: string;
@@ -26,8 +26,8 @@ async function requireOptional<T = unknown>(packageName: string): Promise<T> {
   }
 }
 
-async function load(): Promise<typeof import('scriptc-missing-optional')> {
-  return requireOptional<typeof import('scriptc-missing-optional')>('scriptc-missing-optional');
+async function load(): Promise<typeof import('js-rust-missing-optional')> {
+  return requireOptional<typeof import('js-rust-missing-optional')>('js-rust-missing-optional');
 }
 
 class Wrapper {
@@ -46,19 +46,19 @@ class Wrapper {
 }
 
 async function highlighted(code: string): Promise<string> {
-  const greeter = await requireOptional<{ highlight(code: string): string; version?: string }>('scriptc-optional-greeter');
+  const greeter = await requireOptional<{ highlight(code: string): string; version?: string }>('js-rust-optional-greeter');
   return `${greeter.highlight(code)} v${greeter.version}`;
 }
 
 async function installedClient(): Promise<string> {
-  const ClientModule = await requireOptional<typeof import('scriptc-missing-optional')>('scriptc-optional-client');
+  const ClientModule = await requireOptional<typeof import('js-rust-missing-optional')>('js-rust-optional-client');
   const client = new (ClientModule as any).default();
   return await client.connect({ host: 'installed.test' });
 }
 
 // `return` of an erased call result adopts the promise it produces.
 async function installedClientDirect(): Promise<string> {
-  const ClientModule = await requireOptional<typeof import('scriptc-missing-optional')>('scriptc-optional-client');
+  const ClientModule = await requireOptional<typeof import('js-rust-missing-optional')>('js-rust-optional-client');
   const client = new (ClientModule as any).default();
   return client.connect({ host: 'direct.test' });
 }
@@ -88,9 +88,9 @@ async function main(): Promise<void> {
   console.log(await highlighted('x = 1'));
   console.log(await installedClient());
   console.log(await installedClientDirect());
-  const again = await requireOptional<{ version?: string }>('scriptc-optional-greeter');
+  const again = await requireOptional<{ version?: string }>('js-rust-optional-greeter');
   console.log('cached version', again.version);
-  console.log((await requireOptionalMany(['scriptc-optional-greeter', 'scriptc-missing-two'])).join(' | '));
+  console.log((await requireOptionalMany(['js-rust-optional-greeter', 'js-rust-missing-two'])).join(' | '));
 }
 
 main();

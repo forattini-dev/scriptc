@@ -58,14 +58,14 @@ describe("output option compatibility", () => {
   test.each(["ir", "c", "llvm"])("run rejects --emit=%s", (emit) => {
     expect(resolveOutputOptions("run", { ...BASE, emit })).toEqual({
       ok: false,
-      message: "scriptc run requires --emit=exe",
+      message: "js-rust run requires --emit=exe",
     });
   });
 
   test.each(["asm", "obj"])("run rejects --emit=%s", (emit) => {
     expect(resolveOutputOptions("run", { ...BASE, emit })).toEqual({
       ok: false,
-      message: "scriptc run requires --emit=exe",
+      message: "js-rust run requires --emit=exe",
     });
   });
 

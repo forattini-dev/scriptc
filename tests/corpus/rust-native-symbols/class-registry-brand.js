@@ -1,4 +1,4 @@
-const kBase = Symbol.for('scriptc.brand.base');
+const kBase = Symbol.for('js-rust.brand.base');
 class Base extends Error {
   constructor(message) { super(message); }
   static [Symbol.hasInstance](instance) {
@@ -7,7 +7,7 @@ class Base extends Error {
   get [kBase]() { return true; }
 }
 
-const kChild = Symbol.for('scriptc.brand.child');
+const kChild = Symbol.for('js-rust.brand.child');
 class Child extends Base {
   constructor(message) { super(message); }
   static [Symbol.hasInstance](instance) {

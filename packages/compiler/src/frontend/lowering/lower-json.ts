@@ -85,7 +85,7 @@ function lowerOptionalStringifyRoot(L: Lowerer, value: IrExpr, indent: string, l
         // `locOf(undefined)` crashed the compiler (Test262
         // stringify-missing-arguments).
         L.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "JSON.stringify() with no arguments (Node answers undefined; pass a serializable value)",
         );
@@ -151,7 +151,7 @@ function lowerOptionalStringifyRoot(L: Lowerer, value: IrExpr, indent: string, l
         // fence: the field drops from the output, exactly Node.)
         if (L.bareUndefinedArmedUnion(value.type)) {
           L.unsupported(
-            "SC1090",
+            "JSR1090",
             argNode,
             `JSON.stringify of '${L.fmt(value.type)}' values ` +
               `(Node's stringify of bare undefined is not a string at all — ` +
@@ -161,7 +161,7 @@ function lowerOptionalStringifyRoot(L: Lowerer, value: IrExpr, indent: string, l
           );
         }
         L.unsupported(
-          "SC1090",
+          "JSR1090",
           argNode,
           `JSON.stringify of '${L.fmt(value.type)}' values ` +
             `(only number, string, boolean, records, arrays, unions of those, and 'unknown' stringify)`,

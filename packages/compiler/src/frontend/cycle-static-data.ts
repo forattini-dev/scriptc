@@ -105,7 +105,7 @@ function constInitializerOf(
  * cycle starts. Walking explicit object-literal properties therefore cannot
  * invoke a getter or observe a partially initialized binding. Spreads,
  * accessors, computed runtime keys, and declarations inside the SCC are kept
- * behind SC1016.
+ * behind JSR1016.
  */
 export function isPreinitializedDataPropertyRead(
   checker: ts.TypeChecker,

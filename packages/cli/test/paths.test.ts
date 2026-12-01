@@ -1,5 +1,5 @@
 import { join, resolve } from "node:path";
-import { buildTargetPlatform } from "@scriptc/compiler";
+import { buildTargetPlatform } from "@js-rust/compiler";
 import { expect, test } from "vitest";
 import { defaultExecutableName, defaultOutputName, selectOutputPaths, wasiEnvironment, wasiPreopens } from "../src/paths.js";
 
@@ -22,8 +22,8 @@ test("source artifact names use stable POSIX and Windows suffixes", () => {
 test("primary output selection keeps explicit paths exact", () => {
   const input = resolve("work/main.ts");
   expect(selectOutputPaths(input, "llvm", undefined, "linux")).toEqual({
-    outDir: join(input, "../.scriptc"),
-    outPath: join(input, "../.scriptc/main.ll"),
+    outDir: join(input, "../.js-rust"),
+    outPath: join(input, "../.js-rust/main.ll"),
   });
   const explicit = resolve("artifacts/custom.anything");
   expect(selectOutputPaths(input, "ir", explicit, "win32")).toEqual({
@@ -34,15 +34,15 @@ test("primary output selection keeps explicit paths exact", () => {
 
 test("TypeScript module extensions do not become part of default stems", () => {
   expect(selectOutputPaths(resolve("work/main.mts"), "ir", undefined, "linux").outPath)
-    .toBe(resolve("work/.scriptc/main.ir.json"));
+    .toBe(resolve("work/.js-rust/main.ir.json"));
   expect(selectOutputPaths(resolve("work/main.cts"), "llvm", undefined, "linux").outPath)
-    .toBe(resolve("work/.scriptc/main.ll"));
+    .toBe(resolve("work/.js-rust/main.ll"));
 });
 
 test("WASI cross-builds use the WebAssembly suffix", () => {
   const platform = buildTargetPlatform({
-    SCRIPTC_CC: "zigcc",
-    SCRIPTC_TARGET: "wasm32-wasi",
+    JS_RUST_CC: "zigcc",
+    JS_RUST_TARGET: "wasm32-wasi",
   });
   expect(platform).toBe("wasi");
   expect(defaultExecutableName("main", platform)).toBe("main.wasm");
@@ -84,8 +84,8 @@ test("WASI environment paths name guest-visible capabilities", () => {
 
 test("Windows cross-builds use the PE suffix on a non-Windows host", () => {
   const platform = buildTargetPlatform({
-    SCRIPTC_CC: "zigcc",
-    SCRIPTC_TARGET: "x86_64-windows-gnu",
+    JS_RUST_CC: "zigcc",
+    JS_RUST_TARGET: "x86_64-windows-gnu",
   });
   expect(platform).toBe("win32");
   expect(defaultExecutableName("main", platform)).toBe("main.exe");

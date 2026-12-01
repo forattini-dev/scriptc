@@ -45,7 +45,7 @@ static size_t scr_ca_override_len = 0;
 static uint64_t scr_ca_override_gen = 0; /* 0 = never set */
 
 static void scr_ca_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 

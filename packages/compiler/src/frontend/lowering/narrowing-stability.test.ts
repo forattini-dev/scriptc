@@ -6,7 +6,7 @@ import { compile, deserializeModule, validateModule } from "../../index.js";
 import type { IrModule } from "../../ir/ir.js";
 
 async function lower(source: string): Promise<IrModule> {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-narrowing-stability-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-narrowing-stability-"));
   try {
     const entry = join(dir, "main.ts"),
       output = join(dir, "main.ir.json");

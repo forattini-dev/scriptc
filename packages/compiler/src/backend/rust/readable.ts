@@ -136,15 +136,15 @@ export class RustReadableEmitter {
       byteArms.push("ScEmitterListener::RuntimeData(callback, _) => callback(Some(sc_chunk.clone()), None),");
       stringArms.push("ScEmitterListener::RuntimeData(callback, _) => callback(None, Some(sc_chunk.clone())),");
     }
-    byteArms.push("_ => unreachable!(\"scriptc invariant: Readable data listener signature\"),");
-    stringArms.push("_ => unreachable!(\"scriptc invariant: Readable string data listener signature\"),");
-    voidArms.push("_ => unreachable!(\"scriptc invariant: Readable lifecycle listener signature\"),");
-    errorArms.push("_ => unreachable!(\"scriptc invariant: Readable error listener signature\"),");
+    byteArms.push("_ => unreachable!(\"js-rust invariant: Readable data listener signature\"),");
+    stringArms.push("_ => unreachable!(\"js-rust invariant: Readable string data listener signature\"),");
+    voidArms.push("_ => unreachable!(\"js-rust invariant: Readable lifecycle listener signature\"),");
+    errorArms.push("_ => unreachable!(\"js-rust invariant: Readable error listener signature\"),");
     readArms.push("ScReadableRead::Never => {},");
     if (this.context.streams.usesReadableSubclass) {
       readArms.push("ScReadableRead::RuntimeRead(callback, _) => callback(runtime::readable_prop(sc_readable, &runtime::string(\"readableHighWaterMark\"))),");
     }
-    readArms.push("_ => unreachable!(\"scriptc invariant: Readable read callback signature\"),");
+    readArms.push("_ => unreachable!(\"js-rust invariant: Readable read callback signature\"),");
     this.context.line("fn sc_readable_emit_data(sc_readable: &ScReadable, sc_chunk: runtime::JsBytes<u8>) {");
     this.context.pushIndent();
     this.context.line("let sc_emitter = runtime::readable_emitter(sc_readable);");
@@ -515,7 +515,7 @@ export class RustReadableEmitter {
       return `ScReadableRead::${this.listenerVariant(shape)}(callback) => { let sc_readable_shared = std::rc::Rc::new(sc_readable.clone()); let _ = ${dispatch}; }`;
     });
     arms.push("ScReadableRead::Never => sc_readable_finish_destroy(sc_readable, sc_error)");
-    arms.push("_ => unreachable!(\"scriptc invariant: Readable destroy callback signature\")");
+    arms.push("_ => unreachable!(\"js-rust invariant: Readable destroy callback signature\")");
     this.context.line(`fn sc_readable_call_destroy(sc_readable: &ScReadable, sc_error: Option<runtime::JsError>) { match runtime::readable_destroy_callback(sc_readable) { Some(callback) => match callback { ${arms.join(", ")} }, None => sc_readable_finish_destroy(sc_readable, sc_error), } }`);
   }
 
@@ -800,7 +800,7 @@ export class RustReadableEmitter {
     if (type.kind !== "object") this.context.unsupported("Readable receiver type", loc);
     if (type.className === "%Readable") return value;
     if (this.context.runtimeStreamBase(type.className) === "%Readable") {
-      return `${value}.with(|object| object.sc_readable.as_ref().expect("scriptc: uninitialized Readable subclass").clone())`;
+      return `${value}.with(|object| object.sc_readable.as_ref().expect("js-rust: uninitialized Readable subclass").clone())`;
     }
     this.context.unsupported(`non-Readable receiver '${type.className}'`, loc);
   }

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 test.each([true, false])("Rust admits nullable dictionary reads and open record-array spreads with unchecked=%s", noUncheckedIndexedAccess => {
-  const root = mkdtempSync(join(tmpdir(), "scriptc-nullable-spread-"));
+  const root = mkdtempSync(join(tmpdir(), "js-rust-nullable-spread-"));
   try {
     const entry = join(root, "main.ts");
     writeFileSync(join(root, "tsconfig.json"), JSON.stringify({ compilerOptions: {

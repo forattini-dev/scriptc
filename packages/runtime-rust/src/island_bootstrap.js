@@ -48,10 +48,10 @@
   'use strict';
   {
     const die = (what) => function () {
-      throw new Error('WebAssembly.' + what + ' is not supported in scriptc binaries (the embedded engine has no wasm runtime)');
+      throw new Error('WebAssembly.' + what + ' is not supported in js-rust binaries (the embedded engine has no wasm runtime)');
     };
     const dieAsync = (what) => () => {
-      const e = new Error('WebAssembly.' + what + ' is not supported in scriptc binaries (the embedded engine has no wasm runtime)');
+      const e = new Error('WebAssembly.' + what + ' is not supported in js-rust binaries (the embedded engine has no wasm runtime)');
       Object.defineProperty(e, '__scr_wasm_stub', { value: true });
       return Promise.reject(e);
     };
@@ -346,7 +346,7 @@
     const throwTrap = () => {
       throw new Error("the '" + path + "' of '" + spec + "' is not available in a compiled binary (requires the Bun runtime)");
     };
-    return new Proxy(function scriptcBunTrap() {}, {
+    return new Proxy(function jsRustBunTrap() {}, {
       apply: throwTrap,
       construct: throwTrap,
       get: (_t, prop) => {
@@ -1153,10 +1153,10 @@ function makeFs(env) {
       return w;
     },
     watch: () => {
-      throw new Error("fs.watch is not available in the scriptc island");
+      throw new Error("fs.watch is not available in the js-rust island");
     },
     watchFile: () => {
-      throw new Error("fs.watchFile is not available in the scriptc island");
+      throw new Error("fs.watchFile is not available in the js-rust island");
     },
     open: (p, flags, mode, cb) => {
       if (typeof flags === "function") { cb = flags; flags = undefined; mode = undefined; }
@@ -1386,7 +1386,7 @@ function makeFs(env) {
       isBuiltin,
       syncBuiltinESMExports: () => {},
       register: () => {
-        throw new Error('module.register is not available in the scriptc island');
+        throw new Error('module.register is not available in the js-rust island');
       },
       findSourceMap: () => undefined,
     };
@@ -2226,7 +2226,7 @@ function makeBuffer() {
     Blob: globalThis.Blob,
     File: globalThis.File,
     transcode: () => {
-      throw new Error("buffer.transcode is not available in the scriptc island");
+      throw new Error("buffer.transcode is not available in the js-rust island");
     },
     resolveObjectURL: () => undefined,
   };
@@ -2545,11 +2545,11 @@ function makeCrypto(env) {
     queueMicrotask(() => callback(null, derived));
   };
   const die = (name) => function unsupported() {
-    throw new Error("crypto." + name + " is not available in the scriptc island (the embedded runtime carries the hashing/random slice only)");
+    throw new Error("crypto." + name + " is not available in the js-rust island (the embedded runtime carries the hashing/random slice only)");
   };
   class KeyObject {
     constructor() {
-      throw new Error("crypto.KeyObject is not available in the scriptc island (the embedded runtime carries the hashing/random slice only)");
+      throw new Error("crypto.KeyObject is not available in the js-rust island (the embedded runtime carries the hashing/random slice only)");
     }
   }
   const constants = {
@@ -3443,7 +3443,7 @@ function makeStream(env) {
     },
     json: async (stream) => JSON.parse(await consumers.text(stream)),
     blob: async () => {
-      throw new Error("stream.consumers.blob is not available in the scriptc island");
+      throw new Error("stream.consumers.blob is not available in the js-rust island");
     },
   };
   const addAbortSignal = (signal, stream) => {
@@ -3503,7 +3503,7 @@ function makeStream(env) {
       return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
     };
     const json = async (stream) => JSON.parse(await text(stream));
-    const blob = async () => { throw new Error('stream.consumers.blob is not available in the scriptc island'); };
+    const blob = async () => { throw new Error('stream.consumers.blob is not available in the js-rust island'); };
     const c = { text, buffer, arrayBuffer, json, blob };
     c.default = c;
     return c;
@@ -5003,7 +5003,7 @@ function makeUtil(env) {
     const Buffer = builtins.buffer().Buffer;
     const nextTick = (fn) => queueMicrotask(fn);
     const unavailable = (name) => {
-      throw new Error('child_process.' + name + ' is not available in the scriptc island');
+      throw new Error('child_process.' + name + ' is not available in the js-rust island');
     };
     const bridged = typeof host.childSpawn === 'function';
     const errnoOf = { ENOENT: -2, EACCES: -13, EPERM: -1, ENOTDIR: -20, EMFILE: -24, EAGAIN: -11, E2BIG: -7, EINVAL: -22 };
@@ -5155,7 +5155,7 @@ function makeUtil(env) {
       ref() { return this; }
       unref() { host.childUnref(this._id); return this; }
       disconnect() {}
-      send() { throw new Error('child_process IPC channels are not available in the scriptc island'); }
+      send() { throw new Error('child_process IPC channels are not available in the js-rust island'); }
       [Symbol.dispose]() { this.kill(); }
     }
     const normalizeSpawnArgs = (file, args, options) => {
@@ -5378,7 +5378,7 @@ function makeUtil(env) {
     const MessageChannel = globalThis.MessageChannel;
     const receiveMessageOnPort = (port) => (port._queue.length > 0 ? port._queue.shift() : undefined);
     class Worker {
-      constructor() { throw new Error("node:worker_threads 'Worker' is not supported in the scriptc island (the embedded engine has no worker runtime)"); }
+      constructor() { throw new Error("node:worker_threads 'Worker' is not supported in the js-rust island (the embedded engine has no worker runtime)"); }
     }
     const wt = {
       isMainThread: true, parentPort: null, threadId: 0, workerData: null, resourceLimits: {},
@@ -5420,7 +5420,7 @@ function makeUtil(env) {
     return ph;
   });
   builtins.v8 = memo(() => {
-    const fence = (what) => () => { throw new Error("node:v8 '" + what + "' is not supported in the scriptc island (the embedded engine has no V8 heap or serialization format)"); };
+    const fence = (what) => () => { throw new Error("node:v8 '" + what + "' is not supported in the js-rust island (the embedded engine has no V8 heap or serialization format)"); };
     const notBuilding = () => {
       const e = new Error('Operation cannot be invoked when not building startup snapshot');
       e.code = 'ERR_NOT_BUILDING_SNAPSHOT';
@@ -5464,7 +5464,7 @@ function makeUtil(env) {
   });
   builtins.dns = memo(() => {
     const fenceErr = (what) => {
-      const e = new Error("node:dns '" + what + "' is not supported in the scriptc island yet");
+      const e = new Error("node:dns '" + what + "' is not supported in the js-rust island yet");
       e.code = 'ENOTFOUND';
       e.syscall = what;
       return e;
@@ -6040,7 +6040,7 @@ function makeQuerystring() {
       Object.defineProperty(cls, 'name', { value: name, configurable: true });
       return cls;
     };
-    const die = (name) => class { constructor() { throw new Error('zlib.' + name + ' is not available in the scriptc island (brotli/zstd are not linked)'); } };
+    const die = (name) => class { constructor() { throw new Error('zlib.' + name + ' is not available in the js-rust island (brotli/zstd are not linked)'); } };
     const deflateSync = codec(true, 0), inflateSync = codec(false, 0);
     const deflateRawSync = codec(true, 1), inflateRawSync = codec(false, 1);
     const gzipSync = codec(true, 2), gunzipSync = codec(false, 2);
@@ -6074,15 +6074,15 @@ function makeQuerystring() {
       createDeflateRaw: (o) => new DeflateRaw(o), createInflateRaw: (o) => new InflateRaw(o),
       createGzip: (o) => new Gzip(o), createGunzip: (o) => new Gunzip(o), createUnzip: (o) => new Unzip(o),
       createBrotliCompress: () => new BrotliCompress(), createBrotliDecompress: () => new BrotliDecompress(),
-      brotliCompressSync: () => { throw new Error('zlib.brotliCompressSync is not available in the scriptc island'); },
-      brotliDecompressSync: () => { throw new Error('zlib.brotliDecompressSync is not available in the scriptc island'); },
+      brotliCompressSync: () => { throw new Error('zlib.brotliCompressSync is not available in the js-rust island'); },
+      brotliDecompressSync: () => { throw new Error('zlib.brotliDecompressSync is not available in the js-rust island'); },
       constants,
     };
     z.default = z;
     return z;
   });
   const fenced = (what) => () => {
-    const e = new Error(what + ' is not supported in the scriptc island yet');
+    const e = new Error(what + ' is not supported in the js-rust island yet');
     e.code = 'ERR_NOT_SUPPORTED';
     throw e;
   };
@@ -6336,18 +6336,18 @@ function makeQuerystring() {
         const db = this;
         const wrap = (mode) => (...args) => {
           const depth = db._txDepth;
-          sqliteCall('exec', db._id, depth === 0 ? 'BEGIN ' + mode : 'SAVEPOINT scriptc_sp' + depth);
+          sqliteCall('exec', db._id, depth === 0 ? 'BEGIN ' + mode : 'SAVEPOINT js_rust_sp' + depth);
           db._txDepth = depth + 1;
           let result;
           try {
             result = fn(...args);
           } catch (e) {
             db._txDepth = depth;
-            sqliteCall('exec', db._id, depth === 0 ? 'ROLLBACK' : 'ROLLBACK TO scriptc_sp' + depth + '; RELEASE scriptc_sp' + depth);
+            sqliteCall('exec', db._id, depth === 0 ? 'ROLLBACK' : 'ROLLBACK TO js_rust_sp' + depth + '; RELEASE js_rust_sp' + depth);
             throw e;
           }
           db._txDepth = depth;
-          sqliteCall('exec', db._id, depth === 0 ? 'COMMIT' : 'RELEASE scriptc_sp' + depth);
+          sqliteCall('exec', db._id, depth === 0 ? 'COMMIT' : 'RELEASE js_rust_sp' + depth);
           return result;
         };
         const t = wrap('');
@@ -6825,7 +6825,7 @@ function makeQuerystring() {
       };
       const get = (input, options, cb) => { const r = request(input, options, cb); r.end(); return r; };
       const die = (what) => () => {
-        throw new Error("node:http" + (secure ? 's' : '') + " '" + what + "' is not supported in the scriptc island yet (" + (canRequest ? 'the client — request/get — is' : 'the server — createServer — is') + ")");
+        throw new Error("node:http" + (secure ? 's' : '') + " '" + what + "' is not supported in the js-rust island yet (" + (canRequest ? 'the client — request/get — is' : 'the server — createServer — is') + ")");
       };
       const STATUS_CODES = { 100: 'Continue', 101: 'Switching Protocols', 102: 'Processing', 103: 'Early Hints', 200: 'OK', 201: 'Created', 202: 'Accepted', 203: 'Non-Authoritative Information', 204: 'No Content', 205: 'Reset Content', 206: 'Partial Content', 207: 'Multi-Status', 208: 'Already Reported', 226: 'IM Used', 300: 'Multiple Choices', 301: 'Moved Permanently', 302: 'Found', 303: 'See Other', 304: 'Not Modified', 305: 'Use Proxy', 307: 'Temporary Redirect', 308: 'Permanent Redirect', 400: 'Bad Request', 401: 'Unauthorized', 402: 'Payment Required', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 406: 'Not Acceptable', 407: 'Proxy Authentication Required', 408: 'Request Timeout', 409: 'Conflict', 410: 'Gone', 411: 'Length Required', 412: 'Precondition Failed', 413: 'Payload Too Large', 414: 'URI Too Long', 415: 'Unsupported Media Type', 416: 'Range Not Satisfiable', 417: 'Expectation Failed', 418: "I'm a Teapot", 421: 'Misdirected Request', 422: 'Unprocessable Entity', 423: 'Locked', 424: 'Failed Dependency', 425: 'Too Early', 426: 'Upgrade Required', 428: 'Precondition Required', 429: 'Too Many Requests', 431: 'Request Header Fields Too Large', 451: 'Unavailable For Legal Reasons', 500: 'Internal Server Error', 501: 'Not Implemented', 502: 'Bad Gateway', 503: 'Service Unavailable', 504: 'Gateway Timeout', 505: 'HTTP Version Not Supported', 506: 'Variant Also Negotiates', 507: 'Insufficient Storage', 508: 'Loop Detected', 509: 'Bandwidth Limit Exceeded', 510: 'Not Extended', 511: 'Network Authentication Required' };
       const METHODS = ['ACL', 'BIND', 'CHECKOUT', 'CONNECT', 'COPY', 'DELETE', 'GET', 'HEAD', 'LINK', 'LOCK', 'M-SEARCH', 'MERGE', 'MKACTIVITY', 'MKCALENDAR', 'MKCOL', 'MOVE', 'NOTIFY', 'OPTIONS', 'PATCH', 'POST', 'PROPFIND', 'PROPPATCH', 'PURGE', 'PUT', 'QUERY', 'REBIND', 'REPORT', 'SEARCH', 'SOURCE', 'SUBSCRIBE', 'TRACE', 'UNBIND', 'UNLINK', 'UNLOCK', 'UNSUBSCRIBE'];
@@ -6979,7 +6979,7 @@ function makeQuerystring() {
       };
       const isIP = (s) => (isIPv4(s) ? 4 : isIPv6(s) ? 6 : 0);
       const die = (what) => () => {
-        throw new Error("node:net '" + what + "' is not supported in the scriptc island yet (the http/https client is)");
+        throw new Error("node:net '" + what + "' is not supported in the js-rust island yet (the http/https client is)");
       };
       const mod = {
         isIP, isIPv4, isIPv6,
@@ -6992,7 +6992,7 @@ function makeQuerystring() {
     });
     builtins.tls = memo(() => {
       const die = (what) => () => {
-        throw new Error("node:tls '" + what + "' is not supported in the scriptc island yet (the https client is)");
+        throw new Error("node:tls '" + what + "' is not supported in the js-rust island yet (the https client is)");
       };
       const mod = {
         connect: die('connect'), createServer: die('createServer'), createSecureContext: die('createSecureContext'),
@@ -7131,7 +7131,7 @@ function makeQuerystring() {
               if (typeof a.host === 'string') hostname = a.host;
               if (a.allowHalfOpen === true) this.allowHalfOpen = true;
               if (a.path !== undefined) {
-                throw new Error("node:net IPC ('path') sockets are not supported in the scriptc island yet (TCP is)");
+                throw new Error("node:net IPC ('path') sockets are not supported in the js-rust island yet (TCP is)");
               }
             }
           }
@@ -7355,8 +7355,8 @@ function makeQuerystring() {
       versions: { node: host.versions()[0], openssl: host.versions()[1] },
       pid: host.pid(),
       ppid: 0,
-      title: 'scriptc',
-      argv0: 'scriptc',
+      title: 'js-rust',
+      argv0: 'js-rust',
       release: { name: 'node' },
       config: { variables: {} },
       allowedNodeEnvironmentFlags: new Set(),
@@ -7400,7 +7400,7 @@ function makeQuerystring() {
       ),
       uptime: () => host.hrtime()[0],
       umask: (mask) => {
-        if (mask !== undefined) throw new Error('process.umask(mask) is not supported in the scriptc island (the read-only form works)');
+        if (mask !== undefined) throw new Error('process.umask(mask) is not supported in the js-rust island (the read-only form works)');
         return host.umask();
       },
       memoryUsage: Object.assign(() => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 }), { rss: () => 0 }),
@@ -7450,7 +7450,7 @@ function makeQuerystring() {
     });
   };
   const notSupported = (what) => {
-    const e = new Error(what + ' is not supported in the scriptc island yet');
+    const e = new Error(what + ' is not supported in the js-rust island yet');
     e.code = 'ERR_NOT_SUPPORTED';
     return e;
   };

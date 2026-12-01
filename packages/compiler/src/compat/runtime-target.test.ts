@@ -13,7 +13,7 @@ import {
 
 const dirs: string[] = [];
 async function project(files: Record<string, string>): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-target-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-target-"));
   dirs.push(dir);
   for (const [name, text] of Object.entries(files)) {
     await mkdir(join(dir, name, ".."), { recursive: true });
@@ -63,12 +63,12 @@ test(".node-version and engines.node pick the Node major; unknown majors fall to
   expect(fallback.origin).toEqual({ kind: "default" });
 });
 
-test("SCRIPTC_RUNTIME_TARGET selects when no flag does, and rejects unknown ids", async () => {
+test("JS_RUST_RUNTIME_TARGET selects when no flag does, and rejects unknown ids", async () => {
   const dir = await project({ "src/main.ts": "" });
-  const resolved = resolveRuntimeTarget(join(dir, "src/main.ts"), undefined, { SCRIPTC_RUNTIME_TARGET: "bun" });
+  const resolved = resolveRuntimeTarget(join(dir, "src/main.ts"), undefined, { JS_RUST_RUNTIME_TARGET: "bun" });
   expect(resolved.profile.id).toBe("bun");
-  expect(resolved.origin).toEqual({ kind: "env", variable: "SCRIPTC_RUNTIME_TARGET" });
-  expect(() => resolveRuntimeTarget(join(dir, "src/main.ts"), undefined, { SCRIPTC_RUNTIME_TARGET: "deno" })).toThrow(
+  expect(resolved.origin).toEqual({ kind: "env", variable: "JS_RUST_RUNTIME_TARGET" });
+  expect(() => resolveRuntimeTarget(join(dir, "src/main.ts"), undefined, { JS_RUST_RUNTIME_TARGET: "deno" })).toThrow(
     /unknown target "deno"/,
   );
 });

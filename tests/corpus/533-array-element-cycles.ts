@@ -1,6 +1,6 @@
 // Cycles THROUGH array elements — the collector case the REF element kind
 // opens: an element points back at the array that owns it. Class instances
-// are the way in (recursive record shapes are untypeable — SC2001), and
+// are the way in (recursive record shapes are untypeable — JSR2001), and
 // arrays of cycle-capable elements allocate with collector headers so the
 // trace can walk array -> element -> array. The sanitized lane asserts
 // every dropped cycle is collected, exactly once.

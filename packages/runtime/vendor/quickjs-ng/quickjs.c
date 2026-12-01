@@ -30703,7 +30703,7 @@ static JSResolveResultEnum js_resolve_export(JSContext *ctx,
     return ret;
 }
 
-/* scriptc: keep the original import request and complete UTF-16 names.
+/* js-rust: keep the original import request and complete UTF-16 names.
    The general engine formatter uses fixed 64/256-byte diagnostic buffers. */
 static void js_throw_missing_export(JSContext *ctx, JSAtom specifier,
                                     JSAtom export_name)

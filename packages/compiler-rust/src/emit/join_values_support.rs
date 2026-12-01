@@ -43,7 +43,7 @@ fn native_join_property(
         NativeValue::Object(object) | NativeValue::Record(_, object) => object.clone(),
         NativeValue::Null => return None,
         _ => runtime::throw_type_error(
-            "scriptc: object string conversion prototype is not supported yet".into(),
+            "js-rust: object string conversion prototype is not supported yet".into(),
         ),
     };
     if let Some(value) = native_getter_read_with_receiver(&current, key, receiver.clone()) {
@@ -82,7 +82,7 @@ fn native_join_symbol(
         NativeValue::Object(object) | NativeValue::Record(_, object) => object.clone(),
         NativeValue::Null => return None,
         _ => runtime::throw_type_error(
-            "scriptc: object string conversion prototype is not supported yet".into(),
+            "js-rust: object string conversion prototype is not supported yet".into(),
         ),
     };
     if let Some(value) = object.with(|data| {

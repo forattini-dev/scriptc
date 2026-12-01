@@ -791,7 +791,7 @@
     #[test]
     fn runtime_fences_unwind_as_catchable_coded_errors() {
         let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            throw_error_code("deferred construct".to_owned(), "SC1031")
+            throw_error_code("deferred construct".to_owned(), "JSR1031")
         }))
         .expect_err("a runtime fence must unwind");
         let caught = caught_from_panic(payload);
@@ -799,7 +799,7 @@
         assert_eq!(caught_error_message(&caught).as_ref(), "deferred construct");
         assert_eq!(
             error_code(&caught_error_value(&caught)).unwrap().as_ref(),
-            "SC1031"
+            "JSR1031"
         );
     }
 
@@ -1020,7 +1020,7 @@
         promise_then(
             &rejected,
             Box::new(move |outcome| match outcome {
-                Ok(_) => panic!("scriptc: rejected promise fulfilled"),
+                Ok(_) => panic!("js-rust: rejected promise fulfilled"),
                 Err(reason) => rejected_events.borrow_mut().push(
                     if caught_error_name(&reason).as_ref() == "TypeError" {
                         -1.0

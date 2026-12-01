@@ -12,7 +12,7 @@ const consumers = [
 ].flatMap((consumer) => (["dev", "release"] as const).map((optimization) => ({ ...consumer, optimization })));
 
 test.each(consumers)("null-default object parameters preserve values in $entry ($optimization)", async ({ entry: entryPath, npmStatic, optimization }) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-null-default-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-null-default-"));
   try {
     const entry = resolve(entryPath);
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
@@ -27,7 +27,7 @@ test.each(consumers)("null-default object parameters preserve values in $entry (
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString("utf8")).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);
@@ -40,7 +40,7 @@ test.each([
   ["unrelated TypeScript errors", "", "string", 'const broken: number = "wrong"; new Client({ id: "ok", payload: 1 });', true],
   ["explicit JavaScript contracts", "/** @param {{id?: null, payload: number}} options */", "string", 'new Client({ id: "declared", payload: 1 });', false],
 ])("null-default admission does not erase %s", async (_name, comment, declaredId, source, authoringError) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-null-default-boundary-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-null-default-boundary-"));
   try {
     const pkg = join(directory, "node_modules", "null-default");
     await mkdir(pkg, { recursive: true });
@@ -53,10 +53,10 @@ test.each([
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false, npmStatic: "auto" });
     if (authoringError) {
       expect(coverage.preflightFailed).toBe(true);
-      expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "SC0001" }));
+      expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "JSR0001" }));
     } else {
       expect(coverage.npmStatic).toContainEqual(expect.objectContaining({ package: "null-default", status: "fallback" }));
-      expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "SC2013" }));
+      expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "JSR2013" }));
     }
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

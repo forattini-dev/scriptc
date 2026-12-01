@@ -19,7 +19,7 @@
 #include <zlib.h>
 
 static void scr_zlib_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* ── the mode engines. The lowered surface below and the island's
@@ -121,7 +121,7 @@ ScrBytes *scr_zlib_inflate_mode(const ScrBytes *data, double mode) {
 
 ScrBytes *scr_zlib_deflate_level(const ScrBytes *data, double level) {
   if (!(level >= -1 && level <= 9) || level != (double)(int)level) {
-    scr_trap("scriptc: invalid native deflate level\n");
+    scr_trap("js-rust: invalid native deflate level\n");
   }
   return scr_zlib_deflate_mode(data, 0, level);
 }

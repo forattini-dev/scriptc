@@ -1,7 +1,7 @@
 #[test]
 fn realpath_matches_node_for_an_existing_file() {
     let name = format!(
-        "scriptc-realpath-{}-{}",
+        "js-rust-realpath-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -10,7 +10,7 @@ fn realpath_matches_node_for_an_existing_file() {
     );
     let path = std::env::temp_dir().join(name);
     std::fs::write(&path, b"realpath").unwrap();
-    let executable = std::env::var_os("SCRIPTC_NODE_ORACLE").unwrap_or_else(|| "node".into());
+    let executable = std::env::var_os("JS_RUST_NODE_ORACLE").unwrap_or_else(|| "node".into());
     let expected = std::process::Command::new(executable)
         .args([
             "-e",

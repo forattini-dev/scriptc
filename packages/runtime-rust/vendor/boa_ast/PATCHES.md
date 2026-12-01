@@ -1,4 +1,4 @@
-# scriptc patches over boa_ast 0.22.0
+# js-rust patches over boa_ast 0.22.0
 
 The crate is the registry tarball of boa_ast 0.22.0 with the change below.
 

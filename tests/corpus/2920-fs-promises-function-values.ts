@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 const cjsFsp = require("node:fs/promises") as typeof import("node:fs/promises");
-const root = join(tmpdir(), `scriptc-fsp-values-${process.pid}`);
+const root = join(tmpdir(), `js-rust-fsp-values-${process.pid}`);
 if (existsSync(root)) rmSync(root, { recursive: true, force: true });
 
 const unlinkPath: (path: string) => Promise<void> = unlink;

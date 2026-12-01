@@ -73,10 +73,10 @@ describe("Rust runtime cache identity", () => {
 
 describe("Rust AddressSanitizer build orchestration", () => {
   async function fixture(action: (directory: string) => Promise<void>): Promise<void> {
-    const directory = await mkdtemp(join(tmpdir(), "scriptc-rust-sanitizer-"));
-    vi.stubEnv("SCRIPTC_CACHE_DIR", join(directory, "cache"));
-    vi.stubEnv("SCRIPTC_TARGET", "native");
-    vi.stubEnv("SCRIPTC_RUST_SAN_TOOLCHAIN", "nightly-2026-09-26");
+    const directory = await mkdtemp(join(tmpdir(), "js-rust-rust-sanitizer-"));
+    vi.stubEnv("JS_RUST_CACHE_DIR", join(directory, "cache"));
+    vi.stubEnv("JS_RUST_TARGET", "native");
+    vi.stubEnv("JS_RUST_RUST_SAN_TOOLCHAIN", "nightly-2026-09-26");
     vi.stubEnv("RUSTUP_TOOLCHAIN", "1.98.1");
     vi.stubEnv("RUSTC", "");
     vi.stubEnv("RUSTC_WRAPPER", "");
@@ -89,7 +89,7 @@ describe("Rust AddressSanitizer build orchestration", () => {
         stdout: "rustc 1.100.0-nightly\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0-nightly\n", stderr: "",
       };
       if (args.includes("build")) return {
-        stdout: JSON.stringify({ reason: "compiler-artifact", target: { name: "scriptc_runtime" }, filenames: [join(directory, "libscriptc_runtime.rlib")] }), stderr: "",
+        stdout: JSON.stringify({ reason: "compiler-artifact", target: { name: "js_rust_runtime" }, filenames: [join(directory, "libjs_rust_runtime.rlib")] }), stderr: "",
       };
       return { stdout: "", stderr: "" };
     });
@@ -141,18 +141,18 @@ describe("Rust AddressSanitizer build orchestration", () => {
 
   test("reports an actionable dated-toolchain configuration error instead of an unimplemented refusal", async () => {
     await fixture(async directory => {
-      vi.stubEnv("SCRIPTC_RUST_SAN_TOOLCHAIN", "");
+      vi.stubEnv("JS_RUST_RUST_SAN_TOOLCHAIN", "");
       await expect(compileRust({ sourcePath: join(directory, "program.rs"), outPath: join(directory, "program"), sanitize: true }))
-        .rejects.toThrow("SCRIPTC_RUST_SAN_TOOLCHAIN");
+        .rejects.toThrow("JS_RUST_RUST_SAN_TOOLCHAIN");
       expect(commands.run).not.toHaveBeenCalled();
     });
   });
 
   test.each(["nightly", "stable", "1.98.1", "nightly-2026-02-30"])("rejects unpinned or invalid toolchain %s before running Cargo", async toolchain => {
     await fixture(async directory => {
-      vi.stubEnv("SCRIPTC_RUST_SAN_TOOLCHAIN", toolchain);
+      vi.stubEnv("JS_RUST_RUST_SAN_TOOLCHAIN", toolchain);
       await expect(compileRust({ sourcePath: join(directory, "program.rs"), outPath: join(directory, "program"), sanitize: true }))
-        .rejects.toThrow("SCRIPTC_RUST_SAN_TOOLCHAIN");
+        .rejects.toThrow("JS_RUST_RUST_SAN_TOOLCHAIN");
       expect(commands.run).not.toHaveBeenCalled();
     });
   });

@@ -171,7 +171,7 @@ export class RuntimeTypeBridge {
     const identifiers = new Set(text.match(/[A-Za-z_$][\w$]*/g) ?? []);
     const names = [...new Set(typeOnlyNames(declaration, declaredText))].filter((name) => !identifiers.has(name));
     if (names.length === 0) return text;
-    const virtualPath = candidate === undefined ? declaration.replace(declarationName, ".__scriptc-types.d.ts") : `${path}.__scriptc-types.d.ts`;
+    const virtualPath = candidate === undefined ? declaration.replace(declarationName, ".__js_rust-types.d.ts") : `${path}.__js_rust-types.d.ts`;
     if (trackedFileExists(virtualPath) || declarationText(virtualPath) !== null) return text;
     const augmentation = packageName === null
       ? projectFunctionAugmentation(path, text, declaration, declaredText, new Set(names))

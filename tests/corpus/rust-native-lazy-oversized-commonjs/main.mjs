@@ -1,5 +1,5 @@
 // raffel's fs-routes loader: an oversized CommonJS dependency reached only
-// through import() is not compiled natively; importing it rejects with SC1031
+// through import() is not compiled natively; importing it rejects with JSR1031
 // when it runs, and the rest of the program is unaffected.
 import { load } from './loader.cjs';
 async function loadInferrer() {

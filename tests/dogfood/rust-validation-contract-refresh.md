@@ -27,7 +27,7 @@ matches Node. The frontend baseline lists only the entry because its module
 dependency is imported dynamically.
 
 An exploratory expression that reads a dictionary property directly from an
-imported function call still produces SC1090. That rejected shape is preserved
+imported function call still produces JSR1090. That rejected shape is preserved
 separately in the evidence; the execution witness uses a local variable for
 the returned view. This checkpoint does not claim that all record expressions
 or all native imports are supported.
@@ -38,8 +38,8 @@ restored the cache; the focused Rust dynamic-call regression then passed.
 The remaining disk-affected tests and both full validation lanes still need
 to pass before the updated Redwall binary receives its final timed comparison.
 
-Evidence: `/tmp/scriptc-consolidation-gate-20260910f/failure-inventory.json`
-and `/tmp/scriptc-order-baselines-20260910f/`, including the isolated baseline
+Evidence: `/tmp/js-rust-consolidation-gate-20260910f/failure-inventory.json`
+and `/tmp/js-rust-order-baselines-20260910f/`, including the isolated baseline
 review, plain/sanitized contract logs, native-import execution witness,
 rejected direct-call property expression and Cargo-cache recovery logs.
 
@@ -52,7 +52,7 @@ snapshot still treated http2 as unavailable, although the existing fixture
 now loads its shim and preserves _http_agent as the unused lazy trap.
 The CLI test wrongly expected success from an external host runtime blocker;
 the existing coverage-exit contract requires status 1. Repeatable declarations
-now have both cases pinned: runtime values remain SC1010/status 1, while
+now have both cases pinned: runtime values remain JSR1010/status 1, while
 imports used only as types give fully static coverage/status 0.
 
 Reviewing the dynamic JS snapshot exposed an actual reporting bug: a program
@@ -72,5 +72,5 @@ Redwall acceptance G passed all 38 contracts, including 26 native render calls
 with Bun byte parity. Its 117 source inputs and original artwork/font bytes
 were rechecked after restoring deleted temporary adapters/assets from exact
 checkpoint or consumer copies. This acceptance is separate from final timing.
-Evidence: /tmp/scriptc-coverage-correction-20260910g/ and
-/tmp/scriptc-boundary-redwall-20260910g/.
+Evidence: /tmp/js-rust-coverage-correction-20260910g/ and
+/tmp/js-rust-boundary-redwall-20260910g/.

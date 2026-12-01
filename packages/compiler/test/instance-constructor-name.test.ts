@@ -15,7 +15,7 @@ const cases = [
 const differentialCases = (["rust", "llvm", "c"] as const).flatMap(backend => cases.map(([file, stdout]) => ({ backend, file, stdout })));
 
 test.each(differentialCases)("$backend: $file reads the runtime class name", async ({ backend, file, stdout }) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-instance-constructor-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-instance-constructor-"));
   try {
     const entry = resolve("tests/corpus", file);
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
@@ -25,13 +25,13 @@ test.each(differentialCases)("$backend: $file reads the runtime class name", asy
     expect(node.stdout.toString()).toBe(stdout);
     const result = await compile(entry, {
       backend, allowEngine: false, optimization: "dev", outDir: dir, outPath: join(dir, "program"),
-      sanitize: backend !== "rust" && process.env["SCRIPTC_SAN"] === "1",
+      sanitize: backend !== "rust" && process.env["JS_RUST_SAN"] === "1",
     });
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout.toString()).toBe(stdout);
@@ -41,11 +41,11 @@ test.each(differentialCases)("$backend: $file reads the runtime class name", asy
 });
 
 test.each([
-  ["shadowed-constructor.js", "SC3003", "shadowed constructor property", "constructor\n"],
-  ["late-shadowed-constructor.ts", "SC1090", "shadowed constructor property", "constructor\n"],
-  ["static-getter.js", "SC3003", "shadowed static name", "shadow\n"],
-  ["non-string-name.js", "SC3003", "non-string static name fields", "12\n"],
-  ["bare-constructor.js", "SC3003", "this.constructor", "true\n"],
+  ["shadowed-constructor.js", "JSR3003", "shadowed constructor property", "constructor\n"],
+  ["late-shadowed-constructor.ts", "JSR1090", "shadowed constructor property", "constructor\n"],
+  ["static-getter.js", "JSR3003", "shadowed static name", "shadow\n"],
+  ["non-string-name.js", "JSR3003", "non-string static name fields", "12\n"],
+  ["bare-constructor.js", "JSR3003", "this.constructor", "true\n"],
 ] as const)("%s retains an explicit refusal", async (file, code, refusal, stdout) => {
   const entry = resolve("tests/fixtures/instance-constructor-name", file);
   const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
@@ -58,7 +58,7 @@ test.each([
   expect(result.coverage.diagnostics).toEqual(expect.arrayContaining([
     diagnostic,
   ]));
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-instance-constructor-refusal-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-instance-constructor-refusal-"));
   try {
     const native = await compile(entry, { backend: "rust", allowEngine: false, optimization: "dev", outDir: dir, outPath: join(dir, "program") });
     expect(native.ok).toBe(false);

@@ -40,7 +40,7 @@ export function completeFunctionValueArgs(
   const args = call.arguments.map((a, i) => lowerer.lowerExprExpecting(a, type.params[i]));
   for (const param of type.params.slice(args.length)) {
     const absent = omittedArgFor(lowerer, param, loc);
-    if (!absent) lowerer.unsupported("SC1090", call, "calls omitting a non-optional parameter of the callee's type");
+    if (!absent) lowerer.unsupported("JSR1090", call, "calls omitting a non-optional parameter of the callee's type");
     args.push(absent);
   }
   return args;

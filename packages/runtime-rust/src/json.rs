@@ -119,7 +119,7 @@ impl JsonWriter {
             self.stack[end - 1]
                 .edge
                 .as_ref()
-                .expect("scriptc: circular JSON edge was not recorded"),
+                .expect("js-rust: circular JSON edge was not recorded"),
         );
         message.push_str(" closes the circle");
         message
@@ -182,7 +182,7 @@ fn push_json_hop(output: &mut String, stack: &[JsonSeen], index: usize) {
         stack[index - 1]
             .edge
             .as_ref()
-            .expect("scriptc: circular JSON edge was not recorded"),
+            .expect("js-rust: circular JSON edge was not recorded"),
     );
     output.push_str(" -> ");
     push_json_constructor(output, stack[index].is_array);
@@ -228,7 +228,7 @@ where
         let entry = writer
             .stack
             .pop()
-            .expect("scriptc: JSON container stack underflow");
+            .expect("js-rust: JSON container stack underflow");
         assert_eq!(entry.identity, id);
     }
 }
@@ -274,7 +274,7 @@ where
         writer.begin_object();
         let mut first = true;
         for position in map_string_entry_order(self) {
-            let key = self.entry_key(position).expect("scriptc: ordered JSON property points at a tombstone");
+            let key = self.entry_key(position).expect("js-rust: ordered JSON property points at a tombstone");
             let value = self.entry_value(position);
             writer.property(&mut first, &key, &value);
         }
@@ -291,7 +291,7 @@ pub fn json_write_map_properties<V>(
 {
     map.with(|data| {
         for position in map_string_entry_order(data) {
-            let key = data.entry_key(position).expect("scriptc: ordered JSON property points at a tombstone");
+            let key = data.entry_key(position).expect("js-rust: ordered JSON property points at a tombstone");
             let value = data.entry_value(position);
             writer.property(first, &key, &value);
         }
@@ -316,7 +316,7 @@ where
         writer.property(&mut first, &key, &read(&key, value));
     }
     writer.end_object();
-    let entry = writer.stack.pop().expect("scriptc: JSON container stack underflow");
+    let entry = writer.stack.pop().expect("js-rust: JSON container stack underflow");
     assert_eq!(entry.identity, identity);
 }
 
@@ -375,7 +375,7 @@ pub fn json_stringify_indented<T: JsonValue, S: JsStringSource + ?Sized>(value: 
                 }
             }
             0x7d | 0x5d => {
-                depth = depth.checked_sub(1).expect("scriptc: malformed compact JSON nesting");
+                depth = depth.checked_sub(1).expect("js-rust: malformed compact JSON nesting");
                 let open = if unit == 0x7d { 0x7b } else { 0x5b };
                 if previous != Some(open) {
                     output.push('\n');

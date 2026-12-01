@@ -8,7 +8,7 @@ import ts from "typescript";
 export const directory = fileURLToPath(new URL(".", import.meta.url));
 export const vendorRoot = join(directory, "vendor");
 export const pin = JSON.parse(readFileSync(join(directory, "upstream.json"), "utf8"));
-export const completion = "__scriptc_test262_complete__";
+export const completion = "__js_rust_test262_complete__";
 export const harnessSource = readFileSync(join(directory, "harness.ts"), "utf8");
 export const expectations = JSON.parse(readFileSync(join(directory, "expectations.json"), "utf8"));
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -138,8 +138,8 @@ export function summarize(results) {
 }
 
 export function compileFailureStatus(diagnostics) {
-  if (diagnostics.some((d) => d.code === "SC0004" || /^SC9/.test(d.code))) return "compiler-error";
-  if (diagnostics.some((d) => d.code === "SC3003" || d.code === "SC3004")) return "build-error";
+  if (diagnostics.some((d) => d.code === "JSR0004" || /^SC9/.test(d.code))) return "compiler-error";
+  if (diagnostics.some((d) => d.code === "JSR3003" || d.code === "JSR3004")) return "build-error";
   if (diagnostics.some((d) => d.loc?.file?.endsWith("harness.ts"))) return "harness-refusal";
   return "compile-refusal";
 }

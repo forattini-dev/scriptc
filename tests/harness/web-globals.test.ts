@@ -1,4 +1,4 @@
-/* The island's web-platform globals — the scriptc-ONLY half of the story.
+/* The island's web-platform globals — the js-rust-ONLY half of the story.
  * Value behavior is differential (the web-streams npm fixture runs against
  * Node's real WHATWG streams); what lives here is what Node CANNOT oracle:
  * the fences. The island implements the subset the AI-SDK/eventsource-parser
@@ -6,7 +6,7 @@
  * misbehaving — these tests pin the fence messages so the subset statement
  * in SEMANTICS.md stays honest.
  *
- * SCRIPTC_SAN=1 builds with ASan + the RC audit; the island's counting
+ * JS_RUST_SAN=1 builds with ASan + the RC audit; the island's counting
  * allocator asserts zero live engine allocations at teardown.
  */
 import { execFile } from "node:child_process";
@@ -15,13 +15,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const fixturesRoot = join(repoRoot, "tests/fixtures");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 interface RunResult {
   stdout: string;
@@ -99,7 +99,7 @@ async function islandEval(name: string, js: string): Promise<string> {
   return r.stdout.trimEnd();
 }
 
-describe(`island web globals (scriptc-only${sanitize ? ", sanitized" : ""})`, () => {
+describe(`island web globals (js-rust-only${sanitize ? ", sanitized" : ""})`, () => {
   test("web globals follow each backend's load boundaries", async () => {
     const out = await islandEval(
       "web-presence",
@@ -185,7 +185,7 @@ describe(`island web globals (scriptc-only${sanitize ? ", sanitized" : ""})`, ()
       try { new WebSocket('wss://example.invalid'); return 'unexpected success'; }
       catch (error) { return error.name + ': ' + error.message; }
     })()`);
-    expect(out).toBe("NotSupportedError: WebSocket (wss://example.invalid) is not supported in the scriptc island yet");
+    expect(out).toBe("NotSupportedError: WebSocket (wss://example.invalid) is not supported in the js-rust island yet");
   });
 
   test("structuredClone clones deep (cycles included) and validates options like Node", async () => {
@@ -256,10 +256,10 @@ describe(`island web globals (scriptc-only${sanitize ? ", sanitized" : ""})`, ()
     );
     expect(out).toBe(
       [
-        "ReadableStream.tee is not supported in the scriptc island",
-        "ReadableStream.pipeTo is not supported in the scriptc island (use pipeThrough or a reader)",
-        "BYOB readers are not supported in the scriptc island",
-        "byte streams (type: 'bytes') are not supported in the scriptc island",
+        "ReadableStream.tee is not supported in the js-rust island",
+        "ReadableStream.pipeTo is not supported in the js-rust island (use pipeThrough or a reader)",
+        "BYOB readers are not supported in the js-rust island",
+        "byte streams (type: 'bytes') are not supported in the js-rust island",
       ].join(" | "),
     );
   });
@@ -279,7 +279,7 @@ describe(`island web globals (scriptc-only${sanitize ? ", sanitized" : ""})`, ()
     );
     expect(out).toBe(
       [
-        "RangeError: the scriptc island's TextDecoder supports utf-8 only (got 'latin1')",
+        "RangeError: the js-rust island's TextDecoder supports utf-8 only (got 'latin1')",
         "InvalidCharacterError: Invalid character",
         "InvalidCharacterError: Invalid character",
         "InvalidCharacterError: Invalid character",

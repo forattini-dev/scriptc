@@ -10,7 +10,7 @@
      * would have queried. */
   builtins.dns = memo(() => {
     const fenceErr = (what) => {
-      const e = new Error("node:dns '" + what + "' is not supported in the scriptc island yet");
+      const e = new Error("node:dns '" + what + "' is not supported in the js-rust island yet");
       e.code = 'ENOTFOUND';
       e.syscall = what;
       return e;

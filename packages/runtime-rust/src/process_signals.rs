@@ -61,7 +61,7 @@ pub fn process_signal_on(signal: f64, identity: usize, callback: Rc<dyn Fn()>, o
         };
         let id = NEXT_PROCESS_SIGNAL_LISTENER_ID.with(|next| {
             let id = next.get();
-            next.set(id.checked_add(1).expect("scriptc: exhausted signal listener ids"));
+            next.set(id.checked_add(1).expect("js-rust: exhausted signal listener ids"));
             id
         });
         registrations[index].listeners.push(ProcessSignalListener {

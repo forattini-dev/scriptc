@@ -43,7 +43,7 @@ export const spread = TABLE.skipped;
 export const dynamic = TABLE[dynamicKey].maxBytes;
 `,
   };
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-static-data-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-static-data-"));
   const files = Object.entries(sources).map(([name, source]) => {
     const file = join(dir, name);
     writeFileSync(file, source);

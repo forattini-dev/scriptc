@@ -16,12 +16,12 @@ pub(super) struct Emission<'a> {
 
 impl<'a> Emission<'a> {
     pub(super) fn new(module: &'a Module) -> Self {
-        let tracing = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
+        let tracing = std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1");
         let mut stamp = std::time::Instant::now();
         let mut mark = |name: &str| {
             if tracing {
                 eprintln!(
-                    "scriptc: emission inventory {name} ({} ms)",
+                    "js-rust: emission inventory {name} ({} ms)",
                     stamp.elapsed().as_millis()
                 );
             }

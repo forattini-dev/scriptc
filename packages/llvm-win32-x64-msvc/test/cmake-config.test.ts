@@ -27,7 +27,7 @@ test("release output has one generator-independent location", () => {
       `-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=${output}`,
       `-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=${output}`,
     ],
-    executable: join(output, "scriptc-llvm-codegen.exe"),
+    executable: join(output, "js-rust-llvm-codegen.exe"),
   });
   expect(cmakeReleaseOutput(build, { CMAKE_GENERATOR: "Ninja" }).configureArgs).toEqual([
     "-DCMAKE_BUILD_TYPE=Release",

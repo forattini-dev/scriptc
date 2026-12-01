@@ -468,7 +468,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "scriptc-island-v8"
+name = "js-rust-island-v8"
 version = "0.0.1"
 dependencies = [
  "v8",

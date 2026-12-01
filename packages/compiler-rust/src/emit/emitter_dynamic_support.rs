@@ -32,7 +32,7 @@ fn native_weak_map_invoke(recv: &NativeValue, method: &str, args: &[NativeValue]
         | NativeValue::Number(_)
         | NativeValue::Boolean(_)
         | NativeValue::String(_) => None,
-        _ => runtime::throw_type_error("scriptc: WeakMap key representation is not ported".into()),
+        _ => runtime::throw_type_error("js-rust: WeakMap key representation is not ported".into()),
     };
     Some(match method {
         "get" => key
@@ -87,8 +87,8 @@ fn native_emitter_invoke(recv: &NativeValue, method: &str, args: &[NativeValue])
     } else if let Some(object) = native_ordinary_emitter_object(recv) {
         if NATIVE_EMITTER_UNPORTED.contains(&method) {
             runtime::throw_error_code(
-                format!("scriptc: EventEmitter.prototype.{method} on an ordinary object is not ported"),
-                "SC1031",
+                format!("js-rust: EventEmitter.prototype.{method} on an ordinary object is not ported"),
+                "JSR1031",
             );
         }
         let create = matches!(

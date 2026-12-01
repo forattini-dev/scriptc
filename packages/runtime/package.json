@@ -1,7 +1,7 @@
 {
-  "name": "@scriptc/runtime",
+  "name": "@js-rust/runtime",
   "version": "0.1.1-rust.0",
-  "description": "scriptc native runtime sources and vendored dependencies",
+  "description": "js-rust native runtime sources and vendored dependencies",
   "license": "Apache-2.0",
   "homepage": "https://scriptc.dev",
   "repository": {

@@ -17,7 +17,7 @@ mod tests {
                 ] {
                     let input = root.join(name).canonicalize().unwrap();
                     let work = tempfile::Builder::new()
-                        .prefix("scriptc-namespace-erasure-")
+                        .prefix("js-rust-namespace-erasure-")
                         .tempdir()
                         .unwrap();
                     match crate::frontend::lower(&input, work.path(), None, false) {
@@ -196,11 +196,11 @@ impl Lowerer<'_> {
                 // asking the erasure validator whether this value is safe.
                 self.materialize_erased_symbol_methods(&value.ty())?;
             }
-            if std::env::var_os("SCRIPTC_TRACE_NAMESPACE_SNAPSHOT").is_some()
+            if std::env::var_os("JS_RUST_TRACE_NAMESPACE_SNAPSHOT").is_some()
                 && let Some(reason) = self.dynamic_erasure_reason(&value.ty())
             {
                 eprintln!(
-                    "scriptc: namespace snapshot export {name:?} has {:?}: {reason}",
+                    "js-rust: namespace snapshot export {name:?} has {:?}: {reason}",
                     value.ty()
                 );
             }

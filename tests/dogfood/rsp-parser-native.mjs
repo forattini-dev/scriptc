@@ -12,7 +12,7 @@ assert(process.argv[2], "Pass the red-skills checkout path as the first argument
 const consumerRoot = realpathSync(resolve(process.argv[2]));
 const packageRoot = realpathSync(join(consumerRoot, "packages/shared/node_modules/cli-args-parser"));
 const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
-const directory = mkdtempSync(join(tmpdir(), "scriptc-rsp-parser-native-"));
+const directory = mkdtempSync(join(tmpdir(), "js-rust-rsp-parser-native-"));
 mkdirSync(join(directory, "node_modules"));
 symlinkSync(packageRoot, join(directory, "node_modules/cli-args-parser"), "dir");
 const evidencePath = join(directory, "evidence.json");

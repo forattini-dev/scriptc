@@ -20,7 +20,7 @@ function caseEquality(L: Lowerer, disc: IrExpr, node: ts.Expression): IrExpr {
   if (isUnitType(value.type) || (value.type.kind === "union" &&
       L.unions.get(value.type.unionId)?.arms.every(primitive))) value = L.coerceToExpected(value, DYN);
   if (!["dyn", "f64", "string", "bool"].includes(value.type.kind)) {
-    L.unsupported("SC1090", node, `switch case tests of '${L.fmt(value.type)}' against a checked-dynamic value`);
+    L.unsupported("JSR1090", node, `switch case tests of '${L.fmt(value.type)}' against a checked-dynamic value`);
   }
   return { kind: "dynScalarEq", left: disc, right: value, type: BOOL, loc };
 }

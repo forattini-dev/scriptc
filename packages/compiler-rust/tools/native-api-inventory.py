@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-COMPILER = ROOT / "packages/compiler-rust/target/debug" / ("scriptc.exe" if sys.platform == "win32" else "scriptc")
+COMPILER = ROOT / "packages/compiler-rust/target/debug" / ("js-rust.exe" if sys.platform == "win32" else "js-rust")
 
 
 def read_json(path):

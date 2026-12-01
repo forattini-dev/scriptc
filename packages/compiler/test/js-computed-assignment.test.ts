@@ -15,7 +15,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
   ["3423-ts-unknown-computed-assignment.ts", "true\ntrue\n7 7\nTypeError Cannot set properties of null (setting 'number')\n"],
 ])(`Rust ${optimization} preserves computed assignment values: %s`, async (fixture, stdout) => {
   const entry = resolve("tests/corpus", fixture);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-computed-assignment-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-computed-assignment-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -30,7 +30,7 @@ for (const optimization of ["dev", "release"] as const) test.each([
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);
@@ -39,11 +39,11 @@ for (const optimization of ["dev", "release"] as const) test.each([
 });
 
 test.each([
-  ["object-key-refusal.mjs", "scriptc: native object property-key coercion is not supported yet"],
-  ["symbol-array-refusal.mjs", "scriptc: native symbol-keyed assignment on this receiver is not supported yet"],
+  ["object-key-refusal.mjs", "js-rust: native object property-key coercion is not supported yet"],
+  ["symbol-array-refusal.mjs", "js-rust: native symbol-keyed assignment on this receiver is not supported yet"],
 ])("Rust explicitly refuses unqualified computed-key behavior: %s", async (fixture, message) => {
   const entry = resolve("tests/fixtures/computed-assignment", fixture);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-computed-key-refusal-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-computed-key-refusal-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -55,7 +55,7 @@ test.each([
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code).toBe(1);
     expect(native.signal).toBeNull();
     expect(native.stdout.toString()).toBe("");
@@ -70,9 +70,9 @@ test.each(["c", "llvm"] as const)("%s refuses the Rust-only computed-key ABI wit
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.diagnostics).toContainEqual(expect.objectContaining({
-    code: "SC3001", message: expect.stringContaining("libCall:dyn.keySetComputed"),
+    code: "JSR3001", message: expect.stringContaining("libCall:dyn.keySetComputed"),
   }));
-  expect(result.diagnostics.some(diagnostic => diagnostic.code === "SC9001")).toBe(false);
+  expect(result.diagnostics.some(diagnostic => diagnostic.code === "JSR9001")).toBe(false);
 });
 
 test("computed assignment retains the explicit static-record boundary", async () => {
@@ -82,6 +82,6 @@ test("computed assignment retains the explicit static-record boundary", async ()
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.diagnostics).toContainEqual(expect.objectContaining({
-    code: "SC1090", message: expect.stringContaining("assignment to non-variables as an expression"),
+    code: "JSR1090", message: expect.stringContaining("assignment to non-variables as an expression"),
   }));
 });

@@ -94,7 +94,7 @@ fn http_server_max_header_size(connection: &HttpServerConnection) -> usize {
         server
             .http
             .as_ref()
-            .expect("scriptc invariant: HTTP connection on a net.Server")
+            .expect("js-rust invariant: HTTP connection on a net.Server")
             .max_header_size
     })
 }

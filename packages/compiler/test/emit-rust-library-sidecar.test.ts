@@ -7,7 +7,7 @@ import { compileLibrary } from "../src/index.js";
 
 test("Rust library archives expose the identity recorded by their sidecar", async () => {
   const fixture = resolve("tests/library-mode/fences-attest");
-  const work = mkdtempSync(join(tmpdir(), "scriptc-rust-library-sidecar-"));
+  const work = mkdtempSync(join(tmpdir(), "js-rust-rust-library-sidecar-"));
   try {
     const profile = JSON.parse(
       readFileSync(join(fixture, "profile.json"), "utf8"),

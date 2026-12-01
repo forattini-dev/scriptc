@@ -26,7 +26,7 @@ const deep = process.argv.length > 99;
 deep ? (flag ? a() : loud("x")) : b();
 flag ? a() : deep ? loud("y") : b();
 
-// concise arrow bodies returning void (SC1090's documented surface)
+// concise arrow bodies returning void (JSR1090's documented surface)
 const pick = (n: number) => (n > 0 ? a() : b());
 pick(1);
 pick(-1);

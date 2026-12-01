@@ -1,4 +1,4 @@
-scriptc coverage tests/fixtures/npm/cases/esbuild-require/main.ts
+js-rust coverage tests/fixtures/npm/cases/esbuild-require/main.ts
 
   backend rust; JavaScript engine v8; external FFI no
 

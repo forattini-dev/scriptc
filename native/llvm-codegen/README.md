@@ -1,8 +1,8 @@
-# scriptc LLVM code-generation helper
+# js-rust LLVM code-generation helper
 
 This out-of-process helper owns LLVM assembly and object emission for
-scriptc. It is built against exactly LLVM 22.1.8 and currently contains only
-the AArch64 backend. The shipping `@scriptc/llvm-darwin-arm64` package builds
+js-rust. It is built against exactly LLVM 22.1.8 and currently contains only
+the AArch64 backend. The shipping `@js-rust/llvm-darwin-arm64` package builds
 and carries the executable; the compiler resolves that package directly and
 never searches `PATH` for this program.
 
@@ -12,7 +12,7 @@ explicitly when working on native emission or preparing a package:
 
 ```console
 $ brew install cmake ninja llvm@22
-$ pnpm --filter @scriptc/llvm-darwin-arm64 build:native
+$ pnpm --filter @js-rust/llvm-darwin-arm64 build:native
 ```
 
 The protocol is intentionally small and versioned:
@@ -22,8 +22,8 @@ minimum version of the pinned LLVM bottle it statically links. Its emitted
 assembly and objects separately target macOS 14 via the triple below.
 
 ```console
-scriptc-llvm-codegen version --format=json
-scriptc-llvm-codegen emit --input app.ll --output app.o --filetype obj \
+js-rust-llvm-codegen version --format=json
+js-rust-llvm-codegen emit --input app.ll --output app.o --filetype obj \
   --target arm64-apple-macosx14.0.0 --opt-level 2 \
   --relocation-model pic --diagnostic-format json --source-path app.ts
 ```

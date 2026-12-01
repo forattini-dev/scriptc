@@ -37,7 +37,7 @@
 #include "libregexp.h"
 
 static void scr_regex_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* ── libregexp host hooks ─────────────────────────────────────────────
@@ -118,7 +118,7 @@ static int scr_lre_flags(const ScrStr *flags) {
       case 'u': mask |= LRE_FLAG_UNICODE; break;
       case 'y': mask |= LRE_FLAG_STICKY; break;
       default:
-        scr_trap_fmt("scriptc: internal error: unexpected regex flag '%c'\n",
+        scr_trap_fmt("js-rust: internal error: unexpected regex flag '%c'\n",
                      flags->data[i]);
     }
   }
@@ -190,12 +190,12 @@ static uint8_t *scr_regex_bc(ScrRegex *re) {
                             flags, lre_opaque());
   free(cesu);
   if (!bc) {
-    /* Node rejects the pattern with a SyntaxError at PARSE time; scriptc
+    /* Node rejects the pattern with a SyntaxError at PARSE time; js-rust
      * compiles lazily, so the failure lands here (documented divergence —
      * tsc's parser has already caught plain syntax errors, so this is
      * rare). */
     fflush(stdout);
-    scr_trap_fmt("scriptc: SyntaxError: Invalid regular expression: /%s/%s: %s\n",
+    scr_trap_fmt("js-rust: SyntaxError: Invalid regular expression: /%s/%s: %s\n",
                  re->source->data, re->flags->data, error_msg);
   }
   re->bc = bc;
@@ -312,7 +312,7 @@ static int scr_exec(uint8_t **capture, const uint8_t *bc, const uint16_t *u,
   int rc = lre_exec(capture, bc, (const uint8_t *)u, index, len, 1, lre_opaque());
   if (rc < 0) {
     fflush(stdout);
-    scr_trap("scriptc: regular expression execution failed\n");
+    scr_trap("js-rust: regular expression execution failed\n");
   }
   return rc;
 }
@@ -347,7 +347,7 @@ bool scr_regex_test(ScrRegex *re, ScrStr *s) {
      * iteration this slice does not model (the frontend rejects the sites
      * it can see; values that flow through variables land here). */
     fflush(stdout);
-    scr_trap("scriptc: test() on a regex with the 'g' or 'y' flag is not "
+    scr_trap("js-rust: test() on a regex with the 'g' or 'y' flag is not "
              "supported (stateful lastIndex); drop the flag, or use "
              "replace/replaceAll/split\n");
   }
@@ -369,7 +369,7 @@ ScrArr *scr_regex_match(ScrStr *s, ScrRegex *re, uint32_t capture_tag, ScrUnion 
   uint8_t *bc = scr_regex_bc(re);
   if (lre_get_flags(bc) & (LRE_FLAG_GLOBAL | LRE_FLAG_STICKY)) {
     fflush(stdout);
-    scr_trap("scriptc: match() on a regex with the 'g' or 'y' flag is not "
+    scr_trap("js-rust: match() on a regex with the 'g' or 'y' flag is not "
              "supported (an every-match array is a different shape); drop the "
              "flag, or use replace/replaceAll/split\n");
   }
@@ -626,7 +626,7 @@ ScrArr *scr_regex_split_limit(ScrStr *s, ScrRegex *re, double limit_num) {
   if (lre_get_capture_count(bc) > 1) {
     /* JS splices every capture group's value into the result between the
      * pieces, changing the array's SHAPE per match — not modeled this
-     * slice. Catchable, scriptc-specific. */
+     * slice. Catchable, js-rust-specific. */
     static const char msg[] =
         "split() with capture groups in the pattern is not "
         "supported (JS splices the captured values into the result); use a "
@@ -834,7 +834,7 @@ static bool scr_assert_regex_hits(ScrRegex *re, ScrStr *s) {
 static ScrStr *scr_assert_regex_render(ScrRegex *re) {
   size_t cap = re->source->len + re->flags->len + 2;
   char *buf = malloc(cap);
-  if (!buf) scr_trap("scriptc: out of memory\n");
+  if (!buf) scr_trap("js-rust: out of memory\n");
   size_t n = 0;
   buf[n++] = '/';
   memcpy(buf + n, re->source->data, re->source->len);
@@ -862,7 +862,7 @@ static void scr_assert_regex_input_fail(bool negated, ScrRegex *re, ScrStr *inpu
   const char *mid = ". Input:\n\n";
   size_t cap = strlen(head) + rre->len + strlen(mid) + insp->len + 1;
   char *buf = malloc(cap);
-  if (!buf) scr_trap("scriptc: out of memory\n");
+  if (!buf) scr_trap("js-rust: out of memory\n");
   size_t n = 0;
   memcpy(buf + n, head, strlen(head));
   n += strlen(head);
@@ -955,7 +955,7 @@ ScrRegex *scr_regex_new(ScrStr *pattern, ScrStr *flags) {
   }
   ScrRegex *re = calloc(1, sizeof *re);
   if (!re) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   re->rc = 1;
   re->source = pattern->len > 0 ? scr_str_retain(pattern) : scr_str_new("(?:)", 4);

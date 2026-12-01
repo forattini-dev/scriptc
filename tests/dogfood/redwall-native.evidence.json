@@ -25,7 +25,7 @@
       "externalFfi": false
     },
     "runtimeFences": [],
-    "binary": "/tmp/scriptc-redwall-contract/acceptance/program",
+    "binary": "/tmp/js-rust-redwall-contract/acceptance/program",
     "binarySha256": "5195a9b3cf1780aa2bcdf173b87cb0c904fecb2299dcf46d0347936c4d5ba69f",
     "generatedSourceSha256": "7f3f8db07c46bbd7a54c77d6c6a0a06ebeab4470a368bd56f57e035693a84f7b"
   },
@@ -34,7 +34,7 @@
     "externalFfi": false
   },
   "acceptanceReport": {
-    "path": "/tmp/scriptc-redwall-contract/acceptance/acceptance.json",
+    "path": "/tmp/js-rust-redwall-contract/acceptance/acceptance.json",
     "sha256": "ccff6db3c941ccd2092d7d4a1d2b9092e4a63c634e3853357eb866a0397e77a0",
     "bytes": 21703
   },
@@ -43,23 +43,23 @@
     "assertions": 112,
     "nativeRendersComparedWithBun": 26,
     "log": {
-      "path": "/tmp/scriptc-redwall-contract-parity.log",
+      "path": "/tmp/js-rust-redwall-contract-parity.log",
       "sha256": "e4519cb462992496bb33996f648bb5e10f11f68021b75090ed8d942fc20c0b80",
       "bytes": 4154
     },
     "preload": {
-      "path": "/tmp/scriptc-redwall-repro/preload.ts",
+      "path": "/tmp/js-rust-redwall-repro/preload.ts",
       "sha256": "038d30468077a471cc8263b5ef641831de44ce95c0ac0f5db11b7a1ec6b71fb8",
       "bytes": 1875
     }
   },
   "fixedOutput": {
-    "path": "/tmp/scriptc-redwall-repro/output.png",
+    "path": "/tmp/js-rust-redwall-repro/output.png",
     "sha256": "4d351ba412958507f0d266c76aebb64e83ff6eebaf9ab0a8886ee99ec5e065c6",
     "bytes": 108881
   },
   "measurements": {
-    "path": "/tmp/scriptc-redwall-repro/measurements/benchmark.json",
+    "path": "/tmp/js-rust-redwall-repro/measurements/benchmark.json",
     "sha256": "e74671baa9c4cf69815070bccef856568bfbd12b5b922d16fc51c6d9d1124789",
     "bytes": 17491
   },

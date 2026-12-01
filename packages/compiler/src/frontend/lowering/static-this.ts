@@ -21,7 +21,7 @@ export function rejectStaticThis(
     }
     if (node.kind === ts.SyntaxKind.ThisKeyword || node.kind === ts.SyntaxKind.SuperKeyword) {
       const keyword = node.kind === ts.SyntaxKind.ThisKeyword ? "this" : "super";
-      lowerer.unsupported("SC1090", node, message(keyword));
+      lowerer.unsupported("JSR1090", node, message(keyword));
     }
     node.forEachChild(visit);
   };

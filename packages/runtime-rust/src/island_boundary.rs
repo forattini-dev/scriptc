@@ -1,12 +1,12 @@
 /* The one place a Rust unwind is allowed to meet the island engine.
  *
- * The island is re-entrant in both directions: scriptc calls INTO boa
+ * The island is re-entrant in both directions: js-rust calls INTO boa
  * (`island_eval`, a `call`, `run_jobs`), and boa calls BACK OUT into Rust
  * — every `host.*` member, an FFI host function, a promise reaction, a
  * timer callback, the module loader. On that return leg the Rust code
  * runs with boa's VM frames still on the stack.
  *
- * That matters because scriptc's runtime signals errors by UNWINDING: a
+ * That matters because js-rust's runtime signals errors by UNWINDING: a
  * `throw` is `resume_unwind` with a thread-local payload (errors.rs), a
  * detected library trap is another, and an ordinary `assert!` or
  * `.unwrap()` is a third. Let any of them unwind from a callback body,
@@ -19,7 +19,7 @@
  * `island_boundary`, which turns the three unwind kinds into the one
  * thing boa does understand, a `JsError`:
  *
- *   - a scriptc `throw`  → a CATCHABLE engine exception carrying Node's
+ *   - a js-rust `throw`  → a CATCHABLE engine exception carrying Node's
  *     `code`, so island JavaScript's own `try`/`catch` sees it (this is
  *     what island_host_io.rs's `island_host_guard` already did for the
  *     I/O members; the boundary generalizes it to all of them);
@@ -55,7 +55,7 @@ thread_local! {
 /// `AssertUnwindSafe` is the honest annotation and not a shrug: the whole
 /// reason this exists is that the `Context` may be observed after an
 /// unwind. What makes that sound to continue from is the kind of unwind —
-/// a scriptc `throw` is ordinary control flow the engine resumes from,
+/// a js-rust `throw` is ordinary control flow the engine resumes from,
 /// and a genuine panic makes the realm terminal, so the only thing that
 /// runs against it afterwards is boa's own propagation and the teardown
 /// in `with_island_state`.
@@ -72,14 +72,14 @@ fn island_boundary<T>(
 
 /// Classify one unwind payload into the engine error that replaces it.
 fn island_boundary_error(payload: Box<dyn Any + Send>, context: &mut Context) -> BoaJsError {
-    // A detected library trap carries its own rendered text and scriptc
+    // A detected library trap carries its own rendered text and js-rust
     // code, and never reached `EXCEPTION_SLOT`, so it is rebuilt from
     // those two rather than through the caught-value path below.
     let payload = match take_runtime_trap(payload) {
         Ok((text, code)) => return island_trap_error(&text, code, context),
         Err(payload) => payload,
     };
-    if is_scriptc_unwind(payload.as_ref()) {
+    if is_js_rust_unwind(payload.as_ref()) {
         return island_host_error(&caught_from_panic(payload), context);
     }
     island_park_panic(payload)
@@ -87,17 +87,17 @@ fn island_boundary_error(payload: Box<dyn Any + Send>, context: &mut Context) ->
 
 /// Rebuild a library trap as a catchable engine error.
 ///
-/// The trap text is a whole rendered line (`scriptc: TypeError: …\n`);
+/// The trap text is a whole rendered line (`js-rust: TypeError: …\n`);
 /// the engine wants a bare message, and the constructor is picked from
 /// the trap's own code so `e instanceof TypeError` still narrows.
 fn island_trap_error(text: &str, code: &'static str, context: &mut Context) -> BoaJsError {
     let message = text
         .trim_end_matches('\n')
-        .trim_start_matches("scriptc: ")
+        .trim_start_matches("js-rust: ")
         .to_owned();
     let error = match code {
-        "SC4014" => error_new_code("RangeError", JsString::from(message.as_str()), code),
-        "SC4015" => error_new_code("TypeError", JsString::from(message.as_str()), code),
+        "JSR4014" => error_new_code("RangeError", JsString::from(message.as_str()), code),
+        "JSR4015" => error_new_code("TypeError", JsString::from(message.as_str()), code),
         _ => error_new_code("Error", JsString::from(message.as_str()), code),
     };
     island_host_error(&caught_value(error), context)
@@ -107,7 +107,7 @@ fn island_trap_error(text: &str, code: &'static str, context: &mut Context) -> B
 ///
 /// `PanicError` is boa's own uncatchable kind: the VM's handler skips
 /// every `catch` block for it, so island JavaScript cannot swallow a
-/// scriptc defect and keep going on a realm that is no longer sound.
+/// js-rust defect and keep going on a realm that is no longer sound.
 fn island_park_panic(payload: Box<dyn Any + Send>) -> BoaJsError {
     let message = island_panic_message(payload.as_ref());
     ISLAND_PARKED_PANIC.with(|slot| {
@@ -116,7 +116,7 @@ fn island_park_panic(payload: Box<dyn Any + Send>) -> BoaJsError {
             *slot = Some(payload);
         }
     });
-    boa_engine::error::PanicError::new(format!("scriptc: {message}")).into()
+    boa_engine::error::PanicError::new(format!("js-rust: {message}")).into()
 }
 
 /// The panic's own message, for the engine error that stands in for it.
@@ -213,14 +213,14 @@ impl Drop for TakenState {
     }
 }
 
-/// Run Rust code that boa invoked (a scriptc callback marshaled into the
+/// Run Rust code that boa invoked (a js-rust callback marshaled into the
 /// realm) so that it may call back INTO the realm synchronously — a
 /// callback reading a signal, a `dispose()` handed to it, a nested
 /// `island_call`. The realm's own Context is the one boa's suspended
 /// frame holds as `context`; it moves into the re-entrant slot for the
 /// duration (a spare realm stands in the frame meanwhile), nested funnel
 /// calls borrow it from there, and the guard moves it back before the
-/// frame resumes — also when the body unwinds, which is how a scriptc
+/// frame resumes — also when the body unwinds, which is how a js-rust
 /// `throw` inside the callback travels. Safe Rust throughout: the swap is
 /// `mem::replace` on the `&mut Context` the callback already owns.
 pub(crate) fn island_reenter<T>(context: &mut Context, body: impl FnOnce() -> T) -> T {
@@ -252,7 +252,7 @@ impl Drop for Reentry<'_> {
 fn island_spare_context() -> Context {
     Context::builder()
         .build()
-        .unwrap_or_else(|error| panic!("scriptc: cannot create the island's spare context: {error}"))
+        .unwrap_or_else(|error| panic!("js-rust: cannot create the island's spare context: {error}"))
 }
 
 /// Drops every realm-side slot at island teardown (island_eval_finish).
@@ -265,7 +265,7 @@ fn island_reentry_reset() {
 /// one place that can catch an unwind crossing the realm and decide what
 /// it means for `ISLAND_STATE`.
 ///
-/// A scriptc `throw` reaching here (a `ScriptThrow`/`RuntimeTrap` marker)
+/// A js-rust `throw` reaching here (a `ScriptThrow`/`RuntimeTrap` marker)
 /// is ordinary control flow — it is resumed untouched, and the realm's
 /// globals stay live for a later `island_eval` call after the catch. Any
 /// OTHER panic (an `assert!`/`.unwrap()` failure, a boa-internal bug) may
@@ -295,7 +295,7 @@ fn with_island_state<T>(f: impl FnOnce(&mut IslandState) -> T) -> T {
                 ),
             },
         };
-        f(taken.state.as_mut().expect("scriptc: island state taken twice"))
+        f(taken.state.as_mut().expect("js-rust: island state taken twice"))
     }));
     match outcome {
         Ok(value) => {
@@ -303,7 +303,7 @@ fn with_island_state<T>(f: impl FnOnce(&mut IslandState) -> T) -> T {
             // here, and only here. By now boa has unwound its own frames
             // through its uncatchable-error path and returned, and the
             // `ISLAND_STATE` borrow above is released — so this unwind
-            // crosses scriptc frames only, and it crosses them after the
+            // crosses js-rust frames only, and it crosses them after the
             // realm is gone.
             if let Some(payload) = island_parked_panic() {
                 island_eval_finish();
@@ -314,18 +314,18 @@ fn with_island_state<T>(f: impl FnOnce(&mut IslandState) -> T) -> T {
         Err(payload) => {
             // A parked panic outranks whatever unwind reached here. The
             // engine answered the panic with an uncatchable error, so the
-            // error that came back out is a SYMPTOM — usually the scriptc
+            // error that came back out is a SYMPTOM — usually the js-rust
             // throw `island_eval_error` builds from it. Drain that
             // throw's exception slot so the next one finds it empty, then
             // raise the cause rather than the symptom.
             if let Some(parked) = island_parked_panic() {
-                if is_scriptc_unwind(payload.as_ref()) {
+                if is_js_rust_unwind(payload.as_ref()) {
                     drop(take_runtime_trap(payload).map_err(caught_from_panic));
                 }
                 island_eval_finish();
                 std::panic::resume_unwind(parked);
             }
-            if !is_scriptc_unwind(payload.as_ref()) {
+            if !is_js_rust_unwind(payload.as_ref()) {
                 island_eval_finish();
             }
             std::panic::resume_unwind(payload)

@@ -11,7 +11,7 @@ thread_local! {
 
 fn async_local_id<D: 'static>(handle: f64) -> usize {
     if !handle.is_finite() || handle.fract() != 0.0 || handle < 1.0 {
-        panic!("scriptc: invalid AsyncLocalStorage handle");
+        panic!("js-rust: invalid AsyncLocalStorage handle");
     }
     let id = handle as usize;
     let valid = ASYNC_LOCAL_TYPES.with(|types| {
@@ -21,7 +21,7 @@ fn async_local_id<D: 'static>(handle: f64) -> usize {
             .is_some_and(|stored| *stored == std::any::TypeId::of::<D>())
     });
     if !valid {
-        panic!("scriptc: invalid AsyncLocalStorage handle type");
+        panic!("js-rust: invalid AsyncLocalStorage handle type");
     }
     id
 }
@@ -29,7 +29,7 @@ fn async_local_id<D: 'static>(handle: f64) -> usize {
 pub fn async_local_new<D: 'static>() -> f64 {
     let id = ASYNC_LOCAL_NEXT_ID.with(|next| {
         let id = next.get();
-        next.set(id.checked_add(1).expect("scriptc: exhausted AsyncLocalStorage handles"));
+        next.set(id.checked_add(1).expect("js-rust: exhausted AsyncLocalStorage handles"));
         id
     });
     ASYNC_LOCAL_TYPES.with(|types| {
@@ -48,7 +48,7 @@ pub fn async_local_get<D: Clone + 'static>(handle: f64) -> Option<D> {
             .map(|value| {
                 value
                     .downcast_ref::<D>()
-                    .expect("scriptc: AsyncLocalStorage value type mismatch")
+                    .expect("js-rust: AsyncLocalStorage value type mismatch")
                     .clone()
             })
     })
@@ -63,7 +63,7 @@ impl Drop for JsAsyncContextGuard {
         let previous = self
             .previous
             .take()
-            .expect("scriptc: AsyncLocalStorage guard dropped twice");
+            .expect("js-rust: AsyncLocalStorage guard dropped twice");
         ASYNC_LOCAL_CONTEXT.with(|context| *context.borrow_mut() = previous);
     }
 }

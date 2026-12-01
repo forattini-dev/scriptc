@@ -41,11 +41,11 @@ export function emitCallExpr(host: LlvmEmitterContext, e: ExprOf<"call" | "ffiCa
         // LIBRARY mode: every ffiCall is a profile-declared host-callback
         // channel (the library lane loads no native-FFI manifest). Fetch
         // the slot's registered pointer — scr_library_cb_require delivers
-        // the channel's trap constant through the funnel (SC4025) when the
+        // the channel's trap constant through the funnel (JSR4025) when the
         // host never registered — then brackets the typed indirect call,
         // opaque context first. The bracket makes callback-time ABI re-entry
-        // a deterministic SC4026 trap. Marshalling matches the native ffiCall's value
-        // classes exactly; the host cannot raise a scriptc exception, so
+        // a deterministic JSR4026 trap. Marshalling matches the native ffiCall's value
+        // classes exactly; the host cannot raise a js-rust exception, so
         // no pending check follows.
         const libCb = host.mod.lib?.callbacks?.find((c) => c.name === e.import);
         if (libCb !== undefined) {

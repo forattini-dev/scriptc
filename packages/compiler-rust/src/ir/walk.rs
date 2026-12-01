@@ -289,7 +289,7 @@ impl Expr {
             | Self::UnionProject { value, .. }
             | Self::Upcast { value, .. }
             | Self::Downcast { value, .. } => value.call_receiver(),
-            Self::RecordGet { obj, field, .. } if field == "\0scriptc.call" => obj.call_receiver(),
+            Self::RecordGet { obj, field, .. } if field == "\0js-rust.call" => obj.call_receiver(),
             Self::RecordGet { obj, .. }
             | Self::RecordKeyGet { obj, .. }
             | Self::FieldGet { obj, .. } => Some(obj),

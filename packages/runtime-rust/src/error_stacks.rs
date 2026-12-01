@@ -47,7 +47,7 @@ pub fn error_stack_gc<T: Trace + ClearEdges + 'static>(error: &Gc<T>, header: im
         let mut stacks = stacks.borrow_mut();
         stacks.retain(|entry| (entry.alive)());
         let Some(entry) = stacks.iter().find(|entry| entry.identity == error.identity()) else {
-            throw_error_code("scriptc SC1031: Error.stack requires an original-source native capture".to_owned(), "SC1031");
+            throw_error_code("js-rust JSR1031: Error.stack requires an original-source native capture".to_owned(), "JSR1031");
         };
         match &entry.capture.formatted {
             Some(formatted) => Err(formatted.clone()),
@@ -126,7 +126,7 @@ pub fn error_stack(error: &JsError) -> JsString {
         let mut stacks = stacks.borrow_mut();
         stacks.retain(|(identity, _)| identity.strong_count() != 0);
         let Some((_, capture)) = stacks.iter_mut().find(|(identity, _)| identity.as_ptr() == Rc::as_ptr(&error.identity)) else {
-            throw_error_code("scriptc SC1031: Error.stack requires an original-source native capture".to_owned(), "SC1031");
+            throw_error_code("js-rust JSR1031: Error.stack requires an original-source native capture".to_owned(), "JSR1031");
         };
         if let Some(formatted) = &capture.formatted { return formatted.clone(); }
         let mut text = error_to_string(error).to_string();

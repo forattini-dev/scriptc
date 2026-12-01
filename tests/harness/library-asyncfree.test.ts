@@ -1,20 +1,20 @@
 /* The async_free gate (stage 2 of the library emission mode): v1 library mode
  * refuses any async/timer/event-loop/ambient-process surface anywhere in
- * the module graph — SC4005's detector, module-graph-derived, never
+ * the module graph — JSR4005's detector, module-graph-derived, never
  * runtime-observed. Programs here compile fine as EXECUTABLES (the exe
  * lane keeps its loop); what is asserted is the IR-level detection the
  * library path refuses on. */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compile, ir } from "@scriptc/compiler";
+import { compile, ir } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-/* Suite-flavor segment: the plain and SCRIPTC_SAN=1 suites may run
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+/* Suite-flavor segment: the plain and JS_RUST_SAN=1 suites may run
  * concurrently (the suite lock is per flavor) and both run these same
  * builds, so they must never share build dirs. */
-const flavor = process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain";
+const flavor = process.env["JS_RUST_SAN"] === "1" ? "san" : "plain";
 
 async function surfaceOf(name: string, source: string): Promise<string | null> {
   const outDir = join(cacheDir, `lib-asyncfree-${flavor}`, name);

@@ -97,7 +97,7 @@ export function forEachChild<T>(
  * recursive forEachChild visit costs two JS frames per AST level, so a
  * pathologically deep tree — the ~6500-term left-nested binary chain of the
  * binderBinaryExpressionStress corpus pair — overflows the stack as an ICE
- * before the lowering's SC1090 nesting fence (200 levels) ever sees the
+ * before the lowering's JSR1090 nesting fence (200 levels) ever sees the
  * expression. Whole-file sweeps (prefetch, require scans, `arguments`
  * detection) walk this way instead, so absurd nesting always reaches the
  * named fence. The callback may answer "skip" to leave a node's children

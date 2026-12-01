@@ -17,7 +17,7 @@
  * ephemeral port (bind 0, close, connect) since a static build has no
  * string→number conversion for an argv port.
  *
- * SCRIPTC_SAN=1 rebuilds with ASan + the RC audit: socket/server handle
+ * JS_RUST_SAN=1 rebuilds with ASan + the RC audit: socket/server handle
  * hygiene runs over every case. This file is the template the TLS and
  * http2 lanes inherit (the design note atop scr_net.c has the story). */
 import { spawn } from "node:child_process";
@@ -25,14 +25,14 @@ import { createHash } from "node:crypto";
 import { existsSync, globSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 import { shardSelect, shardSuffix } from "./shard.js";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixturesRoot = join(repoRoot, "tests/fixtures/server");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 // SEMANTIC oracle (differential.test.ts's rationale, node-matrix.ts's
 // header): the server program's stdout/exit code must match ONE Node's
 // fixed behavior, so this pins to the compat matrix primary rather than
@@ -124,7 +124,7 @@ async function build(entry: string): Promise<string> {
 
 // main.ts cases are the TS lane; main.js cases pin the JS-entry lane's
 // server surface (the ambient receiver, the dyn-binding handle) — both
-// lanes run the identical three-leg comparison. SCRIPTC_TEST_SHARD (CI's
+// lanes run the identical three-leg comparison. JS_RUST_TEST_SHARD (CI's
 // matrix) keeps only this shard's slice, keyed by case name.
 const cases = shardSelect(
   [...globSync(join(fixturesRoot, "cases/*/main.ts")), ...globSync(join(fixturesRoot, "cases/*/main.js"))]

@@ -7,7 +7,7 @@ import * as ts from "./ts7/adapter.js";
 import { uninhabitedIntersection } from "./intersection-inhabitation.js";
 
 test("proves conflicting required discriminants but preserves optional and wider intersections", () => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-intersection-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-intersection-"));
   const entry = join(directory, "entry.ts");
   writeFileSync(entry, `type Conflict = { kind: "a" } & { kind: "b" };
 type Optional = { kind?: "a" } & { kind?: "b" };

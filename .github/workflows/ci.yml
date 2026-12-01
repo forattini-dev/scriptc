@@ -21,9 +21,9 @@ jobs:
       # corpus compile fan-out, and vitest's worker RPC times out ("Timeout
       # calling onTaskUpdate") with every test green — the same contention
       # artifact the harness README documents for local parallel suites.
-      SCRIPTC_TEST_WORKERS: "4"
+      JS_RUST_TEST_WORKERS: "4"
       # san = ASan + RC audit over the same suite; anything but "1" is plain.
-      SCRIPTC_SAN: ${{ matrix.flavor == 'san' && '1' || '' }}
+      JS_RUST_SAN: ${{ matrix.flavor == 'san' && '1' || '' }}
       # Within-file partition for the large case-driven harnesses
       # (differential, LLVM differential, Rust differential, npm, server,
       # Test262, coverage, Vercel E2E, and Rust emission): they hash stable
@@ -32,7 +32,7 @@ jobs:
       # exactly once. vitest's own --shard is FILE-granular and cannot split
       # these monster files (differential.test.ts alone is ~9 min
       # sequential), hence the case-sharded steps below.
-      SCRIPTC_TEST_SHARD: ${{ matrix.shard }}/10
+      JS_RUST_TEST_SHARD: ${{ matrix.shard }}/10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -44,8 +44,8 @@ jobs:
           cache: pnpm
       - run: brew install llvm@22
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @scriptc/llvm-darwin-arm64 build:native
-      - run: pnpm --filter @scriptc/runtime-darwin-arm64 build:native
+      - run: pnpm --filter @js-rust/llvm-darwin-arm64 build:native
+      - run: pnpm --filter @js-rust/runtime-darwin-arm64 build:native
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.9'
@@ -69,14 +69,14 @@ jobs:
           --exclude=packages/compiler/test/emit-rust.test.ts
           --exclude=packages/compiler/src/backend/native-toolchain.test.ts
       # Cache invalidation tests mutate compiler inputs process-wide and must
-      # stay serial within a worker. They do not consume SCRIPTC_SAN, so divide
+      # stay serial within a worker. They do not consume JS_RUST_SAN, so divide
       # them across the ten plain jobs instead of running the 6+ minute file
       # in full in one shard of both flavors.
       - name: Tests (native-cache correctness, slice ${{ matrix.shard }}/10)
         if: matrix.flavor == 'plain'
         env:
-          SCRIPTC_CACHE_TEST_SHARD: ${{ matrix.shard }}/10
-          SCRIPTC_TEST_STABLE_TOOLCHAIN: "0"
+          JS_RUST_CACHE_TEST_SHARD: ${{ matrix.shard }}/10
+          JS_RUST_TEST_STABLE_TOOLCHAIN: "0"
         run: pnpm test packages/compiler/src/backend/native-toolchain.test.ts
       - name: Tests (case-sharded, slice ${{ matrix.shard }}/10)
         run: >-
@@ -89,7 +89,7 @@ jobs:
           tests/harness/test262.test.ts
           tests/harness/vercel-e2e.test.ts
           packages/compiler/test/emit-rust.test.ts
-      # Coverage analysis is frontend-only: SCRIPTC_SAN cannot change its
+      # Coverage analysis is frontend-only: JS_RUST_SAN cannot change its
       # result, so the ten plain slices cover the full corpus once.
       - name: Tests (coverage sweep, slice ${{ matrix.shard }}/10)
         if: matrix.flavor == 'plain'
@@ -105,7 +105,7 @@ jobs:
     env:
       # The verdict must come from a live clang invocation, never a cached
       # binary copied from a previous build.
-      SCRIPTC_NO_CACHE: "1"
+      JS_RUST_NO_CACHE: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -173,16 +173,16 @@ jobs:
           echo "LLVM_DIR=$RUNNER_TEMP/llvm-22.1.8/lib/cmake/llvm" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/llvm-22.1.8/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @scriptc/llvm-linux-x64-gnu build:native
+      - run: pnpm --filter @js-rust/llvm-linux-x64-gnu build:native
       - uses: vercel-labs/setup-zig@v1
         with:
           version: 0.16.0
-      - run: CC=zig AR=zig pnpm --filter @scriptc/runtime-linux-x64-gnu build:native
+      - run: CC=zig AR=zig pnpm --filter @js-rust/runtime-linux-x64-gnu build:native
       - name: Build and verify Linux x64 musl release packages
         run: |
-          pnpm --filter @scriptc/llvm-linux-x64-musl build:native
-          CC=zig AR=zig pnpm --filter @scriptc/runtime-linux-x64-musl build:native
-          helper=packages/llvm-linux-x64-musl/bin/scriptc-llvm-codegen
+          pnpm --filter @js-rust/llvm-linux-x64-musl build:native
+          CC=zig AR=zig pnpm --filter @js-rust/runtime-linux-x64-musl build:native
+          helper=packages/llvm-linux-x64-musl/bin/js-rust-llvm-codegen
           readelf -l "$helper" > "$RUNNER_TEMP/musl-helper-program-headers"
           if grep -q INTERP "$RUNNER_TEMP/musl-helper-program-headers"; then
             echo "musl helper must be a static executable" >&2
@@ -194,7 +194,7 @@ jobs:
               if (value.default_target !== "x86_64-unknown-linux-musl" || !value.supported_targets?.includes("wasm32-unknown-wasi")) process.exit(1);
             '
           node packages/runtime-linux-x64-musl/scripts/verify.mjs
-      - run: pnpm --filter @scriptc/runtime-wasm32-wasi build:native
+      - run: pnpm --filter @js-rust/runtime-wasm32-wasi build:native
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.9'
@@ -209,8 +209,8 @@ jobs:
           file "$RUNNER_TEMP/hello.o" | grep 'ELF 64-bit LSB relocatable, x86-64'
       - name: Linux helper/runtime-pack executable differential smoke
         env:
-          SCRIPTC_NO_CACHE: "1"
-          SCRIPTC_LEGACY_C_PIPELINE: "0"
+          JS_RUST_NO_CACHE: "1"
+          JS_RUST_LEGACY_C_PIPELINE: "0"
         run: |
           node packages/cli/dist/main.js build tests/corpus/001-hello.ts --backend llvm -o "$RUNNER_TEMP/hello"
           test "$("$RUNNER_TEMP/hello")" = 'hello world'
@@ -219,7 +219,7 @@ jobs:
           docker run --rm --volume "$GITHUB_WORKSPACE:/work:ro" --workdir /work node:24-bookworm-slim sh -ec '
             apt-get update
             apt-get install --yes --no-install-recommends clang
-            SCRIPTC_NO_CACHE=1 SCRIPTC_LEGACY_C_PIPELINE=0 node packages/cli/dist/main.js build tests/corpus/001-hello.ts -o /tmp/hello
+            JS_RUST_NO_CACHE=1 JS_RUST_LEGACY_C_PIPELINE=0 node packages/cli/dist/main.js build tests/corpus/001-hello.ts -o /tmp/hello
             test "$(/tmp/hello)" = "hello world"
           '
       - name: WASI helper object/runtime-pack smoke
@@ -241,7 +241,7 @@ jobs:
       # The helper differential uses the harness's stable per-case sharding,
       # keeping each macOS job below its timeout while the matrix union still
       # exercises every LLVM-tier program.
-      SCRIPTC_TEST_SHARD: ${{ matrix.shard }}/5
+      JS_RUST_TEST_SHARD: ${{ matrix.shard }}/5
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -253,8 +253,8 @@ jobs:
           cache: pnpm
       - run: brew install llvm@22
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @scriptc/llvm-darwin-arm64 build:native
-      - run: pnpm --filter @scriptc/runtime-darwin-arm64 build:native
+      - run: pnpm --filter @js-rust/llvm-darwin-arm64 build:native
+      - run: pnpm --filter @js-rust/runtime-darwin-arm64 build:native
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.9'
@@ -275,14 +275,14 @@ jobs:
       - name: Default helper/runtime-pack executable does not compile C
         if: matrix.shard == 1
         env:
-          SCRIPTC_LEGACY_C_PIPELINE: "0"
+          JS_RUST_LEGACY_C_PIPELINE: "0"
         run: >-
           pnpm test packages/cli/test/runtime-pack.test.ts
           --testNamePattern "legacy C pipeline disabled"
       - name: LLVM-tier helper object differential (${{ matrix.shard }}/5)
         env:
-          SCRIPTC_LLVM_HELPER_ONLY: "1"
-          SCRIPTC_TEST_WORKERS: "4"
+          JS_RUST_LLVM_HELPER_ONLY: "1"
+          JS_RUST_TEST_WORKERS: "4"
         run: pnpm test tests/harness/llvm-differential.test.ts
       - name: Packaged helper contract
         if: matrix.shard == 1
@@ -297,18 +297,18 @@ jobs:
           pnpm --dir packages/runtime-darwin-arm64 pack --pack-destination "$RUNNER_TEMP" --silent
           pnpm --dir packages/compiler pack --pack-destination "$RUNNER_TEMP" --silent
           pnpm --dir packages/cli pack --pack-destination "$RUNNER_TEMP" --silent
-          PREFIX="$RUNNER_TEMP/installed-scriptc"
+          PREFIX="$RUNNER_TEMP/installed-js-rust"
           npm install --prefix "$PREFIX" --ignore-scripts \
-            "$RUNNER_TEMP/scriptc-runtime-$(node -p "require('./packages/runtime/package.json').version").tgz" \
-            "$RUNNER_TEMP/scriptc-runtime-rust-$(node -p "require('./packages/runtime-rust/package.json').version").tgz" \
-            "$RUNNER_TEMP/scriptc-runtime-darwin-arm64-$(node -p "require('./packages/runtime-darwin-arm64/package.json').version").tgz" \
-            "$RUNNER_TEMP/scriptc-llvm-darwin-arm64-$(node -p "require('./packages/llvm-darwin-arm64/package.json').version").tgz" \
-            "$RUNNER_TEMP/scriptc-compiler-$(node -p "require('./packages/compiler/package.json').version").tgz" \
-            "$RUNNER_TEMP/scriptc-$(node -p "require('./packages/cli/package.json').version").tgz"
-          "$PREFIX/node_modules/.bin/scriptc" build tests/corpus/001-hello.ts \
+            "$RUNNER_TEMP/js-rust-runtime-$(node -p "require('./packages/runtime/package.json').version").tgz" \
+            "$RUNNER_TEMP/js-rust-runtime-rust-$(node -p "require('./packages/runtime-rust/package.json').version").tgz" \
+            "$RUNNER_TEMP/js-rust-runtime-darwin-arm64-$(node -p "require('./packages/runtime-darwin-arm64/package.json').version").tgz" \
+            "$RUNNER_TEMP/js-rust-llvm-darwin-arm64-$(node -p "require('./packages/llvm-darwin-arm64/package.json').version").tgz" \
+            "$RUNNER_TEMP/js-rust-compiler-$(node -p "require('./packages/compiler/package.json').version").tgz" \
+            "$RUNNER_TEMP/js-rust-$(node -p "require('./packages/cli/package.json').version").tgz"
+          "$PREFIX/node_modules/.bin/js-rust" build tests/corpus/001-hello.ts \
             --emit=obj -o "$RUNNER_TEMP/installed.o"
           file "$RUNNER_TEMP/installed.o" | grep 'Mach-O 64-bit object arm64'
-          "$PREFIX/node_modules/.bin/scriptc" build tests/corpus/001-hello.ts \
+          "$PREFIX/node_modules/.bin/js-rust" build tests/corpus/001-hello.ts \
             --print=native-link-info -o "$RUNNER_TEMP/installed-link.o" \
             > "$RUNNER_TEMP/installed-link.json"
           node examples/native-object/link.mjs cc \
@@ -330,8 +330,8 @@ jobs:
           cache: pnpm
       - run: brew install llvm@22
       - run: pnpm install --frozen-lockfile
-      - run: LLVM_DIR=/usr/local/opt/llvm@22/lib/cmake/llvm pnpm --filter @scriptc/llvm-darwin-x64 build:native
-      - run: pnpm --filter @scriptc/runtime-darwin-x64 build:native
+      - run: LLVM_DIR=/usr/local/opt/llvm@22/lib/cmake/llvm pnpm --filter @js-rust/llvm-darwin-x64 build:native
+      - run: pnpm --filter @js-rust/runtime-darwin-x64 build:native
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.9'
@@ -345,8 +345,8 @@ jobs:
           file "$RUNNER_TEMP/hello.o" | grep 'Mach-O 64-bit object x86_64'
       - name: Intel helper/runtime-pack executable smoke
         env:
-          SCRIPTC_NO_CACHE: "1"
-          SCRIPTC_LEGACY_C_PIPELINE: "0"
+          JS_RUST_NO_CACHE: "1"
+          JS_RUST_LEGACY_C_PIPELINE: "0"
         run: |
           node packages/cli/dist/main.js build tests/corpus/001-hello.ts --backend llvm -o "$RUNNER_TEMP/hello"
           test "$($RUNNER_TEMP/hello)" = 'hello world'
@@ -359,9 +359,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     env:
-      SCRIPTC_NO_CACHE: "1"
-      SCRIPTC_CC: zigcc
-      SCRIPTC_TARGET: x86_64-windows-gnu
+      JS_RUST_NO_CACHE: "1"
+      JS_RUST_CC: zigcc
+      JS_RUST_TARGET: x86_64-windows-gnu
     steps:
       - uses: actions/checkout@v4
       - uses: vercel-labs/setup-zig@v1
@@ -393,7 +393,7 @@ jobs:
         run: >-
           pnpm exec vitest run tests/harness/worktree-files.test.ts
           --testNamePattern "workspace reset keeps Linux Sandbox paths POSIX"
-      - name: Windows scriptc run smoke
+      - name: Windows js-rust run smoke
         shell: pwsh
         run: |
           zig version
@@ -403,11 +403,11 @@ jobs:
           }
           $actual = ($output -join "`n").Trim()
           if ($actual -ne "hello world") {
-            throw "unexpected scriptc output: $actual"
+            throw "unexpected js-rust output: $actual"
           }
       - name: Windows PE subsystem selection
         env:
-          SCRIPTC_NO_CACHE: "0"
+          JS_RUST_NO_CACHE: "0"
         run: pnpm exec vitest run packages/cli/test/windows-subsystem.test.ts
       - name: Windows CA-store differential
         shell: pwsh
@@ -468,15 +468,15 @@ jobs:
           pnpm build
       - name: Oracle selection contract
         env:
-          SCRIPTC_NODE_NODE24: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE26: ${{ steps.node26.outputs.executable }}
+          JS_RUST_NODE_NODE24: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE26: ${{ steps.node26.outputs.executable }}
         run: pnpm exec vitest run tests/harness/oracle-environment.test.ts
       - name: Baldim-related native Rust regressions (Node 26 focus)
         env:
-          SCRIPTC_RUNTIME_TARGET: node26
-          SCRIPTC_NODE_ORACLE: ${{ steps.node26.outputs.executable }}
-          SCRIPTC_NODE_NODE24: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE26: ${{ steps.node26.outputs.executable }}
+          JS_RUST_RUNTIME_TARGET: node26
+          JS_RUST_NODE_ORACLE: ${{ steps.node26.outputs.executable }}
+          JS_RUST_NODE_NODE24: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE26: ${{ steps.node26.outputs.executable }}
         run: >-
           pnpm exec vitest run
           packages/compiler/test/npm-static-null-defaults.test.ts
@@ -511,10 +511,10 @@ jobs:
           --maxWorkers=1
       - name: Baldim-related native Rust regressions (Node 24 compatibility)
         env:
-          SCRIPTC_RUNTIME_TARGET: node24
-          SCRIPTC_NODE_ORACLE: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE24: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE26: ${{ steps.node26.outputs.executable }}
+          JS_RUST_RUNTIME_TARGET: node24
+          JS_RUST_NODE_ORACLE: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE24: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE26: ${{ steps.node26.outputs.executable }}
         run: >-
           pnpm exec vitest run
           packages/compiler/test/npm-static-null-defaults.test.ts
@@ -549,18 +549,18 @@ jobs:
           --maxWorkers=1
       - name: C corpus smoke on Node 26 host
         env:
-          SCRIPTC_NODE_ORACLE: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE24: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE26: ${{ steps.node26.outputs.executable }}
+          JS_RUST_NODE_ORACLE: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE24: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE26: ${{ steps.node26.outputs.executable }}
         run: >-
           pnpm exec vitest run tests/harness/differential.test.ts
           --testNamePattern "001-hello.ts"
           --maxWorkers=1
       - name: Rust Node-major semantic regression
         env:
-          SCRIPTC_NODE_ORACLE: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE24: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE26: ${{ steps.node26.outputs.executable }}
+          JS_RUST_NODE_ORACLE: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE24: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE26: ${{ steps.node26.outputs.executable }}
         run: >-
           pnpm exec vitest run packages/compiler/test/emit-rust-stream-finished.test.ts
           --testNamePattern "Rust stream argument ladders and socket encoding match Node"
@@ -616,8 +616,8 @@ jobs:
             node_modules/.cache/node-api
           key: compat-gates-${{ runner.os }}-${{ hashFiles('packages/runtime-rust/Cargo.lock', 'packages/compiler/compat/inventories/*.json') }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @scriptc/llvm-linux-x64-gnu build:native
-      - run: CC=clang AR=llvm-ar pnpm --filter @scriptc/runtime-linux-x64-gnu build:native
+      - run: pnpm --filter @js-rust/llvm-linux-x64-gnu build:native
+      - run: CC=clang AR=llvm-ar pnpm --filter @js-rust/runtime-linux-x64-gnu build:native
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.9'
@@ -629,8 +629,8 @@ jobs:
         run: pnpm manifest -- --check
       - name: node24/node26 conformance matrix
         env:
-          SCRIPTC_NODE_NODE24: ${{ steps.node24.outputs.executable }}
-          SCRIPTC_NODE_NODE26: ${{ steps.node26.outputs.executable }}
+          JS_RUST_NODE_NODE24: ${{ steps.node24.outputs.executable }}
+          JS_RUST_NODE_NODE26: ${{ steps.node26.outputs.executable }}
         run: pnpm gate:node-matrix
 
   # The runtime crate's own gate: its unit/integration tests and a
@@ -718,12 +718,12 @@ jobs:
           echo "$llvm\bin" >> $env:GITHUB_PATH
       - run: pnpm install --frozen-lockfile
       - name: Build Windows helper
-        run: pnpm --filter @scriptc/llvm-win32-x64-msvc build:native
+        run: pnpm --filter @js-rust/llvm-win32-x64-msvc build:native
       - uses: vercel-labs/setup-zig@v1
         with:
           version: 0.16.0
       - name: Build Windows runtime pack
-        run: pnpm --filter @scriptc/runtime-win32-x64-msvc build:native
+        run: pnpm --filter @js-rust/runtime-win32-x64-msvc build:native
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.9'

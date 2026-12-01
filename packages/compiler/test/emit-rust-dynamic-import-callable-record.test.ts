@@ -13,7 +13,7 @@ const execFileAsync = promisify(execFile);
 test("Rust calls an async method through a checked dynamic module interface", async () => {
   const fixtures = resolve("tests/fixtures/island-modules");
   const entry = join(fixtures, "computed-callable-record.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-callable-record-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-callable-record-"));
   const result = await compile(entry, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -32,7 +32,7 @@ test("Rust calls an async method through a checked dynamic module interface", as
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entry], { env }),
     execFileAsync(result.binaryPath, [pathToFileURL(result.binaryPath).href], {
-      env: { ...env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
@@ -43,7 +43,7 @@ test("Rust calls an async method through a checked dynamic module interface", as
 test("Rust calls mixed async and sync methods through a checked dynamic module interface", async () => {
   const fixtures = resolve("tests/fixtures/island-modules");
   const entry = join(fixtures, "computed-mixed-callable-record.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-mixed-callable-record-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-mixed-callable-record-"));
   const result = await compile(entry, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -62,7 +62,7 @@ test("Rust calls mixed async and sync methods through a checked dynamic module i
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entry], { env }),
     execFileAsync(result.binaryPath, [pathToFileURL(result.binaryPath).href], {
-      env: { ...env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

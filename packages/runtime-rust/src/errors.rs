@@ -178,16 +178,16 @@ struct RuntimeTrap {
     code: &'static str,
 }
 
-/// Whether an unwind payload is scriptc's own throw/trap marker rather
+/// Whether an unwind payload is js-rust's own throw/trap marker rather
 /// than a genuine Rust panic (`assert!`, `.unwrap()`, a boa-internal bug).
 ///
-/// A scriptc `throw` is expected control flow: it unwinds up to a compiled
+/// A js-rust `throw` is expected control flow: it unwinds up to a compiled
 /// `try`/`catch` (itself a `catch_unwind`) and execution may resume with
 /// the same persistent state afterward, so callers must resume it
 /// untouched. Anything else crossing a realm boundary is a real defect —
-/// see `is_scriptc_unwind`'s callers in island_eval.rs for the teardown
+/// see `is_js_rust_unwind`'s callers in island_eval.rs for the teardown
 /// this distinction gates.
-pub fn is_scriptc_unwind(payload: &(dyn Any + Send)) -> bool {
+pub fn is_js_rust_unwind(payload: &(dyn Any + Send)) -> bool {
     payload.is::<ScriptThrow>() || payload.is::<RuntimeTrap>()
 }
 
@@ -204,15 +204,15 @@ fn detected_trap(text: String, code: &'static str) -> ! {
 }
 
 pub fn trap_range_error(message: String) -> ! {
-    detected_trap(format!("scriptc: RangeError: {message}\n"), "SC4014")
+    detected_trap(format!("js-rust: RangeError: {message}\n"), "JSR4014")
 }
 
 pub fn trap_type_error(message: String) -> ! {
-    detected_trap(format!("scriptc: TypeError: {message}\n"), "SC4015")
+    detected_trap(format!("js-rust: TypeError: {message}\n"), "JSR4015")
 }
 
 pub fn trap_other(message: String) -> ! {
-    detected_trap(message, "SC4019")
+    detected_trap(message, "JSR4019")
 }
 
 pub fn take_runtime_trap(
@@ -229,7 +229,7 @@ pub fn throw_value<T: 'static>(value: T) -> ! {
         let previous = slot.borrow_mut().replace(Rc::new(value));
         assert!(
             previous.is_none(),
-            "scriptc: throw with an occupied exception slot"
+            "js-rust: throw with an occupied exception slot"
         );
     });
     std::panic::resume_unwind(Box::new(ScriptThrow))
@@ -284,11 +284,11 @@ pub fn throw_type_error_code(message: String, code: &str) -> ! {
 }
 
 pub fn throw_type_error(message: String) -> ! {
-    // Diagnostic aid: `SCRIPTC_TRACE_THROW=1` prints where a native TypeError
+    // Diagnostic aid: `JS_RUST_TRACE_THROW=1` prints where a native TypeError
     // was raised (generated function names identify the source construct).
-    if std::env::var_os("SCRIPTC_TRACE_THROW").is_some() {
+    if std::env::var_os("JS_RUST_TRACE_THROW").is_some() {
         eprintln!(
-            "scriptc: TypeError {message}
+            "js-rust: TypeError {message}
 {}",
             std::backtrace::Backtrace::force_capture()
         );
@@ -338,7 +338,7 @@ pub fn throw_syntax_error_trap(message: String) -> ! {
     LIBRARY_TRAP_CODES.with(|codes| {
         let mut codes = codes.borrow_mut();
         codes.retain(|(identity, _)| identity.strong_count() != 0);
-        codes.push((Rc::downgrade(&error.identity), "SC4016"));
+        codes.push((Rc::downgrade(&error.identity), "JSR4016"));
     });
     throw_value(error)
 }
@@ -373,7 +373,7 @@ pub fn throw_node_coded(kind: f64, code: &JsString, message: &JsString) -> ! {
         (1, false) => throw_type_error_code(message.to_string(), code),
         (2, true) => throw_range_error(message.to_string()),
         (2, false) => throw_range_error_code(message.to_string(), code),
-        _ => unreachable!("scriptc invariant: invalid Node error kind"),
+        _ => unreachable!("js-rust invariant: invalid Node error kind"),
     }
 }
 
@@ -394,7 +394,7 @@ pub fn caught_from_panic(payload: Box<dyn Any + Send>) -> Caught {
             value: slot
                 .borrow_mut()
                 .take()
-                .expect("scriptc: throw marker without an exception value"),
+                .expect("js-rust: throw marker without an exception value"),
         }),
         Err(payload) => std::panic::resume_unwind(payload),
     }
@@ -405,7 +405,7 @@ pub fn rethrow_caught(caught: Caught) -> ! {
         let previous = slot.borrow_mut().replace(caught.value);
         assert!(
             previous.is_none(),
-            "scriptc: rethrow with an occupied exception slot"
+            "js-rust: rethrow with an occupied exception slot"
         );
     });
     std::panic::resume_unwind(Box::new(ScriptThrow))
@@ -437,7 +437,7 @@ pub fn caught_narrow<T: Clone + 'static>(caught: &Caught) -> T {
     caught
         .value
         .downcast_ref::<T>()
-        .expect("scriptc: narrowed caught value has the wrong runtime type")
+        .expect("js-rust: narrowed caught value has the wrong runtime type")
         .clone()
 }
 
@@ -459,7 +459,7 @@ pub fn caught_error_value(caught: &Caught) -> JsError {
     caught
         .value
         .downcast_ref::<JsError>()
-        .expect("scriptc: narrowed non-Error caught value")
+        .expect("js-rust: narrowed non-Error caught value")
         .clone()
 }
 
@@ -467,7 +467,7 @@ pub fn caught_error_name(caught: &Caught) -> JsString {
     let error = caught
         .value
         .downcast_ref::<JsError>()
-        .expect("scriptc: narrowed non-Error caught value");
+        .expect("js-rust: narrowed non-Error caught value");
     error_name(error)
 }
 
@@ -475,7 +475,7 @@ pub fn caught_error_message(caught: &Caught) -> JsString {
     let error = caught
         .value
         .downcast_ref::<JsError>()
-        .expect("scriptc: narrowed non-Error caught value");
+        .expect("js-rust: narrowed non-Error caught value");
     error_message(error)
 }
 
@@ -483,7 +483,7 @@ pub fn caught_error_code(caught: &Caught) -> Option<JsString> {
     caught
         .value
         .downcast_ref::<JsError>()
-        .expect("scriptc: narrowed non-Error caught value")
+        .expect("js-rust: narrowed non-Error caught value")
         .code
         .as_deref()
         .map(JsString::from)
@@ -636,7 +636,7 @@ pub fn error_dom_code(error: &JsError) -> f64 {
     error
         .dom
         .as_ref()
-        .expect("scriptc: DOMException accessor on a non-DOM error")
+        .expect("js-rust: DOMException accessor on a non-DOM error")
         .code
 }
 
@@ -644,7 +644,7 @@ pub fn error_dom_has_cause(error: &JsError) -> bool {
     error
         .dom
         .as_ref()
-        .expect("scriptc: DOMException accessor on a non-DOM error")
+        .expect("js-rust: DOMException accessor on a non-DOM error")
         .cause
         .is_some()
 }
@@ -653,7 +653,7 @@ pub fn error_dom_cause<T: Clone + 'static>(error: &JsError) -> Option<T> {
     error
         .dom
         .as_ref()
-        .expect("scriptc: DOMException accessor on a non-DOM error")
+        .expect("js-rust: DOMException accessor on a non-DOM error")
         .cause
         .as_ref()
         .map(caught_narrow::<T>)

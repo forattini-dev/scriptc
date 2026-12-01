@@ -59,7 +59,7 @@ const BASE: NativeLinkFeatures = {
 };
 
 async function fixture(target: NativeTargetSpec = MACOS_ARM64_TARGET) {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-unit-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-unit-"));
   const packagePath = join(root, "package.json");
   await writeFile(packagePath, JSON.stringify({
     name: target.runtimePackPackage,
@@ -91,7 +91,7 @@ async function fixture(target: NativeTargetSpec = MACOS_ARM64_TARGET) {
     ],
   }];
   const manifest: RuntimePackManifest = {
-    schema: "scriptc.runtime-pack.v1",
+    schema: "js-rust.runtime-pack.v1",
     format: 1,
     package: target.runtimePackPackage,
     version: VERSION,
@@ -131,8 +131,8 @@ async function fixture(target: NativeTargetSpec = MACOS_ARM64_TARGET) {
 describe("runtime pack manifests", () => {
   test("the object linker is configured independently from the C compiler", () => {
     expect(resolvePlatformLinker({})).toBe("clang");
-    expect(resolvePlatformLinker({ SCRIPTC_LINKER: "ld-driver" })).toBe("ld-driver");
-    expect(platformLinkerSupportsPersistentCache({ SCRIPTC_LINKER: "wrapper" })).toBe(false);
+    expect(resolvePlatformLinker({ JS_RUST_LINKER: "ld-driver" })).toBe("ld-driver");
+    expect(platformLinkerSupportsPersistentCache({ JS_RUST_LINKER: "wrapper" })).toBe(false);
     expect(platformLinkerSupportsPersistentCache({ LIBRARY_PATH: "/mutable" })).toBe(false);
     expect(platformLinkerSupportsPersistentCache({ SDKROOT: "/mutable" })).toBe(false);
     for (const platform of ["linux", "win32", "wasi"] as const) {
@@ -141,7 +141,7 @@ describe("runtime pack manifests", () => {
   });
 
   test("the linker environment follows the effective clang behind a stable driver", async () => {
-    const root = await mkdtemp(join(tmpdir(), "scriptc-linker-environment-"));
+    const root = await mkdtemp(join(tmpdir(), "js-rust-linker-environment-"));
     const linker = join(root, "linker.mjs");
     const selectedOne = join(root, "selected-one");
     const selectedTwo = join(root, "selected-two");
@@ -151,19 +151,19 @@ describe("runtime pack manifests", () => {
       writeFile(linker, [
         "#!/bin/sh",
         'test "$1" = "-print-prog-name=clang" || exit 2',
-        'printf "%s\\n" "$SCRIPTC_TEST_SELECTED_CLANG"',
+        'printf "%s\\n" "$JS_RUST_TEST_SELECTED_CLANG"',
         "",
       ].join("\n")),
     ]);
     await chmod(linker, 0o755);
 
     const first = await executableLinkerEnvironmentFingerprint({
-      SCRIPTC_LINKER: linker,
-      SCRIPTC_TEST_SELECTED_CLANG: selectedOne,
+      JS_RUST_LINKER: linker,
+      JS_RUST_TEST_SELECTED_CLANG: selectedOne,
     });
     const second = await executableLinkerEnvironmentFingerprint({
-      SCRIPTC_LINKER: linker,
-      SCRIPTC_TEST_SELECTED_CLANG: selectedTwo,
+      JS_RUST_LINKER: linker,
+      JS_RUST_TEST_SELECTED_CLANG: selectedTwo,
     });
     expect(second).not.toBe(first);
   });

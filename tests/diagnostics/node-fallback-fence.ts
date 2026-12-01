@@ -1,7 +1,7 @@
 // The widened fallback ambient world: the Node/web surface real CLI
 // sources reference TYPECHECKS under the fallback declarations (no
 // @types/node needed to preflight) and every reached use without a
-// lowering terminates in a clean SC2020-family diagnostic at its use
+// lowering terminates in a clean JSR2020-family diagnostic at its use
 // site — the coverage report's honest blocker list, never a raw
 // "Cannot find name". fetch, RequestInit, and AbortSignal lower natively.
 // setInterval/clearInterval, process.on/once/off (signals and "exit"),

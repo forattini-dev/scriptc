@@ -61,7 +61,7 @@
       Object.defineProperty(cls, 'name', { value: name, configurable: true });
       return cls;
     };
-    const die = (name) => class { constructor() { throw new Error('zlib.' + name + ' is not available in the scriptc island (brotli/zstd are not linked)'); } };
+    const die = (name) => class { constructor() { throw new Error('zlib.' + name + ' is not available in the js-rust island (brotli/zstd are not linked)'); } };
     const deflateSync = codec(true, 0), inflateSync = codec(false, 0);
     const deflateRawSync = codec(true, 1), inflateRawSync = codec(false, 1);
     const gzipSync = codec(true, 2), gunzipSync = codec(false, 2);
@@ -95,8 +95,8 @@
       createDeflateRaw: (o) => new DeflateRaw(o), createInflateRaw: (o) => new InflateRaw(o),
       createGzip: (o) => new Gzip(o), createGunzip: (o) => new Gunzip(o), createUnzip: (o) => new Unzip(o),
       createBrotliCompress: () => new BrotliCompress(), createBrotliDecompress: () => new BrotliDecompress(),
-      brotliCompressSync: () => { throw new Error('zlib.brotliCompressSync is not available in the scriptc island'); },
-      brotliDecompressSync: () => { throw new Error('zlib.brotliDecompressSync is not available in the scriptc island'); },
+      brotliCompressSync: () => { throw new Error('zlib.brotliCompressSync is not available in the js-rust island'); },
+      brotliDecompressSync: () => { throw new Error('zlib.brotliDecompressSync is not available in the js-rust island'); },
       constants,
     };
     z.default = z;

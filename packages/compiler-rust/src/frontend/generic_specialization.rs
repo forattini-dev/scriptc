@@ -110,7 +110,7 @@ impl Lowerer<'_> {
                 escaping.insert(symbol);
             }
         }
-        let trace = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
+        let trace = std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1");
         for (symbol, parameters) in generic_functions {
             if escaping.contains(&symbol) {
                 continue;
@@ -122,7 +122,7 @@ impl Lowerer<'_> {
             }
             if trace {
                 eprintln!(
-                    "scriptc: generic specialization: {}",
+                    "js-rust: generic specialization: {}",
                     self.checker.sym(SymbolId(symbol)).name
                 );
             }

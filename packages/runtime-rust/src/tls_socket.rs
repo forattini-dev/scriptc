@@ -105,8 +105,8 @@ pub fn tls_socket_protocol(socket: &JsNetSocket) -> Option<JsString> {
             None | Some(rustls::ProtocolVersion::TLSv1_3) => Some(string("TLSv1.3")),
             Some(rustls::ProtocolVersion::TLSv1_2) => Some(string("TLSv1.2")),
             Some(version) => throw_error_code(
-                format!("scriptc: unsupported TLS protocol {version:?}"),
-                "SC1031",
+                format!("js-rust: unsupported TLS protocol {version:?}"),
+                "JSR1031",
             ),
         }
     })
@@ -131,7 +131,7 @@ pub fn tls_socket_cipher(socket: &JsNetSocket) -> Option<Option<TlsCipherInfo>> 
             CipherSuite::TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 => ("ECDHE-RSA-AES256-GCM-SHA384", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLSv1.2"),
             CipherSuite::TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 => ("ECDHE-RSA-AES128-GCM-SHA256", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLSv1.2"),
             CipherSuite::TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 => ("ECDHE-RSA-CHACHA20-POLY1305", "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256", "TLSv1.2"),
-            unknown => throw_error_code(format!("scriptc: unsupported TLS cipher {unknown:?}"), "SC1031"),
+            unknown => throw_error_code(format!("js-rust: unsupported TLS cipher {unknown:?}"), "JSR1031"),
         };
         Some(Some(TlsCipherInfo {
             name: string(name),
@@ -176,7 +176,7 @@ fn tls_socket_handshake(
                 let verify = tls
                     .verify_state
                     .lock()
-                    .expect("scriptc: TLS verify-state lock poisoned");
+                    .expect("js-rust: TLS verify-state lock poisoned");
                 tls.authorized = verify.checked && verify.authorization_error.is_none();
                 tls.authorization_error = verify.authorization_error.clone();
             }
@@ -194,7 +194,7 @@ fn tls_socket_handshake(
                     let verify = tls
                         .verify_state
                         .lock()
-                        .expect("scriptc: TLS verify-state lock poisoned");
+                        .expect("js-rust: TLS verify-state lock poisoned");
                     tls.authorized = verify.checked && verify.authorization_error.is_none();
                     tls.authorization_error = verify.authorization_error.clone();
                 }
@@ -206,7 +206,7 @@ fn tls_socket_handshake(
             let verify = tls
                 .verify_state
                 .lock()
-                .expect("scriptc: TLS verify-state lock poisoned");
+                .expect("js-rust: TLS verify-state lock poisoned");
             Some(TlsSocketAction::Error(
                 handle.clone(),
                 tls_socket_error(&error, &verify),

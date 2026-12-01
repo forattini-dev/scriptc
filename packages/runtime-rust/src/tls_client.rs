@@ -17,14 +17,14 @@ struct TlsVerifyState {
 }
 
 #[derive(Debug)]
-struct ScriptcServerVerifier {
+struct JsRustServerVerifier {
     inner: Option<Arc<dyn rustls::client::danger::ServerCertVerifier>>,
     algorithms: rustls::crypto::WebPkiSupportedAlgorithms,
     state: Arc<Mutex<TlsVerifyState>>,
     reject_unauthorized: bool,
 }
 
-impl rustls::client::danger::ServerCertVerifier for ScriptcServerVerifier {
+impl rustls::client::danger::ServerCertVerifier for JsRustServerVerifier {
     fn verify_server_cert(
         &self,
         end_entity: &rustls::pki_types::CertificateDer<'_>,
@@ -55,7 +55,7 @@ impl rustls::client::danger::ServerCertVerifier for ScriptcServerVerifier {
             let mut state = self
                 .state
                 .lock()
-                .expect("scriptc: TLS verify-state lock poisoned");
+                .expect("js-rust: TLS verify-state lock poisoned");
             state.peer_shape = shape;
             state.checked = true;
             state.authorization_error = verdict
@@ -204,7 +204,7 @@ fn tls_config(
     } else {
         None
     };
-    let verifier = Arc::new(ScriptcServerVerifier {
+    let verifier = Arc::new(JsRustServerVerifier {
         inner,
         algorithms: provider.signature_verification_algorithms,
         state,
@@ -371,7 +371,7 @@ fn tls_exchange(
         if let Err(error) = connection.complete_io(&mut socket) {
             let shape = verify_state
                 .lock()
-                .expect("scriptc: TLS verify-state lock poisoned")
+                .expect("js-rust: TLS verify-state lock poisoned")
                 .peer_shape;
             return Err(tls_error_message(&error, shape));
         }

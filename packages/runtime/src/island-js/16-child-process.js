@@ -11,7 +11,7 @@
     const Buffer = builtins.buffer().Buffer;
     const nextTick = (fn) => queueMicrotask(fn);
     const unavailable = (name) => {
-      throw new Error('child_process.' + name + ' is not available in the scriptc island');
+      throw new Error('child_process.' + name + ' is not available in the js-rust island');
     };
     const bridged = typeof host.childSpawn === 'function';
     const errnoOf = { ENOENT: -2, EACCES: -13, EPERM: -1, ENOTDIR: -20, EMFILE: -24, EAGAIN: -11, E2BIG: -7, EINVAL: -22 };
@@ -163,7 +163,7 @@
       ref() { return this; }
       unref() { host.childUnref(this._id); return this; }
       disconnect() {}
-      send() { throw new Error('child_process IPC channels are not available in the scriptc island'); }
+      send() { throw new Error('child_process IPC channels are not available in the js-rust island'); }
       [Symbol.dispose]() { this.kill(); }
     }
     const normalizeSpawnArgs = (file, args, options) => {

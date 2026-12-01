@@ -3,7 +3,7 @@
 /* The compiler-options split (documented in SEMANTICS.md; the enum-valued
  * FORCED knobs are spelled per world — each lane owns its enum objects):
  * ADOPTED knobs change which programs typecheck; FORCED knobs change
- * semantics scriptc depends on; strictNullChecks is a FLOOR. */
+ * semantics js-rust depends on; strictNullChecks is a FLOOR. */
 export const ADOPTED_OPTIONS = [
   // The project's own resolution conditions reach the CHECKER only (the
   // runtime graph resolves with the --target profile's conditions).
@@ -32,7 +32,7 @@ export const ADOPTED_OPTIONS = [
   // Import-form interop knobs: they only change which import FORMS
   // typecheck (default imports of CJS-shaped types) — the import fence
   // rejects unsupported forms with SC-diagnostics either way, and a
-  // SC1012 "not supported yet" beats a raw TS1259 at the same site.
+  // JSR1012 "not supported yet" beats a raw TS1259 at the same site.
   "esModuleInterop",
   "allowSyntheticDefaultImports",
 ] as const;
@@ -65,7 +65,7 @@ export const JS_RELAXED_TSC_CODES: ReadonlySet<number> = new Set([
   // left of instanceof. A primitive answers false; mixed unions become
   // runtime tag tests in the lowerer.
   // It likewise permits runtime constructors on the right; supported
-  // constructors lower per site and arbitrary values retain SC1090 rather
+  // constructors lower per site and arbitrary values retain JSR1090 rather
   // than being rejected as an authoring-time type error.
   2358, 2359,
   // strict-null narrowing demands (possibly null/undefined receivers)
@@ -74,7 +74,7 @@ export const JS_RELAXED_TSC_CODES: ReadonlySet<number> = new Set([
   // checked at runtime by Node; the lowerer re-checks every lowered form
   // per site) and member/existence probes over dynamic shapes (expando
   // properties, capability probes — the lowerer fences unknown members
-  // per site with the SC2020 family)
+  // per site with the JSR2020 family)
   2322, 2339, 2345, 2349, 2351, 2367, 2554, 2555, 2556, 2769,
   2575, // overloaded arity variant of 2554; TS sources keep both checks
   2740, // 2322's elaborated "missing the following properties" form
@@ -97,7 +97,7 @@ export const JS_RELAXED_TSC_CODES: ReadonlySet<number> = new Set([
   // possibly-undefined values (runtime re-checks at the site)
   2488, 2721, 2722,
   // an UNUSED @ts-expect-error: the directive annotated an error visible
-  // under the project's OWN tsconfig world — scriptc's world deliberately
+  // under the project's OWN tsconfig world — js-rust's world deliberately
   // differs (adopted options, hidden declaration twins), and an unused
   // suppression changes nothing at runtime
   2578,

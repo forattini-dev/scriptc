@@ -1,4 +1,4 @@
-top-level-await-commonjs/main.ts:1:16 - error SC1013: Node classifies this file as CommonJS, where this ES-module syntax marker is a SyntaxError
+top-level-await-commonjs/main.ts:1:16 - error JSR1013: Node classifies this file as CommonJS, where this ES-module syntax marker is a SyntaxError
 
   1 | const answer = await Promise.resolve(42);
     |                ^~~~~~~~~~~~~~~~~~~~~~~~~

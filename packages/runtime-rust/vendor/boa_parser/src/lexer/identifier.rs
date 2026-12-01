@@ -34,7 +34,7 @@ impl Identifier {
     ///
     /// [spec]: https://tc39.es/ecma262/#sec-names-and-keywords
     pub(super) fn is_identifier_start(ch: u32) -> bool {
-        // scriptc (PATCHES.md): ASCII answers without the ICU set walk —
+        // js-rust (PATCHES.md): ASCII answers without the ICU set walk —
         // nearly every identifier character of a real program.
         if ch < 0x80 {
             return matches!(ch, 0x0024 /* $ */ | 0x005F /* _ */)

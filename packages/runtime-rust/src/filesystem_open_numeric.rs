@@ -45,13 +45,13 @@ pub fn fs_open_numeric(path: &JsString, flags: f64, mode: f64) -> f64 {
     if flags.is_finite() && flags.fract() == 0.0 && (i32::MIN as f64..=i32::MAX as f64).contains(&flags)
         && (flags as i32) & !(3 | 8 | 256 | 512 | 1024) != 0
     {
-        throw_type_error("scriptc: unsupported numeric open flags on this platform".into());
+        throw_type_error("js-rust: unsupported numeric open flags on this platform".into());
     }
     let file = fs_open_numeric_file(path, flags, mode);
     let id = file_id(&file);
     OPEN_FILES.with(|files| {
         let previous = files.borrow_mut().insert(id, file);
-        assert!(previous.is_none(), "scriptc: duplicate open file descriptor");
+        assert!(previous.is_none(), "js-rust: duplicate open file descriptor");
     });
     f64::from(id)
 }
@@ -64,7 +64,7 @@ fn fs_open_numeric_file(path: &JsString, flags: f64, mode: f64) -> std::fs::File
         );
     }
     if !path.is_well_formed() {
-        throw_type_error("scriptc: lone UTF-16 open paths are not ported".into());
+        throw_type_error("js-rust: lone UTF-16 open paths are not ported".into());
     }
     let received = format_number(flags);
     if !flags.is_finite() || flags.trunc() != flags {

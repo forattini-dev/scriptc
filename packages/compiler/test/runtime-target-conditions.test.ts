@@ -7,7 +7,7 @@ import { compile } from "../src/index.js";
 
 function runToExit(file: string): Promise<{ stdout: string; exitCode: number }> {
   return new Promise((resolveRun) => {
-    execFile(file, { encoding: "utf8", env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }, (error, stdout) => {
+    execFile(file, { encoding: "utf8", env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }, (error, stdout) => {
       resolveRun({ stdout, exitCode: error && typeof error.code === "number" ? error.code : 0 });
     });
   });
@@ -24,7 +24,7 @@ test.each([
   ["node26", "node"],
 ] as const)("--target %s resolves the imports map's %s arm (rust)", async (target, expected) => {
   const fixture = resolve("packages/compiler/test/fixtures/runtime-target/src/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-runtime-target-${target}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-runtime-target-${target}-`));
   const result = await compile(fixture, {
     target,
     outDir: dir,

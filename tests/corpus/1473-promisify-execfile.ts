@@ -23,8 +23,8 @@ async function main(): Promise<void> {
   );
   console.log("both:", o2, e2);
 
-  const childEnv: Record<string, string | undefined> = { ...process.env, SCRIPTC_X: "envval" };
-  const { stdout: o3 } = await execFileAsync("/bin/sh", ["-c", "printf \"$SCRIPTC_X:$PWD\""], {
+  const childEnv: Record<string, string | undefined> = { ...process.env, JS_RUST_X: "envval" };
+  const { stdout: o3 } = await execFileAsync("/bin/sh", ["-c", "printf \"$JS_RUST_X:$PWD\""], {
     env: childEnv,
     cwd: "/",
   });

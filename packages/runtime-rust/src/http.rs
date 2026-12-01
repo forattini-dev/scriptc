@@ -246,7 +246,7 @@ pub type JsHttpClientRequest = Gc<HttpClientRequestData>;
 fn http_timeout_index(selector: f64) -> usize {
     let index = selector as usize;
     if selector.trunc() != selector || index >= 5 {
-        unreachable!("scriptc invariant: invalid HTTP server timeout selector");
+        unreachable!("js-rust invariant: invalid HTTP server timeout selector");
     }
     index
 }
@@ -300,7 +300,7 @@ pub fn http_server_new_callback(
         server
             .http
             .as_mut()
-            .expect("scriptc invariant: request listener on a net.Server")
+            .expect("js-rust invariant: request listener on a net.Server")
             .request_listeners
             .push(HttpRequestListener {
                 invoke: callback,
@@ -321,7 +321,7 @@ pub fn http_server_on_request(
         server
             .http
             .as_mut()
-            .expect("scriptc invariant: request listener on a net.Server")
+            .expect("js-rust invariant: request listener on a net.Server")
             .request_listeners
             .push(HttpRequestListener { invoke: callback, trace, once });
     });
@@ -426,7 +426,7 @@ pub fn http_request_socket(request: &JsHttpRequest) -> JsNetSocket {
         request
             .socket
             .clone()
-            .expect("scriptc invariant: an IncomingMessage has a socket")
+            .expect("js-rust invariant: an IncomingMessage has a socket")
     })
 }
 
@@ -946,7 +946,7 @@ pub fn http_server_join_duplicate_headers(server: &JsNetServer) {
         server
             .http
             .as_mut()
-            .expect("scriptc invariant: HTTP options on a net.Server")
+            .expect("js-rust invariant: HTTP options on a net.Server")
             .join_duplicate_headers = true;
     });
 }
@@ -982,7 +982,7 @@ pub fn http_server_max_header_size_set(server: &JsNetServer, value: Option<f64>)
         server
             .http
             .as_mut()
-            .expect("scriptc invariant: HTTP options on a net.Server")
+            .expect("js-rust invariant: HTTP options on a net.Server")
             .max_header_size = max_header_size;
     });
 }
@@ -992,7 +992,7 @@ pub fn http_server_timeout_get(server: &JsNetServer, selector: f64) -> f64 {
     server.with(|server| match &server
         .http
         .as_ref()
-        .expect("scriptc invariant: HTTP timeout read on a net.Server")
+        .expect("js-rust invariant: HTTP timeout read on a net.Server")
         .timeouts[index]
     {
         JsHttpTimeout::Number(value) => *value,
@@ -1020,7 +1020,7 @@ pub fn http_server_timeout_set(server: &JsNetServer, selector: f64, value: f64) 
         server
             .http
             .as_mut()
-            .expect("scriptc invariant: HTTP timeout write on a net.Server")
+            .expect("js-rust invariant: HTTP timeout write on a net.Server")
             .timeouts[index] = JsHttpTimeout::Number(value);
     });
 }

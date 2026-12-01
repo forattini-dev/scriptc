@@ -1,4 +1,4 @@
-/* fetch over scriptc's OWN net stack — the static tier below is entirely
+/* fetch over js-rust's OWN net stack — the static tier below is entirely
  * engine-free, while the dynamic tier exposes the same transport through
  * the island's full web API. Both use the
  * scr_platform poller + scr_net sockets, scr_http's HTTP/1.1 client
@@ -9,7 +9,7 @@
  * units reach — win32 included, where no system-libcurl contract
  * exists. The curl implementation this replaces stays compilable for
  * one release as the reference (scr_fetch_curl.c, selected by
- * SCRIPTC_FETCH_CURL=1 at build time; same install symbol, same island
+ * JS_RUST_FETCH_CURL=1 at build time; same install symbol, same island
  * surface, same fixture suite).
  *
  * Architecture (the JS half is UNCHANGED from the curl bridge):
@@ -330,7 +330,7 @@ static SfSignal *sf_reason_signals;
 static SfStream *sf_callback_streams;
 
 static void sf_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -5531,7 +5531,7 @@ void scr_fetch_install(void) {
 #include "quickjs.h"
 
 static void fx_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -5761,7 +5761,7 @@ static void fx_call(FxTransfer *t, const char *name, int argc, JSValueConst *arg
   if (JS_IsException(r)) {
     JSValue e = JS_GetException(ctx);
     const char *msg = JS_ToCString(ctx, e);
-    fprintf(stderr, "scriptc: fetch internal callback '%s' threw: %s\n", name,
+    fprintf(stderr, "js-rust: fetch internal callback '%s' threw: %s\n", name,
             msg ? msg : "?");
     if (msg) JS_FreeCString(ctx, msg);
     JS_FreeValue(ctx, e);
@@ -6993,7 +6993,7 @@ static const char fx_glue[] =
     "        }\n"
     "      }\n"
     "      if (body !== null && !(body instanceof Uint8Array) && !(body instanceof g.ReadableStream)) {\n"
-    "        throw new TypeError('unsupported request body in the scriptc island');\n"
+    "        throw new TypeError('unsupported request body in the js-rust island');\n"
     "      }\n"
     "      // An already-aborted signal rejects with ITS reason before any\n"
     "      // transfer starts (Node: validation above still throws first).\n"
@@ -7164,7 +7164,7 @@ static void fx_boot(void *jsctx) {
   JSContext *ctx = (JSContext *)jsctx;
   JSValue fn = JS_Eval(ctx, fx_glue, sizeof fx_glue - 1, "<scr-fetch>", JS_EVAL_TYPE_GLOBAL);
   if (JS_IsException(fn)) {
-    fprintf(stderr, "scriptc: island fetch glue failed to evaluate\n");
+    fprintf(stderr, "js-rust: island fetch glue failed to evaluate\n");
     abort();
   }
   JSValue host = JS_NewObject(ctx);
@@ -7177,7 +7177,7 @@ static void fx_boot(void *jsctx) {
   JS_FreeValue(ctx, host);
   JS_FreeValue(ctx, fn);
   if (JS_IsException(r)) {
-    fprintf(stderr, "scriptc: island fetch glue failed to run\n");
+    fprintf(stderr, "js-rust: island fetch glue failed to run\n");
     abort();
   }
   JS_FreeValue(ctx, r);

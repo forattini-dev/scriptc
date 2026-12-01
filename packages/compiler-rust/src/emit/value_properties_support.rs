@@ -16,7 +16,7 @@ fn native_function_data_key(key: &runtime::JsString) {
     // `toString`/`valueOf` are ordinary writable data on a function (they live
     // on Function.prototype); an own slot shadows them (@protobufjs/codegen).
     if matches!(key.well_formed_utf8(), Some("name" | "length" | "bind" | "call" | "apply" | "caller" | "arguments" | "constructor" | "__proto__" | "hasOwnProperty" | "isPrototypeOf" | "propertyIsEnumerable" | "toLocaleString")) {
-        runtime::throw_type_error("scriptc: intrinsic function properties require their native member contract".into());
+        runtime::throw_type_error("js-rust: intrinsic function properties require their native member contract".into());
     }
 }
 // Owning property operations shared by dot and computed writes.
@@ -62,8 +62,8 @@ fn native_value_set(value: NativeValue, key: runtime::JsString, field: NativeVal
     }
     if native_net_socket_property(&value, &key).is_some() {
         runtime::throw_error_code(
-            "scriptc: assigning socket state properties is not supported yet".into(),
-            "SC1031",
+            "js-rust: assigning socket state properties is not supported yet".into(),
+            "JSR1031",
         );
     }
     if let NativeValue::Proxy(proxy) = &value {
@@ -81,7 +81,7 @@ fn native_value_set(value: NativeValue, key: runtime::JsString, field: NativeVal
         return;
     }
     if key == "__proto__" && !matches!(&value, NativeValue::RawJson(_)) {
-        runtime::throw_type_error("scriptc: ordinary prototype writes are not ported".into());
+        runtime::throw_type_error("js-rust: ordinary prototype writes are not ported".into());
     }
     if key == "undefined" && let Some(owner) = native_bytes_property_key(&value) {
         runtime::weak_map_set(&owner, &owner, field);
@@ -157,7 +157,7 @@ fn native_value_set(value: NativeValue, key: runtime::JsString, field: NativeVal
                     runtime::array_set_length(&array, length);
                 } else {
                     runtime::throw_type_error(
-                        "scriptc: erased array length writes require a number".into(),
+                        "js-rust: erased array length writes require a number".into(),
                     );
                 }
             } else if let Ok(index) = key.parse::<u32>() {
@@ -173,13 +173,13 @@ fn native_value_set(value: NativeValue, key: runtime::JsString, field: NativeVal
         NativeValue::Record(_, object) => {
             if key == "__proto__" {
                 runtime::throw_type_error(
-                    "scriptc: ordinary prototype writes are not ported".into(),
+                    "js-rust: ordinary prototype writes are not ported".into(),
                 );
             }
             native_record_set(&object, key, field);
         }
         _ => runtime::throw_type_error(
-            "scriptc: property writes require a native plain object".into(),
+            "js-rust: property writes require a native plain object".into(),
         ),
     }
 }
@@ -227,7 +227,7 @@ fn native_value_has_own_key(value: NativeValue, key: NativeValue) -> bool {
         | NativeValue::BigInt(_)
         | NativeValue::Boolean(_)) => native_value_has_own(value, native_value_string(key)),
         _ => runtime::throw_type_error(
-            "scriptc: object property keys with ToPrimitive hooks are not ported".into(),
+            "js-rust: object property keys with ToPrimitive hooks are not ported".into(),
         ),
     }
 }

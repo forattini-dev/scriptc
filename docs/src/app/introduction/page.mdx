@@ -1,6 +1,6 @@
 # Introduction
 
-**scriptc compiles ordinary TypeScript into small, fast native executables** — no Node, no V8, no JavaScript engine in the binary. No changes to your code: no annotations, no dialect, no special standard library. The same TypeScript you run on Node, type-checked by the real TypeScript compiler, compiled to native code.
+**js-rust compiles ordinary TypeScript into small, fast native executables** — no Node, no V8, no JavaScript engine in the binary. No changes to your code: no annotations, no dialect, no special standard library. The same TypeScript you run on Node, type-checked by the real TypeScript compiler, compiled to native code.
 
 ```console
 $ cat fib.ts
@@ -9,10 +9,10 @@ function fib(n: number): number {
 }
 console.log(fib(30));
 
-$ scriptc run fib.ts
+$ js-rust run fib.ts
 832040
 
-$ scriptc build fib.ts -o fib && ./fib
+$ js-rust build fib.ts -o fib && ./fib
 832040
 ```
 
@@ -26,7 +26,7 @@ fib:
 
 ## The idea: staticness you can see
 
-Most TypeScript is far more static than the ecosystem assumes. scriptc decides, construct by construct, what can compile to native code — and tells you. Every construct in your program lands in exactly one of three tiers, and the tier is the promise:
+Most TypeScript is far more static than the ecosystem assumes. js-rust decides, construct by construct, what can compile to native code — and tells you. Every construct in your program lands in exactly one of three tiers, and the tier is the promise:
 
 1. **Compiled statically** — native code, no engine. The default, and the only mode unless you opt out. A program that stays in this tier produces byte-identical stdout and the same exit code as running the same file under Node, apart from a short, numbered list of documented divergences.
 2. **Runs dynamically** (with `--dynamic`) — an embedded JavaScript engine ([quickjs-ng](https://github.com/quickjs-ng/quickjs), ~620KB) executes what can't be static: npm dependencies' shipped JS and `any`-typed code. Every value crossing back into static code is validated at runtime — a lying type throws a catchable `TypeError` instead of corrupting memory.
@@ -35,14 +35,14 @@ Most TypeScript is far more static than the ecosystem assumes. scriptc decides, 
 The [coverage report](/coverage) makes the tiers visible for your program:
 
 ```console
-$ scriptc coverage cli.ts
+$ js-rust coverage cli.ts
 
   statements analyzed   4
   compile statically    3  (75%)
 
   runs with --dynamic   2 sites (embeds a JS engine, ~620KB — static stays the default)
-      ×1  importing 'picocolors' requires the embedded dynamic engine, which this build does not include — the package's implementation runs there  SC2013
-      ×1  values from the 'picocolors' package run in the embedded dynamic engine, which this build does not include                                SC2013
+      ×1  importing 'picocolors' requires the embedded dynamic engine, which this build does not include — the package's implementation runs there  JSR2013
+      ×1  values from the 'picocolors' package run in the embedded dynamic engine, which this build does not include                                JSR2013
 ```
 
 ## What compiles statically
@@ -67,7 +67,7 @@ server.listen(8080, () => {
 ```
 
 ```console
-$ scriptc build server.ts -o server && ./server &
+$ js-rust build server.ts -o server && ./server &
 listening on http://localhost:8080
 $ curl -s http://localhost:8080/status
 {"path":"/status","pid":90126}
@@ -77,8 +77,8 @@ Programs typecheck against TypeScript's real `es2025` lib (plus `@types/node` wh
 
 ## Escape hatches and their costs
 
-- **`--dynamic`** embeds the engine for [npm dependencies](/dependencies) and `any`-typed code. `scriptc coverage --dynamic` reports exactly which statements run where. Static stays the default: a binary never silently grows an engine.
-- **Checked casts** — `JSON.parse(...) as Config` inserts a runtime validation that throws a catchable error naming the offending path. TypeScript's `as` is a promise; scriptc verifies it:
+- **`--dynamic`** embeds the engine for [npm dependencies](/dependencies) and `any`-typed code. `js-rust coverage --dynamic` reports exactly which statements run where. Static stays the default: a binary never silently grows an engine.
+- **Checked casts** — `JSON.parse(...) as Config` inserts a runtime validation that throws a catchable error naming the offending path. TypeScript's `as` is a promise; js-rust verifies it:
 
 ```console
 $ cat cast.ts
@@ -90,7 +90,7 @@ try {
   if (e instanceof Error) console.log(`caught: ${e.message}`);
 }
 
-$ scriptc run cast.ts
+$ js-rust run cast.ts
 caught: expected number at $.port, got string
 ```
 
@@ -101,7 +101,7 @@ $ cat banner.ts
 const build = comptime(() => `built ${new Date().toISOString().slice(0, 10)}`);
 console.log(build);
 
-$ scriptc run banner.ts
+$ js-rust run banner.ts
 built 2026-07-22
 ```
 
@@ -118,6 +118,6 @@ The deliberate divergences from Node — mostly around timing internals and erro
 
 - [Quickstart](/quickstart) — build the compiler and your first binary.
 - [CLI Reference](/cli) — every command and flag.
-- [Coverage Reports](/coverage) — reading `scriptc coverage` output.
+- [Coverage Reports](/coverage) — reading `js-rust coverage` output.
 - [npm Dependencies](/dependencies) — the embedded-engine story.
 - [Limitations](/limitations) — what doesn't compile, and why.

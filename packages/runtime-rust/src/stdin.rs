@@ -56,7 +56,7 @@ fn stdin_start() {
     let (sender, receiver) = std::sync::mpsc::sync_channel(1);
     STDIN_STATE.with(|state| state.borrow_mut().receiver = Some(receiver));
     let _ = std::thread::Builder::new()
-        .name("scriptc-stdin".to_owned())
+        .name("js-rust-stdin".to_owned())
         .spawn(move || {
             let stdin = std::io::stdin();
             let mut input = stdin.lock();

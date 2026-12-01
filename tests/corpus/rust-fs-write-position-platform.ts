@@ -2,7 +2,7 @@
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-const directory = mkdtempSync(join(tmpdir(), "scriptc-write-position-"));
+const directory = mkdtempSync(join(tmpdir(), "js-rust-write-position-"));
 const path = join(directory, "data.txt");
 for (const position of [-1, -2, -3, 1.5, NaN]) {
   writeFileSync(path, ".....");

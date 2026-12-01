@@ -14,21 +14,21 @@ if (tarball === undefined) throw new Error("usage: verify-llvm-package.mjs <tarb
 // fence with enough room for both observed bottle layouts.
 const installedBudget = 64 * 1024 * 1024;
 const packedBudget = 32 * 1024 * 1024;
-const work = mkdtempSync(join(tmpdir(), "scriptc-llvm-pack-"));
+const work = mkdtempSync(join(tmpdir(), "js-rust-llvm-pack-"));
 try {
   execFileSync("tar", ["-xzf", tarball, "-C", work]);
   const root = join(work, "package");
   const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  for (const notice of ["LICENSE", "SCRIPTC_LICENSE", "THIRD_PARTY_NOTICES"]) {
+  for (const notice of ["LICENSE", "JS_RUST_LICENSE", "THIRD_PARTY_NOTICES"]) {
     if (statSync(join(root, notice)).size === 0) throw new Error(`${notice} is missing or empty`);
   }
   if (manifest.os?.join(",") !== "darwin" || manifest.cpu?.join(",") !== "arm64") {
     throw new Error("helper manifest must constrain os=darwin and cpu=arm64");
   }
-  if (manifest.bin?.["scriptc-llvm-codegen"] !== "bin/scriptc-llvm-codegen") {
+  if (manifest.bin?.["js-rust-llvm-codegen"] !== "bin/js-rust-llvm-codegen") {
     throw new Error("helper manifest must expose the executable as an npm bin");
   }
-  const binary = join(root, "bin", "scriptc-llvm-codegen");
+  const binary = join(root, "bin", "js-rust-llvm-codegen");
   accessSync(binary, constants.X_OK);
   const installedSize = statSync(binary).size;
   const packedSize = statSync(tarball).size;
@@ -46,7 +46,7 @@ try {
   }));
   if (
     version.protocol_version !== "1" ||
-    version.scriptc_package_version !== manifest.version ||
+    version.js_rust_package_version !== manifest.version ||
     version.llvm_version !== "22.1.8" ||
     version.default_target !== "arm64-apple-macosx14.0.0" ||
     !Array.isArray(version.supported_targets) ||

@@ -77,7 +77,7 @@ pub(super) fn write(
 ) -> String {
     let message = format!("Cannot access '{}' before initialization", global.name);
     let check = if module.initializes(stmt, function, &global.id) {
-        "assert!(slot.is_none(), \"scriptc: repeated module initialization\");".to_string()
+        "assert!(slot.is_none(), \"js-rust: repeated module initialization\");".to_string()
     } else {
         format!("if slot.is_none() {{ runtime::throw_reference_error({message:?}.into()); }}")
     };

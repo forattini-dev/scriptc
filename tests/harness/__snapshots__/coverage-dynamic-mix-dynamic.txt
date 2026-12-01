@@ -1,6 +1,6 @@
-scriptc coverage tests/coverage-fixtures/dynamic-mix.ts
+js-rust coverage tests/coverage-fixtures/dynamic-mix.ts
 
   statements analyzed   9
   compile statically    4  (44%)
   compile dynamically   4  (44%) (island sites — the embedded engine runs them)
-      ×1  loose equality (== and !=)  SC1040
+      ×1  loose equality (== and !=)  JSR1040

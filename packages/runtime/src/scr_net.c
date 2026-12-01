@@ -133,7 +133,7 @@
 #endif
 
 static void scr_net_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -1372,7 +1372,7 @@ static void scr_net_listen_any(ScrNetServer *s, double port, bool reuse_port,
   if (cb) scr_net_ls_add(&s->listening_cbs, cb, NULL, true);
   if (s->listening || s->close_emitted) return;
   if (!scr_net_poller_init()) {
-    fputs("scriptc: event poller init failed\n", stderr);
+    fputs("js-rust: event poller init failed\n", stderr);
     abort();
   }
   int p = (int)port;
@@ -1385,7 +1385,7 @@ static void scr_net_listen_any(ScrNetServer *s, double port, bool reuse_port,
     fd = socket(AF_INET, SOCK_STREAM, 0);
   }
   if (fd < 0) {
-    fputs("scriptc: socket() failed\n", stderr);
+    fputs("js-rust: socket() failed\n", stderr);
     abort();
   }
   int rc;
@@ -1454,7 +1454,7 @@ static void scr_net_listen_opts_impl(ScrNetServer *s, double port, ScrStr *host 
   if (cb) scr_net_ls_add(&s->listening_cbs, cb, NULL, true);
   if (s->listening || s->close_emitted) return;
   if (!scr_net_poller_init()) {
-    fputs("scriptc: event poller init failed\n", stderr);
+    fputs("js-rust: event poller init failed\n", stderr);
     abort();
   }
   int p = (int)port;
@@ -1489,7 +1489,7 @@ static void scr_net_listen_opts_impl(ScrNetServer *s, double port, ScrStr *host 
   }
   int fd = socket(sa->sa_family, SOCK_STREAM, 0);
   if (fd < 0) {
-    fputs("scriptc: socket() failed\n", stderr);
+    fputs("js-rust: socket() failed\n", stderr);
     abort();
   }
   if (v6) {
@@ -1892,7 +1892,7 @@ static void scr_net_sock_dial_peer(ScrNetSocket *s) {
   }
   int fd = socket(sa->sa_family, SOCK_STREAM, 0);
   if (fd < 0) {
-    fputs("scriptc: socket() failed\n", stderr);
+    fputs("js-rust: socket() failed\n", stderr);
     abort();
   }
   scr_net_nonblock(fd);
@@ -1928,7 +1928,7 @@ ScrNetSocket *scr_net_connect(double port, ScrStr *host /*borrowed, nullable*/,
   if (strcmp(h, "localhost") == 0) h = "127.0.0.1";
   snprintf(s->peer_ip, sizeof s->peer_ip, "%s", h);
   if (!scr_net_poller_init()) {
-    fputs("scriptc: event poller init failed\n", stderr);
+    fputs("js-rust: event poller init failed\n", stderr);
     abort();
   }
   scr_net_sock_dial_peer(s);
@@ -2057,7 +2057,7 @@ ScrNetSocket *scr_net_connect_deferred(double port, ScrStr *host /*borrowed, nul
   if (strcmp(h, "localhost") == 0) h = "127.0.0.1";
   snprintf(s->peer_ip, sizeof s->peer_ip, "%s", h);
   if (!scr_net_poller_init()) {
-    fputs("scriptc: event poller init failed\n", stderr);
+    fputs("js-rust: event poller init failed\n", stderr);
     abort();
   }
   s->connecting = true; /* logically connecting while the dial waits */
@@ -2120,7 +2120,7 @@ static bool scr_net_sock_dial_ip(ScrNetSocket *s, const ScrStr *ip) {
   }
   int fd = socket(sa->sa_family, SOCK_STREAM, 0);
   if (fd < 0) {
-    fputs("scriptc: socket() failed\n", stderr);
+    fputs("js-rust: socket() failed\n", stderr);
     abort();
   }
   scr_net_nonblock(fd);
@@ -2164,7 +2164,7 @@ ScrNetSocket *scr_net_connect_lookup(double port, ScrStr *host /*borrowed*/,
   snprintf(s->peer_ip, sizeof s->peer_ip, "%.*s",
            (int)(host->len < 63 ? host->len : 63), host->data);
   if (!scr_net_poller_init()) {
-    fputs("scriptc: event poller init failed\n", stderr);
+    fputs("js-rust: event poller init failed\n", stderr);
     abort();
   }
   s->connecting = true; /* logically connecting while the lookup decides */

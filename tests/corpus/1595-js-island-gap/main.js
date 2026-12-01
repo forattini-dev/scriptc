@@ -2,7 +2,7 @@
 // The INFERENCE-GAP program: this directory's tsconfig turns noImplicitAny
 // off, so the untyped parameters type `any` — exactly where `any` lands in
 // TS: the embedded dynamic engine under --dynamic (this build), an honest
-// SC2011 fence without it (pinned by the coverage fixture js-gap).
+// JSR2011 fence without it (pinned by the coverage fixture js-gap).
 'use strict';
 
 function shout(s) {

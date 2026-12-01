@@ -1,10 +1,10 @@
 /* A non-blocking bridge from the Boa realm's Promise to the native typed
  * promise used by generated Rust. The bridge deliberately stores only a
- * numeric id in Boa callbacks: native promises belong to scriptc's traced
+ * numeric id in Boa callbacks: native promises belong to js-rust's traced
  * heap, not Boa's garbage collector, and must never be hidden in an
  * untraceable engine closure. */
 
-/// An engine handle carries no scriptc heap edge: Boa owns the value's
+/// An engine handle carries no js-rust heap edge: Boa owns the value's
 /// storage and its own collector traces it, so the native promise that
 /// adopts one has nothing to report to `Tracer`. Declaring it lets the
 /// bridge answer a `JsPromise<IslandValue>` directly — the identity
@@ -74,7 +74,7 @@ where
         // which runs the caller's `map` and the native promise's own
         // continuations. Any of that can `throw`, so both reactions are
         // boundaries.
-        // Settling runs the native promise's continuations — scriptc code
+        // Settling runs the native promise's continuations — js-rust code
         // that may call back into the realm — so both reactions re-enter.
         let fulfilled = NativeFunction::from_copy_closure(move |_this, arguments, context| {
             island_boundary(context, |context| {

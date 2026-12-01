@@ -116,5 +116,5 @@ export function hex16(v: bigint): string {
 export const BUILD_ID_SEED = 0xb11d1d00n;
 
 /** The "module-graph" source-hash contract's seed (profile-selectable
- * contract; scriptc v1 implements exactly this one). */
+ * contract; js-rust v1 implements exactly this one). */
 export const SOURCE_HASH_SEED = 0xc0de5eedn;

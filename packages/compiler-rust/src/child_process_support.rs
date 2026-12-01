@@ -28,7 +28,7 @@ impl runtime::ExecFileValue for NativeValue {
                 key.well_formed_utf8()
                     .unwrap_or_else(|| {
                         runtime::throw_type_error(
-                            "scriptc: ill-formed process environment keys are not ported".into(),
+                            "js-rust: ill-formed process environment keys are not ported".into(),
                         )
                     })
                     .to_owned()

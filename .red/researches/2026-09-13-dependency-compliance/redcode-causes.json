@@ -1,8 +1,8 @@
 {
-  "scope": "Cause audit of latest original complete Redcode CLI refusal. Exhaustive SC2013 labels only; root unified inventory covers all18 and packages without an emitted diagnostic.",
+  "scope": "Cause audit of latest original complete Redcode CLI refusal. Exhaustive JSR2013 labels only; root unified inventory covers all18 and packages without an emitted diagnostic.",
   "compiler_source_commit": "5e0830c24a73a2122b6ecec430c4d31b810de215",
   "consumer_commit": "b8fa0e8e31cd6dac384347f4852fc7b3c8519a86",
-  "build_evidence": "/tmp/scriptc-redcode-native-proxy-20260913a/build.json",
+  "build_evidence": "/tmp/js-rust-redcode-native-proxy-20260913a/build.json",
   "build_evidence_sha256": "d2d30402160a570d38d2c6e16276b5f106d22d31097e1456aa9fd99fb948c497",
   "entry": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/index.ts",
   "options": {
@@ -46,33 +46,33 @@
     ],
     "target": "bun",
     "optimization": "release",
-    "outDir": "/tmp/scriptc-redcode-native-proxy-20260913a",
-    "outPath": "/tmp/scriptc-redcode-native-proxy-20260913a/redcode"
+    "outDir": "/tmp/js-rust-redcode-native-proxy-20260913a",
+    "outPath": "/tmp/js-rust-redcode-native-proxy-20260913a/redcode"
   },
   "diagnostic_occurrences": 3090,
   "counts_by_code": {
-    "SC2011": 158,
-    "SC1090": 1303,
-    "SC2008": 29,
-    "SC2009": 449,
-    "SC2013": 643,
-    "SC2006": 1,
-    "SC2005": 2,
-    "SC2001": 20,
-    "SC2020": 119,
-    "SC1100": 6,
-    "SC2004": 288,
-    "SC1101": 23,
-    "SC1031": 16,
-    "SC2003": 9,
-    "SC1071": 8,
-    "SC0004": 2,
-    "SC2002": 6,
-    "SC2012": 1,
-    "SC1120": 5,
-    "SC1052": 2
+    "JSR2011": 158,
+    "JSR1090": 1303,
+    "JSR2008": 29,
+    "JSR2009": 449,
+    "JSR2013": 643,
+    "JSR2006": 1,
+    "JSR2005": 2,
+    "JSR2001": 20,
+    "JSR2020": 119,
+    "JSR1100": 6,
+    "JSR2004": 288,
+    "JSR1101": 23,
+    "JSR1031": 16,
+    "JSR2003": 9,
+    "JSR1071": 8,
+    "JSR0004": 2,
+    "JSR2002": 6,
+    "JSR2012": 1,
+    "JSR1120": 5,
+    "JSR1052": 2
   },
-  "SC2013": {
+  "JSR2013": {
     "occurrences": 643,
     "relative_or_at_alias_propagations": 225,
     "named_label_occurrences": 418,
@@ -82,7 +82,7 @@
   "effect_kernel_diagnostic_occurrences": 158,
   "compiler_gap_examples": [
     {
-      "code": "SC1090",
+      "code": "JSR1090",
       "message": "the effect kernel supports only literal concurrency: 1; concurrent and inherited execution are not implemented yet is not supported yet",
       "loc": {
         "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/git.ts",
@@ -94,7 +94,7 @@
       "source_excerpt": "2"
     },
     {
-      "code": "SC1090",
+      "code": "JSR1090",
       "message": "object spread after explicit properties (spreads must come first \u2014 a later spread would overwrite them with JS semantics the desugar does not model) are not supported yet",
       "loc": {
         "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/schema/messages.ts",
@@ -106,7 +106,7 @@
       "source_excerpt": "...input"
     },
     {
-      "code": "SC2009",
+      "code": "JSR2009",
       "message": "values of type '(...items: readonly (Record<string, unknown> | undefined)[]) => Record<string, unknown> | undefined' cannot be compiled: the function shape is supported, but its rest parameter 'items' has no compiled calling convention yet (a compiled signature is fixed-arity)",
       "loc": {
         "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/schema/options.ts",
@@ -119,8 +119,8 @@
       "source_excerpt": "mergeJsonRecords"
     },
     {
-      "code": "SC2020",
-      "message": "'WeakMap<AnyTool, Runtime>' is part of the standard library types but has no scriptc lowering yet",
+      "code": "JSR2020",
+      "message": "'WeakMap<AnyTool, Runtime>' is part of the standard library types but has no js-rust lowering yet",
       "loc": {
         "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/tool.ts",
         "start": 2456,
@@ -132,7 +132,7 @@
       "source_excerpt": "runtimes"
     },
     {
-      "code": "SC0004",
+      "code": "JSR0004",
       "message": "the TypeScript checker crashed answering a query here (an upstream typescript-go bug): panic: interface conversion: checker.TypeData is *checker.TypeReference, not *checker.TupleType",
       "loc": {
         "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/repository-guard.ts",
@@ -143,14 +143,14 @@
       "source_excerpt": "const tokens = (command: string) =>\n  (command.match(/\"(?:\\\\.|[^\"\\\\])*\"|'[^']*'|[^\\s]+/g) ?? []).map((token) => token.replace(/^(['\"])(.*)\\1$/, \"$2\"))"
     }
   ],
-  "confirmed_missing_typing_candidates_in_SC2013": [
+  "confirmed_missing_typing_candidates_in_JSR2013": [
     "@npmcli/config",
     "@npmcli/config/lib/definitions/index.js",
     "@parcel/watcher/wrapper"
   ],
   "typing_caveats": [
-    "These are diagnostic occurrences, not independent defects; SC2004 and local SC2013 often cascade.",
-    "SC2013 includes declarations package identity and propagated workspace imports; do not count @types packages as runtime libraries.",
+    "These are diagnostic occurrences, not independent defects; JSR2004 and local JSR2013 often cascade.",
+    "JSR2013 includes declarations package identity and propagated workspace imports; do not count @types packages as runtime libraries.",
     "Shipped JavaScript does not establish the language in which a package was authored.",
     "An own .d.ts or local shim establishes a typing surface, not implementation correctness or static compilation success.",
     "unknown is an explicit safe type; its occurrence is not missing minimum typing.",
@@ -176,10 +176,10 @@
       "diagnostic_labels": [
         "@ai-sdk/provider"
       ],
-      "SC2013_occurrences": 5,
+      "JSR2013_occurrences": 5,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@ai-sdk/provider' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/chat/convert-to-openai-compatible-chat-messages.ts",
@@ -192,7 +192,7 @@
           "source_excerpt": "import {\n  type LanguageModelV3Prompt,\n  type SharedV3ProviderOptions,\n  UnsupportedFunctionalityError,\n} from \"@ai-sdk/provider\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@ai-sdk/provider' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/chat/openai-compatible-prepare-tools.ts",
@@ -205,7 +205,7 @@
           "source_excerpt": "import { type LanguageModelV3CallOptions, type SharedV3Warning, UnsupportedFunctionalityError } from \"@ai-sdk/provider\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@ai-sdk/provider' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/chat/openai-compatible-chat-language-model.ts",
@@ -248,18 +248,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@ai-sdk/provider-utils",
       "diagnostic_labels": [
         "@ai-sdk/provider-utils"
       ],
-      "SC2013_occurrences": 24,
+      "JSR2013_occurrences": 24,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@ai-sdk/provider-utils' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/responses/tool/code-interpreter.ts",
@@ -272,7 +272,7 @@
           "source_excerpt": "codeInterpreterToolFactory"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@ai-sdk/provider-utils' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/responses/tool/file-search.ts",
@@ -285,7 +285,7 @@
           "source_excerpt": "fileSearch"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@ai-sdk/provider-utils' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/responses/tool/image-generation.ts",
@@ -337,18 +337,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@effect/platform-node",
       "diagnostic_labels": [
         "@effect/platform-node"
       ],
-      "SC2013_occurrences": 6,
+      "JSR2013_occurrences": 6,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@effect/platform-node' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/effect/app-node-platform.ts",
@@ -361,7 +361,7 @@
           "source_excerpt": "import { NodeFileSystem, NodePath } from \"@effect/platform-node\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@effect/platform-node' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/fs-util.ts",
@@ -374,7 +374,7 @@
           "source_excerpt": "import { NodeFileSystem } from \"@effect/platform-node\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@effect/platform-node' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/cross-spawn-spawner.ts",
@@ -419,18 +419,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@ff-labs/fff-bun",
       "diagnostic_labels": [
         "@ff-labs/fff-bun"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@ff-labs/fff-bun' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/filesystem/fff.bun.ts",
@@ -470,18 +470,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@modelcontextprotocol/sdk",
       "diagnostic_labels": [
         "@modelcontextprotocol/sdk"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@modelcontextprotocol/sdk' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/mcp.ts",
@@ -562,18 +562,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@npmcli/config",
       "diagnostic_labels": [
         "@npmcli/config"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@npmcli/config' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/npm-config.ts",
@@ -586,7 +586,7 @@
           "source_excerpt": "import Config from \"@npmcli/config\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@npmcli/config' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/npm-config.ts",
@@ -615,7 +615,7 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "confirmed-missing-declarations-at-used-imports",
-      "owner": "consumer-or-package-for-contract;scriptc-for-native-runtime",
+      "owner": "consumer-or-package-for-contract;js-rust-for-native-runtime",
       "cause": "Two imports suppressed with @ts-expect-error in core/src/npm-config.ts. A narrow checked declaration/adapter is missing; adding one alone does not establish native body support."
     },
     {
@@ -623,10 +623,10 @@
       "diagnostic_labels": [
         "@opentui/core"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@opentui/core' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/cli/cmd/run/splash.ts",
@@ -639,7 +639,7 @@
           "source_excerpt": "import {\n  BoxRenderable,\n  type ColorInput,\n  TextAttributes,\n  TextRenderable,\n  type ScrollbackRenderContext,\n  type ScrollbackSnapshot,\n  type ScrollbackWriter,\n} from \"@opentui/core\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@opentui/core' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/cli/cmd/run/scrollback.shared.ts",
@@ -725,18 +725,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@opentui/solid",
       "diagnostic_labels": [
         "@opentui/solid"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@opentui/solid' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/tui/src/component/register-spinner.ts",
@@ -817,18 +817,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@parcel/watcher",
       "diagnostic_labels": [
         "@parcel/watcher"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@parcel/watcher' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/filesystem/watcher.ts",
@@ -841,7 +841,7 @@
           "source_excerpt": "import { createWrapper } from \"@parcel/watcher/wrapper\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@parcel/watcher' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/filesystem/watcher.ts",
@@ -872,8 +872,8 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support.",
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support.",
       "known_untyped_subpaths": [
         "@parcel/watcher/wrapper"
       ]
@@ -883,10 +883,10 @@
       "diagnostic_labels": [
         "@reddb-io/redcode-client"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@reddb-io/redcode-client' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/cli/design-command.ts",
@@ -924,8 +924,8 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@reddb-io/redcode-schema",
@@ -950,10 +950,10 @@
         "@reddb-io/redcode-schema/session-event",
         "@reddb-io/redcode-schema/session-message"
       ],
-      "SC2013_occurrences": 59,
+      "JSR2013_occurrences": 59,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@reddb-io/redcode-schema/schema' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/schema.ts",
@@ -966,7 +966,7 @@
           "source_excerpt": "import {\n  AbsolutePath,\n  DateTimeUtcFromMillis,\n  NonNegativeInt,\n  optional,\n  PositiveInt,\n  RelativePath,\n  statics,\n} from \"@reddb-io/redcode-schema/schema\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@reddb-io/redcode-schema/project' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/project/schema.ts",
@@ -979,7 +979,7 @@
           "source_excerpt": "import { Project } from \"@reddb-io/redcode-schema/project\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@reddb-io/redcode-schema/location' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/location.ts",
@@ -1017,8 +1017,8 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": true,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@reddb-io/redcode-tui",
@@ -1027,10 +1027,10 @@
         "@reddb-io/redcode-tui/util/error",
         "@reddb-io/redcode-tui/util/locale"
       ],
-      "SC2013_occurrences": 4,
+      "JSR2013_occurrences": 4,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@reddb-io/redcode-tui/util/error' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/util/error.ts",
@@ -1043,7 +1043,7 @@
           "source_excerpt": "export * from \"@reddb-io/redcode-tui/util/error\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@reddb-io/redcode-tui/util/locale' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/util/locale.ts",
@@ -1056,7 +1056,7 @@
           "source_excerpt": "export * from \"@reddb-io/redcode-tui/util/locale\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@reddb-io/redcode-tui/util/locale' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/util/locale.ts",
@@ -1129,18 +1129,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": true,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@silvia-odwyer/photon-node",
       "diagnostic_labels": [
         "@silvia-odwyer/photon-node"
       ],
-      "SC2013_occurrences": 7,
+      "JSR2013_occurrences": 7,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@silvia-odwyer/photon-node' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/image/photon.ts",
@@ -1153,7 +1153,7 @@
           "source_excerpt": "() => photon.PhotonImage.new_from_byteslice(Buffer.from(content.content, \"base64\"))"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@silvia-odwyer/photon-node' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/image/photon.ts",
@@ -1166,7 +1166,7 @@
           "source_excerpt": "decoded.get_width"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@silvia-odwyer/photon-node' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/image/photon.ts",
@@ -1197,18 +1197,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@smithy/eventstream-codec",
       "diagnostic_labels": [
         "@smithy/eventstream-codec"
       ],
-      "SC2013_occurrences": 3,
+      "JSR2013_occurrences": 3,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@smithy/eventstream-codec' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/bedrock-event-stream.ts",
@@ -1221,7 +1221,7 @@
           "source_excerpt": "eventCodec"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@smithy/eventstream-codec' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/bedrock-event-stream.ts",
@@ -1234,7 +1234,7 @@
           "source_excerpt": "import { EventStreamCodec } from \"@smithy/eventstream-codec\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@smithy/eventstream-codec' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/bedrock-event-stream.ts",
@@ -1269,18 +1269,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@smithy/types",
       "diagnostic_labels": [
         "@smithy/types"
       ],
-      "SC2013_occurrences": 3,
+      "JSR2013_occurrences": 3,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@smithy/types' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/bedrock-event-stream.ts",
@@ -1293,7 +1293,7 @@
           "source_excerpt": "() => eventCodec.decode(view.subarray(0, totalLength))"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@smithy/types' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/bedrock-event-stream.ts",
@@ -1306,7 +1306,7 @@
           "source_excerpt": "decoded.headers"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@smithy/types' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/bedrock-event-stream.ts",
@@ -1341,18 +1341,18 @@
       "runtime_package_location_method": "transitive-declaration-through-@smithy/eventstream-codec",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@smithy/util-utf8",
       "diagnostic_labels": [
         "@smithy/util-utf8"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@smithy/util-utf8' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/bedrock-event-stream.ts",
@@ -1387,18 +1387,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "@types/cross-spawn",
       "diagnostic_labels": [
         "@types/cross-spawn"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@types/cross-spawn' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/sdk/js/src/v2/server.ts",
@@ -1411,7 +1411,7 @@
           "source_excerpt": "import launch from \"cross-spawn\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@types/cross-spawn' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/cross-spawn-spawner.ts",
@@ -1442,7 +1442,7 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "third-party-declarations-present",
-      "owner": "scriptc-admission-and-runtime",
+      "owner": "js-rust-admission-and-runtime",
       "cause": "Typed authoring through installed @types; auto admission excludes third-party declarations. Latest explicit package list did not select this runtime."
     },
     {
@@ -1450,10 +1450,10 @@
       "diagnostic_labels": [
         "@types/mime-types"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@types/mime-types' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/fs-util.ts",
@@ -1466,7 +1466,7 @@
           "source_excerpt": "import { lookup } from \"mime-types\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@types/mime-types' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/fs-util.ts",
@@ -1497,7 +1497,7 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "third-party-declarations-present",
-      "owner": "scriptc-admission-and-runtime",
+      "owner": "js-rust-admission-and-runtime",
       "cause": "Typed authoring through installed @types; auto admission excludes third-party declarations. Latest explicit package list did not select this runtime."
     },
     {
@@ -1505,10 +1505,10 @@
       "diagnostic_labels": [
         "@types/npm-package-arg"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@types/npm-package-arg' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/npm.ts",
@@ -1521,7 +1521,7 @@
           "source_excerpt": "import npa from \"npm-package-arg\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@types/npm-package-arg' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/npm.ts",
@@ -1552,7 +1552,7 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "third-party-declarations-present",
-      "owner": "scriptc-admission-and-runtime",
+      "owner": "js-rust-admission-and-runtime",
       "cause": "Typed authoring through installed @types; auto admission excludes third-party declarations. Latest explicit package list did not select this runtime."
     },
     {
@@ -1560,10 +1560,10 @@
       "diagnostic_labels": [
         "@types/turndown"
       ],
-      "SC2013_occurrences": 4,
+      "JSR2013_occurrences": 4,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@types/turndown' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/webfetch.ts",
@@ -1576,7 +1576,7 @@
           "source_excerpt": "import TurndownService from \"turndown\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@types/turndown' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/webfetch.ts",
@@ -1589,7 +1589,7 @@
           "source_excerpt": "new TurndownService({\n    headingStyle: \"atx\",\n    hr: \"---\",\n    bulletListMarker: \"-\",\n    codeBlockStyle: \"fenced\",\n    emDelimiter: \"*\",\n  })"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@types/turndown' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/webfetch.ts",
@@ -1620,7 +1620,7 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "third-party-declarations-present",
-      "owner": "scriptc-admission-and-runtime",
+      "owner": "js-rust-admission-and-runtime",
       "cause": "Typed authoring through installed @types; auto admission excludes third-party declarations. Latest explicit package list did not select this runtime."
     },
     {
@@ -1628,10 +1628,10 @@
       "diagnostic_labels": [
         "@types/which"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing '@types/which' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/util/which.ts",
@@ -1662,7 +1662,7 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "third-party-declarations-present",
-      "owner": "scriptc-admission-and-runtime",
+      "owner": "js-rust-admission-and-runtime",
       "cause": "Typed authoring through installed @types; auto admission excludes third-party declarations. Latest explicit package list did not select this runtime."
     },
     {
@@ -1670,10 +1670,10 @@
       "diagnostic_labels": [
         "@types/yargs"
       ],
-      "SC2013_occurrences": 14,
+      "JSR2013_occurrences": 14,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@types/yargs' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/cli/cmd/design.ts",
@@ -1686,7 +1686,7 @@
           "source_excerpt": "DesignCommand"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@types/yargs' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/cli/cmd/debug/startup.ts",
@@ -1699,7 +1699,7 @@
           "source_excerpt": "StartupCommand"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the '@types/yargs' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/cli/cmd/usage.ts",
@@ -1753,7 +1753,7 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "third-party-declarations-present",
-      "owner": "scriptc-admission-and-runtime",
+      "owner": "js-rust-admission-and-runtime",
       "cause": "Typed authoring through installed @types; auto admission excludes third-party declarations. Latest explicit package list did not select this runtime."
     },
     {
@@ -1761,10 +1761,10 @@
       "diagnostic_labels": [
         "ajv"
       ],
-      "SC2013_occurrences": 3,
+      "JSR2013_occurrences": 3,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'ajv' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/external.ts",
@@ -1777,7 +1777,7 @@
           "source_excerpt": "import { Ajv } from \"ajv\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'ajv' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/external.ts",
@@ -1790,7 +1790,7 @@
           "source_excerpt": "new Ajv({ strict: false, allErrors: true })"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'ajv' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/external.ts",
@@ -1829,18 +1829,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "aws4fetch",
       "diagnostic_labels": [
         "aws4fetch"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'aws4fetch' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/utils/bedrock-auth.ts",
@@ -1853,7 +1853,7 @@
           "source_excerpt": "import { AwsV4Signer } from \"aws4fetch\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'aws4fetch' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/llm/src/protocols/utils/bedrock-auth.ts",
@@ -1908,18 +1908,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "axe-core",
       "diagnostic_labels": [
         "axe-core"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'axe-core' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/renderer.ts",
@@ -1950,18 +1950,18 @@
       "runtime_package_location_method": "transitive-declaration-through-@axe-core/playwright",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "bonjour-service",
       "diagnostic_labels": [
         "bonjour-service"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'bonjour-service' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/server/mdns.ts",
@@ -1974,7 +1974,7 @@
           "source_excerpt": "bonjour"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'bonjour-service' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/redcode/src/server/mdns.ts",
@@ -2009,18 +2009,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "diff",
       "diagnostic_labels": [
         "diff"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'diff' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/apply-patch.ts",
@@ -2033,7 +2033,7 @@
           "source_excerpt": "import { createTwoFilesPatch, diffLines } from \"diff\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'diff' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/edit.ts",
@@ -2100,18 +2100,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "drizzle-orm",
       "diagnostic_labels": [
         "drizzle-orm"
       ],
-      "SC2013_occurrences": 165,
+      "JSR2013_occurrences": 165,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'drizzle-orm' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/account/sql.ts",
@@ -2124,7 +2124,7 @@
           "source_excerpt": "AccountTable"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'drizzle-orm' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/account/sql.ts",
@@ -2137,7 +2137,7 @@
           "source_excerpt": "AccountStateTable"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'drizzle-orm' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/account/sql.ts",
@@ -9709,18 +9709,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "es-module-lexer",
       "diagnostic_labels": [
         "es-module-lexer"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'es-module-lexer' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/export.ts",
@@ -9733,7 +9733,7 @@
           "source_excerpt": "import { init, parse } from \"es-module-lexer\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'es-module-lexer' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/export.ts",
@@ -9786,18 +9786,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "fuzzysort",
       "diagnostic_labels": [
         "fuzzysort"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'fuzzysort' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/filesystem/search.ts",
@@ -9828,18 +9828,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "glob",
       "diagnostic_labels": [
         "glob"
       ],
-      "SC2013_occurrences": 2,
+      "JSR2013_occurrences": 2,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'glob' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/util/glob.ts",
@@ -9852,7 +9852,7 @@
           "source_excerpt": "import { glob, globSync, type GlobOptions } from \"glob\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'glob' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/util/glob.ts",
@@ -9909,18 +9909,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "gray-matter",
       "diagnostic_labels": [
         "gray-matter"
       ],
-      "SC2013_occurrences": 3,
+      "JSR2013_occurrences": 3,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'gray-matter' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/config/markdown.ts",
@@ -9933,7 +9933,7 @@
           "source_excerpt": "import matter from \"gray-matter\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'gray-matter' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/config/markdown.ts",
@@ -9946,7 +9946,7 @@
           "source_excerpt": "parseOption"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'gray-matter' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/skill.ts",
@@ -9977,18 +9977,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "htmlparser2",
       "diagnostic_labels": [
         "htmlparser2"
       ],
-      "SC2013_occurrences": 4,
+      "JSR2013_occurrences": 4,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'htmlparser2' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/webfetch.ts",
@@ -10001,7 +10001,7 @@
           "source_excerpt": "import { Parser } from \"htmlparser2\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'htmlparser2' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/webfetch.ts",
@@ -10014,7 +10014,7 @@
           "source_excerpt": "new Parser({\n    onopentag(name) {\n      if (skipDepth > 0 || [\"script\", \"style\", \"noscript\", \"iframe\", \"object\", \"embed\"].includes(name)) skipDepth++\n    },\n    ontext(input) {\n      if (skipDepth === 0) text += input\n    },\n    onclosetag() {\n      if (skipDepth > 0) skipDepth--\n    },\n  })"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'htmlparser2' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/tool/webfetch.ts",
@@ -10058,18 +10058,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "jsonc-parser",
       "diagnostic_labels": [
         "jsonc-parser"
       ],
-      "SC2013_occurrences": 6,
+      "JSR2013_occurrences": 6,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'jsonc-parser' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/config.ts",
@@ -10082,7 +10082,7 @@
           "source_excerpt": "import { type ParseError, parse } from \"jsonc-parser\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'jsonc-parser' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/hook.ts",
@@ -10095,7 +10095,7 @@
           "source_excerpt": "import { applyEdits, modify, parse } from \"jsonc-parser\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'jsonc-parser' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/build.ts",
@@ -10127,18 +10127,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "linkedom",
       "diagnostic_labels": [
         "linkedom"
       ],
-      "SC2013_occurrences": 6,
+      "JSR2013_occurrences": 6,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'linkedom' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/assets.ts",
@@ -10151,7 +10151,7 @@
           "source_excerpt": "import { DOMParser } from \"linkedom\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'linkedom' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/export.ts",
@@ -10164,7 +10164,7 @@
           "source_excerpt": "import { parseHTML } from \"linkedom\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'linkedom' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/assets.ts",
@@ -10215,18 +10215,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "minimatch",
       "diagnostic_labels": [
         "minimatch"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'minimatch' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/util/glob.ts",
@@ -10273,18 +10273,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "opentui-spinner",
       "diagnostic_labels": [
         "opentui-spinner"
       ],
-      "SC2013_occurrences": 1,
+      "JSR2013_occurrences": 1,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'opentui-spinner' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/tui/src/component/register-spinner.ts",
@@ -10337,18 +10337,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "playwright-core",
       "diagnostic_labels": [
         "playwright-core"
       ],
-      "SC2013_occurrences": 13,
+      "JSR2013_occurrences": 13,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'playwright-core' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/renderer.ts",
@@ -10361,7 +10361,7 @@
           "source_excerpt": "yield* browser"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'playwright-core' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/renderer.ts",
@@ -10374,7 +10374,7 @@
           "source_excerpt": "page.setContent"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'playwright-core' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/design/renderer.ts",
@@ -10434,18 +10434,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "solid-js",
       "diagnostic_labels": [
         "solid-js"
       ],
-      "SC2013_occurrences": 6,
+      "JSR2013_occurrences": 6,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'solid-js' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/tui/src/component/use-connected.tsx",
@@ -10458,7 +10458,7 @@
           "source_excerpt": "import { createMemo } from \"solid-js\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'solid-js' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/tui/src/util/signal.ts",
@@ -10471,7 +10471,7 @@
           "source_excerpt": "import { createEffect, createSignal, on, onCleanup, type Accessor } from \"solid-js\""
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "importing 'solid-js' requires the embedded dynamic engine, which this build does not include \u2014 the package's implementation runs there",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/tui/src/component/dialog-design-list.tsx",
@@ -10667,18 +10667,18 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     },
     {
       "diagnostic_owner": "zod",
       "diagnostic_labels": [
         "zod"
       ],
-      "SC2013_occurrences": 51,
+      "JSR2013_occurrences": 51,
       "examples": [
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'zod' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/chat/openai-compatible-chat-options.ts",
@@ -10691,7 +10691,7 @@
           "source_excerpt": "openaiCompatibleProviderOptions"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'zod' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/openai-compatible-error.ts",
@@ -10704,7 +10704,7 @@
           "source_excerpt": "openaiCompatibleErrorDataSchema"
         },
         {
-          "code": "SC2013",
+          "code": "JSR2013",
           "message": "values from the 'zod' package run in the embedded dynamic engine, which this build does not include",
           "loc": {
             "file": "/home/cyber/Work/reddb.io/redcode/packages/core/src/github-copilot/chat/openai-compatible-chat-language-model.ts",
@@ -10805,8 +10805,8 @@
       "runtime_package_location_method": "importer-ancestor",
       "selected_npm_static": false,
       "typing_class": "own-declarations-or-executable-ts-present",
-      "owner": "scriptc-admission-lowering-runtime",
-      "cause": "SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
+      "owner": "js-rust-admission-lowering-runtime",
+      "cause": "JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support."
     }
   ],
   "observed_untyped_import_edges": [
@@ -11183,7 +11183,7 @@
       "autoEligibilityIsNotNativeBuildProof": true
     }
   ],
-  "observed_import_inventory_source": "/tmp/scriptc-dependency-compliance-20260913/imports.json",
+  "observed_import_inventory_source": "/tmp/js-rust-dependency-compliance-20260913/imports.json",
   "observed_import_inventory_sha256": "db990d36e64b2814e8266e8072b4be4c6edb600e3ccb9991ddb6e79d7614b00e",
   "untyped_boundary_notes": [
     {
@@ -11194,7 +11194,7 @@
       "assertion_line": 32,
       "consumer_contract": "createWrapper(binding) as typeof import('@parcel/watcher'); lazy callback has this typed return facade, but no typed input/body or runtime assertion",
       "independent_native_gap": "computed require of platform-specific native addon; Effect.context/runForkWith/forkScoped and Promise.allSettled also refused in the same module",
-      "owner": "consumer-or-package-for-private-subpath-contract;scriptc-for-native-addon-and-async-APIs"
+      "owner": "consumer-or-package-for-private-subpath-contract;js-rust-for-native-addon-and-async-APIs"
     },
     {
       "specifier": "@npmcli/config",
@@ -11209,7 +11209,7 @@
       ],
       "consumer_contract": "config.flat cast to Record<string, unknown>; constructor/load/private definitions inputs remain undeclared",
       "independent_native_gap": "class body and transitive module/runtime support still required after a declaration is supplied",
-      "owner": "consumer-or-package-for-private-API-contract;scriptc-for-runtime-body"
+      "owner": "consumer-or-package-for-private-API-contract;js-rust-for-runtime-body"
     }
   ],
   "observed_import_inventory_original_sha256": "ee410656f6b0ded41de694df5a2de8acdd9bea28cd919350dc29b102f9c65fe5",

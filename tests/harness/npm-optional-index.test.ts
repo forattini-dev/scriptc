@@ -3,14 +3,14 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { compile, NODE_COMPAT_MATRIX } from "@scriptc/compiler";
+import { compile, NODE_COMPAT_MATRIX } from "@js-rust/compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 
 const entry = join(import.meta.dirname, "../fixtures/npm-static/optional-index-cli.ts");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 for (const backend of ["rust", "c", "llvm"] as const) {
   test.skipIf(sanitize && backend === "rust")(`${backend} preserves absent indexes through npm implicit specialization`, async () => {
-    const outDir = mkdtempSync(join(tmpdir(), `scriptc-npm-index-${backend}-`));
+    const outDir = mkdtempSync(join(tmpdir(), `js-rust-npm-index-${backend}-`));
     try {
       const result = await compile(entry, {
         backend, sanitize, allowEngine: false, npmStatic: "auto",

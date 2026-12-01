@@ -2,7 +2,7 @@
 // over the runtime's streaming deflate/inflate handle, plus `zlib.constants`
 // and `createInflate`/`createDeflate` objects whose `_handle` is an
 // initialized handle. Their stream methods (write/pipe/on...) are not ported
-// and throw SC1031.
+// and throw JSR1031.
 struct NativeZlibState {
     handle: runtime::JsZlibHandle,
     props: runtime::Gc<NativeRecordData>,
@@ -97,7 +97,7 @@ fn native_zlib_new_handle(mode: f64) -> NativeValue {
 /// `createInflate([options])` / `createDeflate([options])` (mode 2 / 1).
 fn native_zlib_create(mode: f64, options: NativeValue) -> NativeValue {
     if !matches!(options, NativeValue::Undefined) {
-        runtime::throw_error_code("scriptc: zlib stream options are not ported".into(), "SC1031");
+        runtime::throw_error_code("js-rust: zlib stream options are not ported".into(), "JSR1031");
     }
     let handle = native_zlib_new_handle(mode);
     if let NativeValue::Zlib(NativeZlib::Handle(state)) = &handle {
@@ -198,10 +198,10 @@ fn native_zlib_call(zlib: NativeZlib, args: Vec<NativeValue>) -> NativeValue {
         NativeZlib::Handle(_) => runtime::throw_type_error("value is not a function".into()),
         NativeZlib::StreamRefused(index) => runtime::throw_error_code(
             format!(
-                "scriptc: zlib stream method {} is not ported (use the synchronous zlib APIs)",
+                "js-rust: zlib stream method {} is not ported (use the synchronous zlib APIs)",
                 NATIVE_ZLIB_STREAM_METHODS[index as usize]
             ),
-            "SC1031",
+            "JSR1031",
         ),
         NativeZlib::Method(state, index) => {
             let handle = state.with(|data| data.handle.clone());
@@ -210,7 +210,7 @@ fn native_zlib_call(zlib: NativeZlib, args: Vec<NativeValue>) -> NativeValue {
                     // init(windowBits, level, memLevel, strategy, writeState,
                     //      processCallback, dictionary)
                     if !matches!(arg(6), NativeValue::Undefined) {
-                        runtime::throw_error_code("scriptc: zlib handle dictionaries are not ported".into(), "SC1031");
+                        runtime::throw_error_code("js-rust: zlib handle dictionaries are not ported".into(), "JSR1031");
                     }
                     runtime::zlib_handle_init(&handle, number(0), number(1), number(2), number(3));
                     state.with_mut(|data| data.write_state = arg(4));
@@ -256,7 +256,7 @@ fn native_zlib_call(zlib: NativeZlib, args: Vec<NativeValue>) -> NativeValue {
                     NativeValue::Undefined
                 }
                 "jsref" => NativeValue::Undefined,
-                other => runtime::throw_error_code(format!("scriptc: zlib handle {other} is not ported"), "SC1031"),
+                other => runtime::throw_error_code(format!("js-rust: zlib handle {other} is not ported"), "JSR1031"),
             }
         }
     }
@@ -264,31 +264,31 @@ fn native_zlib_call(zlib: NativeZlib, args: Vec<NativeValue>) -> NativeValue {
 
 // Streaming gzip/brotli/zstd codecs are not ported (explicit refusals).
 fn native_zlib_gzip_refused(_options: NativeValue) -> NativeValue {
-    runtime::throw_error_code("scriptc: zlib.createGzip streams are not ported".to_owned(), "SC1031")
+    runtime::throw_error_code("js-rust: zlib.createGzip streams are not ported".to_owned(), "JSR1031")
 }
 
 fn native_zlib_gunzip_refused(_options: NativeValue) -> NativeValue {
-    runtime::throw_error_code("scriptc: zlib.createGunzip streams are not ported".to_owned(), "SC1031")
+    runtime::throw_error_code("js-rust: zlib.createGunzip streams are not ported".to_owned(), "JSR1031")
 }
 
 fn native_zlib_unzip_refused(_options: NativeValue) -> NativeValue {
-    runtime::throw_error_code("scriptc: zlib.createUnzip streams are not ported".to_owned(), "SC1031")
+    runtime::throw_error_code("js-rust: zlib.createUnzip streams are not ported".to_owned(), "JSR1031")
 }
 
 fn native_zlib_brotli_compress_refused(_options: NativeValue) -> NativeValue {
-    runtime::throw_error_code("scriptc: zlib.createBrotliCompress streams are not ported".to_owned(), "SC1031")
+    runtime::throw_error_code("js-rust: zlib.createBrotliCompress streams are not ported".to_owned(), "JSR1031")
 }
 
 fn native_zlib_brotli_decompress_refused(_options: NativeValue) -> NativeValue {
-    runtime::throw_error_code("scriptc: zlib.createBrotliDecompress streams are not ported".to_owned(), "SC1031")
+    runtime::throw_error_code("js-rust: zlib.createBrotliDecompress streams are not ported".to_owned(), "JSR1031")
 }
 
 fn native_zlib_zstd_compress_refused(_options: NativeValue) -> NativeValue {
-    runtime::throw_error_code("scriptc: zlib.createZstdCompress streams are not ported".to_owned(), "SC1031")
+    runtime::throw_error_code("js-rust: zlib.createZstdCompress streams are not ported".to_owned(), "JSR1031")
 }
 
 fn native_zlib_zstd_decompress_refused(_options: NativeValue) -> NativeValue {
-    runtime::throw_error_code("scriptc: zlib.createZstdDecompress streams are not ported".to_owned(), "SC1031")
+    runtime::throw_error_code("js-rust: zlib.createZstdDecompress streams are not ported".to_owned(), "JSR1031")
 }
 
 

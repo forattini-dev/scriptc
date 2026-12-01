@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze, compile } from "../src/index.js";
 
 function coverageOf(member: string, source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-native-factory-admission-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-native-factory-admission-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, `import { create } from "./source.js"; interface Api { ${member} } const api: Api = create(); console.log(typeof api);`);
@@ -34,12 +34,12 @@ test("factory methods using this retain their existing explicit refusal", () => 
 
 
 test.each(["c", "llvm"] as const)("%s refuses a shared callable exit before writing a binary", async backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-native-factory-backend-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-native-factory-backend-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, 'import { create } from "./source.js"; interface Api { read(): number } const api: Api = create(); console.log(api.read());');
     writeFileSync(join(dir, "source.js"), 'export function create() { return { read() { return 1; } }; }');
-    const expected = expect.objectContaining({ code: "SC3001", message: expect.stringContaining("shared callable record exits") });
+    const expected = expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("shared callable record exits") });
     expect(analyze(entry, { backend, allowEngine: false }).coverage.diagnostics).toEqual([expected]);
     const outDir = join(dir, "out");
     const result = await compile(entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
@@ -64,14 +64,14 @@ test("factory method nested record parameters use shared indexed storage", () =>
 });
 
 test.each(["c", "llvm"] as const)("%s refuses a newly shared indexed record cast", async backend => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-native-indexed-cast-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-native-indexed-cast-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, 'const source: Record<string, unknown> = { value: 1 }; const numbers = source as Record<string, number>; console.log(numbers.value);');
     const outDir = join(dir, "out");
     const result = await compile(entry, { backend, allowEngine: false, outDir, outPath: join(outDir, "program") });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.diagnostics).toEqual([expect.objectContaining({ code: "SC3001", message: expect.stringContaining("shared indexed record casts") })]);
+    if (!result.ok) expect(result.diagnostics).toEqual([expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("shared indexed record casts") })]);
     expect(existsSync(outDir)).toBe(false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

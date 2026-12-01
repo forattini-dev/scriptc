@@ -1,7 +1,7 @@
 /* Portless end-to-end: compile the real external checkout and run its proxy
  * and alias workflows without Node at runtime. This follows the optional
  * external-suite convention used by prettier-e2e and vercel-e2e: the suite
- * skips when the checkout is absent and SCRIPTC_PORTLESS_ROOT overrides the
+ * skips when the checkout is absent and JS_RUST_PORTLESS_ROOT overrides the
  * default location.
  *
  * SETUP:
@@ -9,7 +9,7 @@
  *   git -C ~/Developer/portless-scratch checkout d42c741ac67d20a0b6e1f8f5b4192136de34fa03
  *   pnpm -C ~/Developer/portless-scratch install --frozen-lockfile
  *
- * Portless owns any build-time version stamping. Scriptc deliberately does
+ * Portless owns any build-time version stamping. js-rust deliberately does
  * not provide bundler-style constant substitution. */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,9 +18,9 @@ import { createServer, request } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
-const portlessRoot = process.env["SCRIPTC_PORTLESS_ROOT"] ?? join(homedir(), "Developer/portless-scratch");
+const portlessRoot = process.env["JS_RUST_PORTLESS_ROOT"] ?? join(homedir(), "Developer/portless-scratch");
 const portlessPackage = join(portlessRoot, "packages/portless");
 const sourceEntry = join(portlessPackage, "src/cli.ts");
 const suite = existsSync(sourceEntry) ? describe : describe.skip;
@@ -87,7 +87,7 @@ async function waitForProxy(port: number): Promise<void> {
 
 suite("Portless acceptance", () => {
   test("builds and proxies a live alias without Node at runtime", async () => {
-    const work = await mkdtemp(join(tmpdir(), "scriptc-portless-"));
+    const work = await mkdtemp(join(tmpdir(), "js-rust-portless-"));
     cleanup.push(() => rm(work, { recursive: true, force: true }));
     const pkg = JSON.parse(readFileSync(join(portlessRoot, "packages/portless/package.json"), "utf8")) as { version: string };
     const shadowPackage = join(work, "checkout");
@@ -112,7 +112,7 @@ suite("Portless acceptance", () => {
       outDir: work,
       outPath: binary,
       backend: "c",
-      sanitize: process.env["SCRIPTC_SAN"] === "1",
+      sanitize: process.env["JS_RUST_SAN"] === "1",
     });
     expect(built.ok).toBe(true);
     if (!built.ok) return;

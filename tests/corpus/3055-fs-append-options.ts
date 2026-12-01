@@ -5,7 +5,7 @@ import { accessSync, appendFileSync, constants, existsSync, mkdtempSync, readFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const dir = mkdtempSync(join(tmpdir(), "scriptc-append-"));
+const dir = mkdtempSync(join(tmpdir(), "js-rust-append-"));
 const path = join(dir, "spool");
 appendFileSync(path, "ação\n", { encoding: "utf8", mode: 0o600 });
 accessSync(path, constants.W_OK);

@@ -5,7 +5,7 @@ import { release as osRelease, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, test } from "vitest";
-import type { NativeLinkInfo } from "@scriptc/compiler";
+import type { NativeLinkInfo } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -27,7 +27,7 @@ function cli(args: string[]) {
 }
 
 async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-native-link-info-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-native-link-info-"));
   dirs.push(dir);
   const entry = join(dir, "main.ts");
   await writeFile(entry, 'console.log("external link");\n');
@@ -53,7 +53,7 @@ describe.runIf(supported)("macOS arm64 native link info", () => {
     expect(stderr).toBe("");
     const info = JSON.parse(stdout) as NativeLinkInfo;
     expect(info).toMatchObject({
-      schema: "scriptc.native-link-info.v1",
+      schema: "js-rust.native-link-info.v1",
       format: 1,
       object_abi: { stability: "experimental", compatibility: "exact-runtime-version" },
       target: {
@@ -66,7 +66,7 @@ describe.runIf(supported)("macOS arm64 native link info", () => {
       runtime_abi: { version: 1, marker: "scr_runtime_abi_v1" },
       runtime_pack: {
         kind: "source",
-        package: "@scriptc/runtime",
+        package: "@js-rust/runtime",
         path_base: "runtime_pack.root",
       },
       link: { system_libraries: ["System"], frameworks: [] },
@@ -99,7 +99,7 @@ describe.runIf(supported)("macOS arm64 native link info", () => {
         env: {
           ...process.env,
           PATH: `${traps}:${process.env["PATH"] ?? ""}`,
-          SCRIPTC_CACHE_DIR: join(dir, "cache"),
+          JS_RUST_CACHE_DIR: join(dir, "cache"),
         },
         maxBuffer: 16 * 1024 * 1024,
       },

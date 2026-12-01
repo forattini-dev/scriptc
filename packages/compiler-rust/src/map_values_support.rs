@@ -613,7 +613,7 @@ fn native_value_invoke(
             }
 
             _ => runtime::throw_type_error(format!(
-                "scriptc: native Map method {} is not supported yet",
+                "js-rust: native Map method {} is not supported yet",
                 method
             )),
         }

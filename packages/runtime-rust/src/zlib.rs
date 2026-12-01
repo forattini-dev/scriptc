@@ -15,7 +15,7 @@ pub fn zlib_deflate_sync(input: &JsBytes<u8>) -> JsBytes<u8> {
 pub fn zlib_deflate_sync_level(input: &JsBytes<u8>, level: f64) -> JsBytes<u8> {
     assert!(
         (-1.0..=9.0).contains(&level) && level.fract() == 0.0,
-        "scriptc: invalid native deflate level"
+        "js-rust: invalid native deflate level"
     );
     let compression = if level == -1.0 {
         Compression::default()
@@ -180,7 +180,7 @@ pub fn zlib_raw_promise_start(
             } else {
                 let _ = promise_fulfill(
                     &target,
-                    value.expect("scriptc: zlib success without a Buffer"),
+                    value.expect("js-rust: zlib success without a Buffer"),
                 );
             }
         }),
@@ -241,7 +241,7 @@ fn zlib_codec_async_level(
                 (2, true) => zlib_gzip_sync(&input),
                 (2, false) => zlib_gunzip_sync(&input),
                 (3, false) => zlib_unzip_sync(&input),
-                _ => unreachable!("scriptc invariant: invalid zlib codec mode"),
+                _ => unreachable!("js-rust invariant: invalid zlib codec mode"),
             }));
         match outcome {
             Ok(value) => callback(None, Some(value)),
@@ -269,14 +269,14 @@ fn zlib_compress_bytes_level(source: &[u8], zlib_header: bool, level: Compressio
         let output_before = compressor.total_out();
         let status = compressor
             .compress_vec(&source[consumed..], &mut output, FlushCompress::Finish)
-            .expect("scriptc: zlib deflate failed");
+            .expect("js-rust: zlib deflate failed");
         consumed += (compressor.total_in() - input_before) as usize;
         if status == Status::StreamEnd {
             return output;
         }
         assert!(
             compressor.total_in() != input_before || compressor.total_out() != output_before,
-            "scriptc: zlib deflate made no progress",
+            "js-rust: zlib deflate made no progress",
         );
     }
 }
@@ -308,7 +308,7 @@ fn zlib_decompress_bytes(source: &[u8], zlib_header: bool) -> (Vec<u8>, usize) {
                 throw_error_code("unexpected end of file".to_owned(), ZLIB_BUF_ERROR);
             }
             Ok(Status::Ok | Status::BufError) => {
-                unreachable!("scriptc: zlib inflate made no progress with input remaining")
+                unreachable!("js-rust: zlib inflate made no progress with input remaining")
             }
             Err(error) => {
                 let message = match error.message() {
@@ -459,7 +459,7 @@ impl ClearEdges for ZlibHandleData {
 pub type JsZlibHandle = Gc<ZlibHandleData>;
 
 fn zlib_handle_unported(what: &str) -> ! {
-    throw_error_code(format!("scriptc: zlib handle {what} is not ported"), "SC1031")
+    throw_error_code(format!("js-rust: zlib handle {what} is not ported"), "JSR1031")
 }
 
 pub fn zlib_handle_new(mode: f64) -> JsZlibHandle {

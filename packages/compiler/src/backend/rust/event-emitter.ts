@@ -131,7 +131,7 @@ export class RustEventEmitterEmitter {
       target.kind !== "object" || !this.context.isEmitterClass(target.className)) return null;
     const meta = this.classMeta(target.className, loc);
     const variant = this.objectVariant(meta.root);
-    return `{ let sc_value = ${value}; match sc_value { ScEventEmitter::${variant}(object) => { if !object.with(|object| ${meta.pre} <= object.sc_class_pre && object.sc_class_pre <= ${meta.post}) { unreachable!("scriptc invariant: invalid EventEmitter subclass downcast"); } object }, _ => unreachable!("scriptc invariant: invalid EventEmitter subclass downcast"), } }`;
+    return `{ let sc_value = ${value}; match sc_value { ScEventEmitter::${variant}(object) => { if !object.with(|object| ${meta.pre} <= object.sc_class_pre && object.sc_class_pre <= ${meta.post}) { unreachable!("js-rust invariant: invalid EventEmitter subclass downcast"); } object }, _ => unreachable!("js-rust invariant: invalid EventEmitter subclass downcast"), } }`;
   }
 
   emitInstanceOf(value: string, source: IrType, target: string, loc: SrcLoc): string | null {
@@ -347,8 +347,8 @@ export class RustEventEmitterEmitter {
       const dispatch = this.context.emitClosureDispatch("sc_callback", shape.type, passed, expr.loc);
       arms.push(`ScEmitterListener::${this.listenerVariant(shape)}(sc_callback) => { let _ = ${dispatch}; },`);
     }
-    arms.push("ScEmitterListener::Never => unreachable!(\"scriptc invariant: impossible EventEmitter listener\"),");
-    arms.push("_ => unreachable!(\"scriptc invariant: EventEmitter listener signature mismatched its event\"),");
+    arms.push("ScEmitterListener::Never => unreachable!(\"js-rust invariant: impossible EventEmitter listener\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: EventEmitter listener signature mismatched its event\"),");
     const errorValue = unhandledError ? this.requiredValue(values, 2, expr.loc) : "";
     const unhandled = unhandledError
       ? `if !sc_had_listeners { runtime::throw_value(${errorValue}.clone()); }`
@@ -364,7 +364,7 @@ export class RustEventEmitterEmitter {
     }
     const values = expr.args.map(() => this.context.nextTemporary());
     const payload = values.slice(2).map((value) => `${value}.clone()`).join(", ");
-    return `{ ${this.bindWithRegistry(expr, values)} if ${values[1]}.as_ref() == "error" { runtime::trap_other("scriptc: computed event collided with the error event".to_owned()); } let sc_snapshot = runtime::emitter_snapshot(&sc_emitter, &${values[1]}); let sc_had_listeners = !sc_snapshot.is_empty(); for sc_registration in sc_snapshot { if !runtime::emitter_listener_should_invoke(&sc_registration) { continue; } if sc_registration.once { let _ = runtime::emitter_remove_registration(&sc_emitter, &${values[1]}, sc_registration.registration); let _ = sc_emitter_emit_meta(&sc_emitter, "removeListener", ${values[1]}.clone()); } match sc_registration.callback { ScEmitterListener::Flex(sc_callback) => { let _ = sc_dyn_call(&sc_callback, &[${payload}], "listener"); }, _ => runtime::trap_other("scriptc: computed event collided with a fixed event".to_owned()), } } sc_had_listeners }`;
+    return `{ ${this.bindWithRegistry(expr, values)} if ${values[1]}.as_ref() == "error" { runtime::trap_other("js-rust: computed event collided with the error event".to_owned()); } let sc_snapshot = runtime::emitter_snapshot(&sc_emitter, &${values[1]}); let sc_had_listeners = !sc_snapshot.is_empty(); for sc_registration in sc_snapshot { if !runtime::emitter_listener_should_invoke(&sc_registration) { continue; } if sc_registration.once { let _ = runtime::emitter_remove_registration(&sc_emitter, &${values[1]}, sc_registration.registration); let _ = sc_emitter_emit_meta(&sc_emitter, "removeListener", ${values[1]}.clone()); } match sc_registration.callback { ScEmitterListener::Flex(sc_callback) => { let _ = sc_dyn_call(&sc_callback, &[${payload}], "listener"); }, _ => runtime::trap_other("js-rust: computed event collided with a fixed event".to_owned()), } } sc_had_listeners }`;
   }
 
   private emitCount(expr: RustLibCallExpr): string {
@@ -414,7 +414,7 @@ export class RustEventEmitterEmitter {
         : `runtime::Gc::new(${this.context.closureName(target)}::EventAdapter { listener: Some(ScEmitterListener::${this.listenerVariant(source)}(callback)), identity: sc_identity })`;
       arms.push(`${variant} => ${value},`);
     }
-    arms.push("_ => unreachable!(\"scriptc invariant: EventEmitter listeners signature mismatched its event\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: EventEmitter listeners signature mismatched its event\"),");
     const values = expr.args.map(() => this.context.nextTemporary());
     return `{ ${this.bindWithRegistry(expr, values)} let sc_snapshot = runtime::emitter_snapshot(&sc_emitter, &${values[1]}); let mut sc_values = Vec::with_capacity(sc_snapshot.len()); for sc_registration in sc_snapshot { let sc_identity = sc_registration.identity; let sc_callback = match sc_registration.callback { ${arms.join(" ")} }; sc_values.push(sc_callback); } runtime::array_new(sc_values) }`;
   }
@@ -514,7 +514,7 @@ export class RustEventEmitterEmitter {
       const dispatch = this.context.emitClosureDispatch("callback", shape.type, args, loc);
       arms.push(`ScEmitterListener::${this.listenerVariant(shape)}(callback) => { let _ = ${dispatch}; },`);
     }
-    arms.push("_ => unreachable!(\"scriptc invariant: process exit listener signature\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: process exit listener signature\"),");
     this.context.line("thread_local! {");
     this.context.pushIndent();
     this.context.line("static SC_PROCESS_EXIT_LISTENERS: std::cell::RefCell<Vec<(ScEmitterListener, usize, bool)>> = const { std::cell::RefCell::new(Vec::new()) };");
@@ -597,7 +597,7 @@ export class RustEventEmitterEmitter {
     this.context.line(`fn sc_process_rejection_on(unhandled: bool, callback: ${dyn}, once: bool) {`);
     this.context.pushIndent();
     this.context.line("let identity = sc_dyn_function_identity(&callback).unwrap_or_else(|| sc_dyn_arg_type_fail(\"listener\", \"of type function\", &callback));");
-    this.context.line("let registration = SC_PROCESS_REJECTION_REGISTRATION.with(|next| { let value = next.get(); next.set(value.checked_add(1).expect(\"scriptc: process rejection registration overflow\")); value });");
+    this.context.line("let registration = SC_PROCESS_REJECTION_REGISTRATION.with(|next| { let value = next.get(); next.set(value.checked_add(1).expect(\"js-rust: process rejection registration overflow\")); value });");
     this.context.line("let listener = ScProcessRejectionListener { registration, callback, identity, once };");
     this.context.line("if unhandled { SC_PROCESS_UNHANDLED_REJECTION.with(|listeners| listeners.borrow_mut().push(listener)); } else { SC_PROCESS_REJECTION_HANDLED.with(|listeners| listeners.borrow_mut().push(listener)); }");
     this.context.line("sc_process_rejection_sync_hooks();");
@@ -623,7 +623,7 @@ export class RustEventEmitterEmitter {
     this.context.line(`fn sc_process_uncaught_on(callback: ${dyn}, once: bool) {`);
     this.context.pushIndent();
     this.context.line("let identity = sc_dyn_function_identity(&callback).unwrap_or_else(|| sc_dyn_arg_type_fail(\"listener\", \"of type function\", &callback));");
-    this.context.line("let registration = SC_PROCESS_REJECTION_REGISTRATION.with(|next| { let value = next.get(); next.set(value.checked_add(1).expect(\"scriptc: process listener registrations overflowed\")); value });");
+    this.context.line("let registration = SC_PROCESS_REJECTION_REGISTRATION.with(|next| { let value = next.get(); next.set(value.checked_add(1).expect(\"js-rust: process listener registrations overflowed\")); value });");
     this.context.line("SC_PROCESS_UNCAUGHT.with(|listeners| listeners.borrow_mut().push(ScProcessRejectionListener { registration, callback, identity, once }));");
     this.context.line("sc_process_rejection_sync_hooks();");
     this.context.popIndent();
@@ -783,8 +783,8 @@ export class RustEventEmitterEmitter {
       const dispatch = this.context.emitClosureDispatch("sc_callback", shape.type, args, loc);
       arms.push(`ScEmitterListener::${this.listenerVariant(shape)}(sc_callback) => { let _ = ${dispatch}; },`);
     }
-    arms.push("ScEmitterListener::Never => unreachable!(\"scriptc invariant: impossible EventEmitter listener\"),");
-    arms.push("_ => unreachable!(\"scriptc invariant: EventEmitter meta-listener signature\"),");
+    arms.push("ScEmitterListener::Never => unreachable!(\"js-rust invariant: impossible EventEmitter listener\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: EventEmitter meta-listener signature\"),");
     this.context.line("fn sc_emitter_emit_meta(sc_emitter: &ScEmitterRegistry, sc_meta_name: &str, sc_event_name: runtime::JsString) -> bool {");
     this.context.pushIndent();
     this.context.line("let sc_meta_name = runtime::string(sc_meta_name);");
@@ -826,7 +826,7 @@ export class RustEventEmitterEmitter {
         const dispatch = this.context.emitClosureDispatch("callback", source.type, args, loc);
         this.context.line(`ScEmitterListener::${this.listenerVariant(source)}(callback) => { let _ = ${dispatch}; },`);
       }
-      this.context.line("_ => unreachable!(\"scriptc invariant: EventEmitter snapshot adapter signature\"),");
+      this.context.line("_ => unreachable!(\"js-rust invariant: EventEmitter snapshot adapter signature\"),");
       this.context.popIndent();
       this.context.line("}");
       this.context.popIndent();
@@ -919,7 +919,7 @@ export class RustEventEmitterEmitter {
     if (this.context.streams.usesDuplex) this.context.line("ScEventEmitter::Duplex(duplex) => runtime::duplex_emitter(duplex),");
     if (this.context.streams.usesTransform) this.context.line("ScEventEmitter::Transform(transform) => runtime::transform_emitter(transform),");
     for (const root of roots) {
-      this.context.line(`ScEventEmitter::${this.objectVariant(root)}(object) => object.with(|object| object.sc_emitter.as_ref().expect("scriptc: cleared live EventEmitter registry").clone()),`);
+      this.context.line(`ScEventEmitter::${this.objectVariant(root)}(object) => object.with(|object| object.sc_emitter.as_ref().expect("js-rust: cleared live EventEmitter registry").clone()),`);
     }
     this.context.popIndent();
     this.context.line("}");
@@ -1011,7 +1011,7 @@ export class RustEventEmitterEmitter {
       return `runtime::transform_emitter(&${this.transformHandle(value, type.className, loc)})`;
     }
     if (this.context.isEmitterClass(type.className)) {
-      return `${value}.with(|object| object.sc_emitter.as_ref().expect("scriptc: cleared live EventEmitter registry").clone())`;
+      return `${value}.with(|object| object.sc_emitter.as_ref().expect("js-rust: cleared live EventEmitter registry").clone())`;
     }
     this.context.unsupported(`non-EventEmitter receiver '${type.className}'`, loc);
   }
@@ -1022,7 +1022,7 @@ export class RustEventEmitterEmitter {
     if (this.context.runtimeStreamBase(type.className) !== "%Readable") {
       this.context.unsupported("Readable subclass receiver", loc);
     }
-    return `${value}.with(|object| object.sc_readable.as_ref().expect("scriptc: uninitialized Readable subclass").clone())`;
+    return `${value}.with(|object| object.sc_readable.as_ref().expect("js-rust: uninitialized Readable subclass").clone())`;
   }
 
   private writableHandle(value: string, type: IrType, loc: SrcLoc): string {
@@ -1031,17 +1031,17 @@ export class RustEventEmitterEmitter {
     if (this.context.runtimeStreamBase(type.className) !== "%Writable") {
       this.context.unsupported("Writable subclass receiver", loc);
     }
-    return `${value}.with(|object| object.sc_writable.as_ref().expect("scriptc: uninitialized Writable subclass").clone())`;
+    return `${value}.with(|object| object.sc_writable.as_ref().expect("js-rust: uninitialized Writable subclass").clone())`;
   }
 
   private duplexHandle(value: string, className: string, loc: SrcLoc): string {
     if (this.context.runtimeStreamBase(className) !== "%Duplex") this.context.unsupported("Duplex subclass receiver", loc);
-    return `${value}.with(|object| object.sc_duplex.as_ref().expect("scriptc: uninitialized Duplex subclass").clone())`;
+    return `${value}.with(|object| object.sc_duplex.as_ref().expect("js-rust: uninitialized Duplex subclass").clone())`;
   }
 
   private transformHandle(value: string, className: string, loc: SrcLoc): string {
     if (this.context.runtimeStreamBase(className) !== "%Transform") this.context.unsupported("Transform subclass receiver", loc);
-    return `${value}.with(|object| object.sc_transform.as_ref().expect("scriptc: uninitialized Transform subclass").clone())`;
+    return `${value}.with(|object| object.sc_transform.as_ref().expect("js-rust: uninitialized Transform subclass").clone())`;
   }
 
   private isBareEmitter(type: IrType): boolean {

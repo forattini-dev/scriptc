@@ -3,14 +3,14 @@ use unicode_normalization::UnicodeNormalization;
 #[track_caller]
 fn array_index(index: f64, allow_end: bool, len: usize) -> usize {
     if !index.is_finite() || index < 0.0 || index.fract() != 0.0 || index > usize::MAX as f64 {
-        panic!("scriptc: invalid array index");
+        panic!("js-rust: invalid array index");
     }
     let index = index as usize;
     if index > len || (!allow_end && index == len) {
         // A typed slot cannot hold the `undefined` a JavaScript read past the
         // end produces. Raise a catchable TypeError rather than aborting.
         throw_type_error(format!(
-            "scriptc: array index {index} is out of bounds for length {len}"
+            "js-rust: array index {index} is out of bounds for length {len}"
         ));
     }
     index
@@ -787,7 +787,7 @@ pub fn string_split(value: &JsString, separator: &JsString, limit: f64) -> JsArr
     array_new(parts)
 }
 
-const SELF_REEXEC_MARKER: &str = "\u{1f}scriptc-self-reexec";
+const SELF_REEXEC_MARKER: &str = "\u{1f}js-rust-self-reexec";
 
 thread_local! {
     static PROCESS_ENTRY_SCRIPT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
@@ -813,7 +813,7 @@ pub fn process_argv() -> JsArray<JsString> {
             return argv.clone();
         }
         let mut native = std::env::args();
-        let executable = native.next().unwrap_or_else(|| "scriptc".to_owned());
+        let executable = native.next().unwrap_or_else(|| "js-rust".to_owned());
         let first = native.next();
         let default_script = process_entry_script().unwrap_or_else(|| executable.clone());
         let script = if first.as_deref() == Some(SELF_REEXEC_MARKER) {
@@ -844,7 +844,7 @@ pub fn process_platform() -> JsString {
 
 pub fn process_cwd() -> JsString {
     let cwd = std::env::current_dir()
-        .unwrap_or_else(|_| trap_other("scriptc: process.cwd() failed\n".to_owned()));
+        .unwrap_or_else(|_| trap_other("js-rust: process.cwd() failed\n".to_owned()));
     JsString::from(cwd.to_string_lossy().as_ref())
 }
 
@@ -875,7 +875,7 @@ static PROCESS_UMASK: Mutex<u32> = Mutex::new(0o22);
 
 #[cfg(any(windows, target_os = "wasi"))]
 pub fn process_umask(mask: f64) -> f64 {
-    let mut current = PROCESS_UMASK.lock().expect("scriptc: process umask lock poisoned");
+    let mut current = PROCESS_UMASK.lock().expect("js-rust: process umask lock poisoned");
     let previous = *current;
     if mask >= 0.0 {
         *current = (mask as u32) & 0o777;
@@ -1041,7 +1041,7 @@ pub fn process_getgid() -> f64 {
 pub fn process_exec_path() -> JsString {
     JsString::from(
         std::env::current_exe()
-            .expect("scriptc: executable path is unavailable")
+            .expect("js-rust: executable path is unavailable")
             .to_string_lossy()
             .as_ref(),
     )

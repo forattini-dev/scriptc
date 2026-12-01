@@ -283,7 +283,7 @@ impl Lowerer<'_> {
             self.expression(initializer)?
         };
         // `const { tsImport } = await import('tsx/esm/api')` (raffel) of a target
-        // outside the lazy-evaluation subset: the import rejects with SC1031,
+        // outside the lazy-evaluation subset: the import rejects with JSR1031,
         // so the binding reads from the dynamic value instead of exports.
         let unported_import = {
             let awaited = receivers::reference_node(initializer);

@@ -5,7 +5,7 @@
  *   - both instances init, run their export families, and run their
  *     collect entries independently;
  *   - a deliberate range trap in instance A reaches ONLY A's registered
- *     sink, exactly once, as the structured message (SC4014, symbol
+ *     sink, exactly once, as the structured message (JSR4014, symbol
  *     ma_boom) with A's registration ctx and a nonzero fault address;
  *   - instance B keeps answering: its worker loops through allocation-
  *     heavy calls across A's trap window and still answers afterwards,

@@ -1,6 +1,6 @@
 /* --provenance-sources (EXPERIMENTAL): the provenance-assisted static
  * compilation pipeline, offline — the fixture manifest
- * (SCRIPTC_PROVENANCE_MANIFEST) stands in for the live attestation +
+ * (JS_RUST_PROVENANCE_MANIFEST) stands in for the live attestation +
  * source fetch, so these tests exercise everything AFTER the network:
  * source-entry mapping, the registry chokepoints (preflight edges, tsgo
  * "paths", the npm-import bypass), the @__PURE__ dead-const elision, the
@@ -21,17 +21,17 @@ import {
   compile,
   resolveProvenanceSources,
   setProvenanceSources,
-} from "@scriptc/compiler";
+} from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureDir = join(repoRoot, "tests/fixtures/provenance");
 const entry = join(fixtureDir, "cases/greet/main.ts");
-/* Suite-flavor segment: the plain and SCRIPTC_SAN=1 suites both run these
+/* Suite-flavor segment: the plain and JS_RUST_SAN=1 suites both run these
  * same (unsanitized) builds and may run concurrently — the suite lock is
  * per flavor — so they must never share a build dir. */
-const flavor = process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain";
-const outDir = join(repoRoot, "node_modules/.cache/scriptc-tests/provenance", flavor);
+const flavor = process.env["JS_RUST_SAN"] === "1" ? "san" : "plain";
+const outDir = join(repoRoot, "node_modules/.cache/js-rust-tests/provenance", flavor);
 
 const EXPECTED = "hello, world\nHELLO, COMPILER!\nhello, chain!\n";
 
@@ -51,7 +51,7 @@ async function buildAndRun(name: string, dynamic: boolean, program = entry): Pro
 
 afterEach(() => {
   setProvenanceSources(null);
-  delete process.env["SCRIPTC_PROVENANCE_MANIFEST"];
+  delete process.env["JS_RUST_PROVENANCE_MANIFEST"];
 });
 
 describe("provenance sources", () => {
@@ -64,7 +64,7 @@ describe("provenance sources", () => {
     // compiles WITHOUT --dynamic — possible only because the source
     // became program modules (a bare npm import would fence a static
     // build), which IS the assertion that nothing islanded.
-    process.env["SCRIPTC_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest.json");
+    process.env["JS_RUST_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest.json");
     const sources = await resolveProvenanceSources(entry);
     expect(sources.packages).toHaveLength(1);
     const pkg = sources.packages[0]!;
@@ -79,7 +79,7 @@ describe("provenance sources", () => {
   test("maps a published dist/esm subpath to its unmodified TypeScript source", async () => {
     const subpathEntry = join(fixtureDir, "cases/echo/main.ts");
     const node = await execFileAsync("node", [subpathEntry], { encoding: "utf8" });
-    process.env["SCRIPTC_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest.json");
+    process.env["JS_RUST_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest.json");
     const sources = await resolveProvenanceSources(subpathEntry);
     expect(sources.packages[0]?.entries["greeter/echo"]).toMatch(/attested-src\/greeter\/src\/echo\.ts$/);
     setProvenanceSources(sources);
@@ -87,7 +87,7 @@ describe("provenance sources", () => {
   });
 
   test("per-package attribution counts the source static; the @__PURE__ dead const elides", async () => {
-    process.env["SCRIPTC_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest.json");
+    process.env["JS_RUST_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest.json");
     setProvenanceSources(await resolveProvenanceSources(entry));
     const { coverage } = analyze(entry);
     expect(coverage.preflightFailed).toBe(false);
@@ -106,7 +106,7 @@ describe("provenance sources", () => {
   });
 
   test("an unmappable package falls back to the island with a note, never a failure", async () => {
-    process.env["SCRIPTC_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest-broken.json");
+    process.env["JS_RUST_PROVENANCE_MANIFEST"] = join(fixtureDir, "manifest-broken.json");
     const sources = await resolveProvenanceSources(entry);
     expect(sources.packages).toHaveLength(0);
     expect(sources.notes).toHaveLength(1);

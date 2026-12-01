@@ -165,7 +165,7 @@ function lowerStreamCallback(
   const loc = locOf(node);
   const { shapes, funcType } = lowerer.lambdaSignature(node);
   if (node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) {
-    lowerer.unsupported("SC1090", node, `async stream '${which}' callbacks`);
+    lowerer.unsupported("JSR1090", node, `async stream '${which}' callbacks`);
   }
   if (funcType.params.length > fullTuple.length) {
     lowerer.noLowering(
@@ -497,7 +497,7 @@ function parseStreamOptions(
           ? propName.text
           : null;
     if (name === null) {
-      lowerer.unsupported("SC1090", prop, `computed or spread members in ${ctorName} options`);
+      lowerer.unsupported("JSR1090", prop, `computed or spread members in ${ctorName} options`);
     }
     // Callback members: shorthand methods and function-valued properties.
     if (accepted.includes(name)) {
@@ -549,7 +549,7 @@ function parseStreamOptions(
     }
     // Scalar options.
     if (!ts.isPropertyAssignment(prop)) {
-      lowerer.unsupported("SC1090", prop, `the ${ctorName} option '${name}' as a shorthand/method member`);
+      lowerer.unsupported("JSR1090", prop, `the ${ctorName} option '${name}' as a shorthand/method member`);
     }
     const value = prop.initializer;
     switch (name) {
@@ -712,7 +712,7 @@ function streamCtorArgs(lowerer: Lowerer, cls: string, arg: ts.Expression | unde
 export function lowerStreamNew(lowerer: Lowerer, expr: ts.NewExpression, info: ClassInfo): IrExpr {
   const loc = locOf(expr);
   const cls = info.def.name;
-  if (!RUNTIME_STREAM_CLASSES.has(cls)) lowerer.unsupported("SC1090", expr, `constructing ${cls}`);
+  if (!RUNTIME_STREAM_CLASSES.has(cls)) lowerer.unsupported("JSR1090", expr, `constructing ${cls}`);
   const thisType: IrType = { kind: "object", className: cls };
   const args = expr.arguments ?? [];
   if (args.length > 1) {

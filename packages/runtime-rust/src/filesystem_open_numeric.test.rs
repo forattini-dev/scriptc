@@ -2,7 +2,7 @@
 #[test]
 fn numeric_exclusive_creation_has_exactly_one_concurrent_owner() {
     use std::os::unix::fs::PermissionsExt;
-    let root = std::env::temp_dir().join(format!("scriptc-numeric-lock-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-numeric-lock-{}", std::process::id()));
     std::fs::create_dir(&root).expect("fresh lock fixture");
     let path = root.join("owner.lock");
     let barrier = std::sync::Barrier::new(8);
@@ -33,7 +33,7 @@ fn numeric_exclusive_creation_has_exactly_one_concurrent_owner() {
 #[test]
 fn numeric_no_follow_rejects_symlink_without_touching_target() {
     use std::os::unix::fs::symlink;
-    let root = std::env::temp_dir().join(format!("scriptc-numeric-nofollow-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-numeric-nofollow-{}", std::process::id()));
     std::fs::create_dir(&root).expect("fresh fixture");
     let target = root.join("target");
     let link = root.join("link");

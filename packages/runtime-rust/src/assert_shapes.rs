@@ -14,7 +14,7 @@ thread_local! {
 
 fn assert_shape_index(key: f64) -> usize {
     let index = key as usize;
-    assert!(index < 3, "scriptc: invalid assertion shape slot");
+    assert!(index < 3, "js-rust: invalid assertion shape slot");
     index
 }
 
@@ -41,7 +41,7 @@ pub fn assert_shape_string(key: f64, value: &JsString) {
         let mut shape = shape.borrow_mut();
         let state = shape
             .as_mut()
-            .expect("scriptc: assertion shape slot without begin");
+            .expect("js-rust: assertion shape slot without begin");
         state.slots[index] = Some(AssertShapeExpected::String(value.clone()));
     });
 }
@@ -52,7 +52,7 @@ pub fn assert_shape_regex(key: f64, regex: &JsRegex) {
         let mut shape = shape.borrow_mut();
         let state = shape
             .as_mut()
-            .expect("scriptc: assertion shape slot without begin");
+            .expect("js-rust: assertion shape slot without begin");
         let matched = assert_shape_actual(&state.error, index)
             .is_some_and(|actual| regex_hits(regex, &actual));
         let rendered = string(&format!(
@@ -108,7 +108,7 @@ fn assert_shape_lines(state: &AssertShapeState) -> (Vec<String>, Vec<String>) {
         let mut lines = vec!["Comparison {".to_owned()];
         for (index, key) in actual_keys.iter().enumerate() {
             let value = assert_shape_actual(&state.error, *key)
-                .expect("scriptc: present assertion shape key disappeared");
+                .expect("js-rust: present assertion shape key disappeared");
             lines.push(assert_shape_line(
                 *key,
                 &value,
@@ -123,12 +123,12 @@ fn assert_shape_lines(state: &AssertShapeState) -> (Vec<String>, Vec<String>) {
     for (index, key) in expected_keys.iter().enumerate() {
         let slot = state.slots[*key]
             .as_ref()
-            .expect("scriptc: expected assertion shape key disappeared");
+            .expect("js-rust: expected assertion shape key disappeared");
         let (value, inspect) = match slot {
             AssertShapeExpected::String(value) => (value.clone(), true),
             AssertShapeExpected::Regex { matched: true, .. } => (
                 assert_shape_actual(&state.error, *key)
-                    .expect("scriptc: matched assertion regex has no actual value"),
+                    .expect("js-rust: matched assertion regex has no actual value"),
                 true,
             ),
             AssertShapeExpected::Regex { rendered, .. } => (rendered.clone(), false),
@@ -194,7 +194,7 @@ pub fn assert_shape_end(message: &JsString, has_message: bool) {
         shape
             .borrow_mut()
             .take()
-            .expect("scriptc: assertion shape end without begin")
+            .expect("js-rust: assertion shape end without begin")
     });
     if assert_shape_matches(&state) {
         return;

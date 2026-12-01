@@ -1,6 +1,6 @@
 // Recker's timing connector resolves with
 // `await dns.lookup(hostname, { family: 4 })` from `node:dns/promises`.
-// IP literals resolve without the network. `all: true` throws SC1031 natively
+// IP literals resolve without the network. `all: true` throws JSR1031 natively
 // (`node main.ts all`).
 import dns from 'node:dns/promises';
 import { lookup } from 'node:dns/promises';

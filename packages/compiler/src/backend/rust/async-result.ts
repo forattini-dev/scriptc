@@ -42,7 +42,7 @@ export function emitProtectedAsyncResult(
   context.pushIndent();
   thrown("reason");
   context.popIndent();
-  context.line('}, _ => unreachable!("scriptc invariant: expression returned no value"),');
+  context.line('}, _ => unreachable!("js-rust invariant: expression returned no value"),');
   context.popIndent();
   context.line("}");
 }

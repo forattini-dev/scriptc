@@ -1,7 +1,7 @@
 // RC churn over index-signature records: repeated construction, overflow
 // insert/overwrite/read cycles, records and arrays as overflow values,
 // aliasing, and JSON round-trips in a loop. Differentially byte-identical;
-// under SCRIPTC_SAN=1 this is the leak/double-free test for the overflow map's
+// under JS_RUST_SAN=1 this is the leak/double-free test for the overflow map's
 // ownership rules (set moves values in, replaced values release, get
 // returns +1, the shape's release tears the map down).
 

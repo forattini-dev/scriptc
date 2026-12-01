@@ -75,7 +75,7 @@ pub fn generator_pop_panic_handler<Y, R, N>(generator: &JsGenerator<Y, R, N>) {
     let _ = data
         .panic_handlers
         .pop()
-        .expect("scriptc: generator panic-handler stack underflow");
+        .expect("js-rust: generator panic-handler stack underflow");
 }
 
 pub fn generator_suspend<Y, R, N, F>(generator: &JsGenerator<Y, R, N>, continuation: F)
@@ -127,7 +127,7 @@ fn generator_resume<Y, R, N>(
                     let continuation = data
                         .continuation
                         .take()
-                        .expect("scriptc: unstarted generator without continuation");
+                        .expect("js-rust: unstarted generator without continuation");
                     drop(data);
                     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         continuation(generator.clone(), GeneratorCommand::Next(value))
@@ -140,7 +140,7 @@ fn generator_resume<Y, R, N>(
                 data.next_argument_present = next_argument_present;
                 data.continuation
                     .take()
-                    .expect("scriptc: suspended generator without continuation")
+                    .expect("js-rust: suspended generator without continuation")
             }
         }
     };
@@ -386,7 +386,7 @@ pub fn async_generator_await<Y, T: HeapValue>(promise: JsPromise<T>) -> AsyncGen
 pub fn async_generator_input<T: 'static>(input: AsyncGeneratorInput) -> T {
     match input.downcast::<T>() {
         Ok(value) => *value,
-        Err(_) => panic!("scriptc invariant: async generator resumed with a mistyped value"),
+        Err(_) => panic!("js-rust invariant: async generator resumed with a mistyped value"),
     }
 }
 

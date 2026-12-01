@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 async function expectRustToMatchNode(fixtureName: string, expectedStdout: string): Promise<void> {
   const fixture = resolve(`tests/corpus/${fixtureName}`);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-string-includes-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-string-includes-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ async function expectRustToMatchNode(fixtureName: string, expectedStdout: string
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe(expectedStdout);

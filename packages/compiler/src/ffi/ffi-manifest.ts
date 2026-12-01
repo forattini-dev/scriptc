@@ -38,7 +38,7 @@
  *
  * Format 3 preserves format 2 and adds copy-in callback parameters:
  * `cstring` is one NUL-terminated pointer, while `string` and `bytes` are
- * pointer+length spans. The copies have ordinary scriptc ownership and no
+ * pointer+length spans. The copies have ordinary js-rust ownership and no
  * lifetime relationship to the native storage.
  *
  * Format 4 preserves format 3 and adds retained callback registration:
@@ -329,7 +329,7 @@ export function loadFfiProfile(
     if (format !== 1 && format !== 2 && format !== 3 && format !== 4 && format !== 5) {
       throw new FfiProfileError(
         typeof format === "number"
-          ? `unsupported ffi_format ${format} (this scriptc reads formats 1, 2, 3, 4, and 5)`
+          ? `unsupported ffi_format ${format} (this js-rust reads formats 1, 2, 3, 4, and 5)`
           : "'ffi_format' must be the number 1, 2, 3, 4, or 5",
       );
     }

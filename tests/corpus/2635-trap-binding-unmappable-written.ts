@@ -3,7 +3,7 @@
 // rationale: ordinary storage must COMPILE for declining the trap claim
 // to buy anything. Here every binding's type is a recursive interface
 // call shape with no static mapping, so a decline would trade the
-// compiling no-storage stance for a guaranteed SC2009 on values that
+// compiling no-storage stance for a guaranteed JSR2009 on values that
 // never exist (the recursiveInheritance2 regression). The bindings stay
 // traps: module init throws the ambient root's ReferenceError at the
 // first declaration, exactly Node, and the later write never runs (its

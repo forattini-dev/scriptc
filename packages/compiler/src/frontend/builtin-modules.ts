@@ -1,7 +1,7 @@
 import { activeRuntimeTarget } from "../compat/runtime-target.js";
 
 
-/** The node builtin modules with scriptc lowerings, by CANONICAL (bare)
+/** The node builtin modules with js-rust lowerings, by CANONICAL (bare)
  * name — every module answers to both specifier forms ("fs" and "node:fs"
  * are the same module, like in Node). When the fallback declarations ship,
  * this is exactly the set of `declare module` names in that file; when
@@ -50,7 +50,7 @@ export const SUPPORTED_NODE_MODULES: readonly string[] = SUPPORTED_BUILTIN_MODUL
 
 /* ── out-of-scope builtins ───────────────────────────────────────────────
  * Builtin modules a compiled binary is not going to serve — not "yet",
- * but by construction — each with the reason its SC1010 fence prints.
+ * but by construction — each with the reason its JSR1010 fence prints.
  * Keyed by CANONICAL (bare) name; the node: prefix strips before lookup,
  * so 'node:sqlite' keys as 'sqlite'. Exact-match only: an npm package
  * whose name collides with none of these keys keeps the generic wording.
@@ -63,7 +63,7 @@ export const SUPPORTED_NODE_MODULES: readonly string[] = SUPPORTED_BUILTIN_MODUL
  * Node-internal objects — parsers, wrap handles, the Agent's socket
  * pools — that only exist inside Node's own stack. */
 const NODE_INTERNAL_REASON =
-  "a Node-internal module: it exposes Node's own implementation objects, which the scriptc runtime does not replicate";
+  "a Node-internal module: it exposes Node's own implementation objects, which the js-rust runtime does not replicate";
 
 const V8_REASON =
   "it observes V8 engine internals — heap statistics and snapshots, GC and CPU profiles, serialize/deserialize — and a compiled binary embeds no V8 engine to observe";
@@ -72,7 +72,7 @@ const OUT_OF_SCOPE_BUILTIN_REASONS: Record<string, string | undefined> = {
   v8: V8_REASON,
   inspector: "it drives the V8 inspector protocol — debugger, profiler, heap access — and a compiled binary embeds no V8 engine to inspect",
   "inspector/promises": "it drives the V8 inspector protocol — debugger, profiler, heap access — and a compiled binary embeds no V8 engine to inspect",
-  sqlite: "it wraps the SQLite library bundled into the node executable, and scriptc binaries bundle no SQLite engine",
+  sqlite: "it wraps the SQLite library bundled into the node executable, and js-rust binaries bundle no SQLite engine",
   domain: "deprecated in Node and slated for removal; its implicit error interception hooks every async callback at engine level, which is not modeled",
   _http_agent: NODE_INTERNAL_REASON,
   _http_client: NODE_INTERNAL_REASON,
@@ -90,7 +90,7 @@ const OUT_OF_SCOPE_BUILTIN_REASONS: Record<string, string | undefined> = {
   _tls_wrap: NODE_INTERNAL_REASON,
 };
 
-/** The SC1010 feature string for an unsupported module specifier: the
+/** The JSR1010 feature string for an unsupported module specifier: the
  * plain "the 'x' module" for pending surface, with the out-of-scope
  * reason appended for the modules above. Every "the '<spec>' module"
  * fence site words through this one helper. */

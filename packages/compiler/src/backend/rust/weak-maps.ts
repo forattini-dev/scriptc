@@ -10,7 +10,7 @@ export function emitRustWeakMapCall(expr: RustLibCallExpr, context: RustLibCallC
   // identity. Boxing through an object mirror would change the weak key.
   const typedKey = keyExpr.kind === "dynFrom" && keyExpr.value.type.kind === "object" ? keyExpr.value : undefined;
   const snapshot = `let ${receiver} = ${context.emitExpr(ownerExpr)}; let ${key} = ${context.emitExpr(typedKey ?? keyExpr)}; ${valueExpr ? `let ${value} = ${context.emitExpr(valueExpr)};` : ""} let ${owner} = runtime::WeakKey::new(&${receiver});`;
-  const check = typedKey ? `let ${weak} = Some(runtime::WeakKey::new(&${key}));` : `let ${weak} = match &${key} { ${dyn}::Object(value) => Some(runtime::WeakKey::new(value)), ${dyn}::Undefined | ${dyn}::Null | ${dyn}::Number(_) | ${dyn}::Boolean(_) | ${dyn}::String(_) => None, _ => runtime::throw_type_error("scriptc: WeakMap key representation is not ported".into()), };`;
+  const check = typedKey ? `let ${weak} = Some(runtime::WeakKey::new(&${key}));` : `let ${weak} = match &${key} { ${dyn}::Object(value) => Some(runtime::WeakKey::new(value)), ${dyn}::Undefined | ${dyn}::Null | ${dyn}::Number(_) | ${dyn}::Boolean(_) | ${dyn}::String(_) => None, _ => runtime::throw_type_error("js-rust: WeakMap key representation is not ported".into()), };`;
   const result = expr.fn === "weakmap.get" ? `${weak}.as_ref().and_then(|key| runtime::weak_map_get::<${dyn}>(&${owner}, key)).unwrap_or(${dyn}::Undefined)` :
     expr.fn === "weakmap.has" ? `${weak}.as_ref().is_some_and(|key| runtime::weak_map_has::<${dyn}>(&${owner}, key))` :
     expr.fn === "weakmap.delete" ? `${weak}.as_ref().is_some_and(|key| runtime::weak_map_delete::<${dyn}>(&${owner}, key))` :

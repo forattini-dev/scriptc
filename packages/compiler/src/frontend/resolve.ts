@@ -1,11 +1,11 @@
 import { acquiredResolution } from "../type-acquisition/context.js";
-/* scriptc's OWN module resolver — the bounded reimplementation of the three
+/* js-rust's OWN module resolver — the bounded reimplementation of the three
  * ts.resolve* entry points the program lifecycle leans on, for the TS7 world
  * (typescript@7.0.2 ships no client-side resolution API at all). Pure
  * strings and node:fs — no AST, checker, or enum objects from either
  * TypeScript world cross this module, so both lanes may share it.
  *
- * The contract is PARITY with typescript@5.9.3's answers under scriptc's
+ * The contract is PARITY with typescript@5.9.3's answers under js-rust's
  * fixed resolution options plus the active project's normalized `paths`
  * mappings (moduleResolution bundler, allowJs, checkJs, resolveJsonModule,
  * allowImportingTsExtensions — program.ts's COMPILER_OPTIONS): candidate
@@ -252,13 +252,13 @@ function loadAsDirectory(base: string): string | null {
 /** The RUNTIME sibling of a PROJECT declaration twin — "src/index.js" for
  * "src/index.d.ts" when both exist OUTSIDE node_modules — or null. Node
  * loads the JS (declaration files do not exist in its world), and a
- * project module's implementation is what scriptc compiles: a hand-kept
+ * project module's implementation is what js-rust compiles: a hand-kept
  * .d.ts beside runtime JS (the classic typed-JS-library entry, the classic
  * typed-JS-library pattern) is the author's claim about the code, not
  * the code. EXACTLY the .d.ts/.js pair: the per-format spellings
  * (.d.mts/.d.cts twins — an openh264.d.mts beside its island-bound
  * wasm loader, the npm fixtures' shape.d.mts) are the established
- * scriptc idiom for declaring a typed surface over JS that deliberately
+ * js-rust idiom for declaring a typed surface over JS that deliberately
  * runs in the island, and stay authoritative. npm packages keep the npm
  * story (their declarations ARE the consumer surface; --npm-static opts
  * into the JS per package), and a declaration with NO runtime sibling
@@ -334,13 +334,13 @@ function resolveViaProjectPaths(specifier: string): string | null {
 }
 
 /** Resolves a RELATIVE import specifier from `fromFile` the way 5.9.3's
- * ts.resolveModuleName does under scriptc's options. Returns the resolved
+ * ts.resolveModuleName does under js-rust's options. Returns the resolved
  * absolute path (not realpath'd — matching 5.9.3, which keeps in-project
  * paths as spelled), or null. */
 export function resolveRelativeModule(fromFile: string, specifier: string): string | null {
   const base = resolve(dirname(resolve(fromFile)), specifier);
   // Inside an opted-in --npm-static package, relative edges stay in the
-  // runtime graph, never in a declaration twin. A package-authored scriptc
+  // runtime graph, never in a declaration twin. A package-authored js-rust
   // entry may itself be TypeScript; its `.js`-spelled internal imports then
   // resolve to the sibling `.ts` sources exactly as the checker resolved
   // them. Shipped-JS entries retain the strict JS-only path.
@@ -414,7 +414,7 @@ export function exportConditions(): ReadonlySet<string> {
  * runtime source is the compile target). Mirrors the types-stripped
  * package.json the tsgo host serves for the same package. */
 export function npmStaticExportConditions(): ReadonlySet<string> {
-  return new Set(["scriptc", ...activeRuntimeConditions()]);
+  return new Set(["js-rust", ...activeRuntimeConditions()]);
 }
 
 /** Ordered package.json "exports" targets for one subpath. TypeScript keeps
@@ -810,7 +810,7 @@ function extensionsFor(pass: ResolutionPass, flavor: "plain" | "x" | "m" | "c"):
 /** File resolution of an exports-map target (or types/typings/main field)
  * inside node_modules, for one pass: recognized-extension substitution,
  * extension addition, then directory index. The npm-static runtime pass also
- * accepts an explicit TypeScript source target: package-authored `scriptc`
+ * accepts an explicit TypeScript source target: package-authored `js-rust`
  * conditions are compiler entries, not files Node must execute directly. */
 function loadTargetInPass(
   pkgDir: string,
@@ -936,7 +936,7 @@ function packageAnswer(pkgDir: string, fallbackName: string, typesFile: string):
 }
 
 /** Resolves a BARE import specifier to its npm TYPES file the way 5.9.3's
- * ts.resolveModuleName does under scriptc's options (bundler, types-only in
+ * ts.resolveModuleName does under js-rust's options (bundler, types-only in
  * node_modules), walking node_modules directories up from the importing
  * file. Null when nothing resolves. */
 export function resolveBareModule(

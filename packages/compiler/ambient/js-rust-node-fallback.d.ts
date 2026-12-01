@@ -13,8 +13,8 @@
  * the project's real types win. The LOWERED surface does not change: the
  * lowerer recognizes the same members by name + provenance (shipped
  * ambient OR @types/node — see isStdlibFile/isNodeTypesPath), and
- * everything else @types/node declares hits the SC2020-family fence at
- * its use site. scriptc.d.ts holds the always-shipped core (divergence
+ * everything else @types/node declares hits the JSR2020-family fence at
+ * its use site. js-rust.d.ts holds the always-shipped core (divergence
  * overrides, comptime, __island_eval, setTimeout — which MERGES with
  * @types/node's as an overload instead of colliding). */
 
@@ -84,7 +84,7 @@ declare namespace NodeJS {
  *
  * The REMAINING stock console members are declared too — not because they
  * lower (none do), but so a program that typechecks under its own tsc
- * reaches the per-site SC2020 fence naming the member and the supported
+ * reaches the per-site JSR2020 fence naming the member and the supported
  * surface, instead of dying on a fallback-manufactured type error its own
  * tsc cannot reproduce. */
 declare const console: {
@@ -138,13 +138,13 @@ declare var process: {
    * here. openssl and sqlite are DECLARED (optional, so absence reads
    * undefined) and LOWER to undefined — the honest capability probe
    * (`Boolean(process.versions.openssl)`) answers false: no OpenSSL and
-   * no SQLite ship in a scriptc binary. Other members fence per site. */
+   * no SQLite ship in a js-rust binary. Other members fence per site. */
   readonly versions: { readonly node: string; readonly openssl?: string; readonly sqlite?: string; readonly bun?: string; readonly deno?: string };
   /* process.version is Node's "v" + versions.node, and lowers as exactly
    * that concatenation — so it names the same compatibility target. */
   readonly version: string;
   /* The build-configuration snapshot Node exposes from its gyp config.
-   * A scriptc binary has no V8 and no gyp, so `variables` answers the
+   * A js-rust binary has no V8 and no gyp, so `variables` answers the
    * honest capability record (v8_enable_i18n_support: 0 — no ICU; asan
    * mirrors the sanitizer build flag) and `target_defaults` is absent —
    * probe code takes its documented fallbacks. Reads of undeclared
@@ -323,7 +323,7 @@ declare module "node:process" {
 
 /* ── globals a real CLI's sources reference (all @types/node or dyn-lib
  * territory; the fallback declares the slice so projects PREFLIGHT and
- * every reached use lands on the SC2020 fence — or a real lowering where
+ * every reached use lands on the JSR2020 fence — or a real lowering where
  * one exists — instead of "Cannot find name"). With @types/node these
  * stand down with the rest of the file. ─────────────────────────────── */
 
@@ -335,19 +335,19 @@ declare module "node:process" {
 declare var __dirname: string;
 declare var __filename: string;
 
-interface ScriptcModule {
-  children: ScriptcModule[];
+interface JsRustModule {
+  children: JsRustModule[];
   exports: any;
   filename: string;
   id: string;
   isPreloading: boolean;
   loaded: boolean;
-  parent: ScriptcModule | null | undefined;
+  parent: JsRustModule | null | undefined;
   path: string;
   paths: string[];
   require(id: string): any;
 }
-declare var module: ScriptcModule;
+declare var module: JsRustModule;
 
 /* `global` IS globalThis (Node's alias), and `declare var process` above
  * puts process on `typeof globalThis` — so `globalThis.process` and
@@ -375,25 +375,25 @@ declare var navigator: {
  * edges (the checker models them as imports); the object's own members
  * are declared here so harness idioms typecheck. The main/cache values and
  * the CommonJS module graph lower to native process-lifetime handles. */
-interface ScriptcRequireResolveOptions {
+interface JsRustRequireResolveOptions {
   paths?: string[];
 }
-interface ScriptcRequireResolve {
-  (id: string, options?: ScriptcRequireResolveOptions): string;
+interface JsRustRequireResolve {
+  (id: string, options?: JsRustRequireResolveOptions): string;
   paths(id: string): string[] | null;
 }
-interface ScriptcRequire {
+interface JsRustRequire {
   /* The call signature types NON-IMPORT-SHAPED require expressions (the
    * checker models import-shaped requires as module aliases regardless,
    * exactly like under @types/node's NodeRequire). `any`, like
    * @types/node: the value's home is the module system, not the static
    * value model — reached uses fence per site. */
   (id: string): any;
-  main: ScriptcModule | undefined;
-  resolve: ScriptcRequireResolve;
-  cache: { [id: string]: ScriptcModule | undefined };
+  main: JsRustModule | undefined;
+  resolve: JsRustRequireResolve;
+  cache: { [id: string]: JsRustModule | undefined };
 }
-declare var require: ScriptcRequire;
+declare var require: JsRustRequire;
 
 /* setImmediate/clearImmediate — Node's macrotask pair (fires after I/O
  * events of the current loop turn, before timers due later). The handle
@@ -586,7 +586,7 @@ declare var TextDecoder: { new (label?: string): TextDecoder };
  * member's own name. The dynamic island's web prelude implements
  * Event/CustomEvent/EventTarget/DOMException/AbortController for real;
  * the static tier has no lowering yet — construction and members fence
- * honestly (SC2020). */
+ * honestly (JSR2020). */
 interface Event {
   readonly type: string;
   readonly bubbles: boolean;
@@ -832,7 +832,7 @@ declare var Request: {
   readonly prototype: Request;
 };
 declare function fetch(input: string | URL | Request, init?: RequestInit): Promise<Response>;
-/* The repeating timer pair (setTimeout lives in scriptc.d.ts — always
+/* The repeating timer pair (setTimeout lives in js-rust.d.ts — always
  * shipped). The handle is the Timeout interface, like Node's — it maps to
  * the numeric timer id, so ReturnType<typeof setInterval> stays a
  * representable type and `.unref()/.ref()/.hasRef()/.refresh()` chain over
@@ -1008,7 +1008,7 @@ declare var performance: import("node:perf_hooks").Performance;
  * name the builtin, like in Node (the builtin wins over the npm package
  * named "module" for the bare specifier there too). */
 declare module "node:module" {
-  export function createRequire(filename: string | URL): ScriptcRequire;
+  export function createRequire(filename: string | URL): JsRustRequire;
   export const builtinModules: string[];
   export function isBuiltin(moduleName: string): boolean;
   export function syncBuiltinESMExports(): void;
@@ -1018,7 +1018,7 @@ declare module "module" {
 }
 /* import.meta: module-loader metadata with no value representation —
  * direct file-backed fields lower to constants, while the object and
- * remaining members fence (SC1090) EXCEPT as createRequire's base, where it
+ * remaining members fence (JSR1090) EXCEPT as createRequire's base, where it
  * only NAMES the containing file. Declared so unsupported forms reach their
  * named lowering fences; @types/node's own augmentation stands in when
  * adopted. */
@@ -1711,7 +1711,7 @@ declare module "node:crypto" {
  * child died to a signal OR could not be spawned at all (nonexistent
  * binary, permission denied) — Node reports spawn failure through the
  * result's `error` property, which this surface does not carry, and types
- * stdout/stderr null there where scriptc returns "" (SEMANTICS.md).
+ * stdout/stderr null there where js-rust returns "" (SEMANTICS.md).
  * No shell, no options object: the command runs directly (PATH-searched,
  * like Node). */
 declare module "child_process" {
@@ -1729,7 +1729,7 @@ declare module "child_process" {
      * undefined otherwise. */
     readonly error?: Error;
   }
-  /* scriptc always captures utf8 strings; pass { encoding: "utf8" }
+  /* js-rust always captures utf8 strings; pass { encoding: "utf8" }
    * whenever stdout/stderr is READ so plain Node agrees (without it Node
    * hands Buffers). The other supported options: timeout (ms — sends
    * killSignal at the deadline and the result carries error: ETIMEDOUT +
@@ -2306,7 +2306,7 @@ declare module "node:readline" {
 /* node:zlib — the one-shot zlib/raw/gzip codecs lower for string/Buffer
  * inputs with Node's default options; libz links only into zlib-using
  * binaries. Callback forms use the executable worker pool. Options stay
- * declared so reached uses receive a named SC2020 refusal; Brotli,
+ * declared so reached uses receive a named JSR2020 refusal; Brotli,
  * streaming, and Zstd remain outside the lowered surface. */
 declare module "zlib" {
   export interface ZlibOptions { [option: string]: unknown }

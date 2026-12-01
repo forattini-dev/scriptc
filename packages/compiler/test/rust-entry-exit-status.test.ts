@@ -7,7 +7,7 @@ import { compile } from "../src/index.js";
 import { nodeOracleExecutable } from "../../../tests/harness/oracle-environment.js";
 
 test("Rust pending entry preserves explicit exit codes and exit listener overrides", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-entry-exit-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-entry-exit-"));
   try {
     const entry = join(directory, "main.mts");
     await writeFile(entry, `
@@ -35,7 +35,7 @@ await new Promise<void>((resolve) => { if (!pending) resolve(); });
           const node = spawnSync(nodeOracleExecutable(), ["--no-warnings", entry, ...args], { encoding: "utf8", timeout: 10000 });
           const rust = spawnSync(result.binaryPath, args, {
             encoding: "utf8", timeout: 10000,
-            env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+            env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
           });
           const observed = state === "pending" && initial !== "5" ? 13 : initial === "5" ? 5 : 0;
           expect(node.error, args.join("/")).toBeUndefined();

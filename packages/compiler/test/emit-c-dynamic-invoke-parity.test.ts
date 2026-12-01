@@ -24,7 +24,7 @@ const execFileAsync = promisify(execFile);
 
 async function expectCToMatchNode(fixtureName: string, expectedStdout: string): Promise<void> {
   const fixture = resolve(`tests/corpus/${fixtureName}`);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-c-dyn-invoke-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-c-dyn-invoke-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),

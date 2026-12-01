@@ -76,7 +76,7 @@ export function lowerYield(lowerer: Lowerer, expr: ts.YieldExpression): IrExpr {
   if (!gen) {
     // A yield in a body this compiler did not lower as a generator (for
     // example a comptime callback) — the blanket fence.
-    lowerer.unsupported("SC1071", expr);
+    lowerer.unsupported("JSR1071", expr);
   }
   if (expr.asteriskToken && gen.yieldT.kind === "effect" && expr.expression !== undefined) {
     // `yield* effect` in an Effect.gen body: the kernel runs the effect and resumes the generator with its value (as a
@@ -84,7 +84,7 @@ export function lowerYield(lowerer: Lowerer, expr: ts.YieldExpression): IrExpr {
     let value = lowerer.lowerExpr(expr.expression);
     // `yield* new NotFound({…})` — a yieldable schema error: the failure itself.
     if (value.type.kind !== "effect" && isYieldableError(lowerer, value.type)) value = { kind: "libCall", fn: "effect.fail", args: [value], type: EFFECT_T, loc };
-    if (value.type.kind !== "effect") lowerer.unsupported("SC1071", expr, "yield* of a non-Effect value inside Effect.gen");
+    if (value.type.kind !== "effect") lowerer.unsupported("JSR1071", expr, "yield* of a non-Effect value inside Effect.gen");
     const tsType = lowerer.typeOf(expr);
     // A `yield*` statement never reads its value, so the success type needs no static representation.
     const discarded = ts.isExpressionStatement(expr.parent);
@@ -95,7 +95,7 @@ export function lowerYield(lowerer: Lowerer, expr: ts.YieldExpression): IrExpr {
   }
   if (expr.asteriskToken) {
     lowerer.unsupported(
-      "SC1071",
+      "JSR1071",
       expr,
       "the value of 'yield*' (statement-position delegation compiles: 'yield* inner();' — bind the delegate's return value through its .next() protocol instead)",
     );
@@ -118,7 +118,7 @@ export function lowerYield(lowerer: Lowerer, expr: ts.YieldExpression): IrExpr {
     const u = channelUndefined(lowerer, gen.yieldT, loc);
     if (!u) {
       lowerer.unsupported(
-        "SC1071",
+        "JSR1071",
         expr,
         `a bare 'yield;' on a '${lowerer.fmt(gen.yieldT)}' yield channel (it would yield undefined — yield a value)`,
       );
@@ -145,7 +145,7 @@ export function lowerGenMethodCall(
   if (name !== "next" && name !== "return" && name !== "throw") return null;
   if (lowerer.mapTypeOf(lowerer.typeOf(access.expression))?.kind !== "generator") return null;
   if (call.arguments.some(ts.isSpreadElement)) {
-    lowerer.unsupported("SC1090", call, "spread arguments");
+    lowerer.unsupported("JSR1090", call, "spread arguments");
   }
   const loc = locOf(call);
   const gen = lowerer.lowerExpr(access.expression);
@@ -159,7 +159,7 @@ export function lowerGenMethodCall(
     if (argNode === undefined) {
       if (genT.nextT.kind !== "undefinedT" && genT.nextT.kind !== "dyn") {
         lowerer.unsupported(
-          "SC1071",
+          "JSR1071",
           call,
           `a valueless .next() on a '${lowerer.fmt(genT.nextT)}' next channel (it would deliver undefined into a typed yield — pass .next(value))`,
         );
@@ -171,7 +171,7 @@ export function lowerGenMethodCall(
       const lowered = lowerer.lowerExpr(argNode);
       if (lowered.kind !== "unitLit") {
         lowerer.unsupported(
-          "SC1071",
+          "JSR1071",
           call,
           ".next(value) on a generator that never reads resumed values (call .next() with no argument)",
         );
@@ -185,7 +185,7 @@ export function lowerGenMethodCall(
       arg = null; // undefined done-value
     } else if (genT.retT.kind === "void") {
       lowerer.unsupported(
-        "SC1071",
+        "JSR1071",
         call,
         ".return(value) on a generator whose return type carries no value (call .return() with no argument)",
       );
@@ -195,7 +195,7 @@ export function lowerGenMethodCall(
   } else {
     if (argNode === undefined) {
       lowerer.unsupported(
-        "SC1071",
+        "JSR1071",
         call,
         ".throw() with no argument (Node would throw undefined into the generator — pass the error)",
       );
@@ -203,7 +203,7 @@ export function lowerGenMethodCall(
     arg = lowerer.lowerExpr(argNode);
     if (arg.type.kind === "date") {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argNode,
         ".throw() with a Date value (the exception channel cannot preserve Date's object kind; throw an Error or primitive instead)",
       );
@@ -215,7 +215,7 @@ export function lowerGenMethodCall(
       isUnitType(arg.type)
     ) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argNode,
         `.throw() of a '${lowerer.fmt(arg.type)}' value (throw numbers, strings, booleans, or Error instances)`,
       );
@@ -284,33 +284,33 @@ export function lowerForOfGenerator(
   labels?: string[],
 ): IrStmt {
   if (iterable.type.async) {
-    lowerer.unsupported("SC1070", stmt.expression, "synchronous for-of over an async generator (use 'for await')");
+    lowerer.unsupported("JSR1070", stmt.expression, "synchronous for-of over an async generator (use 'for await')");
   }
   if (!ts.isVariableDeclarationList(stmt.initializer)) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       stmt.initializer,
       "for-of over a pre-declared variable (declare the loop variable in the loop: for (const x of ...))",
     );
   }
   const list = stmt.initializer;
   if ((list.flags & ts.NodeFlags.Using) !== 0) {
-    lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+    lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
   }
   const isLet = (list.flags & ts.NodeFlags.Let) !== 0;
   const decl = list.declarations[0]!;
-  if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+  if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
   const genT = iterable.type;
   if (genT.yieldT.kind === "void") {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       stmt.expression,
       "for-of over a generator that never yields (its element type is never)",
     );
   }
   if (genT.nextT.kind !== "undefinedT" && genT.nextT.kind !== "dyn") {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       stmt.expression,
       `for-of over a generator whose yields expect .next(value) ('${lowerer.fmt(genT.nextT)}' — drive it with .next() calls instead)`,
     );
@@ -331,7 +331,7 @@ export function lowerForOfGenerator(
     const extracted = extractIteratorValue(lowerer, genT.yieldT, valueT, valueRead, loc);
     if (!extracted) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.expression,
         `for-of over a generator yielding '${lowerer.fmt(genT.yieldT)}' (no per-element extraction exists — drive it with .next() and narrow r.value)`,
       );
@@ -423,34 +423,34 @@ export function lowerForAwaitGenerator(
   labels?: string[],
 ): IrStmt {
   if (!iterable.type.async) {
-    lowerer.unsupported("SC1070", stmt.expression, "for-await over this synchronous generator");
+    lowerer.unsupported("JSR1070", stmt.expression, "for-await over this synchronous generator");
   }
   if (!lowerer.ctx.isAsync) {
-    lowerer.unsupported("SC1090", stmt, "top-level 'for await' (await outside async functions)");
+    lowerer.unsupported("JSR1090", stmt, "top-level 'for await' (await outside async functions)");
   }
   if (!ts.isVariableDeclarationList(stmt.initializer)) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       stmt.initializer,
       "for-await over a pre-declared variable (declare the loop variable in the loop: for await (const value of ...))",
     );
   }
   const list = stmt.initializer;
   if ((list.flags & ts.NodeFlags.Using) !== 0) {
-    lowerer.unsupported("SC1090", list, "'await using' loop bindings over async generators");
+    lowerer.unsupported("JSR1090", list, "'await using' loop bindings over async generators");
   }
   const isConst = (list.flags & ts.NodeFlags.Const) !== 0;
   const isLet = (list.flags & ts.NodeFlags.Let) !== 0;
-  if (!isConst && !isLet) lowerer.unsupported("SC1030", list, "'var' loop bindings in 'for await' (use const)");
+  if (!isConst && !isLet) lowerer.unsupported("JSR1030", list, "'var' loop bindings in 'for await' (use const)");
   const decl = list.declarations[0]!;
-  if (!ts.isIdentifier(decl.name)) lowerer.unsupported("SC1031", decl.name);
+  if (!ts.isIdentifier(decl.name)) lowerer.unsupported("JSR1031", decl.name);
   const genT = iterable.type;
   if (genT.yieldT.kind === "void") {
-    lowerer.unsupported("SC1090", stmt.expression, "for-await over an async generator that never yields");
+    lowerer.unsupported("JSR1090", stmt.expression, "for-await over an async generator that never yields");
   }
   if (genT.nextT.kind !== "undefinedT" && genT.nextT.kind !== "dyn") {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       stmt.expression,
       `for-await over an async generator whose yields expect .next(value) ('${lowerer.fmt(genT.nextT)}' — drive it with .next() calls instead)`,
     );
@@ -473,7 +473,7 @@ export function lowerForAwaitGenerator(
     const extracted = extractIteratorValue(lowerer, genT.yieldT, valueT, valueRead, loc);
     if (!extracted) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.expression,
         `for-await over an async generator yielding '${lowerer.fmt(genT.yieldT)}' (no per-element extraction exists)`,
       );
@@ -556,22 +556,22 @@ export function lowerForAwaitGenerator(
 export function lowerYieldStarStatement(lowerer: Lowerer, expr: ts.Expression): IrStmt | null {
   if (!ts.isYieldExpression(expr) || expr.asteriskToken === undefined) return null;
   const gen = lowerer.ctx.generator;
-  if (!gen) lowerer.unsupported("SC1071", expr);
+  if (!gen) lowerer.unsupported("JSR1071", expr);
   // An Effect.gen body: the expression form (lowerYield) serves statement position too — the value is dropped.
   if (gen.yieldT.kind === "effect") return { kind: "exprStmt", expr: lowerYield(lowerer, expr), loc: locOf(expr) };
   if (lowerer.ctx.isAsync) {
     lowerer.unsupported(
-      "SC1071",
+      "JSR1071",
       expr,
       "'yield*' in async generators (use 'for await' and yield each value explicitly)",
     );
   }
-  if (!expr.expression) lowerer.unsupported("SC1071", expr, "'yield*' with no operand");
+  if (!expr.expression) lowerer.unsupported("JSR1071", expr, "'yield*' with no operand");
   const loc = locOf(expr);
   const delegate = lowerer.lowerExpr(expr.expression);
   if (delegate.type.kind !== "generator") {
     lowerer.unsupported(
-      "SC1071",
+      "JSR1071",
       expr,
       `'yield*' over '${lowerer.fmt(delegate.type)}' (only generator delegates have a lowering — spell out the loop for other iterables)`,
     );
@@ -579,7 +579,7 @@ export function lowerYieldStarStatement(lowerer: Lowerer, expr: ts.Expression): 
   const dT = delegate.type;
   if (dT.nextT.kind !== "undefinedT" && dT.nextT.kind !== "dyn" && !typeEquals(dT.nextT, gen.nextT)) {
     lowerer.unsupported(
-      "SC1071",
+      "JSR1071",
       expr,
       `'yield*' into a '${lowerer.fmt(dT.nextT)}' next channel from a '${gen.nextT.kind === "undefinedT" ? "undefined" : lowerer.fmt(gen.nextT)}' one (the consumer's .next(v) cannot forward across these channels)`,
     );
@@ -597,7 +597,7 @@ export function lowerYieldStarStatement(lowerer: Lowerer, expr: ts.Expression): 
     const inner = extractIteratorValue(lowerer, dT.yieldT, valueT, valueRead, loc);
     if (!inner) {
       lowerer.unsupported(
-        "SC1071",
+        "JSR1071",
         expr,
         `'yield*' over a generator yielding '${lowerer.fmt(dT.yieldT)}' (no per-element extraction exists)`,
       );

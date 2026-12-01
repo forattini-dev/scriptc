@@ -22,7 +22,7 @@ console.log(createHash("md5").update("x".repeat(120)).digest("hex"));
 // Non-ASCII hashes its UTF-8 bytes, which is Node's default input encoding.
 console.log(createHash("md5").update("café ☕").digest("hex"));
 console.log(createHash("md5").update("").digest("base64"));
-console.log(createHash("md5").update("scriptc").digest("base64"));
+console.log(createHash("md5").update("js-rust").digest("base64"));
 
 // Buffer input, and a Buffer holding raw bytes rather than text.
 console.log(createHash("md5").update(Buffer.from("abc", "utf8")).digest("hex"));

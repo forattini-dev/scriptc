@@ -9,7 +9,7 @@ import { nodeOracleExecutable } from "../../../tests/harness/oracle-environment.
 
 async function fixture(run: (entry: string, directory: string) => Promise<void> | void): Promise<void> {
   await setImmediate();
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-npm-kernel-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-npm-kernel-"));
   try {
     mkdirSync(join(directory, "node_modules"));
     symlinkSync(resolve(import.meta.dirname, "../../../node_modules/effect"), join(directory, "node_modules/effect"), "junction");
@@ -33,7 +33,7 @@ test.each(["auto", "lib"] as const)("npm %s keeps native kernel declarations", a
 
 test.each(["dynamic-auto", "explicit"])("kernel packages retain ordinary npm admission for %s", async (mode) => {
   await setImmediate();
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-npm-kernel-policy-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-npm-kernel-policy-"));
   try {
     const dependency = join(directory, "node_modules/effect");
     mkdirSync(dependency, { recursive: true });

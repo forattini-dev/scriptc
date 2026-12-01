@@ -14,7 +14,7 @@ mod tests {
                     .canonicalize()
                     .unwrap();
                 let work = tempfile::Builder::new()
-                    .prefix("scriptc-template-invalid-")
+                    .prefix("js-rust-template-invalid-")
                     .tempdir()
                     .unwrap();
                 let error = match crate::frontend::lower(&input, work.path(), None, false) {
@@ -41,7 +41,7 @@ mod tests {
                     .canonicalize()
                     .unwrap();
                 let work = tempfile::Builder::new()
-                    .prefix("scriptc-template-undefined-")
+                    .prefix("js-rust-template-undefined-")
                     .tempdir()
                     .unwrap();
                 let error = match crate::frontend::lower(&input, work.path(), None, false) {

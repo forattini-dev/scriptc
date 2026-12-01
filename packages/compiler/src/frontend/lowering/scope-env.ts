@@ -46,7 +46,7 @@ export interface FnCtx {
    * reads resolve to. */
   argumentsLocal?: IrLocal | null;
   /** Declared return type — lets `return` detect record-shape mismatches
-   * (SC2002) before the validator would ICE on them. */
+   * (JSR2002) before the validator would ICE on them. */
   returnType: IrType;
   /** Implicit-any instance RETURN INFERENCE (resolveInferredReturn):
    * present ⇔ `return` statements lower their values BARE (no coercion)

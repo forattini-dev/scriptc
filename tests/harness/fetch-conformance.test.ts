@@ -32,7 +32,7 @@ import {
   NODE24_FETCH_COMPAT_PROFILE,
   renderDiagnostics,
   type FetchCompatEvidence,
-} from "@scriptc/compiler";
+} from "@js-rust/compiler";
 import {
   FETCH_CONFORMANCE_SCENARIOS,
   FETCH_CONFORMANCE_SEED,
@@ -44,7 +44,7 @@ import { primaryOracleExecutable } from "./node-matrix.js";
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const fixturesRoot = join(repoRoot, "tests/fixtures/fetch");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 const profile = NODE24_FETCH_COMPAT_PROFILE;
 /** The matrix target this run IS — selected from the running runtime
  * rather than demanded of it, so the suite is green under every declared
@@ -73,12 +73,12 @@ function configuredInteger(
 }
 
 const conformanceSeed = configuredInteger(
-  "SCRIPTC_FETCH_CONFORMANCE_SEED",
+  "JS_RUST_FETCH_CONFORMANCE_SEED",
   FETCH_CONFORMANCE_SEED,
   0xffff_ffff,
 );
 const conformanceTraceCount = configuredInteger(
-  "SCRIPTC_FETCH_CONFORMANCE_TRACES",
+  "JS_RUST_FETCH_CONFORMANCE_TRACES",
   12,
   100,
 );
@@ -90,7 +90,7 @@ const sourceHash = createHash("sha256")
   .update(generatedSource)
   .digest("hex")
   .slice(0, 16);
-const workRoot = mkdtempSync(join(tmpdir(), "scriptc-fetch-conformance-"));
+const workRoot = mkdtempSync(join(tmpdir(), "js-rust-fetch-conformance-"));
 const entry = join(workRoot, "main.js");
 
 interface RunResult {
@@ -292,7 +292,7 @@ describe("fetch compatibility profile", () => {
         expect(entry.code, `${entry.id}: static rows have no refusal code`).toBeUndefined();
         expect(entry.reason, `${entry.id}: static rows are explained by evidence`).toBeUndefined();
       } else if (entry.status === "dynamic-only" || entry.status === "unsupported") {
-        expect(entry.code, `${entry.id}: non-static rows use the stdlib fence`).toBe("SC2020");
+        expect(entry.code, `${entry.id}: non-static rows use the stdlib fence`).toBe("JSR2020");
         expect(entry.reason?.length, `${entry.id}: missing gap rationale`).toBeGreaterThan(0);
       } else {
         expect(entry.code, `${entry.id}: exclusions are not refusal claims`).toBeUndefined();
@@ -439,7 +439,7 @@ describe(
         // NOT process.execPath: the census above follows the host, but a
         // compiled binary reproduces ONE Node's observable behavior, so
         // the differential compares against the matrix primary (or an
-        // explicit SCRIPTC_NODE_ORACLE). Node 26 rewords error messages
+        // explicit JS_RUST_NODE_ORACLE). Node 26 rewords error messages
         // Node 24 emits — AbortSignal.any's ERR_INVALID_ARG_TYPE is
         // "cannot" there and "can not" here — and comparing against
         // whichever Node happened to launch vitest would red on spelling

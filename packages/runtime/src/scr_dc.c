@@ -69,7 +69,7 @@ static size_t dc_intern(ScrStr *name) {
     dc_cap = dc_cap ? dc_cap * 2 : 8;
     dc_channels = realloc(dc_channels, dc_cap * sizeof *dc_channels);
     if (!dc_channels) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
   }
@@ -91,7 +91,7 @@ static ScrDcChannel *dc_of(double handle) {
   if (i < 1 || i > dc_nchannels) {
     /* Compiled code can only hold handles dc_intern minted — anything
      * else is a compiler bug, never user-reachable. */
-    fputs("scriptc: invalid diagnostics_channel handle\n", stderr);
+    fputs("js-rust: invalid diagnostics_channel handle\n", stderr);
     abort();
   }
   return &dc_channels[i - 1];
@@ -163,7 +163,7 @@ static void dc_sub_add(ScrDcChannel *ch, ScrDyn *cb) {
     ch->cap = ch->cap ? ch->cap * 2 : 4;
     ch->subs = realloc(ch->subs, ch->cap * sizeof *ch->subs);
     if (!ch->subs) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
   }
@@ -260,7 +260,7 @@ void scr_dc_chan_bind_store(double handle, double als_id, ScrDyn *transform) {
     ch->binds_cap = ch->binds_cap ? ch->binds_cap * 2 : 4;
     ch->binds = realloc(ch->binds, ch->binds_cap * sizeof *ch->binds);
     if (!ch->binds) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
   }
@@ -291,7 +291,7 @@ static ScrAlsCtx **dc_stores_enter(ScrDcChannel *ch, ScrDyn *data, size_t *n_out
   if (ch->nbinds == 0) return NULL;
   ScrAlsCtx **prevs = malloc(ch->nbinds * sizeof *prevs);
   if (!prevs) {
-    fputs("scriptc: out of memory\n", stderr);
+    fputs("js-rust: out of memory\n", stderr);
     abort();
   }
   for (size_t i = 0; i < ch->nbinds; i++) {
@@ -370,7 +370,7 @@ static double dc_tracing_register(const size_t ch[5]) {
     dc_tracings_cap = dc_tracings_cap ? dc_tracings_cap * 2 : 4;
     dc_tracings = realloc(dc_tracings, dc_tracings_cap * sizeof *dc_tracings);
     if (!dc_tracings) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
   }
@@ -386,7 +386,7 @@ static double dc_tracing_register(const size_t ch[5]) {
 static ScrDcTracing *dc_tc_of(double handle) {
   size_t i = (size_t)handle;
   if (i < 1 || i > dc_ntracings) {
-    fputs("scriptc: invalid tracingChannel handle\n", stderr);
+    fputs("js-rust: invalid tracingChannel handle\n", stderr);
     abort();
   }
   return &dc_tracings[i - 1];
@@ -400,7 +400,7 @@ double scr_dc_tracing_channel(ScrStr *name) {
     size_t len = 8 + name->len + 1 + evlen;
     char *buf = malloc(len + 1);
     if (!buf) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
     memcpy(buf, "tracing:", 8);
@@ -432,7 +432,7 @@ double scr_dc_tc_channel(double h, double idx) {
   ScrDcTracing *tc = dc_tc_of(h);
   size_t i = (size_t)idx;
   if (i > 4) {
-    fputs("scriptc: invalid tracingChannel event index\n", stderr);
+    fputs("js-rust: invalid tracingChannel event index\n", stderr);
     abort();
   }
   return (double)(tc->ch[i] + 1);
@@ -637,7 +637,7 @@ ScrPromise *scr_dc_tc_trace_promise(double h, ScrDyn *fn, ScrDyn *ctx, ScrDyn *t
         scr_dyn_release(r);
         DcTracePromisePack *a = malloc(sizeof *a);
         if (!a) {
-          fputs("scriptc: out of memory\n", stderr);
+          fputs("js-rust: out of memory\n", stderr);
           abort();
         }
         a->src = src; /* the +1 moves in */
@@ -743,7 +743,7 @@ ScrDyn *scr_dc_tc_trace_callback(double h, ScrDyn *fn, double position, ScrDyn *
   if (argc > 0) {
     call_items = malloc(argc * sizeof *call_items);
     if (!call_items) {
-      fputs("scriptc: out of memory\n", stderr);
+      fputs("js-rust: out of memory\n", stderr);
       abort();
     }
     for (size_t i = 0; i < argc; i++) call_items[i] = i == idx ? wrapped : items[i];
@@ -790,7 +790,7 @@ void scr_dc_publish(double handle, ScrDyn *message) {
   size_t n = ch->nsubs;
   ScrDyn **snap = malloc(n * sizeof *snap);
   if (!snap) {
-    fputs("scriptc: out of memory\n", stderr);
+    fputs("js-rust: out of memory\n", stderr);
     abort();
   }
   for (size_t i = 0; i < n; i++) snap[i] = scr_dyn_retain(ch->subs[i]);

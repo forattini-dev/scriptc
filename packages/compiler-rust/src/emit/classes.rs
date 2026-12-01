@@ -359,7 +359,7 @@ fn native_class_has_method(class: NativeClass, name: &str) -> bool { let mut cur
             for descendant in &descendants {
                 writeln!(output, "NativeInstanceFields::C{descendant} {{ {name}, .. }} => {name}.clone().unwrap_or_else(|| {}),", undefined(module, &field.r#type)).unwrap();
             }
-            output.push_str("_ => unreachable!(\"scriptc: invalid class receiver\"), }) }\n");
+            output.push_str("_ => unreachable!(\"js-rust: invalid class receiver\"), }) }\n");
             writeln!(output, "fn instance_set_{index}_{name}(object: runtime::Gc<NativeInstance>, value: {ty}) {{ object.with_mut(|object| {{ let key = runtime::JsString::from({:?}); if !object.own_keys.contains(&key) {{ object.own_keys.push(key); }} match &mut object.fields {{", field.name).unwrap();
             for descendant in &descendants {
                 writeln!(
@@ -368,7 +368,7 @@ fn native_class_has_method(class: NativeClass, name: &str) -> bool { let mut cur
                 )
                 .unwrap();
             }
-            output.push_str("_ => unreachable!(\"scriptc: invalid class receiver\"), } }); }\n");
+            output.push_str("_ => unreachable!(\"js-rust: invalid class receiver\"), } }); }\n");
         }
     }
 }

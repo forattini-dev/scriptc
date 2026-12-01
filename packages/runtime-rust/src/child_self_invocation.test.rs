@@ -16,7 +16,7 @@ fn self_invocation_rejects_node_cli_before_spawning_a_process() {
             Ok(_) => panic!("self interpreter invocation was not refused"),
         };
         let caught = caught_from_panic(payload);
-        assert_eq!(caught_error_code(&caught).as_deref(), Some("SC3001"));
+        assert_eq!(caught_error_code(&caught).as_deref(), Some("JSR3001"));
         assert_eq!(
             ASYNC_CHILDREN.with(|children| children.borrow().len()),
             before

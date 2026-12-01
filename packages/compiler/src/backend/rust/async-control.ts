@@ -342,7 +342,7 @@ export class RustAsyncControlEmitter {
     } else if (fn.returnType.kind === "void") {
       this.context.line(`let _ = runtime::promise_fulfill(&${result}, ());`);
     } else {
-      this.context.line(`unreachable!("scriptc invariant: async function '${this.context.rustString(fn.name)}' fell through");`);
+      this.context.line(`unreachable!("js-rust invariant: async function '${this.context.rustString(fn.name)}' fell through");`);
     }
   }
 
@@ -792,14 +792,14 @@ export class RustAsyncControlEmitter {
       this.withAsyncLocals(new Set(exitLocals), () => handlers.returned("value"));
       this.context.popIndent();
       this.context.line("},");
-      this.context.line("Ok(runtime::AsyncCompletion::Suspended) => unreachable!(\"scriptc invariant: invalid async fallthrough completion\"),");
+      this.context.line("Ok(runtime::AsyncCompletion::Suspended) => unreachable!(\"js-rust invariant: invalid async fallthrough completion\"),");
     } else if (terminal === "return") {
       this.context.line("Ok(runtime::AsyncCompletion::Return(value)) => {");
       this.context.pushIndent();
       this.withAsyncLocals(new Set(exitLocals), () => handlers.returned("value"));
       this.context.popIndent();
       this.context.line("},");
-      this.context.line("Ok(runtime::AsyncCompletion::Fallthrough) | Ok(runtime::AsyncCompletion::Suspended) => unreachable!(\"scriptc invariant: invalid async return completion\"),");
+      this.context.line("Ok(runtime::AsyncCompletion::Fallthrough) | Ok(runtime::AsyncCompletion::Suspended) => unreachable!(\"js-rust invariant: invalid async return completion\"),");
     } else {
       this.context.line("Ok(runtime::AsyncCompletion::Suspended) => {},");
       this.context.line("Ok(runtime::AsyncCompletion::Return(value)) => {");
@@ -807,7 +807,7 @@ export class RustAsyncControlEmitter {
       this.withAsyncLocals(new Set(exitLocals), () => handlers.returned("value"));
       this.context.popIndent();
       this.context.line("},");
-      this.context.line("Ok(runtime::AsyncCompletion::Fallthrough) => unreachable!(\"scriptc invariant: invalid async suspension completion\"),");
+      this.context.line("Ok(runtime::AsyncCompletion::Fallthrough) => unreachable!(\"js-rust invariant: invalid async suspension completion\"),");
     }
     this.context.line("Ok(runtime::AsyncCompletion::Adopt(adopt)) => {");
     this.context.pushIndent();

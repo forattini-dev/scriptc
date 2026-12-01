@@ -49,7 +49,7 @@ export function detectAutoPackages(
     for (const { spec, loc } of edges) {
       if (isRelativeSpecifier(spec) || spec.startsWith("node:") || spec.startsWith("#")) continue;
       // Bare builtin names ("fs", "path") are the builtin machinery's
-      // business (and the SC4005 async_free gate's, in library mode) —
+      // business (and the JSR4005 async_free gate's, in library mode) —
       // never npm candidates in either mode.
       if (canonicalBuiltinModule(spec) !== null) continue;
       // Static builds recognize kernel values by their declared provenance.
@@ -187,7 +187,7 @@ export function npmSurfaceHasTypeErrors(
   const probe = loadProgram(entryPath, { npmStatic: packages, externalTypes });
   try {
     return checkPreflightTypes(probe).some(
-      (diagnostic) => diagnostic.code === "SC0001" && !ignoredTypeErrors?.has(npmTypeErrorKey(diagnostic)),
+      (diagnostic) => diagnostic.code === "JSR0001" && !ignoredTypeErrors?.has(npmTypeErrorKey(diagnostic)),
     );
   }
   finally { probe.dispose(); }

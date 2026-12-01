@@ -20,7 +20,7 @@
     }
   },
   "analysis": {
-    "root": "/tmp/scriptc-auto-real-types-9K7auU",
+    "root": "/tmp/js-rust-auto-real-types-9K7auU",
     "phase": "analysis",
     "npmStatic": [
       {
@@ -31,10 +31,10 @@
     "diagnostics": []
   },
   "execution": {
-    "root": "/tmp/scriptc-auto-real-types-9K7auU",
+    "root": "/tmp/js-rust-auto-real-types-9K7auU",
     "phase": "native",
     "engine": "none",
-    "binary": "/tmp/scriptc-auto-real-types-9K7auU/out/program",
+    "binary": "/tmp/js-rust-auto-real-types-9K7auU/out/program",
     "native": {
       "stdout": "\"+(one|two)\" true\n\"plain\" false\n\"\\\\@(foo)\" false\n\"\\\\a+(b)\" true\n\"\\\\a\\\\b\" false\n\"\\\\a\\\\b?(c)\" true\n\"\" false\n\"!(a)\" true\n\"@(a)\" true\n\"*(a)\" true\n\"?(a)\" true\n\"(a)\" false\n\"abc+(a)def\" true\n\"\\\\+(one|two)\" false\n\"\\\\\\\\+(a)\" true\n\"😀+(a)\" true\n\"a\\nb+(c)\" true\n",
       "stderr": "",

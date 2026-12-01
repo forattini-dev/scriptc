@@ -37,7 +37,7 @@ pub(super) fn expression(
         && r#fn == "process.binding"
     {
         return Some(format!(
-            "{{ let _name = {}; runtime::throw_error_code(\"scriptc: process.binding is an internal Node.js API that native binaries do not provide\".into(), \"SC1031\") }}",
+            "{{ let _name = {}; runtime::throw_error_code(\"js-rust: process.binding is an internal Node.js API that native binaries do not provide\".into(), \"JSR1031\") }}",
             expr(&args[0], function, module)
         ));
     }
@@ -123,7 +123,7 @@ pub(super) fn expression(
                 )
             };
             return Some(format!(
-                "{{ let name = {signal}; let callback = {callback}; let target = {boxed}; if name == \"exit\" {{ {register}; }} else if name.to_utf8_lossy().starts_with(\"SIG\") {{ {signal_call} }} else {{ let _ = callback; runtime::throw_error_code(format!(\"scriptc: process.on({{:?}}) listeners are not ported\", name.to_utf8_lossy()), \"SC1031\"); }} }}"
+                "{{ let name = {signal}; let callback = {callback}; let target = {boxed}; if name == \"exit\" {{ {register}; }} else if name.to_utf8_lossy().starts_with(\"SIG\") {{ {signal_call} }} else {{ let _ = callback; runtime::throw_error_code(format!(\"js-rust: process.on({{:?}}) listeners are not ported\", name.to_utf8_lossy()), \"JSR1031\"); }} }}"
             ));
         }
         if matches!(

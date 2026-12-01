@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 
-const helper = process.env.SCRIPTC_EXEC_FILE_HELPER!;
+const helper = process.env.JS_RUST_EXEC_FILE_HELPER!;
 
 function run(maxBuffer: number): string {
   try {

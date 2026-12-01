@@ -16,7 +16,7 @@
  * - scr_dyn_check_fail is the shared failure path of the compiler-emitted
  *   dynCheck builders: a TypeError instance carrying "expected <want> at
  *   <path>, got <kind>", thrown through the exception cell.
- *   scriptc-specific — JS `as` never checks anything (the headline
+ *   js-rust-specific — JS `as` never checks anything (the headline
  *   divergence in SEMANTICS.md).
  * - ScrJsonBuf backs the compiler-emitted type-directed stringify
  *   serializers (and the error messages here).
@@ -36,7 +36,7 @@ long scr_dyn_live_count(void) { return scr_live_dyns; }
 #endif
 
 static void scr_json_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* ── output buffer ─────────────────────────────────────────────────────
@@ -287,7 +287,7 @@ static SCR_TL size_t g_td_cap;
 void scr_dyn_from_enter(const void *v) {
   for (size_t i = 0; i < g_td_nseen; i++) {
     if (g_td_seen[i] == v) {
-      scr_trap("scriptc: cannot convert a circular structure into a checked-dynamic value "
+      scr_trap("js-rust: cannot convert a circular structure into a checked-dynamic value "
                "(unknown-typed slots deep-copy; break the cycle first)\n");
     }
   }
@@ -841,7 +841,7 @@ void scr_dyn_typed_ref_cache_cast(
     void *(*retain)(void *), void (*release)(void *)) {
   if (!ptr) return;
   ScrDynTypedCast *cast = malloc(sizeof *cast);
-  if (!cast) scr_trap("scriptc: out of memory\n");
+  if (!cast) scr_trap("js-rust: out of memory\n");
   cast->type_key = type_key;
   cast->type_key_len = type_key_len;
   cast->ptr = retain(ptr);
@@ -939,7 +939,7 @@ void scr_dyn_handle_install(ScrDynHandleTag tag, const ScrDynHandleOps *ops) {
 static const ScrDynHandleOps *scr_dyn_handle_ops(ScrDynHandleTag tag) {
   const ScrDynHandleOps *ops = scr_dynh_ops[tag];
   if (!ops) {
-    scr_trap("scriptc: internal error: dyn handle ops not installed\n");
+    scr_trap("js-rust: internal error: dyn handle ops not installed\n");
   }
   return ops;
 }
@@ -1134,11 +1134,11 @@ void scr_dyn_arg_value_fail(const char *name, const char *reason, const ScrDyn *
 
 /* The deferred JS lowering fence, thrown from a ladder's post-validation
  * tail: the compiler renders the message (the statement fence's own text,
- * "[SC2020 at file:line]" included) and the ladder throws it verbatim
+ * "[JSR2020 at file:line]" included) and the ladder throws it verbatim
  * AFTER its Node-order validations pass — Node's validation errors come
  * first, the honest refuse second. Borrowed; always throws catchably. */
 void scr_throw_lowering_fence(const ScrStr *msg) {
-  scr_throw_error_msg_code(SCR_ERR_ERROR, msg->data, msg->len, "SC2020");
+  scr_throw_error_msg_code(SCR_ERR_ERROR, msg->data, msg->len, "JSR2020");
 }
 
 static void scr_dyn_handle_release(void *h, ScrDynHandleTag tag) {
@@ -1179,7 +1179,7 @@ ScrDyn *scr_dyn_alloc_jsval(ScrJsval *cell, const ScrDynJsvalOps *ops) {
 
 const ScrDynJsvalOps *scr_dyn_jsval_ops(void) {
   if (!scr_dynjs_ops) {
-    scr_trap("scriptc: internal error: dyn jsval ops not installed\n");
+    scr_trap("js-rust: internal error: dyn jsval ops not installed\n");
   }
   return scr_dynjs_ops;
 }
@@ -1310,7 +1310,7 @@ static ScrDynThisEnt *scr_dyn_this_grow(void) {
     size_t cap = scr_dyn_this_cap ? scr_dyn_this_cap * 2 : 8;
     ScrDynThisEnt *s = realloc(scr_dyn_this_stack, cap * sizeof *s);
     if (!s) {
-      scr_trap("scriptc: out of memory\n");
+      scr_trap("js-rust: out of memory\n");
     }
     scr_dyn_this_stack = s;
     scr_dyn_this_cap = cap;
@@ -1334,7 +1334,7 @@ void scr_dyn_this_push_dyn(const ScrDyn *v) {
 
 void scr_dyn_this_pop(void) {
   if (scr_dyn_this_n == 0) {
-    scr_trap("scriptc: internal error: receiver stack underflow\n");
+    scr_trap("js-rust: internal error: receiver stack underflow\n");
   }
   ScrDynThisEnt *e = &scr_dyn_this_stack[--scr_dyn_this_n];
   if (e->dv) scr_dyn_release(e->dv);
@@ -1658,7 +1658,7 @@ ScrDyn *scr_dyn_from_error(const ScrError *e) {
     scr_errdyn_cap = scr_errdyn_cap ? scr_errdyn_cap * 2 : 8;
     scr_errdyn_cache = realloc(scr_errdyn_cache, scr_errdyn_cap * sizeof *scr_errdyn_cache);
     if (!scr_errdyn_cache) {
-      scr_trap("scriptc: out of memory\n");
+      scr_trap("js-rust: out of memory\n");
     }
   }
   if (!scr_errdyn_teardown_registered) {
@@ -1718,7 +1718,7 @@ void scr_errdyn_put(ScrError *e, ScrDyn *d) {
     scr_errdyn_cap = scr_errdyn_cap ? scr_errdyn_cap * 2 : 8;
     scr_errdyn_cache = realloc(scr_errdyn_cache, scr_errdyn_cap * sizeof *scr_errdyn_cache);
     if (!scr_errdyn_cache) {
-      scr_trap("scriptc: out of memory\n");
+      scr_trap("js-rust: out of memory\n");
     }
   }
   if (!scr_errdyn_teardown_registered) {
@@ -2267,7 +2267,7 @@ void scr_jb_put_dyn(ScrJsonBuf *b, const ScrDyn *d) {
     return;
   }
   }
-  scr_trap("scriptc: internal error: invalid dyn kind\n");
+  scr_trap("js-rust: internal error: invalid dyn kind\n");
 }
 
 /* ── dynCheck failure path ─────────────────────────────────────────────── */
@@ -2900,7 +2900,7 @@ ScrDyn *scr_dyn_fn_get(const ScrDyn *d, const char *key, size_t key_len) {
 
 /* ── structuredClone over the checked-dynamic tree ─────────────────────────────────────
  * The JSON-safe subset plus bytes, deep. Functions and handle kinds
- * throw the spec's catchable DataCloneError; cycles throw the scriptc
+ * throw the spec's catchable DataCloneError; cycles throw the js-rust
  * fence (the checked-dynamic tree cannot represent them — Node clones cycles; documented
  * divergence). Option validation throws Node's exact TypeErrors and is
  * shared with scr_domex_clone. */
@@ -3014,7 +3014,7 @@ static ScrDyn *scr_sc_clone(const ScrDyn *v, const ScrScParent *up) {
     size_t len = what->len + sizeof suffix - 1;
     char *msg = malloc(len + 1);
     if (!msg) {
-      scr_trap("scriptc: out of memory\n");
+      scr_trap("js-rust: out of memory\n");
     }
     memcpy(msg, what->data, what->len);
     memcpy(msg + what->len, suffix, sizeof suffix);
@@ -3139,7 +3139,7 @@ static ScrDyn *scr_dyn_objwalk(const ScrDyn *v, ScrObjWalk mode) {
     bool *is_index = malloc(n ? n * sizeof *is_index : 1);
     double *idx = malloc(n ? n * sizeof *idx : 1);
     if (!is_index || !idx) {
-      scr_trap("scriptc: out of memory\n");
+      scr_trap("js-rust: out of memory\n");
     }
     size_t index_count = 0;
     for (size_t i = 0; i < n; i++) {

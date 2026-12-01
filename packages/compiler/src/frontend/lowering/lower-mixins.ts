@@ -268,7 +268,7 @@ function mixinBaseClassOf(lowerer: Lowerer, arg: ts.Expression): ClassInfo {
     const inner = mixinCallClassInfoOf(lowerer, e);
     if (inner) return inner;
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       arg,
       "mixin arguments that are calls of anything but another mixin function (the base class must be statically known)",
     );
@@ -281,7 +281,7 @@ function mixinBaseClassOf(lowerer: Lowerer, arg: ts.Expression): ClassInfo {
     const builtin = lowerer.builtinErrorInfoOf(sym) ?? lowerer.builtinEmitterInfoOf(sym) ?? builtinStreamInfoOf(lowerer, sym);
     if (builtin) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         arg,
         `mixins over the builtin class '${e.text}' (its construction is libCall-shaped — only program classes compose)`,
       );
@@ -297,7 +297,7 @@ function mixinBaseClassOf(lowerer: Lowerer, arg: ts.Expression): ClassInfo {
     if (direct) return checkedMixinBase(lowerer, arg, direct);
   }
   lowerer.unsupported(
-    "SC1090",
+    "JSR1090",
     arg,
     "mixin arguments that are not statically one program class (the compiled mixin monomorphizes per concrete base)",
   );
@@ -307,21 +307,21 @@ function mixinBaseClassOf(lowerer: Lowerer, arg: ts.Expression): ClassInfo {
 function checkedMixinBase(lowerer: Lowerer, blame: ts.Node, info: ClassInfo): ClassInfo {
   if (info.builtinError || info.builtinEmitter || info.builtinStream) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       blame,
       `mixins over the builtin class '${info.def.jsName || info.def.name}' (its construction is libCall-shaped — only program classes compose)`,
     );
   }
   if (info.generic) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       blame,
       "mixins over a generic class family (pass a concrete class)",
     );
   }
   if (info.classDecorators?.valueGlobalId !== undefined) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       blame,
       "mixins over a decorated class (its decorators may replace it — the runtime base would be the decoration result)",
     );
@@ -368,7 +368,7 @@ export function mixinCallClassInfoOf(lowerer: Lowerer, call: ts.CallExpression):
       // The first demand's diagnostics may have deferred under a class
       // symbol nothing flushed — this site still needs a hard answer.
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         "this mixin call (its instantiation failed to collect — see the instantiation's own diagnostics)",
       );
@@ -393,10 +393,10 @@ function instantiateMixinCall(lowerer: Lowerer, call: ts.CallExpression, shape: 
   // sees; this turns anything it misses into a diagnostic, the
   // class-expression rule).
   if (lowerer.mixinCollectingCalls.has(call)) {
-    lowerer.unsupported("SC1090", call, "mixin calls whose base chain re-enters their own instantiation (a cyclic extends)");
+    lowerer.unsupported("JSR1090", call, "mixin calls whose base chain re-enters their own instantiation (a cyclic extends)");
   }
   if (!shape.factory && (call.arguments.length !== 1 || ts.isSpreadElement(call.arguments[0]!))) {
-    lowerer.unsupported("SC1090", call, "mixin calls with anything but exactly one direct class argument");
+    lowerer.unsupported("JSR1090", call, "mixin calls with anything but exactly one direct class argument");
   }
   // Evaluation-position fence: one immortal class object is exact only
   // for once-evaluated calls. Function bodies (and class members) may run
@@ -407,14 +407,14 @@ function instantiateMixinCall(lowerer: Lowerer, call: ts.CallExpression, shape: 
   for (let p: ts.Node = call.parent; !ts.isSourceFile(p); prev = p, p = p.parent) {
     if (ts.isFunctionLike(p) || ts.isClassStaticBlockDeclaration(p)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `${shape.factory ? "class factory" : "mixin"} calls inside functions (each call mints a DISTINCT class in JS — call the ${shape.factory ? "factory" : "mixin"} at top level and bind or extend the result)`,
       );
     }
     if ((ts.isClassDeclaration(p) || ts.isClassExpression(p)) && !ts.isHeritageClause(prev)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         "mixin calls inside class members (they evaluate per instance/access — call the mixin at top level)",
       );
@@ -488,7 +488,7 @@ function instantiateMixinCall(lowerer: Lowerer, call: ts.CallExpression, shape: 
     const holder = staticsEvalStatementOf(call);
     if (!holder) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         "mixin classes with static members outside a plain top-level position (their declaration-time code must run exactly where the call evaluates — bind the result in its own top-level `const X = M(Base)` statement, or extend the call directly in a top-level class declaration)",
       );
@@ -511,7 +511,7 @@ function instantiateMixinCall(lowerer: Lowerer, call: ts.CallExpression, shape: 
  * that instantiation's object type — layout-true by construction (same
  * source, same base chain). Anything ambiguous (two same-shaped
  * instantiations — where picking one could mis-devirtualize against the
- * other's subtree) stays honestly unmapped, and the per-site SC2008
+ * other's subtree) stays honestly unmapped, and the per-site JSR2008
  * names the type. Only instantiations from PINNED positions (const
  * bindings, heritage clauses) participate: they are registered before
  * any body lowers in BOTH passes, so discovery and emit answer alike. */

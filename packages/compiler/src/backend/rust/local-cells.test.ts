@@ -26,7 +26,7 @@ test("uncaptured scalar cells stay on the stack with an initialization check", (
   const name = mangleLocal("value");
   expect(rust).toContain(`${name}: std::cell::Cell<Option<f64>> = std::cell::Cell::new(None)`);
   expect(rust).toContain(`${name}.set(Some(7.0_f64))`);
-  expect(rust).toContain(`${name}.get().expect("scriptc: read of an uninitialized captured binding")`);
+  expect(rust).toContain(`${name}.get().expect("js-rust: read of an uninitialized captured binding")`);
   expect(rust).not.toContain("runtime::cell_empty()");
   expect(mod).toEqual(original);
 });

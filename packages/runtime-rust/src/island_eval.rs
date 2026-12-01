@@ -191,7 +191,7 @@ fn island_web_boot(context: &mut Context) -> JsResult<()> {
         let boot = context.eval(Source::from_bytes(source))?;
         let Some(boot) = boot.as_callable() else {
             return Err(boa_engine::JsNativeError::typ()
-                .with_message("scriptc: island web bootstrap is not callable")
+                .with_message("js-rust: island web bootstrap is not callable")
                 .into());
         };
         boot.call(&JsValue::undefined(), &[host.clone().into()], context)?;
@@ -727,7 +727,7 @@ fn island_stringify_json(value: &JsValue, context: &mut Context) -> JsResult<Opt
     let stringify = json.get(js_string!("stringify"), context)?;
     let Some(stringify) = stringify.as_callable() else {
         return Err(boa_engine::JsNativeError::typ()
-            .with_message("scriptc: JSON.stringify is not callable")
+            .with_message("js-rust: JSON.stringify is not callable")
             .into());
     };
     let text = stringify.call(&JsValue::undefined(), std::slice::from_ref(value), context)?;
@@ -862,14 +862,14 @@ fn island_timer_fire(callback: &boa_engine::JsObject) {
 }
 
 fn island_state() -> IslandState {
-    if std::env::var_os("SCRIPTC_ISLAND_TRACE").is_some() {
-        eprintln!("scriptc island: creating realm on {:?}", std::thread::current().name());
+    if std::env::var_os("JS_RUST_ISLAND_TRACE").is_some() {
+        eprintln!("js-rust island: creating realm on {:?}", std::thread::current().name());
     }
     let loader = Rc::new(IslandModuleLoader::default());
     let mut context = Context::builder()
         .module_loader(loader.clone())
         .build()
-        .unwrap_or_else(|error| panic!("scriptc: cannot create island context: {error}"));
+        .unwrap_or_else(|error| panic!("js-rust: cannot create island context: {error}"));
     // boa's defaults (512 frames, a 10 240-slot value stack) are sized for
     // embedders running snippets; a whole CLI's module graph (Effect's
     // fiber runtime, deep initializers) needs Node-like headroom. The
@@ -957,14 +957,14 @@ fn island_error_caught(error: boa_engine::JsError, context: &mut Context) -> Cau
     }
 }
 
-/// An island failure thrown into static code. Under SCRIPTC_ISLAND_TRACE=1
+/// An island failure thrown into static code. Under JS_RUST_ISLAND_TRACE=1
 /// the thrown value carries boa's own rendering — the throw position
 /// (embedded module path, line and column) and the call stack — because
 /// an uncaught "not a callable function" is unlocatable without them.
 fn island_eval_error(error: boa_engine::JsError, context: &mut Context) -> ! {
-    // Only under SCRIPTC_ISLAND_TRACE: the same throw may be caught by
+    // Only under JS_RUST_ISLAND_TRACE: the same throw may be caught by
     // static code, whose `error.message` must stay Node's (corpus 1100).
-    if std::env::var_os("SCRIPTC_ISLAND_TRACE").is_none() {
+    if std::env::var_os("JS_RUST_ISLAND_TRACE").is_none() {
         rethrow_caught(island_error_caught(error, context));
     }
     let rendered = error.to_string();
@@ -999,15 +999,15 @@ fn island_error_name(error: &boa_engine::JsError, context: &mut Context, fallbac
 /// Normal end-of-run teardown of the island realm and its host bridges.
 ///
 /// Also reused as the panic-teardown path in `with_island_state`: an
-/// unexpected panic (not a scriptc throw) crossing the realm calls this
+/// unexpected panic (not a js-rust throw) crossing the realm calls this
 /// too, so `ISLAND_STATE` never survives to an uncontrolled thread-exit
 /// drop with the GC arena mid-mutation.
 fn island_eval_finish() {
-    // SCRIPTC_ISLAND_TRACE: a teardown that is not the end of the run is
+    // JS_RUST_ISLAND_TRACE: a teardown that is not the end of the run is
     // a panic crossing the realm; name where it came from.
-    if std::env::var_os("SCRIPTC_ISLAND_TRACE").is_some() {
+    if std::env::var_os("JS_RUST_ISLAND_TRACE").is_some() {
         eprintln!(
-            "scriptc island: teardown\n{}",
+            "js-rust island: teardown\n{}",
             std::backtrace::Backtrace::force_capture()
         );
     }

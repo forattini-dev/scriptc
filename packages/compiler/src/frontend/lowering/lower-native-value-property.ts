@@ -57,7 +57,7 @@ export function lowerNativeValueProperty(
     const shadowedName = (candidate: NonNullable<typeof info>): boolean =>
       candidate.staticFields.some(field => field.name === "name") || candidate.staticMethods?.has("name") === true ||
       candidate.subclasses.some(shadowedName);
-    if (info && shadowedName(info)) L.unsupported("SC1090", expression,
+    if (info && shadowedName(info)) L.unsupported("JSR1090", expression,
       "class-value names with a shadowed static name (native metadata is not the mutable property)");
     return { kind: "libCall", fn: "class.name", args: [receiver], type: STRING, loc };
   }

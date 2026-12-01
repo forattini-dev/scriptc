@@ -24,7 +24,7 @@ fn bun_subprocess_exit_identity_signal_and_heap() {
 
 #[test]
 fn bun_subprocess_missing_command_throws_without_registering_a_child() {
-    let argv = array_new(vec![string("scriptc-missing-subprocess-fixture")]);
+    let argv = array_new(vec![string("js-rust-missing-subprocess-fixture")]);
         let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| bun_spawn(&argv, 0.0, 0.0, 0.0, false, false, &array_new(vec![]), &string(""))));
     let reason = caught_from_panic(error.err().expect("spawn must throw"));
     assert_eq!(caught_error_code(&reason), Some(string("ENOENT")));
@@ -50,14 +50,14 @@ fn bun_subprocess_explicit_empty_env_uses_posix_default_search_path() {
 #[cfg(windows)]
 #[test]
 fn bun_subprocess_custom_windows_path_refuses_to_change_argv0() {
-    let root = std::env::temp_dir().join(format!("scriptc-bun-spawn-path-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-bun-spawn-path-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
-    let name = "scriptc-bun-argv0-fixture";
+    let name = "js-rust-bun-argv0-fixture";
     std::fs::write(root.join(format!("{name}.exe")), b"not executed").unwrap();
     let error = std::panic::catch_unwind(|| bun_spawn_check_windows_path(
         &string(name), Some(&array_new(vec![string("PATH"), string(root.to_str().unwrap())])), &string("")));
     let reason = caught_from_panic(error.expect_err("custom executable must be refused"));
-    assert_eq!(caught_error_code(&reason), Some(string("SC3001")));
+    assert_eq!(caught_error_code(&reason), Some(string("JSR3001")));
     assert!(!children_referenced_pending());
     drop(reason);
     std::fs::remove_dir_all(root).unwrap();

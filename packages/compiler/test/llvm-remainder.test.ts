@@ -7,7 +7,7 @@ import { emitCModule } from "../src/backend/c/c-emitter.js";
 import { emitLlvmModule } from "../src/backend/llvm/emitter.js";
 
 test("numeric remainder emits strict LLVM frem and keeps exponentiation on pow", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-llvm-remainder-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-llvm-remainder-"));
   try {
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "main.ir.json");

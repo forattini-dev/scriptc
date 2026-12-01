@@ -1,6 +1,6 @@
 import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';import {execFileSync} from 'node:child_process';
-import ts from '/tmp/scriptc-redcode-identity-20260913/packages/compiler/node_modules/typescript5/lib/typescript.js';
-const base='/tmp/scriptc-dependency-compliance-20260913',consumer='/home/cyber/Work/reddb.io/redcode',names=new Set(['@npmcli/map-workspaces','ini','nopt','proc-log','is-glob','is-extglob']);const rows=[];const seen=new Set();
+import ts from '/tmp/js-rust-redcode-identity-20260913/packages/compiler/node_modules/typescript5/lib/typescript.js';
+const base='/tmp/js-rust-dependency-compliance-20260913',consumer='/home/cyber/Work/reddb.io/redcode',names=new Set(['@npmcli/map-workspaces','ini','nopt','proc-log','is-glob','is-extglob']);const rows=[];const seen=new Set();
 for(const row of JSON.parse(fs.readFileSync(base+'/imports.json'))){if(!row.program.startsWith('redcode')||!names.has(row.package)||seen.has(row.package))continue;seen.add(row.package);rows.push({...row});}
 const options={allowJs:true,checkJs:false,maxNodeModuleJsDepth:4,skipLibCheck:true,noEmit:true,strict:true,module:ts.ModuleKind.NodeNext,moduleResolution:ts.ModuleResolutionKind.NodeNext,target:ts.ScriptTarget.ESNext};
 const p=ts.createProgram({rootNames:rows.map(r=>r.runtimePath),options});const checker=p.getTypeChecker();

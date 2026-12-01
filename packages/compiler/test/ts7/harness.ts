@@ -1,7 +1,7 @@
 /* Shared two-world harness for the TS7 adapter suite: builds the SAME
  * fixture programs through typescript@5.9.3 (the "typescript5" island
  * alias — allowed here precisely because this suite's job is comparing
- * the worlds) and through the adapter, with scriptc's exact forced
+ * the worlds) and through the adapter, with js-rust's exact forced
  * options and shipped ambient declarations, then walks both ASTs in
  * lockstep.
  *
@@ -21,7 +21,7 @@ import * as ad from "../../src/frontend/ts7/adapter.js";
 
 export { ad, ts5 };
 
-/* scriptc's BASE + FORCED options (program.ts's COMPILER_OPTIONS), spelled
+/* js-rust's BASE + FORCED options (program.ts's COMPILER_OPTIONS), spelled
  * once per world with each world's own enum objects. */
 export function options5(): ts5.CompilerOptions {
   return {
@@ -66,11 +66,11 @@ export interface TwoWorlds {
 }
 
 /** Writes the fixture sources to a temp dir and builds both programs over
- * identical roots: the fixtures plus scriptc's shipped ambient core and the
+ * identical roots: the fixtures plus js-rust's shipped ambient core and the
  * node fallback declarations (the no-tsconfig program shape loadProgram
  * builds). */
 export function buildTwoWorlds(sources: Record<string, string>, host?: ad.Ts7Host): TwoWorlds {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-ts7-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-ts7-"));
   const files: string[] = [];
   for (const [name, text] of Object.entries(sources)) {
     const path = join(dir, name);

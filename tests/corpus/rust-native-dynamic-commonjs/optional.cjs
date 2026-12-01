@@ -1,5 +1,5 @@
 try {
-  require("scriptc-deliberately-missing-native-addon");
+  require("js-rust-deliberately-missing-native-addon");
   module.exports.value = "unexpected";
 } catch {
   module.exports.value = "native fallback";
@@ -7,7 +7,7 @@ try {
 
 let evaluated = 0;
 try {
-  require(`scriptc-missing-${++evaluated}`);
+  require(`js-rust-missing-${++evaluated}`);
 } catch {
   module.exports.evaluated = evaluated;
 }

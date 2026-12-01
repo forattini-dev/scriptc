@@ -19,7 +19,7 @@ test.each(cases)("native preflight admits %s", (name) => {
 
 test.each(cases)("Rust preserves JSON destructuring and cache semantics in %s", async (name, stdout, stderr) => {
   const entry = resolve(`tests/corpus/${name}/main.cjs`);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-json-destructure-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-json-destructure-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -35,7 +35,7 @@ test.each(cases)("Rust preserves JSON destructuring and cache semantics in %s", 
       if (!result.ok) return;
       expect(result.execution).toEqual({ engine: "none", externalFfi: false });
       expect(result.runtimeFences).toEqual([]);
-      const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+      const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
       expect(native.code, native.stderr.toString()).toBe(node.code);
       expect(native.signal).toBe(node.signal);
       expect(native.stdout).toEqual(node.stdout);
@@ -49,7 +49,7 @@ test.each([
   ["tests/fixtures/npm/cases/json-require/main.ts", ["jsonzoo"]],
 ] as const)("Rust preserves existing JSON imports in %s", async (path, packages) => {
   const entry = resolve(path);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-json-import-regression-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-json-import-regression-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -62,7 +62,7 @@ test.each([
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);
@@ -76,13 +76,13 @@ test.each([
   "{ nested: { count } }",
   '{ ["version"]: version }',
 ])("JSON require keeps an explicit refusal for %s", async pattern => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-json-pattern-refusal-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-json-pattern-refusal-"));
   try {
     await writeFile(join(directory, "data.json"), '{"version":"1.0.0","nested":{"count":1}}\n');
     const entry = join(directory, "main.cjs");
     await writeFile(entry, `const ${pattern} = require("./data.json");\n`);
     const { coverage } = analyze(entry, { backend: "rust", allowEngine: false });
-    expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "SC1012" }));
+    expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "JSR1012" }));
     const result = await compile(entry, { backend: "rust", allowEngine: false, outDir: directory, outPath: join(directory, "must-not-build") });
     expect(result.ok).toBe(false);
   } finally { await rm(directory, { recursive: true, force: true }); }

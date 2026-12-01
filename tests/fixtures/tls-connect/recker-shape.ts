@@ -12,4 +12,4 @@ function probe(host: string, port: number): Promise<{host:string, valid:boolean,
     socket.setTimeout(10000, () => { socket.destroy(); reject(new Error('Connection timeout')); });
   });
 }
-void probe('127.0.0.1', Number(process.env.SCRIPTC_TLS_PORT)).then(result => console.log(JSON.stringify(result)));
+void probe('127.0.0.1', Number(process.env.JS_RUST_TLS_PORT)).then(result => console.log(JSON.stringify(result)));

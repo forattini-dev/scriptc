@@ -12,7 +12,7 @@ function isexe(file, cb) {
     cb(er, er ? false : checkStat(stat, file));
   });
 }
-var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scriptc-isexe-'));
+var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'js-rust-isexe-'));
 var exe = path.join(dir, 'tool.cmd');
 fs.writeFileSync(exe, '@echo off\n');
 isexe(exe, function (er, is) {

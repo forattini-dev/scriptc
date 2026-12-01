@@ -154,7 +154,7 @@ impl<T: ArrayElement> ArrayData<T> {
                     caller.file(),
                     caller.line()
                 ),
-                "SC3001",
+                "JSR3001",
             );
         }
     }
@@ -162,7 +162,7 @@ impl<T: ArrayElement> ArrayData<T> {
 
 fn array_canonical_index(index: f64) -> usize {
     if !index.is_finite() || index < 0.0 || index.fract() != 0.0 || index > 4_294_967_294.0 {
-        panic!("scriptc: invalid array index");
+        panic!("js-rust: invalid array index");
     }
     index as usize
 }
@@ -273,8 +273,8 @@ pub fn array_freeze<T: ArrayElement>(array: &JsArray<T>) {
     TEMPLATE_FROZEN_MAY_EXIST.with(|flag| flag.set(true));
     if array.with(|data| data.view.is_some()) {
         throw_error_code(
-            "scriptc SC1031: Object.freeze of a mapped array view requires native object integrity semantics".to_owned(),
-            "SC1031",
+            "js-rust JSR1031: Object.freeze of a mapped array view requires native object integrity semantics".to_owned(),
+            "JSR1031",
         );
     }
     array.with_mut(|data| {
@@ -283,8 +283,8 @@ pub fn array_freeze<T: ArrayElement>(array: &JsArray<T>) {
             Some(ArrayAux::Raw(raw)) => Some(raw.clone()),
             Some(ArrayAux::FrozenTemplate { .. }) => return,
             Some(ArrayAux::RegexMatch { .. }) => throw_error_code(
-                "scriptc SC1031: Object.freeze of a RegExp match array requires native object integrity semantics".to_owned(),
-                "SC1031",
+                "js-rust JSR1031: Object.freeze of a RegExp match array requires native object integrity semantics".to_owned(),
+                "JSR1031",
             ),
         };
         data.auxiliary = Some(Rc::new(ArrayAux::FrozenTemplate { raw }));
@@ -473,7 +473,7 @@ pub fn array_set_length<T: ArrayElement>(array: &JsArray<T>, length: f64) {
     if length == len { return; }
     if let Some(view) = array_view(array) {
         if length > len {
-            throw_error_code("growing the length of an array view is not supported yet".to_owned(), "SC3001");
+            throw_error_code("growing the length of an array view is not supported yet".to_owned(), "JSR3001");
         }
         view.splice(length, len - length, Vec::new());
         return;
@@ -545,7 +545,7 @@ pub fn array_with_undefined<T: ArrayElement>(array: &JsArray<T>, index: f64) -> 
     }
     let copy = array.with(|data| {
         if data.view.is_some() {
-            throw_error_code("array.with(index, undefined) on an array view is not supported yet".to_owned(), "SC3001");
+            throw_error_code("array.with(index, undefined) on an array view is not supported yet".to_owned(), "JSR3001");
         }
         let mut sparse = ArraySparse {
             length,
@@ -558,7 +558,7 @@ pub fn array_with_undefined<T: ArrayElement>(array: &JsArray<T>, index: f64) -> 
             }
         }
         if length - sparse.states.len() > ARRAY_DENSE_LIMIT {
-            throw_error_code("array.with over a huge sparse array is not supported yet".to_owned(), "SC3001");
+            throw_error_code("array.with over a huge sparse array is not supported yet".to_owned(), "JSR3001");
         }
         sparse.tail_undefined.extend(sparse.states.len()..length);
         Gc::new(ArrayData { elements: data.elements.clone(), auxiliary: None, properties: None, view: None, sparse: Some(Box::new(sparse)) })
@@ -673,7 +673,7 @@ pub fn array_push_from<T: ArrayElement>(array: &JsArray<T>, source: &JsArray<T>)
     };
     array_require_template_writable(array);
     if array_view(array).is_some() && slots.iter().any(Option::is_none) {
-        throw_error_code("pushing undefined into an array view is not supported yet".to_owned(), "SC3001");
+        throw_error_code("pushing undefined into an array view is not supported yet".to_owned(), "JSR3001");
     }
     for slot in slots {
         match slot {
@@ -912,7 +912,7 @@ pub fn array_shift_optional<T: ArrayElement>(array: &JsArray<T>) -> Option<T> {
     array.with_mut(|data| {
         if data.logical_len() == 0 { return None; }
         let first = (data.slot_state(0) == ARRAY_VALUE)
-            .then(|| data.stored_value(0).expect("scriptc: present array payload").clone());
+            .then(|| data.stored_value(0).expect("js-rust: present array payload").clone());
         if !data.elements.is_empty() { data.elements.remove(0); }
         if let Some(sparse) = data.sparse.as_mut() {
             if !sparse.states.is_empty() { sparse.states.remove(0); }
@@ -930,11 +930,11 @@ pub fn array_shift_optional<T: ArrayElement>(array: &JsArray<T>) -> Option<T> {
 
 pub fn array_shift<T: ArrayElement>(array: &JsArray<T>) -> T {
     array_require_template_writable(array);
-    if let Some(view) = array_view(array) { return view.splice(0.0, 1.0, Vec::new()).into_iter().next().expect("scriptc: array index out of bounds"); }
+    if let Some(view) = array_view(array) { return view.splice(0.0, 1.0, Vec::new()).into_iter().next().expect("js-rust: array index out of bounds"); }
     array.with_mut(|data| {
         data.require_dense("array.shift");
         if data.elements.is_empty() {
-            panic!("scriptc: array index out of bounds");
+            panic!("js-rust: array index out of bounds");
         }
         data.elements.remove(0)
     })
@@ -945,10 +945,10 @@ pub fn array_shift<T: ArrayElement>(array: &JsArray<T>) -> T {
 fn array_slots<T: ArrayElement>(data: &ArrayData<T>) -> Vec<Option<T>> {
     let length = data.logical_len();
     if length - data.elements.len().min(length) > ARRAY_DENSE_LIMIT {
-        throw_error_code("copying a huge sparse array is not supported yet".to_owned(), "SC3001");
+        throw_error_code("copying a huge sparse array is not supported yet".to_owned(), "JSR3001");
     }
     (0..length)
-        .map(|index| (data.slot_state(index) == ARRAY_VALUE).then(|| data.stored_value(index).expect("scriptc: present array payload").clone()))
+        .map(|index| (data.slot_state(index) == ARRAY_VALUE).then(|| data.stored_value(index).expect("js-rust: present array payload").clone()))
         .collect()
 }
 
@@ -1010,7 +1010,7 @@ pub fn array_to_spliced<T: ArrayElement>(
     let delete_count = array_delete_count(delete_count, source.len() - start);
     let capacity = (source.len() - delete_count)
         .checked_add(items.len())
-        .expect("scriptc: out of memory");
+        .expect("js-rust: out of memory");
     let mut elements = Vec::with_capacity(capacity);
     elements.extend_from_slice(&source[..start]);
     elements.extend(items);
@@ -1160,7 +1160,7 @@ fn array_join_holey<T: ArrayElement>(
             output.push_str(separator);
         }
         if data.slot_state(index) == ARRAY_VALUE {
-            append(data.stored_value(index).expect("scriptc: present array payload"), &mut output);
+            append(data.stored_value(index).expect("js-rust: present array payload"), &mut output);
         }
     }
     output.finish()
@@ -1221,14 +1221,14 @@ pub fn array_pop<T: ArrayElement>(array: &JsArray<T>) -> T {
     if let Some(view) = array_view(array) { return view.pop(); }
     if array.with(|data| data.sparse.is_some()) {
         let length = array_len(array);
-        if length == 0.0 { panic!("scriptc: array index out of bounds"); }
+        if length == 0.0 { panic!("js-rust: array index out of bounds"); }
         let last = array_get(array, length - 1.0);
         array_set_length(array, length - 1.0);
         return last;
     }
     array
         .with_mut(|data| data.elements.pop())
-        .expect("scriptc: array index out of bounds")
+        .expect("js-rust: array index out of bounds")
 }
 
 pub fn array_ptr_eq<T: ArrayElement>(left: &JsArray<T>, right: &JsArray<T>) -> bool {

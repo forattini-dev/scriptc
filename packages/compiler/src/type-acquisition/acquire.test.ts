@@ -32,12 +32,12 @@ test("offline replay and frozen lock use pinned bytes without network", async ()
   const calls = registry();
   const opts = { cacheDir: join(root, "cache") };
   await prepareTypeAcquisition(join(root, "main.ts"), { ...opts, mode: "auto" });
-  const lock = readFileSync(join(root, "scriptc.types.lock.json"), "utf8");
+  const lock = readFileSync(join(root, "js-rust.types.lock.json"), "utf8");
   calls.mockClear();
   const overlay = await prepareTypeAcquisition(join(root, "main.ts"), { ...opts, mode: "offline", frozenLock: true });
   expect(calls).not.toHaveBeenCalled();
   expect(withDeclarationOverlay(overlay, () => preflight(root))).toEqual([]);
-  expect(readFileSync(join(root, "scriptc.types.lock.json"), "utf8")).toBe(lock);
+  expect(readFileSync(join(root, "js-rust.types.lock.json"), "utf8")).toBe(lock);
   writeFileSync(join(root, "node_modules/type-example/package.json"), JSON.stringify({ name: "type-example", version: "2.0.0", main: "index.js", type: "module" }));
   await expect(prepareTypeAcquisition(join(root, "main.ts"), { ...opts, mode: "auto", frozenLock: true })).rejects.toThrow("lock miss");
   expect(calls).not.toHaveBeenCalled();
@@ -138,7 +138,7 @@ test("transitive declaration dependencies are pinned, loaded and verified offlin
   const cacheDir = join(root, "cache");
   const overlay = await prepareTypeAcquisition(join(root, "main.ts"), { mode: "auto", cacheDir });
   expect(withDeclarationOverlay(overlay, () => preflight(root))).toEqual([]);
-  const lock = JSON.parse(readFileSync(join(root, "scriptc.types.lock.json"), "utf8"));
+  const lock = JSON.parse(readFileSync(join(root, "js-rust.types.lock.json"), "utf8"));
   expect(lock.packages["@types/type-example@1.0.3"].dependencies).toEqual({ "@types/answer-model": "@types/answer-model@2.0.5" });
   calls.mockClear();
   await prepareTypeAcquisition(join(root, "main.ts"), { mode: "offline", cacheDir });

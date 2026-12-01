@@ -22,8 +22,8 @@ fn native_process_hrtime(time: NativeValue) -> NativeValue {
                 native_value_get(previous, runtime::string("1")),
             ) else {
                 runtime::throw_error_code(
-                    "scriptc: process.hrtime with non-number time elements is not ported".into(),
-                    "SC1031",
+                    "js-rust: process.hrtime with non-number time elements is not ported".into(),
+                    "JSR1031",
                 );
             };
             let mut seconds = now.0 - previous_seconds;
@@ -95,8 +95,8 @@ fn native_crypto_hash_call(
                     && !matches!(encoding, NativeValue::String(name) if matches!(name.to_utf8_lossy().as_ref(), "utf8" | "utf-8"))
                 {
                     runtime::throw_error_code(
-                        "scriptc: Hash.update with a non-UTF-8 input encoding is not ported".into(),
-                        "SC1031",
+                        "js-rust: Hash.update with a non-UTF-8 input encoding is not ported".into(),
+                        "JSR1031",
                     );
                 }
                 let _ = runtime::crypto_hash_update_string(hash, text);
@@ -121,8 +121,8 @@ fn native_crypto_hash_call(
                 NativeValue::String(runtime::crypto_hash_digest_string_handle(hash, encoding))
             }
             Some(_) => runtime::throw_error_code(
-                "scriptc: Hash.digest with a non-string encoding is not ported".into(),
-                "SC1031",
+                "js-rust: Hash.digest with a non-string encoding is not ported".into(),
+                "JSR1031",
             ),
         },
         _ => rebox(runtime::crypto_hash_copy(hash)),
@@ -144,7 +144,7 @@ fn native_string_replace_call(receiver: NativeValue, args: Vec<NativeValue>) -> 
             call_args.push(NativeValue::Number(matched.offset as f64));
             call_args.push(NativeValue::String(matched.input));
             if matched.groups.is_some() {
-                runtime::throw_error_code("scriptc: replace callbacks with named groups are not ported".into(), "SC1031");
+                runtime::throw_error_code("js-rust: replace callbacks with named groups are not ported".into(), "JSR1031");
             }
             native_value_string(native_value_call(replacement.clone(), call_args, "replace callback"))
         })),

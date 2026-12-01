@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 import { expect, test } from "vitest";
 
 const run = promisify(execFile);
@@ -13,11 +13,11 @@ const engineModule = resolve(import.meta.dirname, "../corpus/3168-island-members
 // Explicit island-module fixtures are owned by the Rust corpus sweep; cover
 // the C runtime and both of its emitters here, including the sanitized lane.
 test.each(["c", "llvm"] as const)("%s preserves proxy membership and catchable has traps", async (backend) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-engine-membership-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-engine-membership-"));
   try {
     const result = await compile(entry, {
       backend, dynamic: true, islandModules: [engineModule],
-      sanitize: process.env["SCRIPTC_SAN"] === "1",
+      sanitize: process.env["JS_RUST_SAN"] === "1",
       outDir: directory, outPath: join(directory, "program"),
     });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));

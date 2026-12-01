@@ -6,7 +6,7 @@ import { findSingleNpmSurfaceOffender } from "./npm-static-auto.js";
 import { CheckerFacade } from "./ts7/checker.js";
 
 test("npm type attribution does not prepare discarded programs for lowering", () => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-npm-type-probe-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-npm-type-probe-"));
   const dependency = (name: string, source: string, declaration: string): void => {
     const root = join(dir, "node_modules", name);
     mkdirSync(root, { recursive: true });

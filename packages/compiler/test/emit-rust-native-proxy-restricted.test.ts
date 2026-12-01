@@ -10,7 +10,7 @@ import { compile } from "../src/index.js";
 const execFileAsync = promisify(execFile);
 
 test("native Proxy refuses unrepresented descriptor invariants through aliases and live traps", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-proxy-restricted-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-proxy-restricted-"));
   const entry = join(dir, "main.ts");
   await writeFile(entry, `
 let calls = 0;
@@ -55,7 +55,7 @@ export {};
     expect(result.runtimeFences).toEqual([]);
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entry]),
-      execFileAsync(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+      execFileAsync(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
     ]);
     // Rust deliberately refuses this unsupported slice before executing a trap.
     // Node executes the trap and enforces the full descriptor invariants.

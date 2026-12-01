@@ -1,7 +1,7 @@
-/* The Linux differential lane — env-gated (SCRIPTC_LINUX=1), skipped everywhere
+/* The Linux differential lane — env-gated (JS_RUST_LINUX=1), skipped everywhere
  * else so the macOS lanes never see it. The workflow (docs/linux-port.md):
  * corpus programs are CROSS-COMPILED on the host via `zig cc`
- * (SCRIPTC_CC=zigcc, SCRIPTC_TARGET=<linux triple>) and both sides run
+ * (JS_RUST_CC=zigcc, JS_RUST_TARGET=<linux triple>) and both sides run
  * inside one Linux container — the binary, and a LINUX Node as the oracle.
  * GNU targets use node:<.node-version>-bookworm (whose glibc matches the
  * triple's pin); <arch>-linux-musl uses the matching Alpine Node image.
@@ -33,7 +33,7 @@
  * docker exec -i). macOS's known flake classes apply here
  * too (event-loop
  * timing, child reap-order — 1466 has been seen swapping exit order
- * under the Linux reap poll). SCRIPTC_LINUX_FILTER=<regex> narrows a run
+ * under the Linux reap poll). JS_RUST_LINUX_FILTER=<regex> narrows a run
  * to matching corpus/fixture names for triage. */
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -42,18 +42,18 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 import { npmCases, npmOracleFlags } from "./npm-cases.js";
 import { normalizeNodeTestOutput } from "./node-test-normalize.js";
 import { eventLoopCases, type StdinScript } from "./event-loop-cases.js";
 
 const execFileAsync = promisify(execFile);
-const enabled = process.env["SCRIPTC_LINUX"] === "1";
+const enabled = process.env["JS_RUST_LINUX"] === "1";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const corpusDir = join(repoRoot, "tests/corpus");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const target = process.env["SCRIPTC_LINUX_TARGET"] ?? "aarch64-linux-gnu.2.36";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const target = process.env["JS_RUST_LINUX_TARGET"] ?? "aarch64-linux-gnu.2.36";
 const muslTarget = target.includes("linux-musl");
 // The repo mounts at its OWN absolute path inside the container: compiled
 // binaries bake build-host paths (module URLs in dynamic-import errors,
@@ -153,9 +153,9 @@ const ROSETTA_SPAWN_SKIPS = new Set([
   "1657-spawn-async-neutral.ts",
 ]);
 const emulatedX64 =
-  process.platform === "darwin" && process.arch === "arm64" && /^x86_64/.test(process.env["SCRIPTC_LINUX_TARGET"] ?? "");
+  process.platform === "darwin" && process.arch === "arm64" && /^x86_64/.test(process.env["JS_RUST_LINUX_TARGET"] ?? "");
 
-const filter = process.env["SCRIPTC_LINUX_FILTER"];
+const filter = process.env["JS_RUST_LINUX_FILTER"];
 const ENTRY_EXTS = ["ts", "js", "mjs", "cjs"];
 const files = enabled
   ? ENTRY_EXTS.flatMap((ext) => [
@@ -169,10 +169,10 @@ const files = enabled
 if (enabled) {
   // compileC reads these at call time; this file runs in its own worker
   // process, so the macOS lanes never see them.
-  process.env["SCRIPTC_CC"] = "zigcc";
-  process.env["SCRIPTC_TARGET"] = target;
+  process.env["JS_RUST_CC"] = "zigcc";
+  process.env["JS_RUST_TARGET"] = target;
 }
-process.env["SCRIPTC_TEST_ENV"] = "from-harness";
+process.env["JS_RUST_TEST_ENV"] = "from-harness";
 
 interface RunResult {
   stdout: Buffer;
@@ -196,7 +196,7 @@ async function runInContainer(argv: string[], env: Record<string, string> = {}):
   const pending = execFileAsync(
     "docker",
     [
-      "exec", "-i", "-w", mountPoint, "-e", "SCRIPTC_TEST_ENV=from-harness",
+      "exec", "-i", "-w", mountPoint, "-e", "JS_RUST_TEST_ENV=from-harness",
       ...Object.entries(env).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
       containerName, ...argv,
     ],
@@ -427,7 +427,7 @@ function runWithStdinInContainer(argv: string[], script: StdinScript): Promise<{
   return new Promise((resolve, reject) => {
     const child = spawn(
       "docker",
-      ["exec", "-i", "-w", mountPoint, "-e", "SCRIPTC_TEST_ENV=from-harness", containerName, ...argv],
+      ["exec", "-i", "-w", mountPoint, "-e", "JS_RUST_TEST_ENV=from-harness", containerName, ...argv],
       { stdio: ["pipe", "pipe", "pipe"] },
     );
     const out: Buffer[] = [];
@@ -505,19 +505,19 @@ async function crossCompileFetchFixture(entry: string): Promise<string> {
 
 describe.skipIf(!enabled)(`linux differential (${target})`, () => {
   beforeAll(async () => {
-    // Fail loudly, not skip: SCRIPTC_LINUX=1 promises a Linux verdict.
+    // Fail loudly, not skip: JS_RUST_LINUX=1 promises a Linux verdict.
     await execFileAsync("zig", ["version"]).catch(() => {
-      throw new Error("SCRIPTC_LINUX=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
+      throw new Error("JS_RUST_LINUX=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
     });
     await execFileAsync("docker", ["info"]).catch(() => {
-      throw new Error("SCRIPTC_LINUX=1 needs the Docker daemon running (`open -a Docker`).");
+      throw new Error("JS_RUST_LINUX=1 needs the Docker daemon running (`open -a Docker`).");
     });
     const nodeVersion = readFileSync(join(repoRoot, ".node-version"), "utf8").trim();
     const image = `node:${nodeVersion}-${muslTarget ? "alpine" : "bookworm"}`;
     await execFileAsync("docker", [
       "run", "-d", "--rm",
       // The container's CPU arch follows the TARGET triple, so
-      // SCRIPTC_LINUX_TARGET selects the container architecture from the
+      // JS_RUST_LINUX_TARGET selects the container architecture from the
       // triple: x86_64 targets run the whole lane under linux/amd64
       // (Rosetta/qemu on Apple-silicon Docker), while AArch64 targets use
       // linux/arm64. The oracle Node and cross binaries always share it.
@@ -534,7 +534,7 @@ describe.skipIf(!enabled)(`linux differential (${target})`, () => {
     await execFileAsync("docker", ["rm", "-f", containerName]).catch(() => undefined);
   });
 
-  // skipIf(empty): a SCRIPTC_LINUX_FILTER narrowing to fixtures only must not
+  // skipIf(empty): a JS_RUST_LINUX_FILTER narrowing to fixtures only must not
   // fail the corpus suite for having no tests (and vice versa).
   describe.skipIf(files.length === 0)(`corpus (${files.length} programs)`, () => {
     test.for(files.map((f) => [f.slice(corpusDir.length + 1), f] as const))(

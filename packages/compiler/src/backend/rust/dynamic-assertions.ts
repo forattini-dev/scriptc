@@ -44,7 +44,7 @@ export function emitRustDynamicAssertions(
   context.line(`${name}::ArrayIterator(..) => "Object [Array Iterator] {}".to_owned(),`);
   context.line(`${name}::NetServer(..) => "Server {}".to_owned(),`);
   context.line(`${name}::NetSocket(..) => "Socket {}".to_owned(),`);
-  context.line(`${name}::Child(..) => runtime::throw_type_error("scriptc: ChildProcess inspection is not ported".into()),`);
+  context.line(`${name}::Child(..) => runtime::throw_type_error("js-rust: ChildProcess inspection is not ported".into()),`);
   context.line(`${name}::AbortController(..) => "AbortController {}".to_owned(), ${name}::AbortSignal(..) => "AbortSignal { aborted: false }".to_owned(), ${name}::HttpRequest(..) => "IncomingMessage {}".to_owned(),`);
   context.line(`${name}::HttpHeaders(..) => "Headers {}".to_owned(),`);
   context.line(`${name}::FetchBody(..) => "ReadableStream {}".to_owned(),`);

@@ -1,4 +1,4 @@
-island.ts:4:11 - error SC2010: '__island_eval' requires the embedded dynamic engine, which this build does not include
+island.ts:4:11 - error JSR2010: '__island_eval' requires the embedded dynamic engine, which this build does not include
 
   3 | // ICE and never a C-level link error.
   4 | const r = __island_eval("6 * 7");
@@ -7,7 +7,7 @@ island.ts:4:11 - error SC2010: '__island_eval' requires the embedded dynamic eng
 
   hint: build with --dynamic to embed the engine (adds ~620KB to the binary); static builds never include it
 
-island.ts:8:10 - error SC2010: '__island_eval' requires the embedded dynamic engine, which this build does not include
+island.ts:8:10 - error JSR2010: '__island_eval' requires the embedded dynamic engine, which this build does not include
 
   7 | function indirect(code: string): string {
   8 |   return __island_eval(code);

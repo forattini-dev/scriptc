@@ -73,7 +73,7 @@ export function collectJsonImports(lowerer: Lowerer, parts: FileParts[]): void {
           lowerer.badType(name, tsType);
         }
         // tsgo tolerates JSON shapes strict JSON.parse rejects (a leading
-        // `//` comment — importAttributes11), so no SC0001 guarantees a
+        // `//` comment — importAttributes11), so no JSR0001 guarantees a
         // clean document: a failing parse gates at the binding site
         // (Node refuses to load the module at runtime too).
         let parsed: unknown;

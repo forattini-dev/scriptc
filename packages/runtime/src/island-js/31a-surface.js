@@ -18,7 +18,7 @@
     });
   };
   const notSupported = (what) => {
-    const e = new Error(what + ' is not supported in the scriptc island yet');
+    const e = new Error(what + ' is not supported in the js-rust island yet');
     e.code = 'ERR_NOT_SUPPORTED';
     return e;
   };

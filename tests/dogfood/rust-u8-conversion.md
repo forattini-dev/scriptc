@@ -40,7 +40,7 @@ version string is present in generated renderer Rust. A fresh Bun compilation
 from the current source is byte-identical to the previous Bun executable.
 The provenance and comparison are retained alongside the measurements.
 
-Evidence: `/tmp/scriptc-u8-conversion-20260909/` and
+Evidence: `/tmp/js-rust-u8-conversion-20260909/` and
 `.red/tmp/native-u8-conversion-checkpoint-20260909/`. This is the TS renderer
 adapter, not installation/acceptance of the original CLI. The full compiler
 plain/sanitized gate remains unaccepted, and the performance goal is open.
@@ -53,7 +53,7 @@ command is retained. All 38 renderer contracts passed, and all 12 screening
 executions matched. Three-sample medians: control 2503.17 ms, O3 2476.01 ms,
 Bun --compile 987.63 ms. This ~1.1% difference is not convincing evidence of
 an application gain; the binary grew from 4,063,984 to 4,083,408 bytes.
-Production flags remain unchanged. Evidence: `/tmp/scriptc-release-o3-20260909/`.
+Production flags remain unchanged. Evidence: `/tmp/js-rust-release-o3-20260909/`.
 
 An optimized LLVM IR diagnostic is retained as `analysis.ll`, with extracted
 renderer functions and `ir-summary.json`. It still contains floating-point

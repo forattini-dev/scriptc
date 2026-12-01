@@ -4,54 +4,54 @@
  * ("N constructs prevented static compilation, grouped by code").
  *
  * Code bands:
- *   SC0xxx  preflight gates: TypeScript errors passed through (SC0001),
- *            project-config incompatibilities (SC0002), malformed imported
- *            JSON modules (SC0003), and upstream tsgo checker panics
- *            surfaced as source-anchored diagnostics (SC0004)
+ *   SC0xxx  preflight gates: TypeScript errors passed through (JSR0001),
+ *            project-config incompatibilities (JSR0002), malformed imported
+ *            JSON modules (JSR0003), and upstream tsgo checker panics
+ *            surfaced as source-anchored diagnostics (JSR0004)
  *   SC1xxx  supported-TypeScript-not-yet: valid TS outside the current subset
- *   SC2xxx  scriptc type rules (types we cannot compile yet)
+ *   SC2xxx  js-rust type rules (types we cannot compile yet)
  *   SC3xxx  backend/target coverage: the program is valid, but the selected
  *            alternate backend or execution target does not include it
- *            (SC3001 — backend refusal; SC3002 — target refusal;
- *            SC3003 — no-engine admission; SC3004 — helper code generation;
- *            SC3005 — helper installation/version failure)
+ *            (JSR3001 — backend refusal; JSR3002 — target refusal;
+ *            JSR3003 — no-engine admission; JSR3004 — helper code generation;
+ *            JSR3005 — helper installation/version failure)
  *   SC4xxx  library-mode/profile refusals (the library-emission mode): profile
- *            malformed (SC4001), export unresolved (SC4002), unmappable
- *            signature (SC4003), async/generator export (SC4004), the
- *            async_free graph requirement (SC4005), island/dynamic on the
- *            library path (SC4006), generic export signatures (SC4007),
- *            contract-sidecar projection (SC4009), multi-site type
- *            declarations feeding a tabled type (SC4010), conditional/
- *            mapped types producing a tabled type (SC4011), the
- *            inbound-bytes host-contract runtime trap (SC4012 — a
+ *            malformed (JSR4001), export unresolved (JSR4002), unmappable
+ *            signature (JSR4003), async/generator export (JSR4004), the
+ *            async_free graph requirement (JSR4005), island/dynamic on the
+ *            library path (JSR4006), generic export signatures (JSR4007),
+ *            contract-sidecar projection (JSR4009), multi-site type
+ *            declarations feeding a tabled type (JSR4010), conditional/
+ *            mapped types producing a tabled type (JSR4011), the
+ *            inbound-bytes host-contract runtime trap (JSR4012 — a
  *            structured trap-teaching code, not a refusal), the
- *            runtime detected-trap family SC4013–SC4019 (RUNTIME codes
- *            like SC4012, classified by the library trap funnel —
+ *            runtime detected-trap family JSR4013–JSR4019 (RUNTIME codes
+ *            like JSR4012, classified by the library trap funnel —
  *            LIB_RUNTIME_TRAP_CODES below), and npm packages a library
  *            graph imports that fail the npm-static eligibility bar
- *            (SC4020 — static-or-refuse; eligible packages compile
+ *            (JSR4020 — static-or-refuse; eligible packages compile
  *            statically instead), the ask-5 determinism fence
- *            denial (SC4008 — a profile-fenced manifest surface reached
+ *            denial (JSR4008 — a profile-fenced manifest surface reached
  *            by the compiled library module graph), and the ask-4
  *            integer-boundary refusals — one code per failed obligation,
  *            the catch-all-split convention (distinct user stories get
- *            distinct codes): representability (SC4021 — the literal's
+ *            distinct codes): representability (JSR4021 — the literal's
  *            source spelling does not round-trip f64), wholeness
- *            (SC4022 — may-be-NaN or may-be-fractional at a declared
- *            i64/u64 slot), and range (SC4023 — the proven interval does
+ *            (JSR4022 — may-be-NaN or may-be-fractional at a declared
+ *            i64/u64 slot), and range (JSR4023 — the proven interval does
  *            not fit ±(2^53 − 1), or is negative at a u64 slot), the
- *            host-callback surface (SC4024 — a signature-only ambient
+ *            host-callback surface (JSR4024 — a signature-only ambient
  *            function reference the profile's callbacks section cannot
- *            serve), the unregistered-callback runtime trap (SC4025 — a
+ *            serve), the unregistered-callback runtime trap (JSR4025 — a
  *            structured trap-teaching code in the funnel-classified family,
- *            not a refusal), and callback-time library re-entry (SC4026 —
+ *            not a refusal), and callback-time library re-entry (JSR4026 —
  *            the distinct detected trap for an attempted ABI entry while a
  *            host callback handler is active)
- *   SC5xxx  native FFI: malformed manifests (SC5001), a configured
+ *   SC5xxx  native FFI: malformed manifests (JSR5001), a configured
  *            binding that is not an ambient function declaration
- *            (SC5002), and a TypeScript signature that does not match its
- *            declared native ABI classes (SC5003), and native toolchain
- *            failures while applying a valid profile (SC5004)
+ *            (JSR5002), and a TypeScript signature that does not match its
+ *            declared native ABI classes (JSR5003), and native toolchain
+ *            failures while applying a valid profile (JSR5004)
  *   SC9xxx  internal compiler errors (still source-anchored)
  */
 import type { SrcLoc } from "../ir/ir.js";
@@ -62,7 +62,7 @@ import type { SrcLoc } from "../ir/ir.js";
 export type Milestone = "M1" | "M2" | "M3" | "M4" | "M5" | "later";
 
 export interface ScrDiagnostic {
-  code: `SC${number}`;
+  code: `JSR${number}`;
   message: string;
   loc: SrcLoc;
   milestone?: Milestone;
@@ -75,11 +75,11 @@ export interface ScrDiagnostic {
   note?: string;
 }
 
-/** SC3002/SC3004/SC3005 — native-helper target, installation, and execution
+/** JSR3002/JSR3004/JSR3005 — native-helper target, installation, and execution
  * failures. These are ordinary build diagnostics: a missing optional package
  * or malformed LLVM input must never surface as an internal compiler error. */
 export function nativeCodegenDiag(
-  code: "SC3002" | "SC3005" | "SC3004",
+  code: "JSR3002" | "JSR3005" | "JSR3004",
   message: string,
   file: string,
 ): ScrDiagnostic {
@@ -87,41 +87,41 @@ export function nativeCodegenDiag(
     code,
     message,
     loc: { file, start: 0, end: 0 },
-    ...(code === "SC3005"
-      ? { hint: "reinstall scriptc with optional dependencies enabled for this host" }
+    ...(code === "JSR3005"
+      ? { hint: "reinstall js-rust with optional dependencies enabled for this host" }
       : {}),
   };
 }
 
 /* ── SC5xxx: native FFI ───────────────────────────────────────────────── */
 
-/** SC5001 — the outbound native-FFI manifest is malformed or unreadable. */
+/** JSR5001 — the outbound native-FFI manifest is malformed or unreadable. */
 export function ffiProfileDiag(detail: string, profilePath: string): ScrDiagnostic {
   return {
-    code: "SC5001",
+    code: "JSR5001",
     message: `FFI manifest invalid: ${detail}`,
     loc: { file: profilePath, start: 0, end: 0 },
   };
 }
 
-/** SC5002 — a manifest binding must resolve to a signature-only ambient
- * function. A function with a body is ordinary scriptc code and must never
+/** JSR5002 — a manifest binding must resolve to a signature-only ambient
+ * function. A function with a body is ordinary js-rust code and must never
  * silently turn into a native call because its name happened to match. */
 export function ffiBindingDiag(name: string, detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC5002",
+    code: "JSR5002",
     message: `FFI binding '${name}' cannot be resolved: ${detail}`,
     loc,
     hint:
       `declare it as a signature-only ambient function, for example ` +
-      `'declare function ${name}(...): ...'; scriptc only replaces direct calls of that exact binding`,
+      `'declare function ${name}(...): ...'; js-rust only replaces direct calls of that exact binding`,
   };
 }
 
-/** SC5003 — the ambient TypeScript signature and manifest ABI disagree. */
+/** JSR5003 — the ambient TypeScript signature and manifest ABI disagree. */
 export function ffiSignatureDiag(name: string, detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC5003",
+    code: "JSR5003",
     message: `FFI binding '${name}' has an incompatible signature: ${detail}`,
     loc,
     hint:
@@ -133,13 +133,13 @@ export function ffiSignatureDiag(name: string, detail: string, loc: SrcLoc): Scr
   };
 }
 
-/** SC5004 — the compiler driver could not build/link a valid outbound FFI
+/** JSR5004 — the compiler driver could not build/link a valid outbound FFI
  * profile. This is source-facing because missing symbols, incompatible
  * archives, and unavailable system libraries are profile inputs rather than
  * compiler crashes. */
 export function ffiNativeBuildDiag(detail: string, profilePath: string): ScrDiagnostic {
   return {
-    code: "SC5004",
+    code: "JSR5004",
     message: `FFI native build failed: ${detail}`,
     loc: { file: profilePath, start: 0, end: 0 },
     hint:
@@ -155,7 +155,7 @@ interface UnsupportedEntry {
 }
 
 export const UNSUPPORTED: Record<string, UnsupportedEntry> = {
-  SC1010: {
+  JSR1010: {
     feature: "package imports",
     milestone: "M4",
     hint:
@@ -171,129 +171,129 @@ export const UNSUPPORTED: Record<string, UnsupportedEntry> = {
       "node:-prefixed) and node:test (node:-prefixed only, like in Node) " +
       "are supported",
   },
-  // SC1011 (exports) shipped via export modifiers — retired, do not reuse.
+  // JSR1011 (exports) shipped via export modifiers — retired, do not reuse.
   // Default exports/imports SHIPPED (expression, function/class declaration
   // — named and anonymous — `export { x as default }`, default re-exports,
-  // and the CJS default interop). SC1012's remaining uses are the residual
+  // and the CJS default interop). JSR1012's remaining uses are the residual
   // edges, each named at its site: default imports of builtin modules
   // without a default surface, default-exporting a MUTABLE binding (Node
   // snapshots; not modeled), named imports from JSON modules, and the
   // require()-of-JSON forms.
-  SC1012: {
+  JSR1012: {
     feature: "default exports/imports",
     milestone: "later",
     hint: "use named exports: export function f() {} / import { f } from \"./m\"",
   },
   // Namespace imports of USER modules shipped (`import * as ns from
   // "./m"` and `export * as ns from "./m"`: ns.member resolves statically
-  // to the exporter's own registrations). SC1013's remaining uses name
+  // to the exporter's own registrations). JSR1013's remaining uses name
   // their edges: the ns OBJECT as a first-class value, namespace imports
   // of JSON/CommonJS modules, runtime import = require(...) forms, and
   // require() in an ES module.
-  SC1013: { feature: "namespace imports (* as ns)", milestone: "later" },
-  SC1014: {
+  JSR1013: { feature: "namespace imports (* as ns)", milestone: "later" },
+  JSR1014: {
     feature: "re-exports and export lists",
     milestone: "later",
     hint: "export declarations directly: export function f() {}",
   },
-  SC1015: { feature: "dynamic import()", milestone: "M4" },
+  JSR1015: { feature: "dynamic import()", milestone: "M4" },
   // Benign cycles are ADMITTED (Node runs them as cache hits): cycles of
   // ES modules whose top levels are declaration-only and whose
   // cycle-crossing bindings are used only inside function bodies (mutual
   // recursion, cross-module class references), plus closing edges that
-  // bind nothing readable. SC1016 remains for exactly the cycles where
+  // bind nothing readable. JSR1016 remains for exactly the cycles where
   // Node's partial initialization is observable — the message names the
   // offending binding or top-level statement.
-  SC1016: {
+  JSR1016: {
     feature: "circular imports",
     milestone: "later",
     hint: "cycles of ES modules with declaration-only top levels whose cycle-crossing bindings are only used inside function bodies compile as-is; move the named top-level read or call into a function body (or break the named edge) so nothing runs during the cycle's init window",
   },
-  // Class DECLARATIONS shipped; SC1020's remaining use is class expressions.
-  SC1020: { feature: "class expressions", milestone: "later" },
-  // SC1021 (arrow functions/closures) and SC1022 (nested function
+  // Class DECLARATIONS shipped; JSR1020's remaining use is class expressions.
+  JSR1020: { feature: "class expressions", milestone: "later" },
+  // JSR1021 (arrow functions/closures) and JSR1022 (nested function
   // declarations) shipped — codes retired, do not reuse.
-  // SC1023 (object literals) shipped as records — code retired, do not
+  // JSR1023 (object literals) shipped as records — code retired, do not
   // reuse. (Spread, computed keys, getters/setters and `this` in
-  // object-literal methods remain rejected via SC1090.)
-  // SC1024 (arrays) shipped — code retired, do not reuse.
+  // object-literal methods remain rejected via JSR1090.)
+  // JSR1024 (arrays) shipped — code retired, do not reuse.
   // `var` declarations shipped (function-scope hoisting, redeclaration
-  // merge, the shared-binding loop capture semantics). SC1030's remaining
+  // merge, the shared-binding loop capture semantics). JSR1030's remaining
   // uses are the var edges with no honest lowering — each names its shape
   // and remedy inline (a reference above the declaration whose early reads
   // would be an unrepresentable `undefined`; `var` loop bindings in
   // `for await`).
-  SC1030: {
+  JSR1030: {
     feature: "var declarations",
     milestone: "later",
   },
-  SC1031: { feature: "destructuring", milestone: "M2" },
-  // SC1032 (multiple declarations in one statement) shipped — code retired,
+  JSR1031: { feature: "destructuring", milestone: "M2" },
+  // JSR1032 (multiple declarations in one statement) shipped — code retired,
   // do not reuse. (Multi-declaration for-loop initializers remain rejected
-  // via SC1090.)
-  // SC1033 (let without an initializer) shipped — code retired, do not
+  // via JSR1090.)
+  // JSR1033 (let without an initializer) shipped — code retired, do not
   // reuse.
-  SC1040: {
+  JSR1040: {
     feature: "loose equality (== and !=)",
     milestone: "M4",
     hint: "primitive and primitive-union coercions plus the x == null / x != null idiom compile statically; object-to-primitive comparisons can execute valueOf/toString — convert the object explicitly first",
   },
-  // SC1041 (bitwise operators, ToInt32 semantics) shipped — code retired,
+  // JSR1041 (bitwise operators, ToInt32 semantics) shipped — code retired,
   // do not reuse.
-  SC1042: {
+  JSR1042: {
     feature: "logical operators on mixed operand types",
     milestone: "later",
     hint: "give both operands the same type (number, string, or boolean)",
   },
-  SC1043: { feature: "comparing non-number, non-string values", milestone: "M1" },
-  SC1045: {
+  JSR1043: { feature: "comparing non-number, non-string values", milestone: "M1" },
+  JSR1045: {
     feature: "increment/decrement in expression position",
     milestone: "later",
     hint: "use ++/-- as a standalone statement, or write x = x + 1",
   },
-  SC1050: { feature: "labeled break/continue", milestone: "later" },
-  // SC1051 (do-while loops) shipped — code retired, do not reuse.
-  SC1052: { feature: "for-in loops", milestone: "M4" }, // for-of over arrays shipped in M1
-  // SC1060 (switch statements) shipped — code retired, do not reuse.
-  // SC1061 (exceptions: throw/try/catch/finally) shipped — code retired, do
+  JSR1050: { feature: "labeled break/continue", milestone: "later" },
+  // JSR1051 (do-while loops) shipped — code retired, do not reuse.
+  JSR1052: { feature: "for-in loops", milestone: "M4" }, // for-of over arrays shipped in M1
+  // JSR1060 (switch statements) shipped — code retired, do not reuse.
+  // JSR1061 (exceptions: throw/try/catch/finally) shipped — code retired, do
   // not reuse. (Identifier catch bindings shipped too; what remains rejected
-  // is destructuring patterns — SC1062 — un-narrowed binding uses —
-  // SC1063 — and jumps crossing a finally — SC1090.)
-  SC1062: {
+  // is destructuring patterns — JSR1062 — un-narrowed binding uses —
+  // JSR1063 — and jumps crossing a finally — JSR1090.)
+  JSR1062: {
     feature: "destructuring catch clause bindings",
     milestone: "later",
     hint: "bind an identifier (catch (e)) and narrow it — 'e instanceof Error' exposes .name/.message, typeof tests expose primitives",
   },
-  SC1063: {
+  JSR1063: {
     feature: "this use of a catch binding",
     milestone: "later",
     hint: "a catch binding is typed by what was thrown — narrow before reading: 'if (e instanceof Error)' (then .name/.message), 'typeof e === \"string\"/\"number\"/\"boolean\"', or rethrow with 'throw e'; String(e) and `${e}` also compile ('Error: msg' for Error payloads — Node's String(), which has no stack), so 'e instanceof Error ? e.message : String(e)' works as-is",
   },
-  SC1070: { feature: "async/await", milestone: "M3" },
-  SC1071: { feature: "generators", milestone: "later" },
+  JSR1070: { feature: "async/await", milestone: "M3" },
+  JSR1071: { feature: "generators", milestone: "later" },
   // `this` in class methods (+ lexical capture by arrows) shipped; what
   // remains is `this` outside any method (top level, plain functions).
-  SC1080: { feature: "'this' outside a class method", milestone: "later" },
-  SC1090: { feature: "this syntax", milestone: "later" }, // generic fallback; message names the construct
-  SC1100: {
+  JSR1080: { feature: "'this' outside a class method", milestone: "later" },
+  JSR1090: { feature: "this syntax", milestone: "later" }, // generic fallback; message names the construct
+  JSR1100: {
     feature: "operations on 'unknown' values",
     milestone: "later",
     hint: "validate with 'as <type>' first — the cast checks the dynamic value at runtime and throws on mismatch",
   },
-  SC1101: {
+  JSR1101: {
     feature: "converting typed values to 'unknown'",
     milestone: "later",
     hint: "numbers, strings, booleans, JSON-safe records/arrays/unions (a deep copy), functions, program class instances, and supported native handles convert into 'unknown' slots; functions, exact-class round trips, and handles preserve identity, while this value's type has no dynamic representation yet",
   },
-  // Regex fences. SC1120 is the shared code for regex features outside the
-  // supported slice (the rejection site names the construct); SC1121 is
+  // Regex fences. JSR1120 is the shared code for regex features outside the
+  // supported slice (the rejection site names the construct); JSR1121 is
   // the statefulness fence, with its own hint.
-  SC1120: {
+  JSR1120: {
     feature: "this regex feature",
     milestone: "later",
     hint: "supported: literal regexes with the g/i/m/s/u/y flags — .test(), .exec()/.match()/.matchAll(), named capture groups (.groups, $<name> templates, \\k<name>), .source/.flags, and string replace/replaceAll/split with string replacement templates",
   },
-  SC1121: {
+  JSR1121: {
     feature: "'.test()' on a regex with the 'g' or 'y' flag",
     milestone: "later",
     hint: "this lowering configuration does not model mutable lastIndex state; use --backend rust for stateful test/exec, or use a non-stateful pattern",
@@ -306,37 +306,37 @@ export const UNSUPPORTED: Record<string, UnsupportedEntry> = {
  * refusal code a program's constructs can meet. `status` says what the
  * refusal means for the construct: "dynamic-only" codes mark constructs
  * that RUN under --dynamic (the report's dynamic-capable family —
- * SC2010/SC2011/SC2012/SC2013); "unsupported" codes mark constructs with
+ * JSR2010/JSR2011/JSR2012/JSR2013); "unsupported" codes mark constructs with
  * no lowering on either tier. Process-level codes are deliberately absent:
- * preflight gates (SC0001–SC0004), comptime evaluation failures (SC1110),
- * backend/target refusals (SC3001/SC3002), and internal errors
- * (SC9001/SC9002) report problems or engine tiers, not language/stdlib
+ * preflight gates (JSR0001–JSR0004), comptime evaluation failures (JSR1110),
+ * backend/target refusals (JSR3001/JSR3002), and internal errors
+ * (JSR9001/JSR9002) report problems or engine tiers, not language/stdlib
  * surface. */
 export const FENCE_CODES: Record<string, { name: string; status: "unsupported" | "dynamic-only" }> = {
-  // SC2001 is the residual type fence: the named type-shape families each
-  // carry their own code (SC2005 generic signatures, SC2006 index
-  // signatures, SC2007 overloads, SC2008 intersections, SC2009 component
-  // fences; standard-library types with no lowering report SC2020). What
+  // JSR2001 is the residual type fence: the named type-shape families each
+  // carry their own code (JSR2005 generic signatures, JSR2006 index
+  // signatures, JSR2007 overloads, JSR2008 intersections, JSR2009 component
+  // fences; standard-library types with no lowering report JSR2020). What
   // remains here is the remainder the name enumerates.
-  SC2001: { name: "values of types outside the compilable set (constructor objects and library-derived or unresolved generic shapes)", status: "unsupported" },
-  SC2002: { name: "record shape flows outside the width-copy rules (shapes must match exactly or width-coerce)", status: "unsupported" },
-  SC2003: { name: "union-to-union conversions outside the re-tagging rule", status: "unsupported" },
-  SC2004: { name: "uses of a binding whose declaration did not compile (cascade marker)", status: "unsupported" },
-  SC2005: { name: "values whose type keeps a generic call signature (a compiled function is one concrete signature)", status: "unsupported" },
-  SC2006: { name: "index-signature object types outside the supported shape", status: "unsupported" },
-  SC2007: { name: "values of overloaded function type (a compiled function value is one signature)", status: "unsupported" },
-  SC2008: { name: "intersection types with no resolved lowering", status: "unsupported" },
-  SC2009: { name: "supported container and function shapes over a component type outside its slot", status: "unsupported" },
-  SC2010: { name: "constructs that exist only in the embedded dynamic engine", status: "dynamic-only" },
-  SC2011: { name: "'any'-typed values and the operations on them", status: "dynamic-only" },
-  SC2012: { name: "standard-library surface that runs in the embedded dynamic engine", status: "dynamic-only" },
-  SC2013: { name: "npm package imports and values (the package's implementation runs in the embedded engine)", status: "dynamic-only" },
-  SC2020: { name: "standard-library or @types/node surface with no lowering", status: "unsupported" },
-  SC2030: { name: "npm package code that cannot be embedded for the dynamic engine", status: "unsupported" },
+  JSR2001: { name: "values of types outside the compilable set (constructor objects and library-derived or unresolved generic shapes)", status: "unsupported" },
+  JSR2002: { name: "record shape flows outside the width-copy rules (shapes must match exactly or width-coerce)", status: "unsupported" },
+  JSR2003: { name: "union-to-union conversions outside the re-tagging rule", status: "unsupported" },
+  JSR2004: { name: "uses of a binding whose declaration did not compile (cascade marker)", status: "unsupported" },
+  JSR2005: { name: "values whose type keeps a generic call signature (a compiled function is one concrete signature)", status: "unsupported" },
+  JSR2006: { name: "index-signature object types outside the supported shape", status: "unsupported" },
+  JSR2007: { name: "values of overloaded function type (a compiled function value is one signature)", status: "unsupported" },
+  JSR2008: { name: "intersection types with no resolved lowering", status: "unsupported" },
+  JSR2009: { name: "supported container and function shapes over a component type outside its slot", status: "unsupported" },
+  JSR2010: { name: "constructs that exist only in the embedded dynamic engine", status: "dynamic-only" },
+  JSR2011: { name: "'any'-typed values and the operations on them", status: "dynamic-only" },
+  JSR2012: { name: "standard-library surface that runs in the embedded dynamic engine", status: "dynamic-only" },
+  JSR2013: { name: "npm package imports and values (the package's implementation runs in the embedded engine)", status: "dynamic-only" },
+  JSR2020: { name: "standard-library or @types/node surface with no lowering", status: "unsupported" },
+  JSR2030: { name: "npm package code that cannot be embedded for the dynamic engine", status: "unsupported" },
 };
 
 export function unsupportedDiag(
-  code: keyof typeof UNSUPPORTED & `SC${number}`,
+  code: keyof typeof UNSUPPORTED & `JSR${number}`,
   loc: SrcLoc,
   featureOverride?: string,
   hintOverride?: string,
@@ -360,7 +360,7 @@ function plural(feature: string): boolean {
 }
 
 export function tscPassthroughDiag(message: string, loc: SrcLoc): ScrDiagnostic {
-  return { code: "SC0001", message, loc };
+  return { code: "JSR0001", message, loc };
 }
 
 /** Node's package scope forces CommonJS, but the source contains a marker
@@ -369,7 +369,7 @@ export function tscPassthroughDiag(message: string, loc: SrcLoc): ScrDiagnostic 
  * TypeScript's bundler-mode checker does not model this Node loader rule. */
 export function commonJsModuleSyntaxDiag(loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC1013",
+    code: "JSR1013",
     message: "Node classifies this file as CommonJS, where this ES-module syntax marker is a SyntaxError",
     loc,
     milestone: "later",
@@ -383,7 +383,7 @@ export function commonJsModuleSyntaxDiag(loc: SrcLoc): ScrDiagnostic {
  * package's type and producing a runnable binary. */
 export function invalidPackageConfigDiag(packageJsonPath: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC1013",
+    code: "JSR1013",
     message: `Node cannot load this module because '${packageJsonPath}' is an invalid package configuration (ERR_INVALID_PACKAGE_CONFIG)`,
     loc,
     milestone: "later",
@@ -391,7 +391,7 @@ export function invalidPackageConfigDiag(packageJsonPath: string, loc: SrcLoc): 
   };
 }
 
-/** The project's tsconfig disables strictNullChecks, which scriptc cannot
+/** The project's tsconfig disables strictNullChecks, which js-rust cannot
  * adopt: null and undefined are DISTINCT STATIC TYPES in the value model
  * (union arms with their own runtime representation) — with the knob off,
  * every type silently includes them and nothing about the model holds. The
@@ -407,18 +407,18 @@ export function isCheckerPanic(e: unknown): e is Error {
 }
 
 /** A Go panic inside the typescript-go checker reached through a query
- * about this source position. Upstream bugs from scriptc's point of view —
- * but scriptc still owes a source-anchored diagnostic, never a crashed
+ * about this source position. Upstream bugs from js-rust's point of view —
+ * but js-rust still owes a source-anchored diagnostic, never a crashed
  * CLI. */
 export function checkerPanicDiag(detail: string, loc: SrcLoc): ScrDiagnostic {
   // Go's encoding/json/v2 Hyrum-proofs its error strings: each process
   // coin-flips between "cannot" and "unable to" as the modal verb
   // (errorModalVerb over randomized map iteration), so the same panic
-  // renders two ways across tsgo spawns. scriptc's output is deterministic;
+  // renders two ways across tsgo spawns. js-rust's output is deterministic;
   // pin one spelling before relaying.
   const stable = detail.replace(/\bunable to (marshal|unmarshal|handle)\b/g, "cannot $1");
   return {
-    code: "SC0004",
+    code: "JSR0004",
     message: `the TypeScript checker crashed answering a query here (an upstream typescript-go bug): ${stable}`,
     loc,
   };
@@ -426,12 +426,12 @@ export function checkerPanicDiag(detail: string, loc: SrcLoc): ScrDiagnostic {
 
 /** An imported .json module whose text strict JSON.parse rejects (a leading
  * `//` comment line — the importAttributes11 shape). tsgo tolerates it, so
- * the SC0001 passthrough never fires; Node itself refuses to import such a
+ * the JSR0001 passthrough never fires; Node itself refuses to import such a
  * module at runtime, and the honest answer is a source-anchored gate at the
  * import, never an uncaught parse throw. */
 export function invalidJsonModuleDiag(fileName: string, detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC0003",
+    code: "JSR0003",
     message: `imported JSON module '${fileName}' is not valid JSON (${detail})`,
     loc,
   };
@@ -439,9 +439,9 @@ export function invalidJsonModuleDiag(fileName: string, detail: string, loc: Src
 
 export function strictNullChecksFloorDiag(configFile: string): ScrDiagnostic {
   return {
-    code: "SC0002",
+    code: "JSR0002",
     message:
-      "this project's tsconfig disables strictNullChecks, which scriptc requires " +
+      "this project's tsconfig disables strictNullChecks, which js-rust requires " +
       "(null and undefined are modeled as distinct static types; without the knob " +
       "every type silently includes them)",
     loc: { file: configFile, start: 0, end: 0 },
@@ -456,11 +456,11 @@ export function unsupportedTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnosti
   // so each site reports the choice: pay ~620KB, or stay static with
   // 'unknown' + a checked cast. The distinct code lets the coverage report
   // separate "runs with --dynamic" from "cannot compile". One voice with
-  // SC2010/SC2012: same message shape, same cost figure, same
+  // JSR2010/JSR2012: same message shape, same cost figure, same
   // stay-static alternative shape.
   if (typeText === "any") {
     return {
-      code: "SC2011",
+      code: "JSR2011",
       message: `values of type 'any' run in the embedded dynamic engine, which this build does not include`,
       loc,
       milestone: "M4",
@@ -468,13 +468,13 @@ export function unsupportedTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnosti
     };
   }
   // The RESIDUAL type fence: the named families (generic signatures —
-  // SC2005, index signatures — SC2006, overloads — SC2007, intersections —
-  // SC2008, component fences — SC2009, standard-library types — SC2020)
+  // JSR2005, index signatures — JSR2006, overloads — JSR2007, intersections —
+  // JSR2008, component fences — JSR2009, standard-library types — JSR2020)
   // all speak before badType reaches for this, so what lands here is the
   // remainder the registry entry enumerates: constructor objects and
   // library-derived or unresolved generic shapes.
   return {
-    code: "SC2001",
+    code: "JSR2001",
     message:
       `values of type '${typeText}' cannot be compiled yet ` +
       `(supported: number, string, boolean, arrays, Maps, Sets, RegExp, read-only Date values, functions, classes, records, unions of those, and 'unknown')`,
@@ -487,13 +487,13 @@ export function unsupportedTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnosti
  * records/functions with `any`-typed members, or a shipped-.d.ts type whose
  * values are island handles. The caller PROVED the claim by re-running
  * mapType with `dynamic: true` before choosing this wording, so the message
- * is a measured fact, not a guess. SC2011 like the bare-`any` arm of
+ * is a measured fact, not a guess. JSR2011 like the bare-`any` arm of
  * unsupportedTypeDiag (one dynamic-family code per story: this is the
  * "values of this TYPE run in the engine" story), and "runs in" voice like
- * SC2012 — the value exists under --dynamic; the build just didn't opt in. */
+ * JSR2012 — the value exists under --dynamic; the build just didn't opt in. */
 export function requiresDynamicTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2011",
+    code: "JSR2011",
     message: `values of type '${typeText}' have no static representation but run in the embedded dynamic engine, which this build does not include`,
     loc,
     milestone: "M4",
@@ -509,7 +509,7 @@ export function requiresDynamicTypeDiag(typeText: string, loc: SrcLoc): ScrDiagn
  * supported-types recitation. */
 export function genericSignatureTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2005",
+    code: "JSR2005",
     message: `values of type '${typeText}' cannot be compiled: the signature keeps its type parameters, and a compiled function is always one concrete signature (generic functions monomorphize per pinned signature — declarations, methods, and never-reassigned bindings holding a generic arrow/function expression, an alias of a registered generic function, or a function initializer under a generic-signature annotation)`,
     loc,
     milestone: "M2",
@@ -528,7 +528,7 @@ export function genericSignatureTypeDiag(typeText: string, loc: SrcLoc): ScrDiag
  * lib API objects). The message points at the working alternatives. */
 export function indexSignatureTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2006",
+    code: "JSR2006",
     message: `values of type '${typeText}' cannot be compiled: this index signature is outside the supported shape (string or number keys; values limited to numbers, strings, booleans, records, classes, arrays, unions, functions, Maps, Sets, RegExps, Promises, or 'unknown')`,
     loc,
     milestone: "M2",
@@ -544,7 +544,7 @@ export function indexSignatureTypeDiag(typeText: string, loc: SrcLoc): ScrDiagno
  * per call site and compile — it is the VALUE position that fences. */
 export function overloadedSignatureTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2007",
+    code: "JSR2007",
     message: `values of type '${typeText}' cannot be compiled: the type declares multiple call signatures (overloads), and a compiled function value is always one concrete signature`,
     loc,
     milestone: "M2",
@@ -562,7 +562,7 @@ export function overloadedSignatureTypeDiag(typeText: string, loc: SrcLoc): ScrD
  * intersection no chain pins. */
 export function intersectionTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2008",
+    code: "JSR2008",
     message: `values of type '${typeText}' cannot be compiled: this intersection resolves to no runtime shape`,
     loc,
     milestone: "M2",
@@ -578,7 +578,7 @@ export function intersectionTypeDiag(typeText: string, loc: SrcLoc): ScrDiagnost
  * own rules) names the component and the slot it cannot fill. */
 export function componentTypeDiag(typeText: string, detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2009",
+    code: "JSR2009",
     message: `values of type '${typeText}' cannot be compiled: ${detail}`,
     loc,
     milestone: "M2",
@@ -606,10 +606,10 @@ export function noLoweringDiag(
   // report reads honestly ("typed by @types/node" — not "standard
   // library").
   return {
-    code: "SC2020",
+    code: "JSR2020",
     message: viaNodeTypes
-      ? `'${surface}' is typed by @types/node but has no scriptc lowering yet`
-      : `'${surface}' is part of the standard library types but has no scriptc lowering yet`,
+      ? `'${surface}' is typed by @types/node but has no js-rust lowering yet`
+      : `'${surface}' is part of the standard library types but has no js-rust lowering yet`,
     loc,
     milestone: "later",
     hint:
@@ -634,7 +634,7 @@ export function recordShapeMismatchDiag(
   detail?: string,
 ): ScrDiagnostic {
   return {
-    code: "SC2002",
+    code: "JSR2002",
     message:
       `record shapes must match exactly or width-coerce: expected '${expectedText}', got '${actualText}'` +
       (detail !== undefined ? ` — ${detail}` : ""),
@@ -656,7 +656,7 @@ export function unionMismatchDiag(
   loc: SrcLoc,
 ): ScrDiagnostic {
   return {
-    code: "SC2003",
+    code: "JSR2003",
     message:
       `union types must match exactly: expected '${expectedText}', got '${actualText}' ` +
       `(a union re-tags into another union only when every arm of the source has an identical arm in the destination, or is a record/array that width-coerces into exactly one destination arm)`,
@@ -675,7 +675,7 @@ export function unionMismatchDiag(
  * an unsupported construct of its own. */
 export function blockedBindingUseDiag(name: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2004",
+    code: "JSR2004",
     message: `uses of '${name}' inherit the blocker on its declaration`,
     loc,
     milestone: "later",
@@ -689,12 +689,12 @@ export function blockedBindingUseDiag(name: string, loc: SrcLoc): ScrDiagnostic 
  * typeof, truthiness, templates, calls through boxed functions), but the
  * operations that need JS's full coercion/mutation semantics (operators,
  * expando writes, computed member names, iteration) execute only in the
- * engine. Same code as the `any` type fence (SC2011) so the coverage
+ * engine. Same code as the `any` type fence (JSR2011) so the coverage
  * report and the two-tier retry treat both as one dynamic-capable family:
  * the island lifts exactly these sites. */
 export function anyOpRequiresDynamicDiag(feature: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2011",
+    code: "JSR2011",
     message: `${feature} on 'any'-typed values runs in the embedded dynamic engine, which this build does not include`,
     loc,
     milestone: "M4",
@@ -705,11 +705,11 @@ export function anyOpRequiresDynamicDiag(feature: string, loc: SrcLoc): ScrDiagn
 /** A construct that needs the embedded dynamic-island engine was used in a
  * static build. Static is the default and never silently embeds the engine
  * (~620KB); the fix is spelled out in the hint, not applied implicitly.
- * "Requires" (vs SC2011/SC2012's "runs in"): the construct is engine-only
+ * "Requires" (vs JSR2011/JSR2012's "runs in"): the construct is engine-only
  * — it has no static form to stay with, so the hint offers no alternative. */
 export function requiresDynamicDiag(feature: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2010",
+    code: "JSR2010",
     message: `${feature} requires the embedded dynamic engine, which this build does not include`,
     loc,
     milestone: "M4",
@@ -719,13 +719,13 @@ export function requiresDynamicDiag(feature: string, loc: SrcLoc): ScrDiagnostic
 
 /** An ambient API with an island-backed lowering (Math.*, number/string
  * methods beyond the static set, parseFloat, ...) was used in a static
- * build. Same contract as SC2010, its own code so the coverage report can
+ * build. Same contract as JSR2010, its own code so the coverage report can
  * name the construct: the call RUNS under --dynamic (the engine executes
  * it with JS-exact semantics); without the flag each use site reports the
  * choice instead of ICEing or failing at link time. */
 export function requiresDynamicApiDiag(feature: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2012",
+    code: "JSR2012",
     message: `${feature} runs in the embedded dynamic engine, which this build does not include`,
     loc,
     milestone: "M4",
@@ -735,11 +735,11 @@ export function requiresDynamicApiDiag(feature: string, loc: SrcLoc): ScrDiagnos
 
 /** An npm package import in a static build. The package's shipped JS has
  * exactly one execution home — the embedded engine — so the import itself
- * "requires" (SC2010's voice); its own code so the coverage report can
+ * "requires" (JSR2010's voice); its own code so the coverage report can
  * attribute sites per package. */
 export function requiresDynamicImportDiag(pkg: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2013",
+    code: "JSR2013",
     message: `importing '${pkg}' requires the embedded dynamic engine, which this build does not include — the package's implementation runs there`,
     loc,
     milestone: "M4",
@@ -752,7 +752,7 @@ export function requiresDynamicImportDiag(pkg: string, loc: SrcLoc): ScrDiagnost
  * coverage report groups all of a package's sites into one line. */
 export function requiresDynamicPackageDiag(pkg: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2013",
+    code: "JSR2013",
     message: `values from the '${pkg}' package run in the embedded dynamic engine, which this build does not include`,
     loc,
     milestone: "M4",
@@ -765,11 +765,11 @@ export function requiresDynamicPackageDiag(pkg: string, loc: SrcLoc): ScrDiagnos
  * the island doesn't shim. Named per problem, at the import site. */
 export function npmEmbedFailedDiag(detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC2030",
+    code: "JSR2030",
     message: `cannot embed npm package code: ${detail}`,
     loc,
     milestone: "later",
-    hint: "the package's runtime JS is embedded at build time and executed in the island; packages that reach outside the shimmed builtins (events, path, fs, os, process, util, buffer, stream, crypto, zlib, url, assert, and the rest of `scriptc coverage`'s shimmed table — http/https clients and net/tls load too; http2 and worker_threads are the notable absences) do not run yet",
+    hint: "the package's runtime JS is embedded at build time and executed in the island; packages that reach outside the shimmed builtins (events, path, fs, os, process, util, buffer, stream, crypto, zlib, url, assert, and the rest of `js-rust coverage`'s shimmed table — http/https clients and net/tls load too; http2 and worker_threads are the notable absences) do not run yet",
   };
 }
 
@@ -782,7 +782,7 @@ export function npmEmbedFailedDiag(detail: string, loc: SrcLoc): ScrDiagnostic {
  * shape mismatches — the detail names the offending path, dynCheck-style). */
 export function comptimeFailedDiag(detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC1110",
+    code: "JSR1110",
     message: `comptime evaluation failed: ${detail}`,
     loc,
   };
@@ -794,26 +794,26 @@ export function comptimeFailedDiag(detail: string, loc: SrcLoc): ScrDiagnostic {
  * each refusal names the profile entry involved and the fix. Profile
  * teaching text no longer threads through individual factories: EVERY
  * library-mode refusal passes through one decoration pass
- * (library/fence-eval.ts's decorateLibraryRefusals — the SC4004/SC4005
+ * (library/fence-eval.ts's decorateLibraryRefusals — the JSR4004/JSR4005
  * rider generalized to any refusal code or manifest id), which attaches
  * the profile's text as the diagnostic's attributed `note`. */
 
-/** SC4001 — the profile file itself is malformed: parse errors, unknown
+/** JSR4001 — the profile file itself is malformed: parse errors, unknown
  * fields at meaning-changing positions, prefix violations, duplicate
  * symbols, bad C identifiers. Anchored at the profile file. */
 export function libProfileDiag(detail: string, profilePath: string): ScrDiagnostic {
   return {
-    code: "SC4001",
+    code: "JSR4001",
     message: `library profile invalid: ${detail}`,
     loc: { file: profilePath, start: 0, end: 0 },
   };
 }
 
-/** SC4002 — an export-map entry names something the entry module does not
+/** JSR4002 — an export-map entry names something the entry module does not
  * export as a function value. */
 export function libExportUnresolvedDiag(exportName: string, detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC4002",
+    code: "JSR4002",
     message: `library export '${exportName}' cannot be resolved: ${detail}`,
     loc,
     hint:
@@ -823,7 +823,7 @@ export function libExportUnresolvedDiag(exportName: string, detail: string, loc:
   };
 }
 
-/** SC4003 — a mapped export's parameter or return is outside the v1
+/** JSR4003 — a mapped export's parameter or return is outside the v1
  * marshalling classes, or does not fit the class the profile declared. */
 export function libUnmappableSignatureDiag(
   exportName: string,
@@ -832,7 +832,7 @@ export function libUnmappableSignatureDiag(
   loc: SrcLoc,
 ): ScrDiagnostic {
   return {
-    code: "SC4003",
+    code: "JSR4003",
     message: `library export '${exportName}': ${position} ${detail}`,
     loc,
     hint:
@@ -842,29 +842,29 @@ export function libUnmappableSignatureDiag(
   };
 }
 
-/** SC4004 — a mapped export is async or a generator: a synchronous ABI
+/** JSR4004 — a mapped export is async or a generator: a synchronous ABI
  * entry cannot be either. The profile's teaching arrives via the shared
- * decoration pass (the "async" shared key or an SC4004 key). */
+ * decoration pass (the "async" shared key or an JSR4004 key). */
 export function libAsyncExportDiag(
   exportName: string,
   kind: "async" | "generator",
   loc: SrcLoc,
 ): ScrDiagnostic {
   return {
-    code: "SC4004",
+    code: "JSR4004",
     message: `library export '${exportName}' is ${kind === "async" ? "an async function" : "a generator"} — a profile entry is a synchronous ABI symbol`,
     loc,
     hint: "expose a synchronous facade function and map that instead",
   };
 }
 
-/** SC4005 — the library module graph reaches event-loop or ambient-process
+/** JSR4005 — the library module graph reaches event-loop or ambient-process
  * surface (async functions, generators, timers, sockets, signals, child
  * processes, ...): async_free is a v1 REQUIREMENT, derived from the module
  * graph, never observed at runtime. */
 export function libAsyncSurfaceDiag(surface: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC4005",
+    code: "JSR4005",
     message: `library mode requires an async_free module graph, and this graph reaches ${surface}`,
     loc,
     hint:
@@ -873,7 +873,7 @@ export function libAsyncSurfaceDiag(surface: string, loc: SrcLoc): ScrDiagnostic
   };
 }
 
-/** SC4008 — the ask-5 determinism denial: the profile fences a surface by
+/** JSR4008 — the ask-5 determinism denial: the profile fences a surface by
  * its surface-manifest id, and the compiled library module graph REACHES
  * it. Minted only for manifest entries the static tier compiles (a fenced
  * surface the tier refuses anyway keeps its own code, with the fence's
@@ -889,7 +889,7 @@ export function libFenceDiag(
   teaching?: string,
 ): ScrDiagnostic {
   const diag: ScrDiagnostic = {
-    code: "SC4008",
+    code: "JSR4008",
     message: `the '${profileName}' profile fences '${surfaceId}' (${surfaceName}${surfaceCode !== undefined ? `, ${surfaceCode}` : ""}), and this library graph reaches it`,
     loc,
     hint:
@@ -900,12 +900,12 @@ export function libFenceDiag(
   return diag;
 }
 
-/** SC4007 — a mapped export whose signature keeps type parameters: every
- * compiled function is one concrete signature (the SC2005 monomorphization
+/** JSR4007 — a mapped export whose signature keeps type parameters: every
+ * compiled function is one concrete signature (the JSR2005 monomorphization
  * rule, re-anchored at the profile entry). */
 export function libGenericExportDiag(exportName: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC4007",
+    code: "JSR4007",
     message: `library export '${exportName}' is generic — a profile entry needs one concrete compiled signature`,
     loc,
     hint:
@@ -914,14 +914,14 @@ export function libGenericExportDiag(exportName: string, loc: SrcLoc): ScrDiagno
   };
 }
 
-/** SC4009 — the contract sidecar cannot be projected: a profile
+/** JSR4009 — the contract sidecar cannot be projected: a profile
  * designation names nothing the entry declares, a designated type falls
  * outside the schema's closed vocabulary, or a contract convention const
  * is malformed. The sidecar records verdicts, never guesses — anything
  * unprojectable refuses with the offending declaration named. */
 export function libSidecarDiag(detail: string, loc: SrcLoc, hint?: string): ScrDiagnostic {
   return {
-    code: "SC4009",
+    code: "JSR4009",
     message: `contract sidecar: ${detail}`,
     loc,
     hint:
@@ -932,7 +932,7 @@ export function libSidecarDiag(detail: string, loc: SrcLoc, hint?: string): ScrD
   };
 }
 
-/** SC4010 — a tabled or designated type's members gather from MORE THAN
+/** JSR4010 — a tabled or designated type's members gather from MORE THAN
  * ONE declaration site (interface merging, module augmentation, a
  * same-name exported declaration in another module): the merged member
  * order is a checker implementation detail no sidecar consumer can
@@ -940,7 +940,7 @@ export function libSidecarDiag(detail: string, loc: SrcLoc, hint?: string): ScrD
  * teaching names every contributing site. */
 export function libSidecarMergedDiag(name: string, sites: readonly string[], loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC4010",
+    code: "JSR4010",
     message: `contract sidecar: '${name}' gathers members from ${sites.length} declaration sites (${sites.join(", ")}) — a tabled type's order must derive from ONE declaration site`,
     loc,
     hint:
@@ -949,12 +949,12 @@ export function libSidecarMergedDiag(name: string, sites: readonly string[], loc
   };
 }
 
-/** SC4011 — a conditional or mapped type produces a tabled or designated
+/** JSR4011 — a conditional or mapped type produces a tabled or designated
  * type: type-level computation has no author-visible declaration order,
  * so its member order cannot be the wire contract. */
 export function libSidecarComputedDiag(name: string, which: "conditional" | "mapped", loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC4011",
+    code: "JSR4011",
     message: `contract sidecar: '${name}' is produced by a ${which} type — a tabled or designated type needs literal, declaration-ordered members`,
     loc,
     hint:
@@ -962,7 +962,7 @@ export function libSidecarComputedDiag(name: string, which: "conditional" | "map
       "checker evaluation, not source — spell the union's arms (or the record's fields) literally in one declaration",
   };
 }
-/** SC4012 — the library-mode host-contract violation trap a generated
+/** JSR4012 — the library-mode host-contract violation trap a generated
  * entry wrapper raises when an inbound value falls outside its marshalling
  * class's f64-exact range: a bytes buffer's declared length past 2^53−1
  * (no real buffer), or an i64/u64 parameter past ±(2^53−1) (ask 4 — the
@@ -973,10 +973,10 @@ export function libSidecarComputedDiag(name: string, which: "conditional" | "map
  * the wrapper delivers through the panic sink, alongside the trapping
  * export's C symbol and the profile's teaching and remediation text for
  * this code when the profile supplies them. */
-export const LIB_INBOUND_BYTES_TRAP_CODE = "SC4012";
+export const LIB_INBOUND_BYTES_TRAP_CODE = "JSR4012";
 
-/** SC4013–SC4019 — the library-mode runtime detected-trap family. RUNTIME
- * codes like SC4012, never compile-time refusals: every trap the runtime
+/** JSR4013–JSR4019 — the library-mode runtime detected-trap family. RUNTIME
+ * codes like JSR4012, never compile-time refusals: every trap the runtime
  * DETECTS in library mode reaches the panic sink as a structured
  * trap-teaching message (library/trap-teaching.ts's encoding), assembled by
  * the library trap funnel (scr_library.c) with the baseline human line
@@ -985,27 +985,27 @@ export const LIB_INBOUND_BYTES_TRAP_CODE = "SC4012";
  * the program TU's overlay table. The kinds are the runtime's ACTUAL trap
  * sites, classified by the funnel over the sites' message conventions:
  *
- *   SC4013  escaped exception at an entry (the "Uncaught ..." renderer,
+ *   JSR4013  escaped exception at an entry (the "Uncaught ..." renderer,
  *           scr_library_check_exc — declared entries do not throw)
- *   SC4014  range trap ("scriptc: RangeError: ...": array/typed-array
+ *   JSR4014  range trap ("js-rust: RangeError: ...": array/typed-array
  *           index out of bounds, pop() on empty, invalid count value)
- *   SC4015  type trap ("scriptc: TypeError: ...": a keyed read miss on a
+ *   JSR4015  type trap ("js-rust: TypeError: ...": a keyed read miss on a
  *           result type that cannot say undefined)
- *   SC4016  syntax trap ("scriptc: SyntaxError: ...": invalid regular
+ *   JSR4016  syntax trap ("js-rust: SyntaxError: ...": invalid regular
  *           expression at runtime construction)
- *   SC4017  out of memory ("scriptc: out of memory")
- *   SC4018  internal invariant failure ("scriptc: internal error: ...")
- *   SC4019  other detected trap (the family's residual: environment
+ *   JSR4017  out of memory ("js-rust: out of memory")
+ *   JSR4018  internal invariant failure ("js-rust: internal error: ...")
+ *   JSR4019  other detected trap (the family's residual: environment
  *           failures like getcwd/os lookups, unsupported regex
  *           operations, circular-structure conversion, the RC audit)
- *   SC4025  host callback invoked before registration ("scriptc: library
+ *   JSR4025  host callback invoked before registration ("js-rust: library
  *           callback ...": compiled code reached a profile-declared
  *           callback channel the host never registered through the
  *           profile's callback_register_symbol — a host-contract story
- *           like SC4012, but the trap site is inside compiled code, so
+ *           like JSR4012, but the trap site is inside compiled code, so
  *           the funnel assembles it and field 2 names the entry the
  *           host called)
- *   SC4026  library ABI entry invoked from a host callback ("scriptc:
+ *   JSR4026  library ABI entry invoked from a host callback ("js-rust:
  *           library entry ..."): the callback-time guard poisons the
  *           affected instance and the funnel assembles the attempted inner
  *           ABI symbol in field 2
@@ -1015,18 +1015,18 @@ export const LIB_INBOUND_BYTES_TRAP_CODE = "SC4012";
  * family (profile overlay filtering); the funnel's classification table in
  * scr_library.c is the runtime face — keep the two in step. */
 export const LIB_RUNTIME_TRAP_CODES = [
-  "SC4013",
-  "SC4014",
-  "SC4015",
-  "SC4016",
-  "SC4017",
-  "SC4018",
-  "SC4019",
-  "SC4025",
-  "SC4026",
+  "JSR4013",
+  "JSR4014",
+  "JSR4015",
+  "JSR4016",
+  "JSR4017",
+  "JSR4018",
+  "JSR4019",
+  "JSR4025",
+  "JSR4026",
 ] as const;
 
-/** SC4024 — a host-callback reference the profile cannot serve. Library
+/** JSR4024 — a host-callback reference the profile cannot serve. Library
  * mode maps signature-only ambient function declarations onto the
  * profile's declared callback channels (the outbound seam: compiled code
  * delivers bytes and scalars to the embedder synchronously). When the
@@ -1035,10 +1035,10 @@ export const LIB_RUNTIME_TRAP_CODES = [
  * signature does not fit the channel's declared classes — is a refusal,
  * never an inert ReferenceError lowering: the author reached for the
  * host seam and the profile does not provide it. Decorated with the
- * profile's SC4024 teaching text like every library refusal. */
+ * profile's JSR4024 teaching text like every library refusal. */
 export function libCallbackDiag(name: string, detail: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC4024",
+    code: "JSR4024",
     message: `library callback '${name}' cannot be compiled: ${detail}`,
     loc,
     hint:
@@ -1049,16 +1049,16 @@ export function libCallbackDiag(name: string, detail: string, loc: SrcLoc): ScrD
       "abi.callback_register_symbol before calling any entry that can reach the channel",
   };
 }
-/** SC4020 — a bare npm specifier in a library graph naming a package that
+/** JSR4020 — a bare npm specifier in a library graph naming a package that
  * fails the npm-static eligibility bar (own .d.ts, unminified shipped JS,
  * no build-transform markers) or whose static compilation the preflight
  * had to refuse. Library mode is STATIC-OR-REFUSE by construction: the
  * island/dynamic tier the executable lane falls back to does not exist on
- * this path (SC4006's ground), so the refusal names the package, the
+ * this path (JSR4006's ground), so the refusal names the package, the
  * specific bar it missed, and the remedy. */
 export function libNpmIneligibleDiag(pkg: string, reason: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC4020",
+    code: "JSR4020",
     message: `library mode compiles npm packages statically or not at all, and '${pkg}' cannot compile statically: ${reason}`,
     loc,
     hint:
@@ -1066,7 +1066,7 @@ export function libNpmIneligibleDiag(pkg: string, reason: string, loc: SrcLoc): 
   };
 }
 
-/** SC4021/SC4022/SC4023 — the ask-4 integer-boundary refusals, one code
+/** JSR4021/JSR4022/JSR4023 — the ask-4 integer-boundary refusals, one code
  * per failed obligation (the §2.4 check order picks exactly one). Every
  * refusal carries the teaching triple: the SLOT (its sidecar slot path +
  * the declared class), the FAILED OBLIGATION with the observed evidence
@@ -1083,7 +1083,7 @@ export function libIntBoundaryDiag(
   fix: string,
   loc: SrcLoc,
 ): ScrDiagnostic {
-  const code = obligation === "representability" ? "SC4021" : obligation === "wholeness" ? "SC4022" : "SC4023";
+  const code = obligation === "representability" ? "JSR4021" : obligation === "wholeness" ? "JSR4022" : "JSR4023";
   return {
     code,
     message: `integer slot '${path}' (${cls}) cannot be proven — ${obligation} failed: ${detail}`,
@@ -1094,7 +1094,7 @@ export function libIntBoundaryDiag(
 
 export function iceDiag(message: string, loc: SrcLoc): ScrDiagnostic {
   return {
-    code: "SC9001",
+    code: "JSR9001",
     message: `internal compiler error: ${message} — please report this`,
     loc,
   };

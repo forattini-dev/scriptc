@@ -2,9 +2,9 @@ const tls = require('node:tls');
 const fs = require('node:fs');
 const path = require('node:path');
 const base = path.join(__dirname, '../../fixtures/server/certs');
-const certificate = process.env.SCRIPTC_TLS_REPEATED === '1' ? path.join(__dirname, 'repeated.pem') : path.join(base, 'localhost.pem');
+const certificate = process.env.JS_RUST_TLS_REPEATED === '1' ? path.join(__dirname, 'repeated.pem') : path.join(base, 'localhost.pem');
 const options = {key:fs.readFileSync(path.join(base, 'localhost-key.pem')), cert:fs.readFileSync(certificate)};
-if (process.env.SCRIPTC_TLS_ONLY_12 === '1') {
+if (process.env.JS_RUST_TLS_ONLY_12 === '1') {
   options.minVersion = 'TLSv1.2';
   options.maxVersion = 'TLSv1.2';
   options.ciphers = 'ECDHE-ECDSA-AES256-GCM-SHA384';

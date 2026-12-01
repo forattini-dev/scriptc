@@ -22,7 +22,7 @@ dispatch is repaired and the compiler/CLI build passed.
 The second correction represents typed failures and defects separately in
 the fiber's outcome. Defects now unwind through ensuring and write-permit
 cleanup; catchCause observes them, while ordinary failure recovery does not.
-Scriptc throws inside callbacks and rejected Effect.promise values preserve
+js-rust throws inside callbacks and rejected Effect.promise values preserve
 their payload as defects. Genuine Rust implementation panics still propagate.
 Corpus 3010 passes against Node, including finalization, recovery boundaries,
 string throws, rejected Error values, and permit release after a defect.

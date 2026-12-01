@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-const root = process.env.SCRIPTC_AUDIT_COMPILER || '/tmp/scriptc-redcode-identity-20260913';
-const out = process.env.SCRIPTC_AUDIT_OUTPUT || '/tmp/scriptc-dependency-compliance-20260913';
+const root = process.env.JS_RUST_AUDIT_COMPILER || '/tmp/js-rust-redcode-identity-20260913';
+const out = process.env.JS_RUST_AUDIT_OUTPUT || '/tmp/js-rust-dependency-compliance-20260913';
 const { resolveBareModule, clearResolveCaches } = await import(root + '/packages/compiler/src/frontend/resolve.ts');
 const { setNpmStaticPackages } = await import(root + '/packages/compiler/src/frontend/npm-static.ts');
 const { RUNTIME_TARGETS, setActiveRuntimeTarget } = await import(root + '/packages/compiler/src/compat/runtime-target.ts');
@@ -16,7 +16,7 @@ setNpmStaticPackages([]);
 for (const p of packages) {
   const observations = imports.filter((e: any) => e.category === 'package' && e.packageRoot === p.root);
   const parents = relations.filter((e: any) => e.installedRoot === p.root);
-  const contexts = [...new Set<string>(parents.map((p: any) => path.join(p.from, '__scriptc_audit__.ts')))];
+  const contexts = [...new Set<string>(parents.map((p: any) => path.join(p.from, '__js_rust_audit__.ts')))];
   const probes: any[] = [];
   for (const from of contexts) {
     const target = from.includes('/red-skills/') ? 'node24' : 'bun';

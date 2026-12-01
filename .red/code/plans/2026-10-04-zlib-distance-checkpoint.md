@@ -4,7 +4,7 @@ The original redwall PNG codec now compiles to a stable Rust binary with `execut
 
 ## Generic correction
 
-Node's level-6 slow compressor rejects three-byte matches at distances greater than 4096 bytes even with its default strategy. The opt-in `scriptc-node-level6` path in vendored zlib-rs omitted that `TOO_FAR` heuristic. The fix restores it only for that feature and level; filtered-strategy behavior and other compression levels are unchanged. There are no package names, file-format checks, input fingerprints, new engine dependencies or external FFI in the implementation.
+Node's level-6 slow compressor rejects three-byte matches at distances greater than 4096 bytes even with its default strategy. The opt-in `js-rust-node-level6` path in vendored zlib-rs omitted that `TOO_FAR` heuristic. The fix restores it only for that feature and level; filtered-strategy behavior and other compression levels are unchanged. There are no package names, file-format checks, input fingerprints, new engine dependencies or external FFI in the implementation.
 
 The pinned Node 24.15.0 source documents the heuristic in `deps/zlib/deflate.c`. Both locally installed Node versions produce the same reduced vectors. Local Node 26.10.0 is not the project's exact 26.8.1 pin.
 

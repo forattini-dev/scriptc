@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 
 test("tracked frontend reads invalidate on byte edits", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const file = join(dir, "entry.ts");
   await writeFile(file, "export const answer = 1;\n");
@@ -36,7 +36,7 @@ test("tracked frontend reads invalidate on byte edits", async () => {
 });
 
 test("failed frontend reads invalidate when the same file becomes readable", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const file = join(dir, "unreadable.ts");
   await writeFile(file, "export const repaired = true;\n");
@@ -58,7 +58,7 @@ test("failed frontend reads invalidate when the same file becomes readable", asy
 });
 
 test("failed resolution candidates invalidate when a file appears", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const candidate = join(dir, "dependency.ts");
 
@@ -72,7 +72,7 @@ test("failed resolution candidates invalidate when a file appears", async () => 
 });
 
 test("a candidate appearing during the frontend prevents cache publication", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const candidate = join(dir, "dependency.ts");
 
@@ -96,7 +96,7 @@ test("an opaque host query can decline frontend cache publication", () => {
 });
 
 test("directory enumeration invalidates workspace discovery", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const packages = join(dir, "packages");
   await mkdir(packages);
@@ -109,7 +109,7 @@ test("directory enumeration invalidates workspace discovery", async () => {
 });
 
 test("compiler outputs do not invalidate a fresh output directory", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const generatedRoot = join(dir, "generated");
   const outDir = join(generatedRoot, "nested");
@@ -137,7 +137,7 @@ test("compiler outputs do not invalidate a fresh output directory", async () => 
 });
 
 test("failed directory enumeration invalidates when the operation starts succeeding", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const packages = join(dir, "packages");
   await writeFile(packages, "not a directory\n");
@@ -154,7 +154,7 @@ test("failed directory enumeration invalidates when the operation starts succeed
 });
 
 test("failed directory enumeration invalidates when access is restored", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-inputs-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-inputs-"));
   scratch.push(dir);
   const packages = join(dir, "packages");
   await mkdir(packages);

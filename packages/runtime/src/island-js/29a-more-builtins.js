@@ -4,7 +4,7 @@
    * the operations fence at the call through the module's own error
    * channel. */
   const fenced = (what) => () => {
-    const e = new Error(what + ' is not supported in the scriptc island yet');
+    const e = new Error(what + ' is not supported in the js-rust island yet');
     e.code = 'ERR_NOT_SUPPORTED';
     throw e;
   };

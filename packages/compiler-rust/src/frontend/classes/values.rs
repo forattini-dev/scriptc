@@ -1013,7 +1013,7 @@ impl Lowerer<'_> {
     pub(in crate::frontend) fn class_expression(&mut self, node: Node) -> Result<Expr, String> {
         // `const Mixin = klass => class extends klass { ... }` (Effect's
         // Pipeable): a class whose base is a function parameter has no
-        // native layout. Evaluating it throws SC1031; a module that only
+        // native layout. Evaluating it throws JSR1031; a module that only
         // defines the mixin still runs. A class declaration with a parameter
         // base (readable-stream's `createErrorType`) keeps its inventoried
         // layout.

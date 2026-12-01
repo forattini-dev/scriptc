@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust dynamic String.prototype.indexOf coerces its search value", async () => {
   const fixture = resolve("tests/corpus/2818-dyn-string-indexof-coercion.cjs");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-dyn-string-indexof-coercion-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-dyn-string-indexof-coercion-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ test("Rust dynamic String.prototype.indexOf coerces its search value", async () 
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(node.stdout).toBe("6\n");

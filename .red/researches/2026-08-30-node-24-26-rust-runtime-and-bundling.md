@@ -2,15 +2,15 @@
 
 Date: 2026-08-30
 Query: Inventory the final Node 24 and current Node 26 API surfaces, determine how their classes should map to the Rust runtime, identify useful native paths for Undici/Axios/Express, and evaluate bundling the complete dependency graph before native compilation.
-Scope: Official Node.js 24.20.0 and 26.8.1 documentation, official Undici documentation, official Rollup and esbuild documentation, and the current scriptc Rust compiler/runtime. This is an architectural and prioritisation report; it does not claim that every documented Node class is already supported.
+Scope: Official Node.js 24.20.0 and 26.8.1 documentation, official Undici documentation, official Rollup and esbuild documentation, and the current js-rust Rust compiler/runtime. This is an architectural and prioritisation report; it does not claim that every documented Node class is already supported.
 
 ## Executive Summary
 
 The right target is not one independent Rust implementation per JavaScript class. The official documentation currently exposes 266 documented class identities in Node 24 and 277 in Node 26. After normalising documentation-only namespace and inheritance-name changes, the inventories contain 223 and 234 unique class names respectively. Most classes are facades over a much smaller set of behaviours: byte storage, events, promises, scheduling, streams, URL parsing, filesystem handles, sockets/TLS, HTTP dispatch, cryptography, compression, and process isolation.
 
-scriptc already has Rust modules for the most valuable shared primitives: bytes, events, promises, timers/event loop, URL values, readable/writable/duplex/transform streams, filesystem, HTTP client/agent, TLS, crypto, zlib, child processes, UDP, FFI, and diagnostics channels. The next phase should therefore close observable semantic gaps in those cores and add thin public projections for Node classes, not create a second runtime hierarchy. The new one-shot `crypto.hash()` lowering is the first completed slice of this approach.
+js-rust already has Rust modules for the most valuable shared primitives: bytes, events, promises, timers/event loop, URL values, readable/writable/duplex/transform streams, filesystem, HTTP client/agent, TLS, crypto, zlib, child processes, UDP, FFI, and diagnostics channels. The next phase should therefore close observable semantic gaps in those cores and add thin public projections for Node classes, not create a second runtime hierarchy. The new one-shot `crypto.hash()` lowering is the first completed slice of this approach.
 
-Bundling is useful, but feeding a JavaScript bundle back into the TypeScript frontend as the canonical source is the wrong default: it can erase type information, rewrite module boundaries and names, and make diagnostics less faithful. The recommended design is typed graph linking inside scriptc: let the TypeScript compiler build and check the original source graph, lower each reachable module into typed scriptc IR, eliminate unreachable modules/exports there, and link that graph into one Rust program. Rollup or esbuild can be optional graph-discovery/compatibility tools and useful prototype oracles, but should not replace the typed frontend.
+Bundling is useful, but feeding a JavaScript bundle back into the TypeScript frontend as the canonical source is the wrong default: it can erase type information, rewrite module boundaries and names, and make diagnostics less faithful. The recommended design is typed graph linking inside js-rust: let the TypeScript compiler build and check the original source graph, lower each reachable module into typed js-rust IR, eliminate unreachable modules/exports there, and link that graph into one Rust program. Rollup or esbuild can be optional graph-discovery/compatibility tools and useful prototype oracles, but should not replace the typed frontend.
 
 ## Official Sources
 
@@ -57,7 +57,7 @@ The two normalised removals are deprecated `assert.CallTracker` and legacy `Slow
 
 The inventory should be mapped by behavioural kernel:
 
-| Kernel | Public facades | Existing scriptc Rust base | Next useful work |
+| Kernel | Public facades | Existing js-rust Rust base | Next useful work |
 |---|---|---|---|
 | Bytes and encodings | `Buffer`, typed arrays, `Blob`, `File`, text encoders/decoders | `bytes.rs`, `bytes_encoding.rs`, `text_decoder.rs` | Finish aliasing, slicing, transfer/copy, encoding errors, and web body conversions. |
 | Events and cancellation | `EventEmitter`, `EventTarget`, `Event`, `AbortController`, `AbortSignal` | `event_emitter.rs`, event loop and promises | Unify listener bookkeeping and add abort propagation to timers, streams, and HTTP. |
@@ -68,13 +68,13 @@ The inventory should be mapped by behavioural kernel:
 | Filesystem | `FileHandle`, `Dir`, `Dirent`, streams, stats; Node 26 VFS provider classes | filesystem modules and `rustix` | Stabilise ordinary `fs` first; model VFS as a provider trait only in the Node 26 experimental profile. |
 | Compression | zlib streams and convenience functions; Node 26 ZIP classes | `zlib.rs`, `flate2` | Complete gzip/deflate stream parity before experimental ZIP containers. |
 | Process and isolation | child processes, workers, VM, WASI | child-process modules; dynamic island support | Keep child-process support incremental; treat workers/VM/WASI as distinct execution models, not ordinary objects. |
-| Native boundary | Node-API/C++ addons and Node 26 `DynamicLibrary` | Rust FFI compiler/runtime modules | Keep scriptc's typed FFI as the primary contract; Node 26 `node:ffi` is a separate, explicitly enabled compatibility facade. |
+| Native boundary | Node-API/C++ addons and Node 26 `DynamicLibrary` | Rust FFI compiler/runtime modules | Keep js-rust's typed FFI as the primary contract; Node 26 `node:ffi` is a separate, explicitly enabled compatibility facade. |
 
 Every maintained compiler/runtime source file remains below 1,200 lines for readability. This is a per-file organisation constraint, not a cap on total runtime functionality or on generated output.
 
 ## Undici, Axios, and Express
 
-Node documents that its global Fetch implementation is based on Undici and that custom dispatchers must follow Undici's `Dispatcher` contract. Undici's own model is particularly suitable for a native kernel: an `Agent` routes by origin and lazily reuses a per-origin `Pool` or `Client`; a `Pool` owns multiple clients for one origin. scriptc should recognise these stable shapes and lower them to one Rust dispatcher/pool implementation instead of compiling the library's connection machinery object by object.
+Node documents that its global Fetch implementation is based on Undici and that custom dispatchers must follow Undici's `Dispatcher` contract. Undici's own model is particularly suitable for a native kernel: an `Agent` routes by origin and lazily reuses a per-origin `Pool` or `Client`; a `Pool` owns multiple clients for one origin. js-rust should recognise these stable shapes and lower them to one Rust dispatcher/pool implementation instead of compiling the library's connection machinery object by object.
 
 The optimisation layers should be ordered as follows:
 
@@ -89,10 +89,10 @@ Axios and Express optimisations must be opt-in semantic lowerings selected from 
 
 Rollup can combine an entry graph into a single output and statically exclude unused ESM code. CommonJS requires a plugin. esbuild can bundle literal and glob-resolvable imports, but preserves import forms it cannot resolve at compile time; its declaration-level tree shaking is strongest for ESM and does not provide the same result for CommonJS.
 
-Those properties make both tools useful experiments, but neither solves scriptc's central requirement by itself. The desired pipeline is:
+Those properties make both tools useful experiments, but neither solves js-rust's central requirement by itself. The desired pipeline is:
 
 1. Resolve the project with TypeScript and Node package rules, retaining source files, symbols, types, package conditions, and diagnostics.
-2. Lower reachable modules into typed scriptc IR while retaining module identity and source locations.
+2. Lower reachable modules into typed js-rust IR while retaining module identity and source locations.
 3. Link module bindings, side effects, CommonJS wrappers, dynamic-import boundaries, assets, and native builtins explicitly.
 4. Eliminate unreachable modules and exports on the typed IR graph.
 5. Generate one Rust crate/program and let Cargo/LLVM perform native dead-code elimination and linking.

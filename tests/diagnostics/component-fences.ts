@@ -1,4 +1,4 @@
-// SC2009: supported shapes over a component type outside its slot — the
+// JSR2009: supported shapes over a component type outside its slot — the
 // container is not the blocker, and each message names the component.
 
 // Map keys are limited to numbers and strings.

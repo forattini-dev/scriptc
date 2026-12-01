@@ -252,7 +252,7 @@ describe("LLVM backend declares match scr_runtime.h prototypes", () => {
       .toContain(`void ${RUNTIME_ABI_MARKER}(void) {}`);
   });
   test("ScrBytes structural type matches the C runtime layout", async () => {
-    const outDir = await mkdtemp(join(tmpdir(), "scriptc-llvm-layout-"));
+    const outDir = await mkdtemp(join(tmpdir(), "js-rust-llvm-layout-"));
     const cPath = join(outDir, "scr-bytes-layout.c");
     const objectPath = join(outDir, "scr-bytes-layout.o");
     await writeFile(
@@ -349,7 +349,7 @@ _Static_assert(offsetof(ScrBytes, backing) == 32, "LLVM ScrBytes.backing offset 
     const failures: string[] = [];
     const seen = new Set<string>();
     for (const fixture of EMIT_FIXTURES) {
-      const outDir = await mkdtemp(join(tmpdir(), "scriptc-llvm-abi-"));
+      const outDir = await mkdtemp(join(tmpdir(), "js-rust-llvm-abi-"));
       const res = await compile(join(corpusDir, fixture), {
         outPath: join(outDir, "program"),
         outDir,

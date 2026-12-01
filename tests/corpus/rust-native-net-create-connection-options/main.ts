@@ -1,6 +1,6 @@
 // Recker's MCP tcping tool times TCP connects with
 // `createConnection({ host, port, timeout })`. The idle timeout emits
-// 'timeout' (it does not close the socket). Unported options throw SC1031
+// 'timeout' (it does not close the socket). Unported options throw JSR1031
 // natively (`node main.ts nodelay`).
 import { createConnection } from 'node:net';
 import { createServer } from 'node:http';

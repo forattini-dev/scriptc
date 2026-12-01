@@ -46,16 +46,16 @@ importers:
 
   packages/cli:
     dependencies:
-      '@scriptc/compiler':
+      '@js-rust/compiler':
         specifier: workspace:*
         version: link:../compiler
 
   packages/compiler:
     dependencies:
-      '@scriptc/runtime':
+      '@js-rust/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@scriptc/runtime-rust':
+      '@js-rust/runtime-rust':
         specifier: workspace:*
         version: link:../runtime-rust
       semver:
@@ -72,49 +72,49 @@ importers:
         specifier: 7.7.1
         version: 7.7.1
     optionalDependencies:
-      '@scriptc/llvm-darwin-arm64':
+      '@js-rust/llvm-darwin-arm64':
         specifier: workspace:*
         version: link:../llvm-darwin-arm64
-      '@scriptc/llvm-darwin-x64':
+      '@js-rust/llvm-darwin-x64':
         specifier: workspace:*
         version: link:../llvm-darwin-x64
-      '@scriptc/llvm-linux-arm64-gnu':
+      '@js-rust/llvm-linux-arm64-gnu':
         specifier: workspace:*
         version: link:../llvm-linux-arm64-gnu
-      '@scriptc/llvm-linux-arm64-musl':
+      '@js-rust/llvm-linux-arm64-musl':
         specifier: workspace:*
         version: link:../llvm-linux-arm64-musl
-      '@scriptc/llvm-linux-x64-gnu':
+      '@js-rust/llvm-linux-x64-gnu':
         specifier: workspace:*
         version: link:../llvm-linux-x64-gnu
-      '@scriptc/llvm-linux-x64-musl':
+      '@js-rust/llvm-linux-x64-musl':
         specifier: workspace:*
         version: link:../llvm-linux-x64-musl
-      '@scriptc/llvm-win32-x64-msvc':
+      '@js-rust/llvm-win32-x64-msvc':
         specifier: workspace:*
         version: link:../llvm-win32-x64-msvc
-      '@scriptc/runtime-darwin-arm64':
+      '@js-rust/runtime-darwin-arm64':
         specifier: workspace:*
         version: link:../runtime-darwin-arm64
-      '@scriptc/runtime-darwin-x64':
+      '@js-rust/runtime-darwin-x64':
         specifier: workspace:*
         version: link:../runtime-darwin-x64
-      '@scriptc/runtime-linux-arm64-gnu':
+      '@js-rust/runtime-linux-arm64-gnu':
         specifier: workspace:*
         version: link:../runtime-linux-arm64-gnu
-      '@scriptc/runtime-linux-arm64-musl':
+      '@js-rust/runtime-linux-arm64-musl':
         specifier: workspace:*
         version: link:../runtime-linux-arm64-musl
-      '@scriptc/runtime-linux-x64-gnu':
+      '@js-rust/runtime-linux-x64-gnu':
         specifier: workspace:*
         version: link:../runtime-linux-x64-gnu
-      '@scriptc/runtime-linux-x64-musl':
+      '@js-rust/runtime-linux-x64-musl':
         specifier: workspace:*
         version: link:../runtime-linux-x64-musl
-      '@scriptc/runtime-wasm32-wasi':
+      '@js-rust/runtime-wasm32-wasi':
         specifier: workspace:*
         version: link:../runtime-wasm32-wasi
-      '@scriptc/runtime-win32-x64-msvc':
+      '@js-rust/runtime-win32-x64-msvc':
         specifier: workspace:*
         version: link:../runtime-win32-x64-msvc
 

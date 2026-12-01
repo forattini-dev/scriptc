@@ -1,5 +1,5 @@
 {
-  "name": "scriptc-cjs-self",
+  "name": "js-rust-cjs-self",
   "type": "commonjs",
   "exports": {
     "./lib": "./lib.cjs"

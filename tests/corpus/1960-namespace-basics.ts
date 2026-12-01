@@ -3,7 +3,7 @@
 // compile time to qualified bindings, namespace bodies run at module init
 // in source order (declaration-time side effects included), and merged
 // blocks contribute to one namespace. Qualified references only — Node's
-// transform does not bind bare exported names across blocks, and scriptc
+// transform does not bind bare exported names across blocks, and js-rust
 // fences those instead of diverging.
 namespace Counter {
   export const start = 10;

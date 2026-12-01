@@ -8,7 +8,7 @@ import { compile } from "../src/index.js";
 const run = promisify(execFile);
 
 test("checked homogeneous tuple views validate arrays and preserve extra positions", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-tuple-check-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-tuple-check-"));
   const entry = join(dir, "main.ts");
   await writeFile(entry, `
 const source: string[] = ["a", "b"];
@@ -33,7 +33,7 @@ export {};
   expect(result.ok, result.ok ? entry : JSON.stringify(result.diagnostics)).toBe(true);
   if (!result.ok) return;
   expect(result.execution.engine).toBe("none");
-  const outcome = await run(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } });
+  const outcome = await run(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } });
   expect(outcome.stdout).toBe('identity true true changed\nlength 3 ["changed","b","extra"]\narity true\nelement true\ncontainer true\n');
   expect(outcome.stderr).toBe("");
 }, 120_000);

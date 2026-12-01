@@ -11,7 +11,7 @@ export function emitIslandValue(value: string, context: RustIslandValueContext, 
   // its result the same way an argument crosses. One level deep: a
   // callback answering a function is a boundary refusal.
   const callback = depth > 0
-    ? `runtime::throw_error_code("a callback crossing into the island answered a function (nested callbacks stay island-side)".to_owned(), "SC3001")`
+    ? `runtime::throw_error_code("a callback crossing into the island answered a function (nested callbacks stay island-side)".to_owned(), "JSR3001")`
     // The host function carries the closure's declared arity: libraries
     // branch on `fn.length` (solid's `createRoot` only hands a disposer
     // to callbacks declaring one).
@@ -66,6 +66,6 @@ export function emitIslandValue(value: string, context: RustIslandValueContext, 
         `sc_island_promise }, `
       : "") +
     `sc_value if sc_dyn_typeof(sc_value).as_ref() == "function" => ${callback}, ` +
-    `_ => runtime::throw_error_code("embedded module call argument is outside the JSON-safe island subset".to_owned(), "SC3001"), ` +
+    `_ => runtime::throw_error_code("embedded module call argument is outside the JSON-safe island subset".to_owned(), "JSR3001"), ` +
     `}`;
 }

@@ -40,15 +40,15 @@ function fixture(): IrModule {
 test("Rust dynamic adapters flatten a typed rest array before calling another boxed signature", async () => {
   const module = fixture();
   expect(validateModule(module)).toEqual([]);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-rest-adapter-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-rest-adapter-"));
   try {
     const sourcePath = join(directory, "program.rs");
     const outPath = join(directory, process.platform === "win32" ? "program.exe" : "program");
     await writeFile(sourcePath, emitRustModule(module));
     await compileRust({ sourcePath, outPath, optimization: "dev", runtimeFeatures: [], allowEngine: false });
-    const expected = await execute(process.env["SCRIPTC_NODE_ORACLE"] ?? process.execPath,
+    const expected = await execute(process.env["JS_RUST_NODE_ORACLE"] ?? process.execPath,
       ["-e", "const sum = (a, b) => a + b; const call = (...items) => sum(...items); console.log(call(7, 8));"]);
-    const actual = await execute(outPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } });
+    const actual = await execute(outPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } });
     expect(actual).toEqual(expected);
   } finally {
     await rm(directory, { recursive: true, force: true });

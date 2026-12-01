@@ -12,7 +12,7 @@
  *
  * Special mode: --crash-repeat / --crash-repeat-inf call
  * scr_str_repeat with an invalid count and must abort() after printing
- * "scriptc: RangeError: Invalid count value" (checked by string.test.ts).
+ * "js-rust: RangeError: Invalid count value" (checked by string.test.ts).
  *
  * Exit 0 = all pass; prints each mismatch (capped) and exits 1 otherwise.
  */

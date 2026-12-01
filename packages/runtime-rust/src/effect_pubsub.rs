@@ -15,7 +15,7 @@ pub struct PubSubState {
 fn pubsub_of(handle: &JsEffect) -> Rc<RefCell<PubSubState>> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::PubSub(state)) => state.clone(),
-        _ => throw_error("scriptc: a PubSub handle was expected".to_owned()),
+        _ => throw_error("js-rust: a PubSub handle was expected".to_owned()),
     })
 }
 

@@ -34,8 +34,8 @@
       versions: { node: host.versions()[0], openssl: host.versions()[1] },
       pid: host.pid(),
       ppid: 0,
-      title: 'scriptc',
-      argv0: 'scriptc',
+      title: 'js-rust',
+      argv0: 'js-rust',
       release: { name: 'node' },
       config: { variables: {} },
       allowedNodeEnvironmentFlags: new Set(),
@@ -97,7 +97,7 @@
      * friends call it at module evaluation for their mode defaults); the
      * setter form is a loud fence, not a silent lie. */
       umask: (mask) => {
-        if (mask !== undefined) throw new Error('process.umask(mask) is not supported in the scriptc island (the read-only form works)');
+        if (mask !== undefined) throw new Error('process.umask(mask) is not supported in the js-rust island (the read-only form works)');
         return host.umask();
       },
       memoryUsage: Object.assign(() => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 }), { rss: () => 0 }),

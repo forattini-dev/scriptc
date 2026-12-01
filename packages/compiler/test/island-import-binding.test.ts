@@ -10,7 +10,7 @@ import { nodeOracleExecutable } from "../../../tests/harness/oracle-environment.
 const execFileAsync = promisify(execFile);
 
 test.each(["named", "default"])("missing %s island export fails before the target evaluates", async (kind) => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-import-binding-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-import-binding-"));
   try {
     const pkg = join(directory, "node_modules", "binding-probe");
     await mkdir(pkg, { recursive: true });
@@ -32,7 +32,7 @@ test.each(["named", "default"])("missing %s island export fails before the targe
     });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
     await expect(execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     })).rejects.toMatchObject({ code: 1, stdout: "", stderr: `Uncaught ${message}\n` });
   } finally {
     await rm(directory, { recursive: true, force: true });

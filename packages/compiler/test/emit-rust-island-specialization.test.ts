@@ -12,7 +12,7 @@ const execFileAsync = promisify(execFile);
 // The same operations must work over native dynamic values and engine handles.
 // Explicit eval in the second build selects a realm without changing the data.
 test.each([false, true])("Rust dynamic specializations preserve semantics with engine=%s", async (engine) => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-specialization-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-specialization-"));
   const entry = join(dir, "main.ts");
   const source = `
 const value: any = { count: 42 };
@@ -38,7 +38,7 @@ console.log(Number.isInteger(text), Number.isSafeInteger(text));
   if (engine) expect(["boa", "v8"]).toContain(result.execution.engine);
   else expect(result.execution.engine).toBe("none");
   const rust = await execFileAsync(result.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);

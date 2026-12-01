@@ -17,7 +17,7 @@ export function nodeOracleExecutable(
   env: NodeJS.ProcessEnv = process.env,
   hostExecutable: string = process.execPath,
 ): string {
-  return env["SCRIPTC_NODE_ORACLE"] || hostExecutable;
+  return env["JS_RUST_NODE_ORACLE"] || hostExecutable;
 }
 
 /** The argv prefix for TypeScript syntax that needs a runtime transform.

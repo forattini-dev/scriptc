@@ -10,7 +10,7 @@ import { isRelativeSpecifier, isWorkspacePackageName, registerWorkspacePackage, 
 
 /* Finding 5: tsgo's strict CommonJS modeling fires checker codes on JS
  * shapes 5.9.3 accepted, and the real hazards those shapes carry are fenced
- * by scriptc's OWN analysis, never by these codes — so for JS FILES ONLY
+ * by js-rust's OWN analysis, never by these codes — so for JS FILES ONLY
  * they join the relaxation (TS sources keep the full gate; the order-parity
  * harness holds both lanes to identical verdicts, so a case where 5.9.3
  * itself raises one of these on a JS file would fail there, not slip by):
@@ -120,7 +120,7 @@ export function checkPreflightTypes(load: LoadResult): ScrDiagnostic[] {
    * even when the module is declared with the callable `export =` shape —
    * 5.9.3 bound the callable value directly, so `import * as a from
    * "node:assert"; a(x)` typechecked there and draws TS2349 here. Those
-   * callable module objects are scriptc's OWN declared surface, and calls
+   * callable module objects are js-rust's OWN declared surface, and calls
    * through the namespace binding are fenced per site by the lowering (the
    * assert-fences fixture pins the wording), so tsgo's extra TS2349 on
    * exactly those callees — an identifier that is a namespace-import
@@ -152,7 +152,7 @@ export function checkPreflightTypes(load: LoadResult): ScrDiagnostic[] {
    * author cannot fix it, and the JS design already names where inference
    * gaps land: the per-statement runtime fences (trust-but-verify — a
    * statement the checker could not prove compiles to its honest trap,
-   * never to a silent guess). scriptc's OWN SC1xxx fences in those files
+   * never to a silent guess). js-rust's OWN SC1xxx fences in those files
    * still count — preflight structure problems mark the package an
    * offender and it falls back to the island. */
   const npmStaticFileSuppressed = (d: ts.Diagnostic): boolean =>
@@ -244,7 +244,7 @@ export function checkPreflightTypes(load: LoadResult): ScrDiagnostic[] {
       return resolveRelativeAsset(sf.fileName, spec) !== null || resolveBareAsset(sf.fileName, spec) !== null;
     };
     // TS2578 (unused '@ts-expect-error'): the directive is the AUTHOR'S claim about THEIR toolchain's
-    // behavior — scriptc's adopted type world diverges (their lib surface, their tsgo snapshot), so the
+    // behavior — js-rust's adopted type world diverges (their lib surface, their tsgo snapshot), so the
     // expected error may legitimately not occur here. An unused directive never indicates a broken program
     // (the code typechecks clean — that is what "unused" means), and the binary is unaffected. Noise, not a gate.
     const unusedExpectErrorSuppressed = (d: ts.Diagnostic): boolean => d.code === 2578;

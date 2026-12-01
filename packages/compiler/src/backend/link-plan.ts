@@ -1,4 +1,4 @@
-/** Ordered executable link plans for scriptc-owned program objects.
+/** Ordered executable link plans for js-rust-owned program objects.
  *
  * The plan is data, not a compiler-driver command line.  Runtime-pack
  * selection owns which objects exist, target specifications own mandatory

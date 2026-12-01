@@ -1,4 +1,4 @@
-// A JavaScript parameter has a checked-dynamic type in scriptc. A positioned
+// A JavaScript parameter has a checked-dynamic type in js-rust. A positioned
 // indexOf must ToString its search value before converting the position,
 // including when the value is not a string.
 function find(needle, position) {

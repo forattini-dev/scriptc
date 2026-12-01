@@ -146,7 +146,7 @@ export function nativeModuleBackendDiagnostics(
   };
   visit(mod);
   return loc === undefined ? [] : [{
-    code: "SC3001",
+    code: "JSR3001",
     message: `the ${backend} backend does not support ${feature} yet; use --backend rust`,
     loc,
   }];

@@ -1,4 +1,4 @@
-esm-syntax-commonjs/main.js:1:1 - error SC1013: Node classifies this file as CommonJS, where this ES-module syntax marker is a SyntaxError
+esm-syntax-commonjs/main.js:1:1 - error JSR1013: Node classifies this file as CommonJS, where this ES-module syntax marker is a SyntaxError
 
   1 | export {};
     | ^~~~~~~~~~

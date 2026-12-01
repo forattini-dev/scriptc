@@ -11,7 +11,7 @@ const ARTIFACT_NAMESPACES = new Set([
   "vendor", "oracle", "early-lib", "early-exe", "early-exe-route", "early-exe-implementation",
 ]);
 
-/** Size-capped LRU sweep of scriptc-owned artifact namespaces. A caller-configured cap is
+/** Size-capped LRU sweep of js-rust-owned artifact namespaces. A caller-configured cap is
  * enforced after every successful cache write. The 4 GiB default is checked on
  * the first and every 64th write in a long-lived process: a full tree walk per
  * corpus program would otherwise become quadratic as the cache grows. Oldest-
@@ -20,7 +20,7 @@ const ARTIFACT_NAMESPACES = new Set([
  * be unlinked safely. */
 const rootWriteCounts = new Map<string, number>();
 export async function pruneCache(root: string, protectedPaths?: ReadonlySet<string>): Promise<void> {
-  const configuredCap = process.env["SCRIPTC_CACHE_MAX_MB"];
+  const configuredCap = process.env["JS_RUST_CACHE_MAX_MB"];
   const writes = (rootWriteCounts.get(root) ?? 0) + 1;
   rootWriteCounts.set(root, writes);
   if (configuredCap === undefined && writes !== 1 && writes % 64 !== 0) return;
@@ -40,7 +40,7 @@ export async function pruneCache(root: string, protectedPaths?: ReadonlySet<stri
         // Atomic publishers use private names until their data/digest or
         // metadata stamp is complete. They are active writes, not LRU entries.
         if (
-          ent.name.startsWith(".scriptc-") ||
+          ent.name.startsWith(".js-rust-") ||
           ent.name.startsWith(".tmp-") ||
           ent.name.includes(".tmp-")
         ) continue;

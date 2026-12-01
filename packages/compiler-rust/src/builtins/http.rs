@@ -51,7 +51,7 @@ pub(super) fn apis() -> Vec<Api> {
                 result: Type::Dyn,
                 implementation: Implementation::Emitter("network"),
             }],
-            "Client request from a URL string/URL or an options object (protocol, hostname/host, port, path, method, headers, timeout, rejectUnauthorized, ca) with an optional response callback. ClientRequest supports response/error/close/timeout listeners, write, end, destroy([error]) and setTimeout; responses expose statusCode, statusMessage, headers and data/end/close/aborted/error. Other options, events and request(url, options) throw SC1031",
+            "Client request from a URL string/URL or an options object (protocol, hostname/host, port, path, method, headers, timeout, rejectUnauthorized, ca) with an optional response callback. ClientRequest supports response/error/close/timeout listeners, write, end, destroy([error]) and setTimeout; responses expose statusCode, statusMessage, headers and data/end/close/aborted/error. Other options, events and request(url, options) throw JSR1031",
             &["tests/corpus/rust-native-http-client/main.mjs"],
         )
     };

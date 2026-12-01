@@ -2,7 +2,7 @@
  * gate with its project-world second chance, the import/export form
  * fences, CommonJS require discipline, and the module evaluation order —
  * on the native TypeScript compiler (one spawned tsgo server behind
- * Ts7Host, through the ts7/ adapter) with scriptc's OWN resolver
+ * Ts7Host, through the ts7/ adapter) with js-rust's OWN resolver
  * (resolve.ts) standing in for ts.resolveModuleName /
  * ts.resolveTypeReferenceDirective, which typescript@7.0.2 no longer
  * ships.
@@ -386,9 +386,9 @@ export function isExactExternalTypeSpecifier(specifier: string): boolean {
 
 function externalHostModuleDiag7(specifier: string, node: ts.Node): ScrDiagnostic {
   return unsupportedDiag(
-    "SC1010",
+    "JSR1010",
     locOf7(node),
-    `the '${specifier}' external host module (types supplied by --external-types, but no runtime implementation or scriptc lowering was provided)`,
+    `the '${specifier}' external host module (types supplied by --external-types, but no runtime implementation or js-rust lowering was provided)`,
     "the declaration mapping is analysis-only: coverage continues through project code, while executing this module requires an embedder integration with explicit runtime semantics",
   );
 }
@@ -511,7 +511,7 @@ function loadProgram7(
   const bunTypes = config.configFile ? resolveTypeDirective("bun", entryPath) : null;
   // skipLibCheck is FORCED with @types/node in the program: checking a
   // third-party lib's internals against OUR lib choice (es2025, no dyn) is
-  // not scriptc's fence and drowns real diagnostics in hundreds of
+  // not js-rust's fence and drowns real diagnostics in hundreds of
   // .d.ts-internal errors. Fence discipline never depended on it: the
   // lowerer checks provenance and forms at every use site.
   let options: ts.Ts7CompilerOptions = nodeTypes || bunTypes ? { ...config.options, skipLibCheck: true } : { ...config.options };
@@ -1032,7 +1032,7 @@ export function isCjsJsFile(sf: ts.SourceFile): boolean {
  * and namespace forms included), any TOP-LEVEL reference lexically above
  * the aliased declaration observes Node's temporal dead zone — the direct
  * spelling of the same read is tsc's own TS2448, which the import
- * indirection dodges, so preflight restores the bar with SC1030. Function
+ * indirection dodges, so preflight restores the bar with JSR1030. Function
  * aliases hoist (initialized at link — readable anywhere); references
  * inside function-like bodies follow the direct spelling's existing
  * policy (tsc accepts those too) and are not fenced here. Namespace
@@ -1062,7 +1062,7 @@ function selfImportTdzFences7(
   const fence = (ref: ts.Identifier, name: string): void => {
     diags.push(
       unsupportedDiag(
-        "SC1030",
+        "JSR1030",
         { file: sf.fileName, start: ref.getStart(sf), end: ref.getEnd() },
         `the self-import binding '${name}' read above its declaration (the import aliases this module's OWN binding — Node initializes it when the declaration executes, so this read throws ReferenceError; move the read below the declaration)`,
       ),
@@ -1161,7 +1161,7 @@ function nsBindingUsesAreBareStatements7(
  * declaration executed (TDZ ReferenceError for let/const/class, a stale
  * `undefined` for var) — runtime evaluation-order semantics the static
  * story does not model, so cycles where such a read is REACHABLE keep the
- * SC1016 fence. A cycle is admitted when partial initialization is
+ * JSR1016 fence. A cycle is admitted when partial initialization is
  * provably unobservable — the DECLARATION-ONLY INIT WINDOW rule:
  *
  *  1. Every module of the cycle cluster (the strongly-connected component
@@ -1515,7 +1515,7 @@ function backEdgeUseOffence7(
  * e.dep already mid-initialization in a depth-first walk), answers null
  * to ADMIT the cycle — the guarded %init calls reproduce Node's cache-hit
  * order and nothing can observe the partial initialization — or the
- * human-readable reason it keeps the SC1016 fence. Two admission chances:
+ * human-readable reason it keeps the JSR1016 fence. Two admission chances:
  *  - the CHEAP PER-EDGE rule: the closing statement binds nothing (a
  *    side-effect import) or binds only namespace objects whose every use
  *    is a bare expression statement — no read crosses the edge at all;
@@ -1606,7 +1606,7 @@ export function makeCycleAdmission(
         const off = nonInertTopLevel7(program, m, cycleMembers, reachesCluster);
         if (off !== null) {
           reason ??= `top-level code at ${lineOf(off)} can run user code during the cycle's init window — only declaration-only module bodies are admitted`;
-          if (process.env.SCRIPTC_CYCLE_DEBUG === undefined) break; else console.error(`scriptc cycle-debug: ${lineOf(off)}`); // every offender of the cluster
+          if (process.env.JS_RUST_CYCLE_DEBUG === undefined) break; else console.error(`js-rust cycle-debug: ${lineOf(off)}`); // every offender of the cluster
         }
       }
       sccVerdict.set(comp, reason);
@@ -1868,7 +1868,7 @@ function preflight7(load: LoadResult): {
   // benign-cycle admission block above). Node evaluates such cycles
   // benignly (the revisited module is a cache hit, and no binding read
   // can hit TDZ or a stale slot), so the guarded %init calls reproduce
-  // its order exactly. Cycles that fail both keep the SC1016 fence,
+  // its order exactly. Cycles that fail both keep the JSR1016 fence,
   // because a read through them mid-cycle observes TDZ (let/const) or
   // undefined (var) in Node — runtime evaluation-order semantics the
   // static story does not model.
@@ -1906,14 +1906,14 @@ function preflight7(load: LoadResult): {
           if (spec !== undefined && ts.isStringLiteralLike(spec) && load.externalTypes.has(spec.text)) {
             diags.push(externalHostModuleDiag7(spec.text, stmt));
           } else {
-            diags.push(unsupportedDiag("SC1013", locOf7(stmt), "import = require(...) assignments"));
+            diags.push(unsupportedDiag("JSR1013", locOf7(stmt), "import = require(...) assignments"));
           }
         }
         continue;
       }
       if (ts.isExportAssignment(stmt)) {
         if (stmt.isExportEquals) {
-          diags.push(unsupportedDiag("SC1012", locOf7(stmt), "export = assignments"));
+          diags.push(unsupportedDiag("JSR1012", locOf7(stmt), "export = assignments"));
         }
         continue;
       }
@@ -1936,11 +1936,11 @@ function preflight7(load: LoadResult): {
           if (fromSpec.startsWith("#") || isRelativeSpecifier(fromSpec)) return null;
           const npm = resolveNpmImport7(sf.fileName, fromSpec);
           if (npm === null || !isNpmStaticPackage(npm.packageName)) {
-            if (process.env["SCRIPTC_TRACE_FENCE"]) process.stderr.write(`[fence] ${fromSpec} | npm=${npm ? npm.typesFile : "null"} | static=${npm ? isNpmStaticPackage(npm.packageName) : "-"}\n`);
+            if (process.env["JS_RUST_TRACE_FENCE"]) process.stderr.write(`[fence] ${fromSpec} | npm=${npm ? npm.typesFile : "null"} | static=${npm ? isNpmStaticPackage(npm.packageName) : "-"}\n`);
             return null;
           }
           const dep = npmStaticProgramDep(program, npm.packageName, npm.typesFile);
-          if (process.env["SCRIPTC_TRACE_FENCE"]) process.stderr.write(`[fence] ${fromSpec} | static | dep=${dep !== null}\n`);
+          if (process.env["JS_RUST_TRACE_FENCE"]) process.stderr.write(`[fence] ${fromSpec} | static | dep=${dep !== null}\n`);
           return dep;
         })();
         if (!isRelativeSpecifier(fromSpec)) {
@@ -1985,7 +1985,7 @@ function preflight7(load: LoadResult): {
           // module answers above; only specs NO resolution answers keep
           // the fence.
           if (pathAliasesSf7(program, fromSpec) === null && npmStaticReexport === null) {
-            diags.push(unsupportedDiag("SC1014", locOf7(stmt), "re-exports from packages or builtin modules"));
+            diags.push(unsupportedDiag("JSR1014", locOf7(stmt), "re-exports from packages or builtin modules"));
             continue;
           }
         }
@@ -2001,7 +2001,7 @@ function preflight7(load: LoadResult): {
         // there is no namespace object to materialize.
         if (stmt.exportClause && ts.isNamespaceExport(stmt.exportClause)) {
           if (reDep === null || reDep.fileName.endsWith(".json") || isCjsJsFile7(reDep)) {
-            diags.push(unsupportedDiag("SC1013", locOf7(stmt), "namespace re-exports (export * as ns) of this module form"));
+            diags.push(unsupportedDiag("JSR1013", locOf7(stmt), "namespace re-exports (export * as ns) of this module form"));
             continue;
           }
         }
@@ -2018,7 +2018,7 @@ function preflight7(load: LoadResult): {
       // string literal — the jsdoc `/** @import x = require(...) */`
       // materialization and `import defer type * as ns` both arrive here
       // with no specifier text. Neither is a runtime module edge (both are
-      // type-only forms), and where the form is malformed TS the SC0001
+      // type-only forms), and where the form is malformed TS the JSR0001
       // passthrough above already names it — never a crash here.
       const specNode: ts.Expression | undefined = stmt.moduleSpecifier;
       if (specNode === undefined || !ts.isStringLiteral(specNode)) continue;
@@ -2059,7 +2059,7 @@ function preflight7(load: LoadResult): {
       ): void => {
         refusals.get(sf)!.push({
           crash: { message, className, loc: locOf7(stmt) },
-          fallback: unsupportedDiag("SC1010", locOf7(stmt), fallbackFeature),
+          fallback: unsupportedDiag("JSR1010", locOf7(stmt), fallbackFeature),
           pos: stmt.getStart(sf),
         });
       };
@@ -2093,7 +2093,7 @@ function preflight7(load: LoadResult): {
       // so the import is the honest fence (naming the target that would
       // trap it at use instead).
       if (spec === "bun" || spec.startsWith("bun:")) {
-        diags.push(unsupportedDiag("SC1010", locOf7(stmt), unsupportedModuleFeatureOf(spec)));
+        diags.push(unsupportedDiag("JSR1010", locOf7(stmt), unsupportedModuleFeatureOf(spec)));
         continue;
       }
       // Project modules win before npm fallback: this is the source graph
@@ -2106,7 +2106,7 @@ function preflight7(load: LoadResult): {
         ? resolveNpmImport7(sf.fileName, spec)
         : null;
       if (npm && isNodeTypesPath(npm.typesFile)) {
-        diags.push(unsupportedDiag("SC1010", locOf7(stmt), unsupportedModuleFeatureOf(spec)));
+        diags.push(unsupportedDiag("JSR1010", locOf7(stmt), unsupportedModuleFeatureOf(spec)));
         continue;
       }
       // --npm-static: an opted-in package's import is a PROGRAM-MODULE
@@ -2154,7 +2154,7 @@ function preflight7(load: LoadResult): {
         if (projDep !== null && projDep.isDeclarationFile) {
           diags.push(
             unsupportedDiag(
-              "SC1010",
+              "JSR1010",
               locOf7(stmt),
               `the '${spec}' import (it resolves only to type declarations — there is no runtime implementation to compile)`,
             ),
@@ -2173,7 +2173,7 @@ function preflight7(load: LoadResult): {
           if (processModuleAliasImport7(spec, stmt)) continue;
           const nodeBuiltin = spec.startsWith("node:") || nodeBuiltinNames.has(spec);
           if (nodeBuiltin) {
-            diags.push(unsupportedDiag("SC1010", locOf7(stmt), unsupportedModuleFeatureOf(spec)));
+            diags.push(unsupportedDiag("JSR1010", locOf7(stmt), unsupportedModuleFeatureOf(spec)));
             continue;
           }
           if (spec === "#") {
@@ -2202,10 +2202,10 @@ function preflight7(load: LoadResult): {
             continue;
           }
           // Runtime-resolvable (or a shape the probe stays conservative
-          // about) with no compilable types answer: scriptc's fence.
+          // about) with no compilable types answer: js-rust's fence.
           diags.push(
             unsupportedDiag(
-              "SC1010",
+              "JSR1010",
               locOf7(stmt),
               ambientDeclared(spec)
                 ? `the '${spec}' module (it exists only as an ambient 'declare module' type surface — there is no runtime module to import)`
@@ -2241,7 +2241,7 @@ function preflight7(load: LoadResult): {
             if (entry.value?.text === "text" || entry.value?.text === "file") return;
             diags.push(
               unsupportedDiag(
-                "SC1010",
+                "JSR1010",
                 locOf7(stmt),
                 `the '${spec}' import with type attribute '${entry.value?.text ?? ""}' (only 'type: "text"' and 'type: "file"' serve assets)`,
               ),
@@ -2271,15 +2271,15 @@ function preflight7(load: LoadResult): {
         // not fire under tsgo), and canonicalBuiltinModule already encodes
         // Node's own spelling rules — prefix-only builtins refuse the bare
         // form, so the acceptance here is exactly Node's. User-module
-        // default imports keep their fence (SC1012 below).
+        // default imports keep their fence (JSR1012 below).
         const defaultOk = canonicalBuiltinModule(spec) !== null;
         if (clause.name && !isJson && assetPath === null && dep === null && !defaultOk) {
-          diags.push(unsupportedDiag("SC1012", locOf7(clause.name)));
+          diags.push(unsupportedDiag("JSR1012", locOf7(clause.name)));
         }
         if (clause.namedBindings && ts.isNamedImports(clause.namedBindings) && isJson) {
           diags.push(
             unsupportedDiag(
-              "SC1012",
+              "JSR1012",
               locOf7(clause.namedBindings),
               "named imports from JSON modules",
             ),
@@ -2292,7 +2292,7 @@ function preflight7(load: LoadResult): {
           if (ts.isNamedImports(clause.namedBindings)) {
             diags.push(
               unsupportedDiag(
-                "SC1013",
+                "JSR1013",
                 locOf7(clause.namedBindings),
                 "named imports of text assets (only the default binding lowers)",
               ),
@@ -2311,9 +2311,9 @@ function preflight7(load: LoadResult): {
           // and unresolved specifiers. Supported builtins pass through as
           // before (their namespace members are the declared surface).
           if (isJson) {
-            diags.push(unsupportedDiag("SC1013", locOf7(clause.namedBindings), "namespace imports of JSON modules"));
+            diags.push(unsupportedDiag("JSR1013", locOf7(clause.namedBindings), "namespace imports of JSON modules"));
           } else if (assetPath !== null) {
-            diags.push(unsupportedDiag("SC1013", locOf7(clause.namedBindings), "namespace imports of text assets (only the default binding lowers)"));
+            diags.push(unsupportedDiag("JSR1013", locOf7(clause.namedBindings), "namespace imports of text assets (only the default binding lowers)"));
           } else if (dep !== null && isCjsJsFile7(dep)) {
             // A CJS namespace binding whose every use is a bare expression
             // statement (`cjs;` — the corpus's "the import linked"
@@ -2324,10 +2324,10 @@ function preflight7(load: LoadResult): {
             // partially-built exports are never observed). Any OTHER use
             // keeps the fence.
             if (!nsBindingUsesAreBareStatements7(program, sf, clause.namedBindings.name)) {
-              diags.push(unsupportedDiag("SC1013", locOf7(clause.namedBindings), "namespace imports of CommonJS modules"));
+              diags.push(unsupportedDiag("JSR1013", locOf7(clause.namedBindings), "namespace imports of CommonJS modules"));
             }
           } else if (dep === null && !(!isRelative && ambientModules.has(spec))) {
-            diags.push(unsupportedDiag("SC1013", locOf7(clause.namedBindings)));
+            diags.push(unsupportedDiag("JSR1013", locOf7(clause.namedBindings)));
           }
         }
       }
@@ -2351,7 +2351,7 @@ function preflight7(load: LoadResult): {
           if (!jsRequireFile && bindingKind !== "createRequire") continue;
           if (isNodeEsmFile7(sf)) {
             if (bindingKind !== "createRequire") {
-              diags.push(unsupportedDiag("SC1013", loc, esmRequireFeature7(bindingKind)));
+              diags.push(unsupportedDiag("JSR1013", loc, esmRequireFeature7(bindingKind)));
               continue;
             }
           }
@@ -2359,7 +2359,7 @@ function preflight7(load: LoadResult): {
             continue;
           }
           if (req.decl && ts.isArrayBindingPattern(req.decl.name)) {
-            diags.push(unsupportedDiag("SC1012", loc, "array-destructuring require() bindings"));
+            diags.push(unsupportedDiag("JSR1012", loc, "array-destructuring require() bindings"));
             continue;
           }
           if (req.decl && ts.isObjectBindingPattern(req.decl.name)) {
@@ -2368,7 +2368,7 @@ function preflight7(load: LoadResult): {
             );
             if (bad) {
               diags.push(
-                unsupportedDiag("SC1012", loc, "require() destructuring with defaults, rest, or nested patterns"),
+                unsupportedDiag("JSR1012", loc, "require() destructuring with defaults, rest, or nested patterns"),
               );
               continue;
             }
@@ -2402,7 +2402,7 @@ function preflight7(load: LoadResult): {
                 // Binding forms keep the fence: their downstream reads
                 // would need the module that never loads.
                 if (req.decl !== null || probeNodeRequireRefusal(sf.fileName, req.spec) === null) {
-                  diags.push(unsupportedDiag("SC1010", loc, unsupportedModuleFeatureOf(req.spec)));
+                  diags.push(unsupportedDiag("JSR1010", loc, unsupportedModuleFeatureOf(req.spec)));
                 }
               }
               continue;
@@ -2420,7 +2420,7 @@ function preflight7(load: LoadResult): {
           if (isJsonDep && req.decl === null) {
             diags.push(
               unsupportedDiag(
-                "SC1012",
+                "JSR1012",
                 loc,
                 "bare require() of JSON modules",
               ),
@@ -2429,7 +2429,7 @@ function preflight7(load: LoadResult): {
           }
           if (isJsonDep && req.decl && ts.isObjectBindingPattern(req.decl.name) &&
               req.decl.name.elements.some(element => element.propertyName !== undefined && ts.isComputedPropertyName(element.propertyName))) {
-            diags.push(unsupportedDiag("SC1012", loc, "require() destructuring with computed property names"));
+            diags.push(unsupportedDiag("JSR1012", loc, "require() destructuring with computed property names"));
             continue;
           }
           const tdzName =
@@ -2439,7 +2439,7 @@ function preflight7(load: LoadResult): {
           if (tdzName !== null) {
             diags.push(
               unsupportedDiag(
-                "SC1013",
+                "JSR1013",
                 loc,
                 `require() below code that can reach its binding '${tdzName}' (Node initializes the binding AT the require and throws ReferenceError on any earlier access, which is not modeled — move the require above the code that can run first)`,
               ),
@@ -2461,7 +2461,7 @@ function preflight7(load: LoadResult): {
         if (!jsRequireFile && bindingKind !== "createRequire") continue;
         if (isNodeEsmFile7(sf)) {
           if (bindingKind !== "createRequire") {
-            diags.push(unsupportedDiag("SC1013", loc, esmRequireFeature7(bindingKind)));
+            diags.push(unsupportedDiag("JSR1013", loc, esmRequireFeature7(bindingKind)));
             continue;
           }
         }
@@ -2472,7 +2472,7 @@ function preflight7(load: LoadResult): {
         if (projectDep !== null) {
           if (projectDep.fileName.endsWith(".json")) {
             if (bindingKind === "createRequire") continue;
-            diags.push(unsupportedDiag("SC1012", loc, "require() of JSON modules"));
+            diags.push(unsupportedDiag("JSR1012", loc, "require() of JSON modules"));
             continue;
           }
           deps.push({ dep: projectDep });
@@ -2492,7 +2492,7 @@ function preflight7(load: LoadResult): {
             // Binding-less by construction — same require-site throw
             // channel as the statement-level form above.
             if (probeNodeRequireRefusal(sf.fileName, spec) === null) {
-              diags.push(unsupportedDiag("SC1010", loc, unsupportedModuleFeatureOf(spec)));
+              diags.push(unsupportedDiag("JSR1010", loc, unsupportedModuleFeatureOf(spec)));
             }
           }
           continue;
@@ -2506,7 +2506,7 @@ function preflight7(load: LoadResult): {
   // evaluating is skipped) — which the guarded %init calls reproduce
   // exactly. Cycles are admitted only where Node's partially-initialized
   // semantics are UNOBSERVABLE (JS's partial-initialization is otherwise a
-  // silent-misbehavior trap, so SC1016 stays for the rest):
+  // silent-misbehavior trap, so JSR1016 stays for the rest):
   //  - a DIRECT SELF-IMPORT (the package self-name reference resolving to
   //    the importing module itself — Node's self-reference rule): the
   //    imported bindings alias the module's OWN top-level bindings with
@@ -2541,7 +2541,7 @@ function preflight7(load: LoadResult): {
           const cycle = [...stack.slice(cycleStart), e.dep.fileName].join(" → ");
           diags.push(
             unsupportedDiag(
-              "SC1016",
+              "JSR1016",
               { file: e.dep.fileName, start: 0, end: 0 },
               `circular imports (${cycle}; ${reason})`,
             ),
@@ -2750,7 +2750,7 @@ function cjsNamedImportLinkCheck(
     if (b !== null) {
       diags.push(
         unsupportedDiag(
-          "SC1013",
+          "JSR1013",
           locOf7(b.nameNode),
           `a named import of a CommonJS export Node's lexer cannot detect, reached through require() of an ES module (Node throws its SyntaxError mid-evaluation at that require; import the CommonJS module's default and read members off it instead)`,
         ),
@@ -3034,7 +3034,7 @@ function esmNamedImportLinkCheck(
     if (childFailure !== null) {
       diags.push(
         unsupportedDiag(
-          "SC1013",
+          "JSR1013",
           locOf7(childFailure.nameNode),
           "a named import of an unavailable export in an ES module reached through require() (Node throws its SyntaxError mid-evaluation at that require; make the import match the module's runtime exports)",
         ),
@@ -3108,7 +3108,7 @@ function earlierLinkCrash(
   return first;
 }
 
-/* node's builtin-module name list, for the SC1010 wording decision ("the
+/* node's builtin-module name list, for the JSR1010 wording decision ("the
  * 'fs' module" vs the generic package message) — shared verbatim with the
  * retired 5.9.3 lane's builtinModules use. */
 const nodeBuiltinNames: ReadonlySet<string> = new Set(builtinModules);

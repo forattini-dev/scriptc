@@ -19,19 +19,19 @@ async function compare(fixture: string, dir: string): Promise<void> {
   expect(result.runtimeFences).toEqual([]);
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
-    execFileAsync(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+    execFileAsync(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
   ]);
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);
 }
 
 test("Rust compiles computed keys in the original variadic JS corpus without an engine", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-computed-keys-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-computed-keys-"));
   await compare(resolve("tests/corpus/1703-arguments-rest-props.cjs"), dir);
 });
 
 test("Rust computed string keys convert before values and retain duplicate-key order", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-key-order-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-key-order-"));
   const fixture = join(dir, "main.cjs");
   await writeFile(fixture, `
 let events = "";
@@ -56,7 +56,7 @@ try { build(failure); } catch (error) { console.log(String(error), events); }
 });
 
 test("Rust indexed records accept JS-residue computed keys and preserve spread order", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-indexed-keys-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-indexed-keys-"));
   const fixture = join(dir, "main.ts");
   await writeFile(fixture, `
 function build(key: any, source: { [key: string]: number }): { [key: string]: number } {
@@ -69,7 +69,7 @@ console.log(JSON.stringify(build(42, { first: 1 })));
 });
 
 test("computed symbol storage remains an explicit native admission boundary", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-symbol-key-boundary-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-symbol-key-boundary-"));
   const fixture = join(dir, "main.ts");
   await writeFile(fixture, `
 function build(key: symbol): { [key: string]: number } { return { [key]: 1 }; }

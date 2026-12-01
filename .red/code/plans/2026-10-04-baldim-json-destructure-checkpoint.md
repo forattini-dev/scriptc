@@ -1,6 +1,6 @@
 # Baldim e require de JSON com desestruturação
 
-Em 4 de outubro de 2026, scriptc passou a compilar padrões planos de objeto em require de JSON, incluindo a forma const { version } = require("./package.json") usada pelo thread-stream. A análise do Baldim original deixou de recusar esse pacote por causa dessa sintaxe. O build do consumidor completo continua falhando com cinco diagnósticos e não gerou um binário; admissão estática do pacote não comprova execução de seus workers nem operações S3.
+Em 4 de outubro de 2026, js-rust passou a compilar padrões planos de objeto em require de JSON, incluindo a forma const { version } = require("./package.json") usada pelo thread-stream. A análise do Baldim original deixou de recusar esse pacote por causa dessa sintaxe. O build do consumidor completo continua falhando com cinco diagnósticos e não gerou um binário; admissão estática do pacote não comprova execução de seus workers nem operações S3.
 
 Esta etapa continua [o checkpoint dos métodos assíncronos](./2026-10-04-baldim-js-async-methods-checkpoint.md). Rust permaneceu stable 1.98.0. O foco foi Node 26, usando o executável disponível 26.10.0, diferente do pin 26.8.1. Node 24.15.0 serviu como oracle secundário. Não houve instalação ou uso de nightly.
 
@@ -8,7 +8,7 @@ Esta etapa continua [o checkpoint dos métodos assíncronos](./2026-10-04-baldim
 
 A análise nova do entry original confirmou fallback de pino por atomic-sleep, de recker por node:dns/promises e de thread-stream por desestruturação de require de JSON. Atomic-sleep, on-exit-leak-free e quick-format-unescaped também recebem a recusa de admissão automática por ausência de declarações próprias. Esses são motivos independentes; implementar a sintaxe de JSON não remove a política de tipos das outras dependências.
 
-O compiler já reconhecia require de JSON com binding identificador. A preflight recusava o padrão de objeto, o coletor não registrava seus bindings e a declaração de require era tratada como alias sem armazenamento. Um corpus mínimo reproduziu SC1012 e uma recusa de referência ao campo. O checker fornece o tipo estrutural completo do documento tanto para o padrão quanto para a chamada, permitindo reutilizar o mapeamento e o bake existentes.
+O compiler já reconhecia require de JSON com binding identificador. A preflight recusava o padrão de objeto, o coletor não registrava seus bindings e a declaração de require era tratada como alias sem armazenamento. Um corpus mínimo reproduziu JSR1012 e uma recusa de referência ao campo. O checker fornece o tipo estrutural completo do documento tanto para o padrão quanto para a chamada, permitindo reutilizar o mapeamento e o bake existentes.
 
 A leitura do coletor anterior também identificou uma divergência: cada importador atribuía novamente o documento ao global compartilhado, podendo apagar mutações realizadas por um módulo anterior. O teste entre módulos protege essa fronteira. A correção preserva uma única inicialização por documento e separa o snapshot do binding primitivo da identidade compartilhada de objetos aninhados.
 
@@ -26,7 +26,7 @@ Os jobs CI das duas versões do Node incluem cjs-json-destructure.test.ts. A fix
 
 Os novos corpus são 3441-cjs-json-destructure/main.cjs e 3442-cjs-json-destructure-cache/main.cjs. O primeiro cobre shorthand, renomeação, chave literal, campo numérico, objeto aninhado, array e leitura de bindings por uma função. O segundo modifica o documento antes e depois do require de um módulo consumidor: o valor primitivo conserva o snapshot anterior, enquanto o objeto aninhado observa a mutação posterior.
 
-cjs-json-destructure.test.ts tem dez testes: dois de análise, dois diferenciais novos executados em Rust dev e release, duas regressões de imports JSON existentes e quatro recusas verificadas tanto na análise quanto no build. As regressões existentes reutilizam o corpus 1359 de import ESM e a fixture npm jsonzoo de require identificador e múltiplos importadores. As seis compilações positivas Rust por oracle exigem engine none, externalFfi false e runtimeFences vazias; executam com SCRIPTC_RUST_HEAP_AUDIT=1 e comparam stdout, stderr, código de saída e sinal com Node.
+cjs-json-destructure.test.ts tem dez testes: dois de análise, dois diferenciais novos executados em Rust dev e release, duas regressões de imports JSON existentes e quatro recusas verificadas tanto na análise quanto no build. As regressões existentes reutilizam o corpus 1359 de import ESM e a fixture npm jsonzoo de require identificador e múltiplos importadores. As seis compilações positivas Rust por oracle exigem engine none, externalFfi false e runtimeFences vazias; executam com JS_RUST_RUST_HEAP_AUDIT=1 e comparam stdout, stderr, código de saída e sinal com Node.
 
 A rodada final Node 26 passou com vinte testes em dois arquivos, incluindo os dez testes de require-tdz, em 37,23 s. A rodada Node 24 passou com os mesmos vinte testes em 62,02 s. Esses tempos incluem compilação e contenção pelos jobs nativos compartilhados, não são benchmarks. Os dois testes Rust de export CommonJS antes de require também passaram numa rodada anterior. Seis snapshots focados de JSON, import forms e TDZ passaram na rodada final.
 
@@ -38,9 +38,9 @@ O consumidor permaneceu .red/tmp/baldim-rust-20261001-nDbseO/s3-client.ts, com @
 
 Os artefatos da análise antes e depois e do novo build ficam em [.red/tmp/baldim-dependency-tests-20261004-nqIsO8](../../tmp/baldim-dependency-tests-20261004-nqIsO8): analysis-before/probe.json, analysis-json-after/probe.json e build-json-after/probe.json. A análise anterior levou 94.266 ms; a análise posterior, 98.192 ms, com RSS máximo de 680.324 KiB. O build posterior falhou em 84.753 ms, com RSS máximo de 647.780 KiB.
 
-O status de thread-stream mudou de fallback com SC1012 para static na etapa de admissão automática. As fontes observadas aumentaram de 706 para 710: o compiler passou a incluir thread-stream/index.js, package.json, lib/wait.js e lib/indexes.js. Os hashes das 706 fontes anteriores, inclusive o consumidor, permaneceram iguais; não houve remoções nem edição dos pacotes instalados.
+O status de thread-stream mudou de fallback com JSR1012 para static na etapa de admissão automática. As fontes observadas aumentaram de 706 para 710: o compiler passou a incluir thread-stream/index.js, package.json, lib/wait.js e lib/indexes.js. Os hashes das 706 fontes anteriores, inclusive o consumidor, permaneceram iguais; não houve remoções nem edição dos pacotes instalados.
 
-O build completo conserva quatro SC2013, uma para pino e três para subpaths de recker, e uma SC2011 no agregado unknown do consumidor. O motivo atual de pino continua sendo atomic-sleep; o de recker, node:dns/promises. Não há binário gerado nem prova de funcionamento completo do Baldim, AWS SDK, thread-stream, redwall ou redskilled nesta etapa.
+O build completo conserva quatro JSR2013, uma para pino e três para subpaths de recker, e uma JSR2011 no agregado unknown do consumidor. O motivo atual de pino continua sendo atomic-sleep; o de recker, node:dns/promises. Não há binário gerado nem prova de funcionamento completo do Baldim, AWS SDK, thread-stream, redwall ou redskilled nesta etapa.
 
 ## Validação e entrega pendente
 
@@ -48,7 +48,7 @@ O build do workspace passou, incluindo compiler, CLI e cargo check. ESLint dos d
 
 Uma seleção inicial mais ampla de snapshots encontrou drift em json-dyn.ts, fora do import de documentos JSON, além da atualização esperada de json-require-forms. O primeiro snapshot não foi alterado; a seleção focada final de seis contratos passou. Isso não equivale a uma execução verde de todo o corpus de diagnósticos.
 
-As lanes completas plain e SCRIPTC_SAN=1 foram tentadas com um worker e bail no primeiro erro. Ambas pararam em native-toolchain.test.ts:228, no execFileSync do teste de headers, com EPERM. Quatro testes anteriores passaram em cada lane; os 421 arquivos não foram concluídos. A plain levou 8,72 s; a sanitized levou 25,88 s, incluindo espera pelo lock compartilhado. O gate de tamanho continua vermelho com 33 violações no WIP; os ceilings não foram aumentados. A extração do coletor não resolve toda a dívida de tamanho dos arquivos legados.
+As lanes completas plain e JS_RUST_SAN=1 foram tentadas com um worker e bail no primeiro erro. Ambas pararam em native-toolchain.test.ts:228, no execFileSync do teste de headers, com EPERM. Quatro testes anteriores passaram em cada lane; os 421 arquivos não foram concluídos. A plain levou 8,72 s; a sanitized levou 25,88 s, incluindo espera pelo lock compartilhado. O gate de tamanho continua vermelho com 33 violações no WIP; os ceilings não foram aumentados. A extração do coletor não resolve toda a dívida de tamanho dos arquivos legados.
 
 O limiter foi tentado e não pôde conectar ao bus de usuário. Os controles efetivos foram um worker por runner, um job Cargo, um job nativo compartilhado e heap Node de 1.536 MiB; não são um teto rígido de RAM. Os temporários ficaram no disco sob .red/tmp porque /tmp estava cheio. Artefatos de diagnóstico e trabalho de outras sessões foram preservados.
 

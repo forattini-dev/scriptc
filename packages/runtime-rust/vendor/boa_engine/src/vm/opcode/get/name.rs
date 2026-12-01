@@ -85,7 +85,7 @@ impl GetNameGlobal {
 
             let key: PropertyKey = ic.name.clone().into();
 
-            // scriptc: see get/property.rs — a global getter that
+            // js-rust: see get/property.rs — a global getter that
             // redefines its own binding mid-call moves the global object
             // to another shape; the slot recorded describes the shape
             // before the call.

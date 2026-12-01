@@ -16,9 +16,9 @@ const tsxLoader = join(dirname(require.resolve("tsx/package.json")), "dist/loade
 const helperSpec = nativeHelperForTarget(WASM32_WASI_TARGET);
 const helperPackage = helperSpec === null ? null : require.resolve(`${helperSpec.packageName}/package.json`);
 const helper = helperPackage === null ? null : join(
-  dirname(helperPackage), "bin", process.platform === "win32" ? "scriptc-llvm-codegen.exe" : "scriptc-llvm-codegen",
+  dirname(helperPackage), "bin", process.platform === "win32" ? "js-rust-llvm-codegen.exe" : "js-rust-llvm-codegen",
 );
-const runtimePackage = require.resolve("@scriptc/runtime-wasm32-wasi/package.json");
+const runtimePackage = require.resolve("@js-rust/runtime-wasm32-wasi/package.json");
 const runtimeManifest = join(dirname(runtimePackage), "runtime-pack.json");
 const supported = helper !== null && existsSync(helper) && existsSync(runtimeManifest);
 const dirs: string[] = [];
@@ -27,8 +27,8 @@ afterEach(async () => {
   await Promise.all(dirs.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
-test.runIf(supported)("WASI helper object plus runtime pack builds and runs without SCRIPTC_CC", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-wasi-runtime-pack-"));
+test.runIf(supported)("WASI helper object plus runtime pack builds and runs without JS_RUST_CC", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-wasi-runtime-pack-"));
   dirs.push(dir);
   const output = join(dir, "hello.wasm");
   const zigCache = join(dir, "zig-cache");
@@ -37,9 +37,9 @@ test.runIf(supported)("WASI helper object plus runtime pack builds and runs with
   ], {
     env: {
       ...process.env,
-      SCRIPTC_TARGET: "wasm32-wasi",
-      SCRIPTC_NO_CACHE: "1",
-      SCRIPTC_LEGACY_C_PIPELINE: "0",
+      JS_RUST_TARGET: "wasm32-wasi",
+      JS_RUST_NO_CACHE: "1",
+      JS_RUST_LEGACY_C_PIPELINE: "0",
       ZIG_GLOBAL_CACHE_DIR: join(zigCache, "global"),
       ZIG_LOCAL_CACHE_DIR: join(zigCache, "local"),
     },
@@ -48,13 +48,13 @@ test.runIf(supported)("WASI helper object plus runtime pack builds and runs with
 });
 
 test.runIf(supported)("switching WASI LLVM and native C builds preserves both translation units", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-wasi-native-output-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-wasi-native-output-"));
   dirs.push(dir);
   const entry = join(dir, "hello.ts");
-  const outDir = join(dir, ".scriptc");
+  const outDir = join(dir, ".js-rust");
   const nativeEnv = { ...process.env };
-  delete nativeEnv.SCRIPTC_TARGET;
-  const wasiEnv = { ...nativeEnv, SCRIPTC_TARGET: "wasm32-wasi" };
+  delete nativeEnv.JS_RUST_TARGET;
+  const wasiEnv = { ...nativeEnv, JS_RUST_TARGET: "wasm32-wasi" };
   const build = (args: string[], env: NodeJS.ProcessEnv) => execFileAsync(process.execPath, [
     "--import", tsxLoader, cliEntry, "build", entry, ...args,
   ], { env, maxBuffer: 4 * 1024 * 1024 });

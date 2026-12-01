@@ -25,7 +25,7 @@ pub(super) fn apis() -> Vec<Api> {
             result: Type::Dyn,
             implementation: Implementation::Emitter("values"),
         }],
-        "Named tracing channel: start/end/asyncStart/asyncEnd/error channels, hasSubscribers, traceSync and handler subscribe/unsubscribe; tracePromise and traceCallback throw SC1031",
+        "Named tracing channel: start/end/asyncStart/asyncEnd/error channels, hasSubscribers, traceSync and handler subscribe/unsubscribe; tracePromise and traceCallback throw JSR1031",
         &["tests/corpus/rust-native-diagnostics-tracing-channel/main.cjs"],
     ));
     for (member, ir, args, result, contract) in [

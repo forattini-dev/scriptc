@@ -62,7 +62,7 @@ The size difference is dev versus release configuration, not a new optimizer per
 
 - Redwall needs its normal generated input layout: three relative generated imports and .red/tmp/redwall-build/src are absent in the current consumer snapshot. This is a generation prerequisite, not evidence that a previously generated Redwall graph regressed.
 - The js-yaml declaration resolution failure in red-skills/dev requires further ownership diagnosis; it is not established consumer fault.
-- Four benchmark-memory diagnostics come from a TypeScript checker panic in tuple serialization. An isolated query investigation is retained under /tmp/scriptc-checker-tuple-panic-20260913; no speculative checker recovery was integrated.
+- Four benchmark-memory diagnostics come from a TypeScript checker panic in tuple serialization. An isolated query investigation is retained under /tmp/js-rust-checker-tuple-panic-20260913; no speculative checker recovery was integrated.
 - Generic/dependency lowering, unsupported Proxy operations, and further Node/Bun runtime APIs remain compiler work. Source typing or packaging changes in consumers must be identified separately and cannot substitute for those compiler features.
 
 ## Historical compiler continuation — `24d0179f`
@@ -88,7 +88,7 @@ The sidecar release at `24d0179f` is 640 bytes larger than its preceding release
 
 ## Next compiler work
 
-The subsequent [dependency compliance audit](../../researches/2026-09-13-dependency-compliance/README.md) separates missing declarations from compiler discovery, admission and runtime gaps. The maintainer explicitly requested [proactive type discovery](../../researches/2026-09-13-dependency-compliance/type-discovery-requirement.md). The first reproduced case is the existing js-yaml ambient declaration included by the consumer tsconfig but omitted by scriptc; adopting applicable project declaration roots is the next targeted compiler correction. JS package bodies, third-party declarations and native API implementation remain separate verification steps.
+The subsequent [dependency compliance audit](../../researches/2026-09-13-dependency-compliance/README.md) separates missing declarations from compiler discovery, admission and runtime gaps. The maintainer explicitly requested [proactive type discovery](../../researches/2026-09-13-dependency-compliance/type-discovery-requirement.md). The first reproduced case is the existing js-yaml ambient declaration included by the consumer tsconfig but omitted by js-rust; adopting applicable project declaration roots is the next targeted compiler correction. JS package bodies, third-party declarations and native API implementation remain separate verification steps.
 
 The former `serviceUse` Proxy and mapped-record conversion blockers are resolved in the real CLI graph. Newly reached diagnostics identify unsupported `locations.get` lowering, object spread after explicit properties, and `unknown` passed where a typed array of service records is expected. These need minimization and compiler-versus-consumer ownership diagnosis before choosing the next acceptance slice.
 
@@ -100,16 +100,16 @@ After the next coherent compiler fix, rerun the complete original CLI and refres
 
 The adjacent admission.json preserves the compact result matrix, options, source commits and release artifact hash. Full commands, source hashes and logs are retained in:
 
-- /tmp/scriptc-all-binary-admission-20260913
-- /tmp/scriptc-redcode-sidecar-release-20260913
-- /tmp/scriptc-redcode-rpc-native-acceptance-20260913
-- /tmp/scriptc-redcode-rpc-release-acceptance-20260913
-- /tmp/scriptc-keyed-reference-semantics-20260913
-- /tmp/scriptc-keyed-related-final-20260913.log
-- /tmp/scriptc-redcode-keyed-methods-20260913a
-- /tmp/scriptc-redcode-sidecar-keyed-release-20260913
-- /tmp/scriptc-native-proxy-20260913
-- /tmp/scriptc-native-proxy-original-20260913/full-types-final
-- /tmp/scriptc-redcode-native-proxy-20260913a
-- /tmp/scriptc-redcode-sidecar-proxy-release-20260913
-- /tmp/scriptc-proxy-promise-debug-20260913
+- /tmp/js-rust-all-binary-admission-20260913
+- /tmp/js-rust-redcode-sidecar-release-20260913
+- /tmp/js-rust-redcode-rpc-native-acceptance-20260913
+- /tmp/js-rust-redcode-rpc-release-acceptance-20260913
+- /tmp/js-rust-keyed-reference-semantics-20260913
+- /tmp/js-rust-keyed-related-final-20260913.log
+- /tmp/js-rust-redcode-keyed-methods-20260913a
+- /tmp/js-rust-redcode-sidecar-keyed-release-20260913
+- /tmp/js-rust-native-proxy-20260913
+- /tmp/js-rust-native-proxy-original-20260913/full-types-final
+- /tmp/js-rust-redcode-native-proxy-20260913a
+- /tmp/js-rust-redcode-sidecar-proxy-release-20260913
+- /tmp/js-rust-proxy-promise-debug-20260913

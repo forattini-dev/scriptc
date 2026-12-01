@@ -34,7 +34,7 @@ import {
   NODE24_EVENTS_COMPAT_PROFILE,
   type CompatInventoryPlacement,
   type SurfaceManifest,
-} from "@scriptc/compiler";
+} from "@js-rust/compiler";
 import {
   activeCompatTarget,
   compatTargetVersions,
@@ -110,9 +110,9 @@ describe("EventEmitter compatibility profile", () => {
         // The fence is per row, and both codes here were verified by
         // COMPILING a probe rather than by reading the lowering: a member
         // the standard library types declare but nothing lowers raises
-        // SC2020, while Node's pre-private-field internals and the
-        // class-value reads that nothing claims at all raise SC1090.
-        expect(["SC2020", "SC1090"], `${entry.id}: unexpected fence`).toContain(entry.code);
+        // JSR2020, while Node's pre-private-field internals and the
+        // class-value reads that nothing claims at all raise JSR1090.
+        expect(["JSR2020", "JSR1090"], `${entry.id}: unexpected fence`).toContain(entry.code);
         expect(entry.reason?.length, `${entry.id}: missing gap rationale`).toBeGreaterThan(0);
       } else {
         expect(entry.code, `${entry.id}: exclusions are not refusal claims`).toBeUndefined();
@@ -122,7 +122,7 @@ describe("EventEmitter compatibility profile", () => {
 
     expect(inventory.entries.some((entry) => entry.status === "unsupported")).toBe(true);
     expect(inventory.entries.some((entry) => entry.status === "out-of-scope")).toBe(true);
-    expect(inventory.entries.some((entry) => entry.code === "SC1090")).toBe(true);
+    expect(inventory.entries.some((entry) => entry.code === "JSR1090")).toBe(true);
     // Compiled emitters are engine-free: the island's emulated
     // EventEmitter is a different class, so nothing here is reachable
     // through the dynamic engine that is not already lowered statically.
@@ -213,8 +213,8 @@ describe("EventEmitter compatibility profile", () => {
       );
       expect(onPrototype?.status, `${member}: prototype status`).toBe("unsupported");
       expect(onInstance?.status, `${member}: instance status`).toBe("unsupported");
-      expect(onPrototype?.code).toBe("SC1090");
-      expect(onInstance?.code).toBe("SC1090");
+      expect(onPrototype?.code).toBe("JSR1090");
+      expect(onInstance?.code).toBe("JSR1090");
     }
   });
 

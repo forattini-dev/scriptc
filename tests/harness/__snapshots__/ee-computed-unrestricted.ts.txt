@@ -1,4 +1,4 @@
-ee-computed-unrestricted.ts:5:12 - error SC2020: 'on with an unrestricted computed event name' is part of the standard library types but has no scriptc lowering yet
+ee-computed-unrestricted.ts:5:12 - error JSR2020: 'on with an unrestricted computed event name' is part of the standard library types but has no js-rust lowering yet
 
   4 | const name = process.argv[2] ?? "topic";
   5 | emitter.on(name, () => {});

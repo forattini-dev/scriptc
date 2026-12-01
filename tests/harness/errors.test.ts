@@ -1,14 +1,14 @@
-/* Error-object behavior Node cannot oracle — scriptc-only.
+/* Error-object behavior Node cannot oracle — js-rust-only.
  *
  * The differential corpus (1300–1306) covers everything observable in
  * lockstep with Node: construction/fields/toString, subclasses, typed-catch
  * narrowing, async rejections, runtime failures caught as instances. What
  * lives here is the uncaught STDERR contract: Node prints a source excerpt
  * and a stack trace (and its display shows the CONSTRUCTOR's name where it
- * differs from .name); scriptc prints one `Uncaught <toString>` line —
+ * differs from .name); js-rust prints one `Uncaught <toString>` line —
  * SEMANTICS.md divergence 11. These pins keep that line's shape exact.
  *
- * SCRIPTC_SAN=1 builds these with ASan + the RC audit like every harness lane.
+ * JS_RUST_SAN=1 builds these with ASan + the RC audit like every harness lane.
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -17,12 +17,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 interface RunResult {
   stdout: string;
@@ -53,7 +53,7 @@ async function compileAndRun(
   // resolving into the program.
   const outDir =
     Object.keys(extraFiles).length > 0
-      ? join(tmpdir(), `scriptc-errors-${key}`)
+      ? join(tmpdir(), `js-rust-errors-${key}`)
       : join(cacheDir, `errors-${key}`);
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, `${name}.${ext}`);
@@ -94,7 +94,7 @@ function stripAsanFiberWarning(s: string): string {
   return s.replace(/^==\d+==WARNING: ASan doesn't fully support makecontext\/swapcontext.*\n/gm, "");
 }
 
-describe(`uncaught error objects (scriptc-only${sanitize ? ", sanitized" : ""})`, () => {
+describe(`uncaught error objects (js-rust-only${sanitize ? ", sanitized" : ""})`, () => {
   test("an uncaught builtin error prints Uncaught name: message", async () => {
     const r = await compileAndRun(
       "uncaught-builtin",
@@ -197,7 +197,7 @@ describe("checked catch-binding casts", () => {
     // Effect-free surplus args drop at compile time, JS-exact (corpus
     // 1760 — the test-string-decoder writeSequences shape). An effectful
     // one has no evaluation slot in the completed call, so instead of
-    // silently not running it the build defers a named SC1090 to the
+    // silently not running it the build defers a named JSR1090 to the
     // call site. JS-only: tsc's arity errors gate the TS lane.
     const r = await compileAndRun(
       "surplus-args-effectful",
@@ -216,7 +216,7 @@ console.log(two(1, 2, loud()));
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: surplus arguments with side effects .* are not supported yet \[SC1090 at .*surplus-args-effectful\.cjs:9\]\n$/,
+      /^Uncaught Error: surplus arguments with side effects .* are not supported yet \[JSR1090 at .*surplus-args-effectful\.cjs:9\]\n$/,
     );
   });
 
@@ -235,7 +235,7 @@ console.log(arr.length);
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: 'Array\.from\(\{ length \}, mapper\)' with a callback returning 'unknown'-typed values .* \[SC1090 at .*array-from-length-elements\.js:1\]\n$/,
+      /^Uncaught Error: 'Array\.from\(\{ length \}, mapper\)' with a callback returning 'unknown'-typed values .* \[JSR1090 at .*array-from-length-elements\.js:1\]\n$/,
     );
   });
 
@@ -272,7 +272,7 @@ console.log(arr.length);
     const quotedProducer = producer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     expect(r.stderr).toMatch(
       new RegExp(
-        `^Uncaught Error: ${quotedProducer} with a callback returning ${result} are not supported yet \\[SC1090 at .*${name}\\.js:${line}\\]\\n$`,
+        `^Uncaught Error: ${quotedProducer} with a callback returning ${result} are not supported yet \\[JSR1090 at .*${name}\\.js:${line}\\]\\n$`,
       ),
     );
   });
@@ -286,7 +286,7 @@ console.log(arr.length);
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: Set elements of type 'any' \(Set elements must be string or number, or a record\/callback\/symbol\/server handle stored under reference identity\) is not supported yet \[SC1090 at .*tuple-map-untyped-set\.js:3\]\n$/,
+      /^Uncaught Error: Set elements of type 'any' \(Set elements must be string or number, or a record\/callback\/symbol\/server handle stored under reference identity\) is not supported yet \[JSR1090 at .*tuple-map-untyped-set\.js:3\]\n$/,
     );
   });
 
@@ -328,7 +328,7 @@ console.log(arr.length);
       expect(r.stdout).toBe("");
       expect(r.stderr).toMatch(
         new RegExp(
-          `^Uncaught Error: function replacement values \\(replacements must be string templates\\) are not supported yet \\[SC1120 at .*${name}\\.js:1\\]\\n$`,
+          `^Uncaught Error: function replacement values \\(replacements must be string templates\\) are not supported yet \\[JSR1120 at .*${name}\\.js:1\\]\\n$`,
         ),
       );
     },
@@ -352,7 +352,7 @@ console.log('unreached');
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: extending 'exports\.I' above the statement that assigns it .* \[SC1090 at .*extends-above-assignment\.cjs:2\]\n$/,
+      /^Uncaught Error: extending 'exports\.I' above the statement that assigns it .* \[JSR1090 at .*extends-above-assignment\.cjs:2\]\n$/,
     );
   });
 
@@ -374,7 +374,7 @@ console.log(new exports.O().a());
     );
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
-    expect(r.stderr).toMatch(/^Uncaught Error: .* \[SC1090 at .*extends-reassigned-property\.cjs:\d+\]\n$/);
+    expect(r.stderr).toMatch(/^Uncaught Error: .* \[JSR1090 at .*extends-reassigned-property\.cjs:\d+\]\n$/);
   });
 
   test("a LEAF class whose collection fenced defers to its statement (JS lane)", async () => {
@@ -405,7 +405,7 @@ console.log("unreachable");
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("before\n");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: constructor-assigned fields shadowing methods are not supported yet \[SC1090 at .*leaf-shadowing-class-defers\.cjs:5\]\n$/,
+      /^Uncaught Error: constructor-assigned fields shadowing methods are not supported yet \[JSR1090 at .*leaf-shadowing-class-defers\.cjs:5\]\n$/,
     );
   });
 
@@ -438,7 +438,7 @@ console.log(i.foo());
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("before\n");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: constructor-assigned fields shadowing methods are not supported yet \[SC1090 at .*derived-shadowing-class-defers\.cjs:11\]\n$/,
+      /^Uncaught Error: constructor-assigned fields shadowing methods are not supported yet \[JSR1090 at .*derived-shadowing-class-defers\.cjs:11\]\n$/,
     );
   });
 
@@ -458,7 +458,7 @@ console.log(max(1, 2));
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: destructuring the member 'max' of the builtin global 'Math' \(a detached member loses its receiver-keyed lowering — call it through the global\) is not supported yet \[SC1031 at .*destructure-surfaced-global\.cjs:2\]\n$/,
+      /^Uncaught Error: destructuring the member 'max' of the builtin global 'Math' \(a detached member loses its receiver-keyed lowering — call it through the global\) is not supported yet \[JSR1031 at .*destructure-surfaced-global\.cjs:2\]\n$/,
     );
   });
 
@@ -479,7 +479,7 @@ subtle.digest('SHA-256');
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("bound true\n");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: method calls like 'subtle\.digest' is not supported yet \[SC1090 at .*destructure-opaque-global\.cjs:4\]\n$/,
+      /^Uncaught Error: method calls like 'subtle\.digest' is not supported yet \[JSR1090 at .*destructure-opaque-global\.cjs:4\]\n$/,
     );
   });
 
@@ -487,7 +487,7 @@ subtle.digest('SHA-256');
     // The binderBinaryExpressionStress depth: an AST deep enough that the
     // PREFLIGHT walks (the checker facade's prefetch sweep, the require
     // scans) used to overflow the JS stack as a RangeError ICE before the
-    // expression lowering's 200-level SC1090 fence could fire. Every
+    // expression lowering's 200-level JSR1090 fence could fire. Every
     // whole-file walk is iterative now (walkPreorder), so the JS lane
     // compiles and defers the named fence to the statement — the TS lane's
     // compile-time twin is the deep-nesting-preflight diagnostics fixture.
@@ -504,7 +504,7 @@ console.log('after');
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: expressions nested deeper than 200 levels are not supported yet \[SC1090 at .*deep-nesting-chain\.cjs:2\]\n$/,
+      /^Uncaught Error: expressions nested deeper than 200 levels are not supported yet \[JSR1090 at .*deep-nesting-chain\.cjs:2\]\n$/,
     );
   });
 
@@ -525,14 +525,14 @@ process.on('__proto__', () => {});
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(
-      /^Uncaught Error: 'process\.on\("__proto__", \.\.\.\)' is part of the standard library types but has no scriptc lowering yet \[SC2020 at .*process-on-proto\.cjs:2\]\n$/,
+      /^Uncaught Error: 'process\.on\("__proto__", \.\.\.\)' is part of the standard library types but has no js-rust lowering yet \[JSR2020 at .*process-on-proto\.cjs:2\]\n$/,
     );
   });
 });
 
 // Node's CJS named-import LINK error: a named import of an export the CJS
 // lexer cannot detect kills the graph before ANY module evaluates, and
-// scriptc compiles the program to exactly that startup throw. The corpus
+// js-rust compiles the program to exactly that startup throw. The corpus
 // (1613/1616/1618/1619) pins stdout+exit differentially; what lives here
 // is the MESSAGE — Node's exact SyntaxError text, both flavors, hint
 // construction included — which the exit-1 stdout-only contract cannot see.
@@ -583,7 +583,7 @@ console.log('never runs', a);
 // Node's strip-only TypeScript loader keeps ordinary named imports in the
 // ESM request graph. If the requested declaration is type-only, Node refuses
 // during linking even though the TypeScript checker accepts the import. The
-// corpus pins stdout and exit; these assertions pin scriptc's exact uncaught
+// corpus pins stdout and exit; these assertions pin js-rust's exact uncaught
 // SyntaxError message and the local-name ordering used to choose the first
 // failure.
 describe("native ESM type-import link SyntaxError messages", () => {
@@ -747,8 +747,8 @@ console.log('middle never runs');
   });
 });
 
-describe("checked-dynamic/island boundary fences (scriptc-only)", () => {
-  test("an island-typed argument into a call through 'unknown' runs Node-exactly (the retired SC1101 fence)", async () => {
+describe("checked-dynamic/island boundary fences (js-rust-only)", () => {
+  test("an island-typed argument into a call through 'unknown' runs Node-exactly (the retired JSR1101 fence)", async () => {
     // `this` in a plain JS function is the checked-dynamic ambient
     // receiver; a member CALL through it with an 'any'-typed argument
     // used to fence at compile (no jsval→dyn crossing existed — SEMANTICS

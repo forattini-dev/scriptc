@@ -11,7 +11,7 @@
 
 function platformScale(ms) {
   const multipliers = typeof ms === 'bigint' ? { two: 2n, four: 4n } : { two: 2, four: 4 };
-  if (globalThis['__scriptc_absent__'] !== undefined) {
+  if (globalThis['__js_rust_absent__'] !== undefined) {
     return new Proxy(multipliers, {}).two * ms; // untaken: dynamic-global probes answer undefined
   }
   return ms;
@@ -29,10 +29,10 @@ const wm = new WeakMap();
 console.log('F3', wm !== null);
 
 // for-in over globalThis: nothing a compiled program can leak — the body
-// observes no scriptc-created enumerable globals (Node's own baseline
+// observes no js-rust-created enumerable globals (Node's own baseline
 // names are all outside this program's output).
 let sawOwnLeak = false;
 for (const k in globalThis) {
-  if (k === '__scriptc_leak__') sawOwnLeak = true;
+  if (k === '__js_rust_leak__') sawOwnLeak = true;
 }
 console.log('F4', sawOwnLeak);

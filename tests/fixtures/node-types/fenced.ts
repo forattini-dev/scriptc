@@ -1,6 +1,6 @@
-/* Surface @types/node DECLARES but scriptc does not lower. Every use
+/* Surface @types/node DECLARES but js-rust does not lower. Every use
  * typechecks (that is @types/node's job) and must FAIL COMPILATION with
- * the SC2020-family fence naming @types/node — never a raw TS error,
+ * the JSR2020-family fence naming @types/node — never a raw TS error,
  * never a silently broken binary. */
 console.log(process.memoryUsage()); // uptime/cpuUsage/resourceUsage lower now; the V8-heap report does not
 const buf = Buffer.from("bytes").readBigUInt64BE(0); // from, fill, and the numeric families lower; the bigint reads fence

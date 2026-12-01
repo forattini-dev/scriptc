@@ -1,7 +1,7 @@
 {
-  "name": "@scriptc/llvm-linux-x64-gnu",
+  "name": "@js-rust/llvm-linux-x64-gnu",
   "version": "0.1.1-rust.0",
-  "description": "Pinned LLVM code-generation helper for scriptc on Linux x64",
+  "description": "Pinned LLVM code-generation helper for js-rust on Linux x64",
   "license": "Apache-2.0 WITH LLVM-exception",
   "homepage": "https://scriptc.dev",
   "repository": {
@@ -16,18 +16,18 @@
     "x64"
   ],
   "bin": {
-    "scriptc-llvm-linux-x64-gnu": "bin/scriptc-llvm-codegen"
+    "js-rust-llvm-linux-x64-gnu": "bin/js-rust-llvm-codegen"
   },
   "files": [
     "bin",
     "LICENSE",
-    "SCRIPTC_LICENSE",
+    "JS_RUST_LICENSE",
     "THIRD_PARTY_NOTICES"
   ],
   "scripts": {
     "build": "node -e \"process.exit(0)\"",
     "build:native": "node scripts/build.mjs",
-    "prepack": "test -x bin/scriptc-llvm-codegen"
+    "prepack": "test -x bin/js-rust-llvm-codegen"
   },
   "publishConfig": {
     "access": "public"

@@ -12,7 +12,7 @@ platformTest("win32 timing shims link and preserve clock contracts", async () =>
   const srcDir = join(testDir, "../src");
   const buildDir = join(testDir, "build");
   const bin = join(buildDir, "test_win_time.exe");
-  const configuredCompiler = process.env["SCRIPTC_CC"];
+  const configuredCompiler = process.env["JS_RUST_CC"];
   const compiler = configuredCompiler === "zigcc" ? "zig" : configuredCompiler ?? "clang";
   const compilerArgs = configuredCompiler === "zigcc" ? ["cc"] : [];
   await mkdir(buildDir, { recursive: true });

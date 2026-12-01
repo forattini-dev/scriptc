@@ -24,7 +24,7 @@ test.each<[string, IrLibFn]>([
   const profile = { name: "deterministic", teachings: {}, fences: resolved.fences };
   const diagnostics = evaluateLibraryFences(mod, profile);
   expect(diagnostics).toHaveLength(1);
-  expect(diagnostics[0]).toMatchObject({ code: "SC4008", loc, note: "from the 'deterministic' profile: use an explicit input" });
+  expect(diagnostics[0]).toMatchObject({ code: "JSR4008", loc, note: "from the 'deterministic' profile: use an explicit input" });
   expect(diagnostics[0]!.message).toContain(id);
   mod.functions[0]!.body = [];
   expect(evaluateLibraryFences(mod, profile)).toEqual([]);

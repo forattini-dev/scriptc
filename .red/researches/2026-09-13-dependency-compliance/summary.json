@@ -38,10 +38,10 @@
   "newFullNativeBuilds": false,
   "baselineDiagnosticsOccurrences": 5625,
   "provenance": {
-    "compiler": "/tmp/scriptc-redcode-identity-20260913",
+    "compiler": "/tmp/js-rust-redcode-identity-20260913",
     "inventoryScriptSha256": "155d8e2d8a834570a625f6ddf0e3a78b7f3408cc1daccb969595a5617231d8bf",
     "before": {
-      "/tmp/scriptc-redcode-identity-20260913": {
+      "/tmp/js-rust-redcode-identity-20260913": {
         "head": "30cde1be34c0eddc7d6a4a808796f5c56c851d58",
         "status": ""
       },
@@ -59,7 +59,7 @@
       }
     },
     "after": {
-      "/tmp/scriptc-redcode-identity-20260913": {
+      "/tmp/js-rust-redcode-identity-20260913": {
         "head": "30cde1be34c0eddc7d6a4a808796f5c56c851d58",
         "status": ""
       },

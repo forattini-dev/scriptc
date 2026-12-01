@@ -21,7 +21,7 @@ long scr_arr_live_count(void) { return scr_live_arrays; }
 #endif
 
 static void scr_arr_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* Canonical array indices grow indexed storage and may leave holes. Negative,
@@ -31,7 +31,7 @@ static void scr_arr_oom(void) {
 static void scr_arr_trap_oob(double i, size_t len) {
   char buf[32];
   scr_f64_to_str(i, buf);
-  scr_trap_fmt("scriptc: RangeError: array index %s out of bounds (length %zu)\n",
+  scr_trap_fmt("js-rust: RangeError: array index %s out of bounds (length %zu)\n",
                buf, len);
 }
 
@@ -744,13 +744,13 @@ static uint64_t scr_arr_require_slot(ScrArr *a, double i) {
     if (state == SCR_ARR_UNDEFINED) {
       char buf[32];
       scr_f64_to_str(i, buf);
-      scr_trap_fmt("scriptc: RangeError: numeric property %s is undefined\n", buf);
+      scr_trap_fmt("js-rust: RangeError: numeric property %s is undefined\n", buf);
     }
     return prop;
   }
   char buf[32];
   scr_f64_to_str(i, buf);
-  scr_trap_fmt("scriptc: RangeError: numeric property %s is absent\n", buf);
+  scr_trap_fmt("js-rust: RangeError: numeric property %s is absent\n", buf);
   return 0;
 }
 
@@ -760,13 +760,13 @@ static uint64_t scr_arr_require_index(const ScrArr *a, size_t idx, double i) {
   if (state == SCR_ARR_HOLE) {
     char buf[32];
     scr_f64_to_str(i, buf);
-    scr_trap_fmt("scriptc: RangeError: array index %s is a hole (length %zu)\n",
+    scr_trap_fmt("js-rust: RangeError: array index %s is a hole (length %zu)\n",
                  buf, a->len);
   }
   if (state == SCR_ARR_UNDEFINED) {
     char buf[32];
     scr_f64_to_str(i, buf);
-    scr_trap_fmt("scriptc: RangeError: array index %s is undefined (length %zu)\n",
+    scr_trap_fmt("js-rust: RangeError: array index %s is undefined (length %zu)\n",
                  buf, a->len);
   }
   return slot;
@@ -1078,7 +1078,7 @@ static uint64_t scr_arr_pop_slot(ScrArr *a) {
   uint64_t slot = 0;
   uint8_t state = scr_arr_pop_state(a, &slot);
   if (state != SCR_ARR_VALUE) {
-    scr_trap("scriptc: RangeError: pop() returned undefined\n");
+    scr_trap("js-rust: RangeError: pop() returned undefined\n");
   }
   return slot;
 }
@@ -1121,7 +1121,7 @@ static uint64_t scr_arr_shift_slot(ScrArr *a) {
   uint64_t s = 0;
   uint8_t state = scr_arr_shift_state(a, &s);
   if (state != SCR_ARR_VALUE) {
-    scr_trap("scriptc: RangeError: shift() returned undefined\n");
+    scr_trap("js-rust: RangeError: shift() returned undefined\n");
   }
   return s;
 }
@@ -1385,8 +1385,8 @@ ScrStr *scr_arr_join(ScrArr *a, ScrStr *sep) {
       case SCR_ELEM_ARR:
       case SCR_ELEM_BYTES:
       case SCR_ELEM_REF:
-        /* The compiler rejects join on ref-element arrays (SC1090). */
-        scr_trap("scriptc: internal error: join on a ref-element array\n");
+        /* The compiler rejects join on ref-element arrays (JSR1090). */
+        scr_trap("js-rust: internal error: join on a ref-element array\n");
     }
   }
   ScrStr *out = scr_str_new(buf, len);

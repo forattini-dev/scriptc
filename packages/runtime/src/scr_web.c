@@ -23,7 +23,7 @@
  * subset the AI-SDK / eventsource-parser paths use — implemented honestly
  * and pinned by the differential harness against Node's REAL
  * implementations (the web-streams npm fixture, corpus 1120) plus
- * scriptc-only fence tests (tests/harness/web-globals.test.ts). OUT,
+ * js-rust-only fence tests (tests/harness/web-globals.test.ts). OUT,
  * with clear errors: byte streams ('type': 'bytes') and BYOB readers,
  * tee(), pipeTo(), custom queuing strategies (accepted, ignored — HWM is
  * always 1), a global WritableStream (TransformStream.writable is an
@@ -108,7 +108,7 @@ static const char web_prelude[] =
     "        throw new TypeError('underlying source must be an object');\n"
     "      }\n"
     "      if (source.type !== undefined) {\n"
-    "        throw new RangeError(\"byte streams (type: 'bytes') are not supported in the scriptc island\");\n"
+    "        throw new RangeError(\"byte streams (type: 'bytes') are not supported in the js-rust island\");\n"
     "      }\n"
     "      this._src = source;\n"
     "      this._queue = [];\n"
@@ -211,7 +211,7 @@ static const char web_prelude[] =
     "    }\n"
     "    getReader(options) {\n"
     "      if (options !== undefined && options !== null && options.mode !== undefined) {\n"
-    "        throw new TypeError('BYOB readers are not supported in the scriptc island');\n"
+    "        throw new TypeError('BYOB readers are not supported in the js-rust island');\n"
     "      }\n"
     "      if (this._locked) throw new TypeError('ReadableStream is locked');\n"
     "      this._locked = true;\n"
@@ -356,16 +356,16 @@ static const char web_prelude[] =
     "        throw new TypeError('pipeThrough requires a { writable, readable } pair');\n"
     "      }\n"
     "      if (options !== undefined && options !== null && options.signal !== undefined) {\n"
-    "        throw new Error('scriptc: AbortSignal is not supported by island streams yet');\n"
+    "        throw new Error('js-rust: AbortSignal is not supported by island streams yet');\n"
     "      }\n"
     "      pump(this, transform.writable);\n"
     "      return transform.readable;\n"
     "    }\n"
     "    pipeTo() {\n"
-    "      throw new Error('ReadableStream.pipeTo is not supported in the scriptc island (use pipeThrough or a reader)');\n"
+    "      throw new Error('ReadableStream.pipeTo is not supported in the js-rust island (use pipeThrough or a reader)');\n"
     "    }\n"
     "    tee() {\n"
-    "      throw new Error('ReadableStream.tee is not supported in the scriptc island');\n"
+    "      throw new Error('ReadableStream.tee is not supported in the js-rust island');\n"
     "    }\n"
     "  }\n"
     "\n"
@@ -452,7 +452,7 @@ static const char web_prelude[] =
     "    constructor(transformer, _ws, _rs) {\n"
     "      if (transformer === undefined || transformer === null) transformer = {};\n"
     "      if (transformer.readableType !== undefined || transformer.writableType !== undefined) {\n"
-    "        throw new RangeError('readableType/writableType are not supported in the scriptc island');\n"
+    "        throw new RangeError('readableType/writableType are not supported in the js-rust island');\n"
     "      }\n"
     "      const t = transformer;\n"
     "      const self = this;\n"
@@ -531,7 +531,7 @@ static const char web_prelude[] =
     "    constructor(label, options) {\n"
     "      const l = String(label === undefined ? 'utf-8' : label).trim().toLowerCase();\n"
     "      if (l !== 'utf-8' && l !== 'utf8' && l !== 'unicode-1-1-utf-8') {\n"
-    "        throw new RangeError(\"the scriptc island's TextDecoder supports utf-8 only (got '\" + l + \"')\");\n"
+    "        throw new RangeError(\"the js-rust island's TextDecoder supports utf-8 only (got '\" + l + \"')\");\n"
     "      }\n"
     "      this._fatal = !!(options && options.fatal);\n"
     "      this._ignoreBOM = !!(options && options.ignoreBOM);\n"
@@ -1365,7 +1365,7 @@ static const char web_prelude[] =
     "      return [new Uint8Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength)), null];\n"
     "    }\n"
     "    if (body instanceof g.ReadableStream) return [body, null];\n"
-    "    throw new TypeError('unsupported body type in the scriptc island (string, Uint8Array, ArrayBuffer, URLSearchParams, or ReadableStream)');\n"
+    "    throw new TypeError('unsupported body type in the js-rust island (string, Uint8Array, ArrayBuffer, URLSearchParams, or ReadableStream)');\n"
     "  };\n"
     "\n"
     "  const consume = (self) => {\n"
@@ -1424,7 +1424,7 @@ static const char web_prelude[] =
     "    };\n"
     "    cls.prototype.json = function () { return this.text().then((t) => JSON.parse(t)); };\n"
     "    cls.prototype.clone = function () {\n"
-    "      throw new Error(cls.name + '.clone is not supported in the scriptc island');\n"
+    "      throw new Error(cls.name + '.clone is not supported in the js-rust island');\n"
     "    };\n"
     "  };\n"
     "\n"
@@ -1539,7 +1539,7 @@ static const char web_prelude[] =
     "  Response.prototype.clone = function () {\n"
     "    if (this._bodyUsed) throw new TypeError('Response.clone: Body has already been consumed.');\n"
     "    if (!(this._body instanceof Uint8Array) && this._body !== null) {\n"
-    "      throw new Error('Response.clone is not supported for a streamed body in the scriptc island');\n"
+    "      throw new Error('Response.clone is not supported for a streamed body in the js-rust island');\n"
     "    }\n"
     "    const clone = new Response(this._body === null ? null : new Uint8Array(this._body), {\n"
     "      status: this._status,\n"
@@ -1701,7 +1701,7 @@ static JSValue web_host_set_timer(JSContext *ctx, JSValueConst this_val,
   bool repeat = JS_ToBool(ctx, argv[2]) > 0;
   WebTimerFn *h = malloc(sizeof *h);
   if (!h) {
-    fprintf(stderr, "scriptc: out of memory\n");
+    fprintf(stderr, "js-rust: out of memory\n");
     abort();
   }
   h->rc = 1;
@@ -1734,7 +1734,7 @@ static JSValue web_host_timer(JSContext *ctx, JSValueConst this_val, int argc,
   if (!(ms >= 0)) ms = 0; /* NaN/negative clamp, like the static setTimeout */
   WebTimer *t = malloc(sizeof *t);
   if (!t) {
-    fprintf(stderr, "scriptc: out of memory\n");
+    fprintf(stderr, "js-rust: out of memory\n");
     abort();
   }
   t->deadline_ms = scr_now_ms() + ms;
@@ -1780,7 +1780,7 @@ bool scr_island_timers_fire_due(void) {
     if (JS_IsException(r)) {
       JSValue e = JS_GetException(due->ctx);
       const char *msg = JS_ToCString(due->ctx, e);
-      fprintf(stderr, "scriptc: island timer callback threw: %s\n", msg ? msg : "?");
+      fprintf(stderr, "js-rust: island timer callback threw: %s\n", msg ? msg : "?");
       if (msg) JS_FreeCString(due->ctx, msg);
       JS_FreeValue(due->ctx, e);
     } else {
@@ -1887,7 +1887,7 @@ void scr_island_web_boot(void *jsctx) {
   JSValue fn = JS_Eval(ctx, web_prelude, sizeof web_prelude - 1,
                        "<scr-web>", JS_EVAL_TYPE_GLOBAL);
   if (JS_IsException(fn)) {
-    fprintf(stderr, "scriptc: island web prelude failed to evaluate\n");
+    fprintf(stderr, "js-rust: island web prelude failed to evaluate\n");
     JSValue e = JS_GetException(ctx);
     JS_FreeValue(ctx, e);
     abort();
@@ -1905,7 +1905,7 @@ void scr_island_web_boot(void *jsctx) {
   JS_FreeValue(ctx, host);
   JS_FreeValue(ctx, fn);
   if (JS_IsException(r)) {
-    fprintf(stderr, "scriptc: island web prelude failed to run\n");
+    fprintf(stderr, "js-rust: island web prelude failed to run\n");
     JSValue e = JS_GetException(ctx);
     JS_FreeValue(ctx, e);
     abort();

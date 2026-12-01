@@ -23,6 +23,6 @@ still 5.22x Bun. All 12 outputs matched.
 This is a screening result; the performance objective is not achieved.
 
 Artifact hash: `1a83fcebecbfb27dde0bc36c3947531bc8180649e6bdebe04d9b6f0fd29727ec`.
-Evidence: `/tmp/scriptc-byte-index-20260909/` and
+Evidence: `/tmp/js-rust-byte-index-20260909/` and
 `.red/tmp/native-byte-index-checkpoint-20260909/`. The full gate remains
 unaccepted; the original consumer CLI has not been installed or approved.

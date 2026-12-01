@@ -31,7 +31,7 @@ export function emitAsyncNativeArrayLiteral(
     }
     const append = (value: string): void => {
       if (spreads.has(index)) {
-        context.line(`{ let ${dyn}::Array(sc_spread) = (${value}) else { unreachable!("scriptc: typed array spread") }; runtime::array_extend(&${output}, &sc_spread); }`);
+        context.line(`{ let ${dyn}::Array(sc_spread) = (${value}) else { unreachable!("js-rust: typed array spread") }; runtime::array_extend(&${output}, &sc_spread); }`);
       } else {
         context.line(`runtime::array_push(&${output}, ${value});`);
       }

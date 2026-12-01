@@ -24,7 +24,7 @@ const fixtures = resolve("tests/fixtures/island-modules");
 
 async function build(fixtureName: string): Promise<string> {
   const fixture = join(fixtures, fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-island-promise-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-island-promise-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -45,7 +45,7 @@ async function differential(fixtureName: string): Promise<{ node: string; rust: 
   const binary = await build(fixtureName);
   const [node, rust] = [
     await execFileAsync(nodeOracleExecutable(), [join(fixtures, fixtureName)]),
-    await execFileAsync(binary, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+    await execFileAsync(binary, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
   ];
   return { node: node.stdout, rust: rust.stdout };
 }

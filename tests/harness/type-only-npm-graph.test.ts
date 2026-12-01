@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 const execFileAsync = promisify(execFile);
 
 test("Rust type-only npm graph preserves module effects without an engine", async () => {
   const entry = resolve("tests/fixtures/type-only-npm-graph/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-type-only-npm-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-type-only-npm-"));
   try {
     const result = await compile(entry, {
       backend: "rust", npmStatic: "auto", allowEngine: false,
@@ -23,7 +23,7 @@ test("Rust type-only npm graph preserves module effects without an engine", asyn
     expect(result.runtimeFences).toEqual([]);
     const [node, rust] = await Promise.all([
       execFileAsync(nodeOracleExecutable(), [entry]),
-      execFileAsync(result.binaryPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } }),
+      execFileAsync(result.binaryPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } }),
     ]);
     // execFile rejects nonzero exits; both success statuses are pinned here.
     expect(rust.stdout).toBe(node.stdout);

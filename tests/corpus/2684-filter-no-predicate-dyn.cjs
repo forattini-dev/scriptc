@@ -1,5 +1,5 @@
 // A checked-dynamic filter call with no predicate reaches the runtime method,
-// which throws the same callback TypeError as Node instead of crashing scriptc.
+// which throws the same callback TypeError as Node instead of crashing js-rust.
 const source = JSON.parse('{"zero":0,"one":1}');
 try {
   Object.keys(source).filter();

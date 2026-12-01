@@ -778,7 +778,7 @@ function makeBuffer() {
     Blob: globalThis.Blob,
     File: globalThis.File,
     transcode: () => {
-      throw new Error("buffer.transcode is not available in the scriptc island");
+      throw new Error("buffer.transcode is not available in the js-rust island");
     },
     resolveObjectURL: () => undefined,
   };

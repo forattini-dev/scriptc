@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 const windows = process.platform === "win32";
 // A real interpreter supplied by the pinned harness, distinct from the compiled executable.
-const executable = process.env.SCRIPTC_NODE_ORACLE ?? "node";
+const executable = process.env.JS_RUST_NODE_ORACLE ?? "node";
 const scriptArgs = ["-e"];
 const exit = (code: number): string[] => [executable, ...scriptArgs, "process.exit(" + code + ")"];
 const child = Bun.spawn(exit(7), { stdin: "ignore", stdout: "ignore", stderr: "ignore" });
@@ -16,7 +16,7 @@ console.log("promise identity", promise === child.exited, child.pid > 0, child.k
 console.log("exit", await promise, await child.exited, child.exitCode);
 const alias = child;
 console.log("alias", await alias.exited);
-const root = mkdtempSync(join(tmpdir(), "scriptc-bun-spawn-"));
+const root = mkdtempSync(join(tmpdir(), "js-rust-bun-spawn-"));
 let order = "";
 function command(): string[] { order += "argv;"; return [executable, ...scriptArgs, 'process.exit(process.env.SC_BUN_SPAWN === "present" ? 0 : 9)']; }
 function cwd(): string { order += "cwd;"; return root; }
@@ -56,7 +56,7 @@ try {
   catch (error) { console.log("PATH override", (error as Error).name, (error as NodeJS.ErrnoException).code); }
   const output = 'console.log("inherited")';
   await Bun.spawn([executable, ...scriptArgs, output], { stdout: "inherit", stderr: "inherit" }).exited;
-  for (const argv of [[], [""], ["scriptc-missing-subprocess-fixture"], ['scriptc-"missing"'], ["a\0b"], [executable, "a\0b"]]) {
+  for (const argv of [[], [""], ["js-rust-missing-subprocess-fixture"], ['js-rust-"missing"'], ["a\0b"], [executable, "a\0b"]]) {
     try { Bun.spawn(argv, { stdout: "ignore", stderr: "ignore" }); }
     catch (error) { console.log("error", (error as Error).name, (error as NodeJS.ErrnoException).code, (error as Error).message); }
   }

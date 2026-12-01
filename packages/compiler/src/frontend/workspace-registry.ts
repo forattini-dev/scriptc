@@ -5,7 +5,7 @@
  * location lies outside every node_modules directory — the workspace link
  * every monorepo tool installs for internal packages (pnpm, npm, yarn, and
  * bun workspaces all do). Node resolves and runs such a package exactly
- * like any installed one, and so does scriptc — but the resolved files'
+ * like any installed one, and so does js-rust — but the resolved files'
  * REALPATHS carry no node_modules segment, so every path-keyed package
  * attribution (which package declared this symbol, which package does this
  * diagnostic belong to, is this file inside the --npm-static opt-in) needs
@@ -88,7 +88,7 @@ export function npmPackageNameOf(file: string): string | null {
  * content embeds at BUILD time and the default binding bakes into a
  * string constant — the module cache in miniature, no init, no edge. The
  * checker stays the project's dialect (Bun types these through its
- * ambient `declare module "*.txt"` — scriptc requires the ambient to
+ * ambient `declare module "*.txt"` — js-rust requires the ambient to
  * type the binding and bakes whatever string the file carries). */
 
 /** The extensions a compiled binary serves as text assets. ".toml" parses

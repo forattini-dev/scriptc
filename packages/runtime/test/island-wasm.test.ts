@@ -12,7 +12,7 @@ test.each(["missing", "existing"])("WebAssembly policy applies with %s engine gl
   runInContext(`(${prelude}\n})({})`, context);
   const result: unknown = await runInContext(`(async () => {
     const results = [];
-    const message = (name) => 'WebAssembly.' + name + ' is not supported in scriptc binaries (the embedded engine has no wasm runtime)';
+    const message = (name) => 'WebAssembly.' + name + ' is not supported in js-rust binaries (the embedded engine has no wasm runtime)';
     for (const name of ['compile', 'instantiate', 'compileStreaming', 'instantiateStreaming']) {
       let returned;
       try { returned = WebAssembly[name](new Uint8Array(4), {}); }

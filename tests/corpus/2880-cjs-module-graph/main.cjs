@@ -1,6 +1,6 @@
 'use strict';
 
-/** @type {ScriptcModule | undefined} */
+/** @type {JsRustModule | undefined} */
 const mainCached = require.cache[__filename];
 
 console.log(
@@ -17,7 +17,7 @@ console.log(
 
 const child = require('./child.cjs');
 const childPath = require.resolve('./child.cjs');
-/** @type {ScriptcModule | undefined} */
+/** @type {JsRustModule | undefined} */
 const cachedChild = require.cache[childPath];
 if (cachedChild) {
   console.log(
@@ -31,7 +31,7 @@ if (cachedChild) {
 }
 
 require('./child.cjs');
-/** @type {ScriptcModule[]} */
+/** @type {JsRustModule[]} */
 const children = module.children;
 console.log(
   'children',
@@ -51,7 +51,7 @@ for (let attempt = 0; attempt < 2; attempt++) {
   }
 }
 const failedPath = require.resolve('./failed.cjs');
-/** @type {ScriptcModule | undefined} */
+/** @type {JsRustModule | undefined} */
 const failedCached = require.cache[failedPath];
 console.log('evicted', failedCached === undefined, !(failedPath in require.cache));
 

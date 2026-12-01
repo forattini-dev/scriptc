@@ -1,4 +1,4 @@
-import-meta-bare.ts:1:7 - error SC2020: 'ImportMeta' is part of the standard library types but has no scriptc lowering yet
+import-meta-bare.ts:1:7 - error JSR2020: 'ImportMeta' is part of the standard library types but has no js-rust lowering yet
 
   1 | const bare = import.meta;
     |       ^~~~
@@ -6,13 +6,13 @@ import-meta-bare.ts:1:7 - error SC2020: 'ImportMeta' is part of the standard lib
 
   hint: the type checker sees the full standard library, but only the supported surface compiles (https://scriptc.dev/limitations)
 
-import-meta-bare.ts:1:14 - error SC1090: 'import.meta' (module-loader metadata has no equivalent in a compiled binary) is not supported yet
+import-meta-bare.ts:1:14 - error JSR1090: 'import.meta' (module-loader metadata has no equivalent in a compiled binary) is not supported yet
 
   1 | const bare = import.meta;
     |              ^~~~~~~~~~~
   2 | console.log(bare);
 
-import-meta-bare.ts:2:13 - error SC2004: uses of 'bare' inherit the blocker on its declaration
+import-meta-bare.ts:2:13 - error JSR2004: uses of 'bare' inherit the blocker on its declaration
 
   1 | const bare = import.meta;
   2 | console.log(bare);

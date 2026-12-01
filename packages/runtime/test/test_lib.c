@@ -105,7 +105,7 @@ int main(int argc, char **argv) {
   check(a1 == a2, "argv interned identity");
   check(scr_arr_len(a1) == (double)argc + 1, "argv length = argc + 1");
   t = scr_arr_get_ref(a1, 0);
-  check(str_is(t, "scriptc"), "argv[0] is 'scriptc'");
+  check(str_is(t, "js-rust"), "argv[0] is 'js-rust'");
   scr_str_release(t);
   t = scr_arr_get_ref(a1, 2);
   check(str_is(t, dir), "argv[2] is the first real argument");

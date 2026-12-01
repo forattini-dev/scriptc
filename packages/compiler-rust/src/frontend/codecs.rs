@@ -1,10 +1,10 @@
 //! Nominal codecs and owning typed views lower through the portable IR ABI.
 use super::*;
 use source_frontend::prelude::{SymbolId, get_source_file_of_node};
-const DATA_VIEW_STORAGE: &str = "\0scriptc.dataview.storage";
-pub(super) const TEXT_DECODER_FATAL: &str = "\0scriptc.textDecoder.fatal";
-pub(super) const TEXT_DECODER_HANDLE: &str = "\0scriptc.textDecoder.handle";
-pub(super) const TEXT_DECODER_ENCODING: &str = "\0scriptc.textDecoder.encoding";
+const DATA_VIEW_STORAGE: &str = "\0js-rust.dataview.storage";
+pub(super) const TEXT_DECODER_FATAL: &str = "\0js-rust.textDecoder.fatal";
+pub(super) const TEXT_DECODER_HANDLE: &str = "\0js-rust.textDecoder.handle";
+pub(super) const TEXT_DECODER_ENCODING: &str = "\0js-rust.textDecoder.encoding";
 
 /// WHATWG encoding labels used by the native decoder table. `-1` is UTF-8;
 /// non-negative values are the stable ids consumed by `text_decode_legacy`.

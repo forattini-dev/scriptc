@@ -258,7 +258,7 @@ fn external_module_with_many_builtin_imports_links_once() {
     }
 
     let path = std::env::temp_dir().join(format!(
-        "scriptc-island-many-imports-{}.mjs",
+        "js-rust-island-many-imports-{}.mjs",
         std::process::id(),
     ));
     let file = TempModule(path);
@@ -365,7 +365,7 @@ fn host_function(arity: usize, result: IslandHostResult) -> IslandValue {
         Rc::new(move |_arguments| {
             slot.borrow_mut()
                 .take()
-                .expect("scriptc: host result taken twice")
+                .expect("js-rust: host result taken twice")
         }),
     )
 }
@@ -425,7 +425,7 @@ fn island_json_results_deep_copy_into_the_realm() {
  *
  * Run them with `--ignored` and they now print an assertion diff, which
  * is all a failing test should ever do. They used to ABORT the binary
- * instead — a scriptc-side defect, not these tests misbehaving, isolated
+ * instead — a js-rust-side defect, not these tests misbehaving, isolated
  * in docs/upstream/boa-suspected-aborts-are-not-upstream.md and fixed by
  * `IslandSlot` in island_boundary.rs, which tests/island_boundary.rs
  * holds fixed. */
@@ -639,7 +639,7 @@ fn island_edge_lookup_misses_are_none() {
 /* ── panic hardening ───────────────────────────────────────────────── */
 
 /// A genuine Rust panic reached while the island realm is active (an
-/// `assert!` failure inside code that entered the island, not a scriptc
+/// `assert!` failure inside code that entered the island, not a js-rust
 /// `throw`) must surface with its OWN message and leave the realm torn
 /// down and safely rebuildable -- not corrupt `ISLAND_STATE` for whatever
 /// runs next.
@@ -681,13 +681,13 @@ fn island_panic_gets_orderly_teardown_not_left_for_thread_exit() {
     island_eval_finish();
 }
 
-/// A scriptc `throw` (the runtime's OWN panic-based control flow) crossing
+/// A js-rust `throw` (the runtime's OWN panic-based control flow) crossing
 /// this same boundary is expected, not a defect: the realm's globals must
 /// survive so a later `island_eval` after the catch sees them, exactly
 /// like Node's `try { throw x } catch {}` followed by more code in the
 /// same module scope.
 #[test]
-fn island_scriptc_throw_leaves_the_realm_intact() {
+fn island_js_rust_throw_leaves_the_realm_intact() {
     island_eval(&string("globalThis.marker = 'kept';"));
 
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

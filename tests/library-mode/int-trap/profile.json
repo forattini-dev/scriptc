@@ -16,7 +16,7 @@
     { "export": "last", "symbol": "kt_last", "params": [], "returns": "f64" }
   ],
   "determinism": {
-    "teachings": { "SC4012": "this core's integer channel carries at most 2^53 - 1" },
-    "remediations": { "SC4012": "keep host-side ids within the exact-integer range" }
+    "teachings": { "JSR4012": "this core's integer channel carries at most 2^53 - 1" },
+    "remediations": { "JSR4012": "keep host-side ids within the exact-integer range" }
   }
 }

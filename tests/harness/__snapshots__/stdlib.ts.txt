@@ -1,67 +1,67 @@
-stdlib.ts:8:40 - error SC1090: a builtin function alias as an escaping value (call 'read' directly) is not supported yet
+stdlib.ts:8:40 - error JSR1090: a builtin function alias as an escaping value (call 'read' directly) is not supported yet
 
   7 | import { writeFile } from "node:fs/promises";
   8 | const read = readFileSync; console.log(read);
     |                                        ^~~~
   9 | const cwd = process.cwd;
 
-stdlib.ts:9:13 - error SC1090: process methods as values (call 'cwd' directly) are not supported yet
+stdlib.ts:9:13 - error JSR1090: process methods as values (call 'cwd' directly) are not supported yet
 
    8 | const read = readFileSync; console.log(read);
    9 | const cwd = process.cwd;
      |             ^~~~~~~~~~~
   10 | const p = process;
 
-stdlib.ts:12:13 - error SC1090: Math methods as values (call 'floor' directly) are not supported yet
+stdlib.ts:12:13 - error JSR1090: Math methods as values (call 'floor' directly) are not supported yet
 
   11 | const env = process.env;
   12 | const flo = Math.floor;
      |             ^~~~~~~~~~
   13 | const upper = "abc".toUpperCase;
 
-stdlib.ts:13:15 - error SC1090: string methods as values (call 'toUpperCase' directly) are not supported yet
+stdlib.ts:13:15 - error JSR1090: string methods as values (call 'toUpperCase' directly) are not supported yet
 
   12 | const flo = Math.floor;
   13 | const upper = "abc".toUpperCase;
      |               ^~~~~~~~~~~~~~~~~
   14 | const fix = (1.5).toFixed;
 
-stdlib.ts:14:13 - error SC1090: number methods as values (call 'toFixed' directly) are not supported yet
+stdlib.ts:14:13 - error JSR1090: number methods as values (call 'toFixed' directly) are not supported yet
 
   13 | const upper = "abc".toUpperCase;
   14 | const fix = (1.5).toFixed;
      |             ^~~~~~~~~~~~~
   15 | const pf = parseFloat;
 
-stdlib.ts:15:12 - error SC1090: library functions as values (call 'parseFloat' directly) are not supported yet
+stdlib.ts:15:12 - error JSR1090: library functions as values (call 'parseFloat' directly) are not supported yet
 
   14 | const fix = (1.5).toFixed;
   15 | const pf = parseFloat;
      |            ^~~~~~~~~~
   16 | // Options-sensitive filesystem APIs remain call-only. TypeScript admits
 
-stdlib.ts:32:16 - error SC1090: library functions as values (call 'writeFileSync' directly) are not supported yet
+stdlib.ts:32:16 - error JSR1090: library functions as values (call 'writeFileSync' directly) are not supported yet
 
   31 | }
   32 | takeSyncWriter(writeFileSync);
      |                ^~~~~~~~~~~~~
   33 | takeAsyncWriter(writeFile);
 
-stdlib.ts:33:17 - error SC1090: library functions as values (call 'writeFile' directly) are not supported yet
+stdlib.ts:33:17 - error JSR1090: library functions as values (call 'writeFile' directly) are not supported yet
 
   32 | takeSyncWriter(writeFileSync);
   33 | takeAsyncWriter(writeFile);
      |                 ^~~~~~~~~
   34 | takeMkdir(mkdirSync);
 
-stdlib.ts:34:11 - error SC1090: library functions as values (call 'mkdirSync' directly) are not supported yet
+stdlib.ts:34:11 - error JSR1090: library functions as values (call 'mkdirSync' directly) are not supported yet
 
   33 | takeAsyncWriter(writeFile);
   34 | takeMkdir(mkdirSync);
      |           ^~~~~~~~~
   35 | takeOpen(openSync);
 
-stdlib.ts:35:10 - error SC1090: library functions as values (call 'openSync' directly) are not supported yet
+stdlib.ts:35:10 - error JSR1090: library functions as values (call 'openSync' directly) are not supported yet
 
   34 | takeMkdir(mkdirSync);
   35 | takeOpen(openSync);

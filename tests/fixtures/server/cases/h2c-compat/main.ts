@@ -16,7 +16,7 @@ const server = http2.createServer((req, res) => {
   console.log("S: authority-present", req.headers[":authority"] !== undefined);
   console.log("S: aborted", req.aborted);
   res.setHeader("foobar", "baz");
-  res.setHeader("X-POWERED-BY", "scriptc-test");
+  res.setHeader("X-POWERED-BY", "js-rust-test");
   res.setHeader("connection", "connection-test");
   res.statusCode = 200;
   res.write("part1|");
@@ -30,7 +30,7 @@ server.listen(0, () => {
   req.on("response", (headers: http2.IncomingHttpHeaders) => {
     console.log("C: status", headers[":status"] === 200);
     console.log("C: foobar", headers.foobar === "baz");
-    console.log("C: powered-by-lowered", headers["x-powered-by"] === "scriptc-test");
+    console.log("C: powered-by-lowered", headers["x-powered-by"] === "js-rust-test");
     console.log("C: connection-dropped", headers.connection === undefined);
     console.log("C: date-present", headers.date !== undefined);
   });

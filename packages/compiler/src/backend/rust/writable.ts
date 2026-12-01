@@ -72,8 +72,8 @@ export class RustWritableEmitter {
       voidArms.push("ScEmitterListener::RuntimeVoid(callback, _) => callback(),");
       errorArms.push("ScEmitterListener::RuntimeError(callback, _) => callback(sc_error.clone()),");
     }
-    voidArms.push("_ => unreachable!(\"scriptc invariant: Writable lifecycle listener signature\"),");
-    errorArms.push("_ => unreachable!(\"scriptc invariant: Writable error listener signature\"),");
+    voidArms.push("_ => unreachable!(\"js-rust invariant: Writable lifecycle listener signature\"),");
+    errorArms.push("_ => unreachable!(\"js-rust invariant: Writable error listener signature\"),");
     this.context.line("fn sc_writable_emit_void(sc_writable: &ScWritable, sc_event: &str) {");
     this.context.pushIndent();
     this.context.line("let sc_emitter = runtime::writable_emitter(sc_writable);");
@@ -208,7 +208,7 @@ export class RustWritableEmitter {
       arms.push("ScWritableWrite::RuntimeWrite(callback, _) => callback(sc_writable.clone(), sc_chunk, sc_length, sc_done),");
     }
     arms.push("ScWritableWrite::Never => { runtime::writable_complete_write(sc_writable, sc_length); sc_writable_after_write(sc_writable, sc_done); },");
-    arms.push("_ => unreachable!(\"scriptc invariant: Writable write callback signature\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: Writable write callback signature\"),");
     this.context.line("fn sc_writable_call_write(sc_writable: &ScWritable, sc_chunk: runtime::JsBytes<u8>, sc_length: usize, sc_done: ScWritableDone) {");
     this.context.pushIndent();
     this.context.line("let Some(sc_callback) = runtime::writable_write_callback(sc_writable) else { runtime::writable_complete_write(sc_writable, sc_length); sc_writable_after_write(sc_writable, sc_done); return; };");
@@ -226,7 +226,7 @@ export class RustWritableEmitter {
       arms.push(`ScWritableDone::${this.variant(shape)}(callback) => { let _ = ${dispatch}; },`);
     }
     arms.push("ScWritableDone::Never => {},");
-    arms.push("_ => unreachable!(\"scriptc invariant: Writable completion callback signature\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: Writable completion callback signature\"),");
     this.context.line(`fn sc_writable_call_done(sc_done: ScWritableDone) { match sc_done { ${arms.join(" ")} } }`);
     this.context.line("fn sc_writable_drain_queue(sc_writable: &ScWritable) {");
     this.context.pushIndent();
@@ -263,7 +263,7 @@ export class RustWritableEmitter {
       arms.push("ScWritableFinal::RuntimeFinal(callback, _) => callback(sc_writable.clone(), sc_finish, sc_finish_trace),");
     }
     arms.push("ScWritableFinal::Never => sc_finish(),");
-    arms.push("_ => unreachable!(\"scriptc invariant: Writable final callback signature\"),");
+    arms.push("_ => unreachable!(\"js-rust invariant: Writable final callback signature\"),");
     this.context.line("fn sc_writable_call_final(sc_writable: &ScWritable, sc_finish: std::rc::Rc<dyn Fn()>, sc_finish_trace: std::rc::Rc<dyn Fn(&mut runtime::Tracer<'_>)>) {");
     this.context.pushIndent();
     this.context.line("let Some(sc_callback) = runtime::writable_final_callback(sc_writable) else { sc_finish(); return; };");
@@ -771,7 +771,7 @@ export class RustWritableEmitter {
     if (type.kind !== "object") this.context.unsupported("Writable receiver type", loc);
     if (type.className === "%Writable") return `${value}.clone()`;
     if (this.context.runtimeStreamBase(type.className) === "%Writable") {
-      return `${value}.with(|object| object.sc_writable.as_ref().expect("scriptc: uninitialized Writable subclass").clone())`;
+      return `${value}.with(|object| object.sc_writable.as_ref().expect("js-rust: uninitialized Writable subclass").clone())`;
     }
     this.context.unsupported(`non-Writable receiver '${type.className}'`, loc);
   }

@@ -83,11 +83,11 @@ export function emitRustClassPropertyReads(context: RustDynamicContext, box: (ty
         context.pushIndent();
         if (readable(field.type)) {
           const stored = `data.${rustClassFieldName(meta, field.name)}`;
-          const value = context.isEdgeValue(field.type) ? `${stored}.as_ref().expect("scriptc: cleared class field").clone()` : context.needsClone(field.type) ? `${stored}.clone()` : stored;
+          const value = context.isEdgeValue(field.type) ? `${stored}.as_ref().expect("js-rust: cleared class field").clone()` : context.needsClone(field.type) ? `${stored}.clone()` : stored;
           context.line(`let value = instance.with(|data| ${value});`);
           context.line(`return Some(${box(field.type, "value")});`);
         } else {
-          context.line('runtime::throw_type_error("scriptc: erased class data field representation is not ported".into());');
+          context.line('runtime::throw_type_error("js-rust: erased class data field representation is not ported".into());');
         }
         context.popIndent(); context.line("}");
       }
@@ -95,7 +95,7 @@ export function emitRustClassPropertyReads(context: RustDynamicContext, box: (ty
       for (const child of meta.children) emitClass(child);
     };
     emitClass(root);
-    if (root.hierarchy) { context.line('_ => unreachable!("scriptc: invalid class identity"),'); context.popIndent(); context.line("}"); }
+    if (root.hierarchy) { context.line('_ => unreachable!("js-rust: invalid class identity"),'); context.popIndent(); context.line("}"); }
     context.line("return None;");
     context.popIndent(); context.line("}");
   }

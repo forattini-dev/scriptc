@@ -3,7 +3,7 @@
 // positions become null, and an omitted root renders as the word undefined.
 import { format } from "node:util";
 
-const parsed: unknown = JSON.parse('{"name":"scriptc","values":[1,true,null]}');
+const parsed: unknown = JSON.parse('{"name":"js-rust","values":[1,true,null]}');
 console.log(format("json:%j", parsed));
 
 const nested: unknown = { keep: 1, drop: undefined, list: [undefined, 2] };

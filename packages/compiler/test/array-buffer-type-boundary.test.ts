@@ -11,13 +11,13 @@ afterEach(async () => {
 });
 
 test("static ArrayBuffer construction keeps its unsupported standard-library diagnostic", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-array-buffer-static-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-array-buffer-static-"));
   dirs.push(dir);
   const entry = join(dir, "main.ts");
   await writeFile(entry, "const buffer = new ArrayBuffer(8);\nconsole.log(buffer.byteLength);\n");
 
   const result = analyze(entry);
 
-  expect(result.coverage.diagnostics.map((diagnostic) => diagnostic.code)).toContain("SC2020");
-  expect(result.coverage.diagnostics.map((diagnostic) => diagnostic.code)).not.toContain("SC2011");
+  expect(result.coverage.diagnostics.map((diagnostic) => diagnostic.code)).toContain("JSR2020");
+  expect(result.coverage.diagnostics.map((diagnostic) => diagnostic.code)).not.toContain("JSR2011");
 });

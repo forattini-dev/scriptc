@@ -12,7 +12,7 @@ afterEach(() => {
 test.each(["preserve", "react", "react-native", "react-jsx", "react-jsxdev"])(
   "adopts inherited jsx=%s for a project with no JSX expressions",
   (jsx) => {
-    const dir = mkdtempSync(join(tmpdir(), "scriptc-jsx-config-"));
+    const dir = mkdtempSync(join(tmpdir(), "js-rust-jsx-config-"));
     directories.push(dir);
     writeFileSync(join(dir, "base.json"), JSON.stringify({ compilerOptions: { strict: true, jsx } }));
     writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ extends: "./base.json" }));

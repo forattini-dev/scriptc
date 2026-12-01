@@ -196,7 +196,7 @@ impl Lowerer<'_> {
         if !strict(node) {
             // Sloppy-mode receiver: undefined/null become the global object
             // and objects pass through. Primitive receivers would be boxed;
-            // that boxing is not ported and throws SC1031.
+            // that boxing is not ported and throws JSR1031.
             let loc = self.loc(node);
             let incoming = || Expr::LibCall {
                 r#fn: "dyn.this".into(),
@@ -459,7 +459,7 @@ impl Lowerer<'_> {
         for PendingCall { ty, loc, boundary } in &self.receiver_calls {
             if targets.contains(ty) || (*ty == Type::Dyn && !targets.is_empty()) {
                 return Err(format!(
-                    "SCN1001: {}:{}..{}: {}; native subset only, no fallback",
+                    "JSRN1001: {}:{}..{}: {}; native subset only, no fallback",
                     loc.file,
                     loc.start,
                     loc.end,
@@ -484,7 +484,7 @@ impl Lowerer<'_> {
                     && let Some(reason) = self.dynamic_erasure_reason(&receiver.ty())
                 {
                     failure = Some(format!(
-                        "SCN1001: {}:{}..{}: {} (call receiver); native subset only, no fallback",
+                        "JSRN1001: {}:{}..{}: {} (call receiver); native subset only, no fallback",
                         loc.file, loc.start, loc.end, reason
                     ));
                 }

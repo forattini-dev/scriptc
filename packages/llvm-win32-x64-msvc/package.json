@@ -1,7 +1,7 @@
 {
-  "name": "@scriptc/llvm-win32-x64-msvc",
+  "name": "@js-rust/llvm-win32-x64-msvc",
   "version": "0.1.1-rust.0",
-  "description": "Pinned LLVM code-generation helper for scriptc on Windows x64",
+  "description": "Pinned LLVM code-generation helper for js-rust on Windows x64",
   "license": "Apache-2.0 WITH LLVM-exception",
   "homepage": "https://scriptc.dev",
   "repository": {
@@ -18,13 +18,13 @@
   "files": [
     "bin",
     "LICENSE",
-    "SCRIPTC_LICENSE",
+    "JS_RUST_LICENSE",
     "THIRD_PARTY_NOTICES"
   ],
   "scripts": {
     "build": "node -e \"process.exit(0)\"",
     "build:native": "node scripts/build.mjs",
-    "prepack": "test -f bin/scriptc-llvm-codegen.exe"
+    "prepack": "test -f bin/js-rust-llvm-codegen.exe"
   },
   "publishConfig": {
     "access": "public"

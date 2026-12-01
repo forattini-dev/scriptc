@@ -7,7 +7,7 @@ import { emitCModule } from "../src/backend/c/c-emitter.js";
 import { emitLlvmModule } from "../src/backend/llvm/emitter.js";
 
 test("numeric Math operands borrow stable receivers but preserve snapshots across replacement and calls", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-math-borrow-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-math-borrow-"));
   try {
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "main.ir.json");

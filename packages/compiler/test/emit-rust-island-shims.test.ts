@@ -24,7 +24,7 @@ const fixtures = resolve("tests/fixtures/island-modules");
 
 async function build(fixtureName: string): Promise<string> {
   const fixture = join(fixtures, fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-island-shims-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-island-shims-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -42,7 +42,7 @@ async function build(fixtureName: string): Promise<string> {
 
 function run(binary: string): Promise<{ stdout: string; stderr: string }> {
   return execFileAsync(binary, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
 }
 

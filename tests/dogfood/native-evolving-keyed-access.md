@@ -7,7 +7,7 @@ Corpus 2603 failed in Rust, C and LLVM on `let bag; bag = {}; bag[key] = value`.
 Instrumentation showed the checker mapping `{}` to `dyn`, while the actual
 module slot remained `jsval`. Dotted access already recognized the engine
 slot. Indexed access only considered the checker type and rejected the write
-with SC1090; indexed reads also fell through to a non-array refusal.
+with JSR1090; indexed reads also fell through to a non-array refusal.
 
 The write path now recognizes an engine binding under a dynamic checker type,
 using the existing `isIslandExpr` storage lookup. The read path dispatches an
@@ -38,7 +38,7 @@ fixture checks sparse array structure through JSON serialization instead.
 The final fixture was rerun against the exact pre-fix lowering file and failed
 before its first output; it then passed with this correction.
 
-Evidence: `/tmp/scriptc-evolving-keyed-20260910/`:
+Evidence: `/tmp/js-rust-evolving-keyed-20260910/`:
 `rust-red.log`, `alias-final-red.log`, `rust-final-green.log`,
 `c-llvm-green.log`, `preflight-final.log`, `build.log`, `lint.log`.
 `rust-green.log` is the earlier incomplete run with the direct sparse read,

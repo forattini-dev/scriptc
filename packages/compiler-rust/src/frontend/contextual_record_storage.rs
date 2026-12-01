@@ -485,9 +485,9 @@ impl Lowerer<'_> {
                             let Some(source_type) = self.type_id(source_id) else {
                                 continue;
                             };
-                            if std::env::var_os("SCRIPTC_TRACE_CONTEXTUAL_STORAGE").is_some() {
+                            if std::env::var_os("JS_RUST_TRACE_CONTEXTUAL_STORAGE").is_some() {
                                 eprintln!(
-                                    "scriptc: returned method {} source={source_type:?} target={:?}",
+                                    "js-rust: returned method {} source={source_type:?} target={:?}",
                                     source.text(),
                                     field.r#type
                                 );

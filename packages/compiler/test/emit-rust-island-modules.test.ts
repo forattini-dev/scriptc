@@ -20,7 +20,7 @@ const fixtures = resolve("tests/fixtures/island-modules");
 
 async function build(fixtureName: string, optimization: "dev" | "release" = "dev"): Promise<string> {
   const fixture = join(fixtures, fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-island-modules-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-island-modules-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -38,7 +38,7 @@ async function build(fixtureName: string, optimization: "dev" | "release" = "dev
 
 function run(binary: string): Promise<{ stdout: string; stderr: string }> {
   return execFileAsync(binary, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
 }
 
@@ -90,7 +90,7 @@ describe.sequential("Rust island module system", () => {
   });
 
   // The four island operations the Rust backend used to refuse outright
-  // (SC3001), each against the Node oracle that defines them.
+  // (JSR3001), each against the Node oracle that defines them.
 
   test("`new` on a package class constructs inside the realm", async () => {
     // The instance never leaves the realm, so the method calls and the
@@ -130,7 +130,7 @@ describe.sequential("Rust island module system", () => {
     // The frontend rebuilds the value as `new RegExp(source, flags)`,
     // which on this lane lands as a NATIVE regex; the argument marshal
     // then has to hand the realm an engine RegExp built from the same
-    // text rather than refusing the call (SC3001). The `instanceof
+    // text rather than refusing the call (JSR3001). The `instanceof
     // RegExp` column is what proves a realm object arrived, not a
     // stringified stand-in, and the trailing line pins that the host
     // value survives the crossing intact.

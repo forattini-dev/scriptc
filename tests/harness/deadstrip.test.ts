@@ -1,4 +1,4 @@
-/* Reachability's build contract — scriptc-only, deliberately NOT
+/* Reachability's build contract — js-rust-only, deliberately NOT
  * differential:
  *
  * - The dead-strip side (a program importing a module whose UNUSED exports
@@ -13,11 +13,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 test("unreached bodies leave no trace in the emitted C", async () => {
   const outDir = join(cacheDir, `deadstrip-c${sanitize ? "-san" : ""}`);
@@ -69,14 +69,14 @@ describe("the same constructs, reached, fail exactly as before", () => {
   test("a reached class-instance for-in fails the build", async () => {
     const diags = await diagnosticsOf("tests/deadstrip/reached-for-in.ts");
     expect(diags).toEqual([
-      "SC1052: for-in over class instances (which keys exist on an instance depends on runtime property creation the class model does not track — for-in over records and arrays compiles) are not supported yet",
+      "JSR1052: for-in over class instances (which keys exist on an instance depends on runtime property creation the class model does not track — for-in over records and arrays compiles) are not supported yet",
     ]);
   });
 
   test("a reached comptime throw fails at compile time", async () => {
     const diags = await diagnosticsOf("tests/deadstrip/reached-comptime-throw.ts");
     expect(diags).toHaveLength(1);
-    expect(diags[0]).toContain("SC1110");
+    expect(diags[0]).toContain("JSR1110");
     expect(diags[0]).toContain("the callback threw");
   });
 });

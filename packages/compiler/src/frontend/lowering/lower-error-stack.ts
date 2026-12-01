@@ -15,7 +15,7 @@ function builtinError(lowerer: Lowerer, node: ts.Expression): IrExpr | null {
   if (type?.kind !== "object" || (!lowerer.classes.get(type.className)?.builtinError && !lowerer.isSubclassOf(type.className, "%Error"))) return null;
   for (const info of lowerer.classes.values()) {
     if (!lowerer.isSubclassOf(info.def.name, "%Error")) continue;
-    if (declaresStack(info.decl)) lowerer.unsupported("SC1090", node, "shadowed Error stack property");
+    if (declaresStack(info.decl)) lowerer.unsupported("JSR1090", node, "shadowed Error stack property");
   }
   return lowerer.upcastTo(lowerer.lowerExpr(node), "%Error");
 }

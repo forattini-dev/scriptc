@@ -6,7 +6,7 @@
  * and hand it to `linker.ts`.  Generated C, `--from-c`, sanitizer builds,
  * cross targets, and the temporary LLVM fallback continue to use this path.
  * Keeping that distinction here prevents a platform linker driver from
- * accidentally becoming the abstraction that compiles scriptc programs.
+ * accidentally becoming the abstraction that compiles js-rust programs.
  */
 import {
   compileC,
@@ -69,23 +69,23 @@ export async function compileExternalCLibrary(options: LibArchiveOptions): Promi
 export function legacyCExecutablePipelineEnabled(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return env["SCRIPTC_LEGACY_C_PIPELINE"] !== "0";
+  return env["JS_RUST_LEGACY_C_PIPELINE"] !== "0";
 }
 
-/** `SCRIPTC_CC` selects the external C compiler route during the migration.
+/** `JS_RUST_CC` selects the external C compiler route during the migration.
  * An unset value lets every supported LLVM-tier target use its helper plus
- * runtime pack and reserve `SCRIPTC_LINKER` for the platform-linker driver. */
+ * runtime pack and reserve `JS_RUST_LINKER` for the platform-linker driver. */
 export function legacyCExecutablePathRequested(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  const configured = env["SCRIPTC_CC"];
+  const configured = env["JS_RUST_CC"];
   return configured !== undefined && configured !== "";
 }
 
 export class LegacyCExecutablePipelineDisabledError extends Error {
   constructor() {
     super(
-      "the legacy generated-C executable pipeline is disabled (SCRIPTC_LEGACY_C_PIPELINE=0); " +
+      "the legacy generated-C executable pipeline is disabled (JS_RUST_LEGACY_C_PIPELINE=0); " +
       "use the supported LLVM helper/runtime-pack route or remove the internal comparison switch",
     );
     this.name = "LegacyCExecutablePipelineDisabledError";

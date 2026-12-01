@@ -1,10 +1,10 @@
 import { InternalCompilerError } from "../errors.js";
 export type LibraryEmission = "c" | "llvm";
 
-const C_LIBRARY_IDENTITY_BEGIN = "/* scriptc-library-identity: begin */";
-const C_LIBRARY_IDENTITY_END = "/* scriptc-library-identity: end */";
-const LLVM_LIBRARY_IDENTITY_BEGIN = "; scriptc-library-identity: begin";
-const LLVM_LIBRARY_IDENTITY_END = "; scriptc-library-identity: end";
+const C_LIBRARY_IDENTITY_BEGIN = "/* js-rust-library-identity: begin */";
+const C_LIBRARY_IDENTITY_END = "/* js-rust-library-identity: end */";
+const LLVM_LIBRARY_IDENTITY_BEGIN = "; js-rust-library-identity: begin";
+const LLVM_LIBRARY_IDENTITY_END = "; js-rust-library-identity: end";
 
 export interface LibraryIdentityValues {
   buildIdSymbol: string;

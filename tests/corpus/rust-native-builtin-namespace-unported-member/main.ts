@@ -1,6 +1,6 @@
 // Constant-named builtin imports (Recker's websocket pipe fallback): ported
 // members keep their native lowering; an unported member read or call throws
-// SC1031 only when that code runs (`node main.ts reach` takes that branch).
+// JSR1031 only when that code runs (`node main.ts reach` takes that branch).
 async function pipe(reach: boolean): Promise<string> {
   const pathModuleName = 'node:path';
   const streamModuleName = 'node:stream';

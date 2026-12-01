@@ -10,14 +10,14 @@ import { parseShardSpec, shardOf, shardSelect, shardSuffix } from "./shard.js";
 
 const corpusDir = join(import.meta.dirname, "../corpus");
 
-// The default parameters read SCRIPTC_TEST_SHARD, and CI sets it job-wide —
+// The default parameters read JS_RUST_TEST_SHARD, and CI sets it job-wide —
 // these tests must see a controlled environment, not the job's slice.
-const ambient = process.env["SCRIPTC_TEST_SHARD"];
+const ambient = process.env["JS_RUST_TEST_SHARD"];
 beforeAll(() => {
-  delete process.env["SCRIPTC_TEST_SHARD"];
+  delete process.env["JS_RUST_TEST_SHARD"];
 });
 afterAll(() => {
-  if (ambient !== undefined) process.env["SCRIPTC_TEST_SHARD"] = ambient;
+  if (ambient !== undefined) process.env["JS_RUST_TEST_SHARD"] = ambient;
 });
 
 describe("parseShardSpec", () => {
@@ -26,13 +26,13 @@ describe("parseShardSpec", () => {
     expect(parseShardSpec("")).toBeUndefined();
   });
 
-  test("defaults to SCRIPTC_TEST_SHARD", () => {
-    process.env["SCRIPTC_TEST_SHARD"] = "2/3";
+  test("defaults to JS_RUST_TEST_SHARD", () => {
+    process.env["JS_RUST_TEST_SHARD"] = "2/3";
     try {
       expect(parseShardSpec()).toEqual({ index: 2, count: 3 });
       expect(shardSuffix()).toBe(", shard 2/3");
     } finally {
-      delete process.env["SCRIPTC_TEST_SHARD"];
+      delete process.env["JS_RUST_TEST_SHARD"];
     }
   });
 

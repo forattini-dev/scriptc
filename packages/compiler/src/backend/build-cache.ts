@@ -22,7 +22,7 @@ export function privateSiblingPath(destination: string, label: string): string {
   // appending or prepending that basename would make the atomic install fail.
   return join(
     dirname(destination),
-    `.scriptc-${label}-${process.pid}-${Math.random().toString(36).slice(2)}`,
+    `.js-rust-${label}-${process.pid}-${Math.random().toString(36).slice(2)}`,
   );
 }
 
@@ -52,19 +52,19 @@ export function resolveBuildCacheRoot(
   platform: NodeJS.Platform = process.platform,
   userHome: string = homedir(),
 ): string | null {
-  if (env["SCRIPTC_NO_CACHE"] === "1") return null;
-  const configured = env["SCRIPTC_CACHE_DIR"];
+  if (env["JS_RUST_NO_CACHE"] === "1") return null;
+  const configured = env["JS_RUST_CACHE_DIR"];
   if (configured !== undefined) return configured === "" ? null : resolve(configured);
 
   const xdg = env["XDG_CACHE_HOME"];
-  if (xdg !== undefined && xdg !== "") return resolve(xdg, "scriptc", "build");
+  if (xdg !== undefined && xdg !== "") return resolve(xdg, "js-rust", "build");
   if (platform === "win32") {
     const local = env["LOCALAPPDATA"];
-    if (local !== undefined && local !== "") return resolve(local, "scriptc", "cache", "build");
+    if (local !== undefined && local !== "") return resolve(local, "js-rust", "cache", "build");
   }
   return platform === "darwin"
-    ? resolve(userHome, "Library", "Caches", "scriptc", "build")
-    : resolve(userHome, ".cache", "scriptc", "build");
+    ? resolve(userHome, "Library", "Caches", "js-rust", "build")
+    : resolve(userHome, ".cache", "js-rust", "build");
 }
 
 /** Shared persistent-cache root for compiler-level tiers.  The early library
@@ -79,7 +79,7 @@ export function buildCacheRoot(): string | null {
 export async function prepareBuildCacheRoot(root: string | null): Promise<string | null> {
   if (root === null) return null;
   try {
-    await ensurePrivateCacheRoot(root, process.env["SCRIPTC_CACHE_DIR"] === undefined);
+    await ensurePrivateCacheRoot(root, process.env["JS_RUST_CACHE_DIR"] === undefined);
     return root;
   } catch {
     return null;
@@ -100,7 +100,7 @@ export function cacheRootDir(): string | null {
  * embedded source literals or comptime values. Its root is therefore private
  * regardless of the caller's ordinary output umask. Windows inherits the
  * per-user LOCALAPPDATA ACL. POSIX platform-default roots are hardened for
- * upgrades; an arbitrary existing SCRIPTC_CACHE_DIR override is never chmod'd
+ * upgrades; an arbitrary existing JS_RUST_CACHE_DIR override is never chmod'd
  * and participates only when its caller-provided mode is already private. */
 export async function ensurePrivateCacheRoot(
   root: string,

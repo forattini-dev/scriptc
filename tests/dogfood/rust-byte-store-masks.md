@@ -20,5 +20,5 @@ This short measurement does not establish completion of the performance goal.
 The executable remains 4,059,832 bytes. No consumer source or installed binary
 was changed. The full plain/sanitized gate remains unaccepted.
 
-Evidence: `/tmp/scriptc-byte-store-20260909/` and
+Evidence: `/tmp/js-rust-byte-store-20260909/` and
 `.red/tmp/native-byte-store-checkpoint-20260909/`.

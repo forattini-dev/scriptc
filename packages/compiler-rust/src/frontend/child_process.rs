@@ -81,7 +81,7 @@ impl Lowerer<'_> {
         let options_node = options_index.map(|index| receivers::reference_node(args[index]));
         // `cp.spawn(parsed.command, parsed.args, parsed.options)` (cross-spawn):
         // computed options cross as a dynamic object; the runtime reads the
-        // represented fields and refuses any other key with SC1031.
+        // represented fields and refuses any other key with JSR1031.
         let computed_options =
             options_node.filter(|options| options.kind() != SyntaxKind::ObjectLiteralExpression);
         if let Some(options) = options_node.filter(|_| computed_options.is_none()) {

@@ -49,25 +49,25 @@
       "id": "test/language/statements/const/dstr/ary-ptrn-elem-id-init-fn-name-arrow.js#strict",
       "status": "build-error",
       "reason": "compiler process failed",
-      "stderr": "InternalCompilerError: compiling the generated Rust program failed: Command failed: rustc /tmp/scriptc-test262-fRVpMF/main.rs --crate-name scriptc_program --edition 2024 --extern scriptc_runtime=/home/cyber/Work/reddb.io/scriptc/node_modules/.cache/scriptc-test262/cas/rust-runtime-v2/f85ac293417a4418/release/libscriptc_runtime.rlib -L dependency=/home/cyber/Work/reddb.io/scriptc/node_modules/.cach"
+      "stderr": "InternalCompilerError: compiling the generated Rust program failed: Command failed: rustc /tmp/js-rust-test262-fRVpMF/main.rs --crate-name js_rust_program --edition 2024 --extern js_rust_runtime=/home/cyber/Work/reddb.io/js-rust/node_modules/.cache/js-rust-test262/cas/rust-runtime-v2/f85ac293417a4418/release/libjs_rust_runtime.rlib -L dependency=/home/cyber/Work/reddb.io/js-rust/node_modules/.cach"
     },
     {
       "id": "test/language/statements/let/dstr/ary-ptrn-elem-id-init-fn-name-arrow.js#strict",
       "status": "build-error",
       "reason": "compiler process failed",
-      "stderr": "InternalCompilerError: compiling the generated Rust program failed: Command failed: rustc /tmp/scriptc-test262-2tPL2Q/main.rs --crate-name scriptc_program --edition 2024 --extern scriptc_runtime=/home/cyber/Work/reddb.io/scriptc/node_modules/.cache/scriptc-test262/cas/rust-runtime-v2/f85ac293417a4418/release/libscriptc_runtime.rlib -L dependency=/home/cyber/Work/reddb.io/scriptc/node_modules/.cach"
+      "stderr": "InternalCompilerError: compiling the generated Rust program failed: Command failed: rustc /tmp/js-rust-test262-2tPL2Q/main.rs --crate-name js_rust_program --edition 2024 --extern js_rust_runtime=/home/cyber/Work/reddb.io/js-rust/node_modules/.cache/js-rust-test262/cas/rust-runtime-v2/f85ac293417a4418/release/libjs_rust_runtime.rlib -L dependency=/home/cyber/Work/reddb.io/js-rust/node_modules/.cach"
     },
     {
       "id": "test/language/statements/variable/dstr/ary-ptrn-elem-id-init-fn-name-arrow.js#strict",
       "status": "build-error",
       "reason": "compiler process failed",
-      "stderr": "InternalCompilerError: compiling the generated Rust program failed: Command failed: rustc /tmp/scriptc-test262-tD5LpN/main.rs --crate-name scriptc_program --edition 2024 --extern scriptc_runtime=/home/cyber/Work/reddb.io/scriptc/node_modules/.cache/scriptc-test262/cas/rust-runtime-v2/f85ac293417a4418/release/libscriptc_runtime.rlib -L dependency=/home/cyber/Work/reddb.io/scriptc/node_modules/.cach"
+      "stderr": "InternalCompilerError: compiling the generated Rust program failed: Command failed: rustc /tmp/js-rust-test262-tD5LpN/main.rs --crate-name js_rust_program --edition 2024 --extern js_rust_runtime=/home/cyber/Work/reddb.io/js-rust/node_modules/.cache/js-rust-test262/cas/rust-runtime-v2/f85ac293417a4418/release/libjs_rust_runtime.rlib -L dependency=/home/cyber/Work/reddb.io/js-rust/node_modules/.cach"
     },
     {
       "id": "test/staging/sm/JSON/stringify-missing-arguments.js#strict",
       "status": "build-error",
       "reason": "compiler process failed",
-      "stderr": "TypeError: Cannot read properties of undefined (reading 'getSourceFile')\n    at locOf7 (/home/cyber/Work/reddb.io/scriptc/packages/compiler/src/frontend/program.ts:1618:19)\n    at lowerExprInner (/home/cyber/Work/reddb.io/scriptc/packages/compiler/src/frontend/lowering/lower-exprs.ts:413:17)\n    at lowerExpr (/home/cyber/Work/reddb.io/scriptc/packages/compiler/src/frontend/lowering/lower-exprs.ts:"
+      "stderr": "TypeError: Cannot read properties of undefined (reading 'getSourceFile')\n    at locOf7 (/home/cyber/Work/reddb.io/js-rust/packages/compiler/src/frontend/program.ts:1618:19)\n    at lowerExprInner (/home/cyber/Work/reddb.io/js-rust/packages/compiler/src/frontend/lowering/lower-exprs.ts:413:17)\n    at lowerExpr (/home/cyber/Work/reddb.io/js-rust/packages/compiler/src/frontend/lowering/lower-exprs.ts:"
     }
   ]
 }

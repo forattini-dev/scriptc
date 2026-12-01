@@ -86,7 +86,7 @@ fn weak_table<V: HeapValue>() -> Rc<WeakEntries<V>> {
             .payload
             .clone()
             .downcast::<WeakEntries<V>>()
-            .expect("scriptc: weak payload ABI")
+            .expect("js-rust: weak payload ABI")
     })
 }
 

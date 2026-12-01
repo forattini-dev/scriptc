@@ -91,7 +91,7 @@ export class RustStreamPromiseEmitter {
       invoke = `let _ = ${this.context.emitClosureDispatch(`${callbackState}.0`, callbackType, args, expr.loc)};`;
       traceCallback = `tracer.edge(&${callbackState}.0);`;
     }
-    return `{ let ${streamValue} = ${this.context.emitExpr(stream)}; let ${callbackValue} = ${this.context.emitExpr(callback)}; let ${callbackState} = std::rc::Rc::new((${callbackValue}, ${streamValue}.downgrade())); let (sc_cleanup, sc_cleanup_trace) = sc_stream_finished(${watched}, std::rc::Rc::new({ let ${callbackState} = ${callbackState}.clone(); move |_, sc_status| { let sc_target = ${callbackState}.1.upgrade().expect("scriptc: finished callback lost its live stream"); ${invoke} } }), std::rc::Rc::new(move |tracer| { ${traceCallback} })); runtime::Gc::new(${this.context.closureName(cleanupShape)}::RuntimeCallback { callback: Some(sc_cleanup), trace: Some(sc_cleanup_trace) }) }`;
+    return `{ let ${streamValue} = ${this.context.emitExpr(stream)}; let ${callbackValue} = ${this.context.emitExpr(callback)}; let ${callbackState} = std::rc::Rc::new((${callbackValue}, ${streamValue}.downgrade())); let (sc_cleanup, sc_cleanup_trace) = sc_stream_finished(${watched}, std::rc::Rc::new({ let ${callbackState} = ${callbackState}.clone(); move |_, sc_status| { let sc_target = ${callbackState}.1.upgrade().expect("js-rust: finished callback lost its live stream"); ${invoke} } }), std::rc::Rc::new(move |tracer| { ${traceCallback} })); runtime::Gc::new(${this.context.closureName(cleanupShape)}::RuntimeCallback { callback: Some(sc_cleanup), trace: Some(sc_cleanup_trace) }) }`;
   }
 
   emitConsumer(expr: RustLibCallExpr): string {

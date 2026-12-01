@@ -19,30 +19,30 @@ export function prepareClassFactoryCaptures(L: Lowerer, call: ts.CallExpression,
   const parameters = shape.factory?.parameters ?? [];
   if (call.arguments.length !== parameters.length || call.arguments.some(ts.isSpreadElement) ||
     parameters.some(p => !ts.isIdentifier(p.name) || p.dotDotDotToken || p.questionToken || p.initializer)) {
-    L.unsupported("SC1090", call, "class factories with default, optional, rest, destructured or non-exact arguments");
+    L.unsupported("JSR1090", call, "class factories with default, optional, rest, destructured or non-exact arguments");
   }
   const holder = classFactoryStatementOf(call);
-  if (!holder) L.unsupported("SC1090", call,
+  if (!holder) L.unsupported("JSR1090", call,
     "class factories outside a single top-level const initializer or class heritage (each evaluation must mint a distinct class)");
   if (call.getSourceFile() !== L.entry && !isNodeEsmFile(call.getSourceFile())) {
-    L.unsupported("SC1090", call, "class factories in reloadable CommonJS modules (a failed require may repeat this call)");
+    L.unsupported("JSR1090", call, "class factories in reloadable CommonJS modules (a failed require may repeat this call)");
   }
   const binding = shape.fn.parent;
   if (ts.isVariableDeclaration(binding) && binding.getSourceFile() === call.getSourceFile() &&
     binding.getStart() >= call.getStart()) {
-    L.unsupported("SC1090", call, "class factory calls before their const binding initializes (temporal dead zone)");
+    L.unsupported("JSR1090", call, "class factory calls before their const binding initializes (temporal dead zone)");
   }
   const baseSymbol = shape.factory ? L.resolveValueSymbol(shape.factory.base) : null;
   const baseDeclaration = baseSymbol ? L.checker.valueDeclarationOf(baseSymbol) : undefined;
   if (baseDeclaration && baseDeclaration.getSourceFile() === call.getSourceFile() &&
     baseDeclaration.getStart() >= call.getStart()) {
-    L.unsupported("SC1090", call, "class factory calls before their base class initializes (temporal dead zone)");
+    L.unsupported("JSR1090", call, "class factory calls before their base class initializes (temporal dead zone)");
   }
   const captures: ClassFactoryCaptures = { slots: new Map(), arguments: [] };
   for (const [index, parameter] of parameters.entries()) {
     if (!ts.isIdentifier(parameter.name)) throw new Error("checked class factory parameter");
     const symbol = L.checker.getSymbolAtLocation(parameter.name);
-    if (!symbol) L.unsupported("SC1090", parameter, "class factory parameters without a binding");
+    if (!symbol) L.unsupported("JSR1090", parameter, "class factory parameters without a binding");
     const sourceType = L.typeOf(parameter);
     const type = isJsSourceFile(shape.fn.getSourceFile()) && !parameter.type ? DYN : L.mapTypeOf(sourceType);
     if (!type) L.badType(parameter, sourceType);
@@ -54,16 +54,16 @@ export function prepareClassFactoryCaptures(L: Lowerer, call: ts.CallExpression,
   const method = shape.factory?.method;
   if (method) {
     if (method.owner.getSourceFile() === call.getSourceFile() && method.owner.getStart() >= call.getStart()) {
-      L.unsupported("SC1090", call, "class factory calls before their builder class initializes (temporal dead zone)");
+      L.unsupported("JSR1090", call, "class factory calls before their builder class initializes (temporal dead zone)");
     }
     const ownerSymbol = method.owner.name ? L.resolveValueSymbol(method.owner.name) : null;
     const owner = ownerSymbol ? L.classBySymbol.get(ownerSymbol) : undefined;
     if (!owner || owner.fields.has(method.declaration.name.getText()) ||
       owner.methods.has(method.declaration.name.getText())) {
-      L.unsupported("SC1090", call, "class factory wrappers without a closed, non-overridden builder method");
+      L.unsupported("JSR1090", call, "class factory wrappers without a closed, non-overridden builder method");
     }
     const closureSymbol = L.checker.getSymbolAtLocation(method.closure.name);
-    if (!closureSymbol) L.unsupported("SC1090", method.closure, "class factory receiver aliases without a binding");
+    if (!closureSymbol) L.unsupported("JSR1090", method.closure, "class factory receiver aliases without a binding");
     const slot: IrGlobal = { id: `%g.${name}.receiver`, name: method.closure.name.getText(),
       type: { kind: "object", className: owner.def.name }, mutable: false };
     captures.slots.set(closureSymbol, slot);
@@ -76,10 +76,10 @@ export function prepareClassFactoryCaptures(L: Lowerer, call: ts.CallExpression,
       if (shape.classNode.members.some(member => ts.isClassStaticBlockDeclaration(member) ||
         (ts.isPropertyDeclaration(member) && member.initializer &&
           member.modifiers?.some(m => m.kind === ts.SyntaxKind.StaticKeyword)))) {
-        L.unsupported("SC1090", call, "self-referencing class factories with static initializers before the class assignment");
+        L.unsupported("JSR1090", call, "self-referencing class factories with static initializers before the class assignment");
       }
       const selfSymbol = L.checker.getSymbolAtLocation(method.self.name);
-      if (!selfSymbol) L.unsupported("SC1090", method.self, "class factory self-references without a binding");
+      if (!selfSymbol) L.unsupported("JSR1090", method.self, "class factory self-references without a binding");
       const self: IrGlobal = { id: `%g.${name}.self`, name: method.self.name.getText(),
         type: { kind: "classval", className: name }, mutable: true };
       captures.slots.set(selfSymbol, self);

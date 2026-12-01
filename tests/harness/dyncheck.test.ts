@@ -1,18 +1,18 @@
-/* Checked-cast FAILURE behavior — scriptc-only, deliberately NOT in the
+/* Checked-cast FAILURE behavior — js-rust-only, deliberately NOT in the
  * differential corpus.
  *
  * The testing split for the dynamic boundary:
  * - tests/corpus/1000..1007 cover VALID casts differentially (Node and the
  *   native binary agree byte-for-byte — under Node a valid `as` is a no-op).
  * - A LYING cast cannot be tested differentially: Node never checks an `as`
- *   (it silently proceeds on mismatched data), while scriptc THROWS — the
+ *   (it silently proceeds on mismatched data), while js-rust THROWS — the
  *   headline documented divergence (SEMANTICS.md). So mismatch programs are
- *   compiled and run here with scriptc ALONE: assert exit code 1 and that
+ *   compiled and run here with js-rust ALONE: assert exit code 1 and that
  *   stderr carries the TypeError with the offending PATH.
  * - Exact parse-error message strings are asserted in the runtime C tests
  *   (packages/runtime/test/test_json.c), not here.
  *
- * SCRIPTC_SAN=1 builds these with ASan + the RC audit, turning every failure
+ * JS_RUST_SAN=1 builds these with ASan + the RC audit, turning every failure
  * path (partially-built records/arrays released mid-validation, dyn values
  * unwinding through catch) into a leak/double-free test.
  */
@@ -22,12 +22,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 interface RunResult {
   stdout: string;
@@ -69,7 +69,7 @@ async function compileAndRun(name: string, source: string, ext: "ts" | "cjs" = "
   }
 }
 
-describe(`dynamic-boundary checks (scriptc-only${sanitize ? ", sanitized" : ""})`, () => {
+describe(`dynamic-boundary checks (js-rust-only${sanitize ? ", sanitized" : ""})`, () => {
   test("wrong-typed field throws with the path", async () => {
     const r = await compileAndRun(
       "wrong-type",
@@ -291,7 +291,7 @@ console.log(recovered);
   });
 
   test("failure-path RC stress: repeated mismatches through catch stay clean", async () => {
-    // Meaningful mostly under SCRIPTC_SAN=1 (ASan + RC audit at exit): every
+    // Meaningful mostly under JS_RUST_SAN=1 (ASan + RC audit at exit): every
     // iteration builds a partial record/array that must release on unwind.
     const r = await compileAndRun(
       "rc-failure-stress",
@@ -333,7 +333,7 @@ console.log("unreachable", bag["a"]);
   });
 
   test("a dynamic write colliding with a declared field validates: mismatch throws, field untouched", async () => {
-    // JS would store anything under the key; scriptc validates against
+    // JS would store anything under the key; js-rust validates against
     // the declared slot's type instead (SEMANTICS.md divergence) — and the
     // throw is catchable with the field's own type in the message.
     const r = await compileAndRun(
@@ -355,7 +355,7 @@ console.log("kept:", p.input !== undefined ? p.input : "gone");
   });
 
   test("overflow churn through failed collisions stays clean", async () => {
-    // Meaningful mostly under SCRIPTC_SAN=1: every iteration hands ownership
+    // Meaningful mostly under JS_RUST_SAN=1: every iteration hands ownership
     // of a fresh dyn value to the write helper, which must release it on
     // the validation-failure path.
     const r = await compileAndRun(
@@ -383,7 +383,7 @@ console.log(recovered, p.host);
    * Happy paths (boxing, exact unwrap identity, adaptation, mustCall
    * end-to-end) are corpus-tested differentially (1650-1654). What CANNOT
    * be tested against Node lives here: JS never checks an `as`, and where
-   * Node would coerce a mismatched argument, scriptc throws (SEMANTICS.md
+   * Node would coerce a mismatched argument, js-rust throws (SEMANTICS.md
    * 117 — loud, never silently wrong). */
 
   test("casting a non-function dyn value to a function type throws with the kind", async () => {
@@ -463,7 +463,7 @@ console.log(caught, good(21));
   });
 
   test("adapter/box churn stays clean (RC stress across the boundary)", async () => {
-    // Meaningful mostly under SCRIPTC_SAN=1: every round boxes a fresh
+    // Meaningful mostly under JS_RUST_SAN=1: every round boxes a fresh
     // closure, adapts it, calls through, and drops everything.
     const r = await compileAndRun(
       "dynfn-rc",
@@ -487,7 +487,7 @@ console.log(total);
   test("a lying `any` into a typed slot throws catchably where Node proceeds silently", async () => {
     // The static-any lane's exit stance (the checked cast's rule applied
     // to implicit any→typed flows): Node assigns the mismatched value and
-    // carries on; scriptc throws the catchable TypeError. Loud, never a
+    // carries on; js-rust throws the catchable TypeError. Loud, never a
     // silent wrong answer — the divergence is deliberate and documented.
     const r = await compileAndRun(
       "any-lying-exit",
@@ -632,7 +632,7 @@ console.log(typeof read(), read() === undefined);
   });
 });
 
-describe(`native-handle boundary fences (scriptc-only${sanitize ? ", sanitized" : ""})`, () => {
+describe(`native-handle boundary fences (js-rust-only${sanitize ? ", sanitized" : ""})`, () => {
   // Handles cross the checked-dynamic boundary as SCR_DYN_HANDLE boxes;
   // the SUCCESS surface is corpus-tested differentially (1795-1798).
   // These pin the honesty ladder — texts Node never prints, because
@@ -774,7 +774,7 @@ probe(eng);
 
   test("the collapsed (string | object)[] slot compiles and the element read routes", async () => {
     // Appendix-A repro 4's exit, one lane further along: the union-arm
-    // SC2009 fence is RETIRED — `(string | object)[]` maps to the
+    // JSR2009 fence is RETIRED — `(string | object)[]` maps to the
     // checked-dynamic representation wholesale (every arm dyn-subsumable),
     // the island plugins array WRAPS at the slot (dynFromJsval), and the
     // element read rides the routed keyed-read arm: the engine answers,

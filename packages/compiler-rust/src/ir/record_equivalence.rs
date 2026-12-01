@@ -73,7 +73,7 @@ pub fn equivalent(left: &Type, right: &Type, records: &[Record], unions: &[Union
 fn closed(record: &Record) -> bool {
     !record.tuple
         && record.index_value.is_none()
-        && !record.fields.iter().any(|f| f.name == "\0scriptc.call")
+        && !record.fields.iter().any(|f| f.name == "\0js-rust.call")
 }
 
 /// Bucket by field names before comparing graphs. Equivalent record markers

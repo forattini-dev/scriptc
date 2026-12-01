@@ -45,7 +45,7 @@ export function lowerStringSplitCall(
       arm.kind === "bigint" || arm.kind === "nullT" || arm.kind === "undefinedT") ?? false));
   if (!scalar) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       separatorNode ?? call,
       `'.split()' on a '${lowerer.fmt(separator.type)}' separator (pass a string, or a regex literal)`,
     );
@@ -381,7 +381,7 @@ export function lowerRegexMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     if (ts.isRegularExpressionLiteral(recv)) {
       const flags = recv.text.slice(recv.text.lastIndexOf("/") + 1);
       if (flags.includes("g") || flags.includes("y")) {
-        lowerer.unsupported("SC1121", call);
+        lowerer.unsupported("JSR1121", call);
       }
     }
     const receiver = lowerReceiver();
@@ -402,7 +402,7 @@ export function lowerRegexMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     if (ts.isRegularExpressionLiteral(recv)) {
       const flags = recv.text.slice(recv.text.lastIndexOf("/") + 1);
       if (flags.includes("g") || flags.includes("y")) {
-        lowerer.unsupported("SC1121", call);
+        lowerer.unsupported("JSR1121", call);
       }
     }
     const re = lowerReceiver();
@@ -440,7 +440,7 @@ export function lowerRegexMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     })();
   if ((receiverKind === "string" || nullableStringRecv) && name === "match") {
     const arg0 = call.arguments[0];
-    if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern match: the SC2020 fence
+    if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern match: the JSR2020 fence
     if (call.arguments.length !== 1) return null;
     let reNode: ts.Expression = arg0;
     while (ts.isParenthesizedExpression(reNode)) reNode = reNode.expression;
@@ -448,7 +448,7 @@ export function lowerRegexMethodCall(lowerer: Lowerer, call: ts.CallExpression,
       const flags = reNode.text.slice(reNode.text.lastIndexOf("/") + 1);
       if (flags.includes("g") || flags.includes("y")) {
         lowerer.unsupported(
-          "SC1120",
+          "JSR1120",
           call,
           "'.match()' with the 'g' or 'y' flag (an every-match array is a different shape — use replaceAll/split, or test() per position)",
         );
@@ -479,7 +479,7 @@ export function lowerRegexMethodCall(lowerer: Lowerer, call: ts.CallExpression,
   // (replaceAll's stance).
   if (receiverKind === "string" && name === "matchAll") {
     const arg0 = call.arguments[0];
-    if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the SC2020 fence
+    if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the JSR2020 fence
     if (call.arguments.length !== 1) return null;
     const receiver = lowerReceiver();
     const re = lowerer.lowerExpr(arg0);
@@ -498,7 +498,7 @@ export function lowerRegexMethodCall(lowerer: Lowerer, call: ts.CallExpression,
   // 0, exactly Node. Never throws.
   if (receiverKind === "string" && name === "search") {
     const arg0 = call.arguments[0];
-    if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the SC2020 fence
+    if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the JSR2020 fence
     if (call.arguments.length !== 1) return null;
     const receiver = lowerReceiver();
     const re = lowerer.lowerExpr(arg0);
@@ -523,7 +523,7 @@ export function lowerRegexMethodCall(lowerer: Lowerer, call: ts.CallExpression,
           callback.type.params[0]?.kind === "string" && callback.type.ret.kind === "string") {
         return { kind: "libCall", fn: "regex.replaceCallback", args: [receiver, args[0]!, callback], type: STRING, loc };
       }
-      lowerer.unsupported("SC1120", call.arguments[1] ?? call,
+      lowerer.unsupported("JSR1120", call.arguments[1] ?? call,
         "replacement callbacks other than the one-argument `(match) => string` form");
     }
     return {

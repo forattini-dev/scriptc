@@ -20,17 +20,17 @@ async function fakePackage(options: {
   missingOutput?: boolean;
   changePackageDuringEmit?: boolean;
 } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-native-helper-test-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-native-helper-test-"));
   dirs.push(root);
   const packageJson = join(root, "package.json");
-  const bin = join(root, "bin", "scriptc-llvm-codegen");
+  const bin = join(root, "bin", "js-rust-llvm-codegen");
   const log = join(root, "calls.log");
   await mkdir(join(root, "bin"));
   await writeFile(packageJson, JSON.stringify({ name: MACOS_ARM64_TARGET.helperPackage }));
   const version = JSON.stringify({
     ok: true,
     protocol_version: options.protocol ?? "1",
-    scriptc_package_version: options.packageVersion ?? compilerReleaseVersion(),
+    js_rust_package_version: options.packageVersion ?? compilerReleaseVersion(),
     llvm_version: "22.1.8",
     host_triple: "arm64-apple-darwin24.0.0",
     targets: ["AArch64"],
@@ -98,7 +98,7 @@ test("requires a portable target backend in addition to the host helper backend"
   await expect(emitNativeArtifact({
     ...request(pkg.root, pkg.packageJson, join(pkg.root, "program.wasm"), WASM32_WASI_TARGET),
     helperHost: { platform: "darwin", arch: "arm64" },
-  })).rejects.toMatchObject({ diagnosticCode: "SC3005", detailCode: "version_mismatch" });
+  })).rejects.toMatchObject({ diagnosticCode: "JSR3005", detailCode: "version_mismatch" });
 });
 
 test("accepts a WASI-capable helper whose default host target differs", () => {
@@ -106,7 +106,7 @@ test("accepts a WASI-capable helper whose default host target differs", () => {
   expect(validateNativeCodegenVersion({
     ok: true,
     protocol_version: "1",
-    scriptc_package_version: compilerReleaseVersion(),
+    js_rust_package_version: compilerReleaseVersion(),
     llvm_version: "22.1.8",
     host_triple: "arm64-apple-darwin25.0.0",
     targets: ["AArch64", "WebAssembly"],
@@ -166,13 +166,13 @@ test("cache publication failures do not discard a valid requested artifact", asy
 });
 
 test("reports a missing platform package as an actionable installation diagnostic", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-native-missing-test-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-native-missing-test-"));
   dirs.push(root);
   await expect(emitNativeArtifact({
     ...request(root, join(root, "missing.json")),
     resolvePackageJson: () => { throw new Error("missing"); },
   })).rejects.toMatchObject({
-    diagnosticCode: "SC3005",
+    diagnosticCode: "JSR3005",
     detailCode: "missing_package",
     message: expect.stringContaining("optional dependencies"),
   });
@@ -185,9 +185,9 @@ test.skipIf(process.platform === "win32")(
       const pkg = await fakePackage();
       await chmod(pkg.bin, mode);
       await expect(emitNativeArtifact(request(pkg.root, pkg.packageJson))).rejects.toMatchObject({
-        diagnosticCode: "SC3005",
+        diagnosticCode: "JSR3005",
         detailCode: "unusable_binary",
-        message: expect.stringContaining("reinstall scriptc"),
+        message: expect.stringContaining("reinstall js-rust"),
       });
     }
   },
@@ -197,10 +197,10 @@ test.skipIf(process.platform === "win32")(
   "reports helper identity execution failures as installation failures",
   async () => {
     const pkg = await fakePackage();
-    await writeFile(pkg.bin, "#!/definitely/missing/scriptc-interpreter\n");
+    await writeFile(pkg.bin, "#!/definitely/missing/js-rust-interpreter\n");
     await chmod(pkg.bin, 0o755);
     await expect(emitNativeArtifact(request(pkg.root, pkg.packageJson))).rejects.toMatchObject({
-      diagnosticCode: "SC3005",
+      diagnosticCode: "JSR3005",
       detailCode: "identity_probe_failed",
       message: expect.stringContaining("identity check"),
     });
@@ -211,7 +211,7 @@ test("rejects protocol and package-version mismatches before emission", async ()
   for (const options of [{ protocol: "99" }, { packageVersion: "9.9.9" }]) {
     const pkg = await fakePackage(options);
     await expect(emitNativeArtifact(request(pkg.root, pkg.packageJson))).rejects.toMatchObject({
-      diagnosticCode: "SC3005",
+      diagnosticCode: "JSR3005",
       detailCode: "version_mismatch",
     });
   }
@@ -222,7 +222,7 @@ test("translates structured helper failures and preserves an existing output", a
   const output = join(pkg.root, "existing.o");
   await writeFile(output, "caller artifact\n");
   await expect(emitNativeArtifact(request(pkg.root, pkg.packageJson, output))).rejects.toMatchObject({
-    diagnosticCode: "SC3004",
+    diagnosticCode: "JSR3004",
     detailCode: "verification_failed",
     message: expect.stringContaining("bad module"),
   });
@@ -232,7 +232,7 @@ test("translates structured helper failures and preserves an existing output", a
 test("rejects a successful helper that leaves an empty staged output", async () => {
   const pkg = await fakePackage({ emptyOutput: true });
   await expect(emitNativeArtifact(request(pkg.root, pkg.packageJson))).rejects.toMatchObject({
-    diagnosticCode: "SC3004",
+    diagnosticCode: "JSR3004",
     detailCode: "empty_output",
   });
 });
@@ -240,14 +240,14 @@ test("rejects a successful helper that leaves an empty staged output", async () 
 test("rejects a successful helper that creates no staged output", async () => {
   const pkg = await fakePackage({ missingOutput: true });
   await expect(emitNativeArtifact(request(pkg.root, pkg.packageJson))).rejects.toMatchObject({
-    diagnosticCode: "SC3004",
+    diagnosticCode: "JSR3004",
     detailCode: "empty_output",
     message: expect.stringContaining("non-empty regular artifact"),
   });
 });
 
 test("sanitized native artifacts fail before helper resolution", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-native-sanitize-test-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-native-sanitize-test-"));
   dirs.push(root);
   await expect(emitNativeArtifact({
     ...request(root, join(root, "unused.json")),
@@ -258,5 +258,5 @@ test("sanitized native artifacts fail before helper resolution", async () => {
     ...request(root, join(root, "unused.json")),
     sanitize: true,
     resolvePackageJson: () => { throw new Error("must not resolve"); },
-  })).rejects.toMatchObject({ diagnosticCode: "SC3002", detailCode: "sanitize_unsupported" });
+  })).rejects.toMatchObject({ diagnosticCode: "JSR3002", detailCode: "sanitize_unsupported" });
 });

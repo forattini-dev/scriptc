@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const path = `.scriptc-write-fd-${process.pid}.json`;
+const path = `.js-rust-write-fd-${process.pid}.json`;
 let fd: number;
 try {
   fd = openSync(path, "wx", 0o600);

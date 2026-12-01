@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile } from "../src/index.js";
 
 async function emit(source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-method-receiver-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-method-receiver-"));
   const entry = join(dir, "main.ts");
   const outPath = join(dir, "out", "main.rs");
   writeFileSync(entry, source + '\nexport {};\n');
@@ -33,7 +33,7 @@ main();`);
   try {
     expect(f.result.ok).toBe(false);
     if (!f.result.ok) expect(f.result.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC3001", message: expect.stringContaining("method receiver across await") }),
+      expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("method receiver across await") }),
     ]);
     expect(existsSync(f.outPath)).toBe(false);
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
@@ -47,7 +47,7 @@ test.each([
   try {
     expect(f.result.ok).toBe(false);
     if (!f.result.ok) expect(f.result.diagnostics).toEqual([
-      expect.objectContaining({ code: "SC3001", message: expect.stringContaining(`explicit this in ${kind} functions requires a captured native receiver`) }),
+      expect.objectContaining({ code: "JSR3001", message: expect.stringContaining(`explicit this in ${kind} functions requires a captured native receiver`) }),
     ]);
     expect(existsSync(f.outPath)).toBe(false);
   } finally { rmSync(f.dir, { recursive: true, force: true }); }

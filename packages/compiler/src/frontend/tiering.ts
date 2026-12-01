@@ -37,9 +37,9 @@ let patterns: readonly string[] = [];
 let matchers: RegExp[] = [];
 let entryFile: string | null = null;
 let autoTiering = false;
-/** The entry's package root — where scriptc.json lives. */
+/** The entry's package root — where js-rust.json lives. */
 let projectRoot: string | null = null;
-/** Modules pinned to the island by the project's scriptc.json. */
+/** Modules pinned to the island by the project's js-rust.json. */
 const pinned = new Map<string, string>();
 /** Automatically classified modules → the blocker that sent them over. */
 const automatic = new Map<string, string>();
@@ -90,7 +90,7 @@ export function setIslandModules(globs: readonly string[], entryPath: string): v
   const trimmed = globs.map((g) => g.trim()).filter((g) => g !== "");
   autoTiering = trimmed.includes("auto");
   patterns = trimmed.filter((g) => g !== "auto");
-  // scriptc.json beside the entry's package.json: a persisted frontier
+  // js-rust.json beside the entry's package.json: a persisted frontier
   // (`--write-tiers`) pins its island modules without a fixpoint.
   const config = readProjectTiers(projectRoot);
   for (const [file, reason] of config) pinned.set(file, reason);
@@ -114,7 +114,7 @@ export function islandModulePatterns(): readonly string[] {
  * or malformed = no pins. */
 function readProjectTiers(root: string): Map<string, string> {
   const out = new Map<string, string>();
-  const file = join(root, "scriptc.json");
+  const file = join(root, "js-rust.json");
   if (!existsSync(file)) return out;
   try {
     const parsed = JSON.parse(readFileSync(file, "utf8")) as { tiers?: { island?: unknown } };
@@ -126,25 +126,25 @@ function readProjectTiers(root: string): Map<string, string> {
       const reason = typeof row === "object" && row !== null && typeof (row as { reason?: unknown }).reason === "string"
         ? (row as { reason: string }).reason
         : "pinned";
-      out.set(resolve(root, module).replace(/\\/g, "/"), `pinned (scriptc.json): ${reason}`);
+      out.set(resolve(root, module).replace(/\\/g, "/"), `pinned (js-rust.json): ${reason}`);
     }
   } catch {
-    /* an unreadable scriptc.json pins nothing */
+    /* an unreadable js-rust.json pins nothing */
   }
   return out;
 }
 
 /** Persists the current frontier — every automatically and pinned island
- * module — into the project's scriptc.json (module paths relative to the
+ * module — into the project's js-rust.json (module paths relative to the
  * package root, each with its reason), so later builds skip the fixpoint.
  * Explicit --island-module globs stay on the command line. Returns the
  * file written. */
 export function writeProjectTiers(): string {
   if (projectRoot === null) throw new Error("no compile has selected an entry yet");
   const rows = [...automatic.entries(), ...pinned.entries()]
-    .map(([file, reason]) => ({ module: relative(projectRoot!, file).replace(/\\/g, "/"), reason: reason.replace(/^pinned \(scriptc\.json\): /, "") }))
+    .map(([file, reason]) => ({ module: relative(projectRoot!, file).replace(/\\/g, "/"), reason: reason.replace(/^pinned \(js-rust\.json\): /, "") }))
     .sort((a, b) => a.module.localeCompare(b.module));
-  const file = join(projectRoot, "scriptc.json");
+  const file = join(projectRoot, "js-rust.json");
   let existing: Record<string, unknown> = {};
   if (existsSync(file)) {
     try {

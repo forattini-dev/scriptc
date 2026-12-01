@@ -96,7 +96,7 @@ export async function installBytes(bytes: Uint8Array, destination: string): Prom
   await mkdir(dirname(destination), { recursive: true });
   const tmp = join(
     dirname(destination),
-    `.scriptc-early-hit-${process.pid}-${Math.random().toString(36).slice(2)}`,
+    `.js-rust-early-hit-${process.pid}-${Math.random().toString(36).slice(2)}`,
   );
   try {
     await writeFile(tmp, bytes, { mode: 0o600 });

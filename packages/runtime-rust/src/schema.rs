@@ -113,7 +113,7 @@ fn schema_handle_rc(node: Rc<SchemaNode>) -> JsEffect {
 pub fn schema_node_of(handle: &JsEffect) -> Rc<SchemaNode> {
     handle.with(|data| match &data.node {
         EffectNode::Data(KernelData::Schema(node)) => node.clone(),
-        _ => throw_error("scriptc: a schema handle was expected".to_owned()),
+        _ => throw_error("js-rust: a schema handle was expected".to_owned()),
     })
 }
 
@@ -368,7 +368,7 @@ pub fn schema_prim(kind: &JsString) -> JsEffect {
         "finite" => SchemaPrim::Finite,
         "int" => SchemaPrim::Int,
         "numberFromString" => SchemaPrim::NumberFromString,
-        other => throw_error(format!("scriptc: unknown schema primitive '{other}'")),
+        other => throw_error(format!("js-rust: unknown schema primitive '{other}'")),
     };
     effect_reference_cached(EffectReferenceKey::SchemaPrimitive(kind.to_string()), || schema_handle(SchemaNode::Prim(prim)))
 }
@@ -442,7 +442,7 @@ pub fn schema_filter(kind: &JsString, number: f64, text: &JsString) -> JsEffect 
         "isMaxLength" => SchemaFilter::MaxLength(number),
         "isInt" => SchemaFilter::Int,
         "isFinite" => SchemaFilter::Finite,
-        other => throw_error(format!("scriptc: unknown schema filter '{other}'")),
+        other => throw_error(format!("js-rust: unknown schema filter '{other}'")),
     };
     schema_handle(SchemaNode::Filter(filter))
 }
@@ -450,7 +450,7 @@ pub fn schema_filter(kind: &JsString, number: f64, text: &JsString) -> JsEffect 
 pub fn schema_check(inner: &JsEffect, filter: &JsEffect) -> JsEffect {
     let filter = match &*schema_node_of(filter) {
         SchemaNode::Filter(filter) => filter.clone(),
-        _ => throw_error("scriptc: Schema.check expects a filter".to_owned()),
+        _ => throw_error("js-rust: Schema.check expects a filter".to_owned()),
     };
     schema_handle(SchemaNode::Check(schema_node_of(inner), filter))
 }
@@ -471,7 +471,7 @@ pub fn schema_error_message(handle: &JsEffect) -> JsString {
         EffectNode::Data(KernelData::SchemaError(message))
         | EffectNode::Data(KernelData::SqlError(message))
         | EffectNode::Data(KernelData::Unknown(message)) => message.clone(),
-        _ => throw_error("scriptc: a SchemaError handle was expected".to_owned()),
+        _ => throw_error("js-rust: a SchemaError handle was expected".to_owned()),
     })
 }
 
@@ -683,7 +683,7 @@ impl Decoder<'_> {
                 let transformed = transform(Rc::new(decoded) as EffectValue);
                 match transformed.downcast_ref::<T>() {
                     Some(value) => self.decode(target, value),
-                    None => Err(self.at("scriptc: a schema transform answered a foreign value".to_owned())),
+                    None => Err(self.at("js-rust: a schema transform answered a foreign value".to_owned())),
                 }
             }
             SchemaNode::FromJsonString(inner) => {

@@ -329,7 +329,7 @@ async function installExecutable(bytes: Uint8Array, destination: string): Promis
   await mkdir(dirname(destination), { recursive: true });
   const tmp = join(
     dirname(destination),
-    `.scriptc-exe-bin-${process.pid}-${Math.random().toString(36).slice(2)}`,
+    `.js-rust-exe-bin-${process.pid}-${Math.random().toString(36).slice(2)}`,
   );
   try {
     await writeFile(tmp, bytes, { mode: 0o600 });

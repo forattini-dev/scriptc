@@ -30,7 +30,7 @@ test("serialized Promise payload views validate and retain explicit legacy backe
   expect(validateModule(module)).toEqual([]);
   expect(nativeModuleBackendDiagnostics(module, "rust")).toEqual([]);
   for (const backend of ["c", "llvm"] as const) {
-    expect(nativeModuleBackendDiagnostics(module, backend)).toEqual([{ code: "SC3001", loc,
+    expect(nativeModuleBackendDiagnostics(module, backend)).toEqual([{ code: "JSR3001", loc,
       message: `the ${backend} backend does not support Promise payload views yet; use --backend rust` }]);
   }
 });

@@ -6,7 +6,7 @@ import { runSource } from "../test262/execute.js";
 import { exclusion, matchesExpectation, metadata, pin, vendorRoot, verifyVendor } from "../test262/support.mjs";
 import { shardSelect, shardSuffix } from "./shard.js";
 
-const sanitize = process.env.SCRIPTC_SAN === "1";
+const sanitize = process.env.JS_RUST_SAN === "1";
 const upstreamHarness = ["assert.js", "sta.js"]
   .map((name) => readFileSync(join(vendorRoot, "harness", name), "utf8")).join("\n");
 

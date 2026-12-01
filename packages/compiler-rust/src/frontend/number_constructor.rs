@@ -193,9 +193,9 @@ impl Lowerer<'_> {
             loc: helper.loc(),
         });
         body.push(failure(if allow_bigint {
-            "scriptc: Number object coercion hooks are not ported"
+            "js-rust: Number object coercion hooks are not ported"
         } else {
-            "scriptc: numeric object coercion hooks are not ported"
+            "js-rust: numeric object coercion hooks are not ported"
         }));
         helper.function.body.extend(body);
         Ok(Expr::Call {

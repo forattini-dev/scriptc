@@ -30,5 +30,5 @@ function identity(value) { return value; }
 export const pinned = identity;
 `, "import { pinned } from 'alias-example'; console.log(pinned(7));");
   expect(coverage.preflightFailed).toBe(true);
-  expect(coverage.diagnostics.some(d => d.code === "SC0001")).toBe(true);
+  expect(coverage.diagnostics.some(d => d.code === "JSR0001")).toBe(true);
 });

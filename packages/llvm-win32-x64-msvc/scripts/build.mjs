@@ -5,13 +5,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cmakeGeneratorArgs, cmakeReleaseOutput } from "./cmake-config.mjs";
 const root = dirname(dirname(fileURLToPath(import.meta.url))); const repo = fileURLToPath(new URL("../../..", import.meta.url));
-if (process.platform !== "win32" || process.arch !== "x64") { process.stdout.write("@scriptc/llvm-win32-x64-msvc: skipped on this host\n"); process.exit(0); }
-const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")); const build = join(repo, "node_modules/.cache/scriptc-llvm-win32-x64-msvc");
+if (process.platform !== "win32" || process.arch !== "x64") { process.stdout.write("@js-rust/llvm-win32-x64-msvc: skipped on this host\n"); process.exit(0); }
+const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")); const build = join(repo, "node_modules/.cache/js-rust-llvm-win32-x64-msvc");
 const output = cmakeReleaseOutput(build);
 // LLVM's official Windows development archive contains MSVC-built static
 // libraries. CMake's default selects the newest installed Visual Studio and
 // therefore the matching CRT, SDK, manifest tools, and MSVC standard library.
 // CMAKE_GENERATOR is an advanced override whose environment must provide an
 // ABI-compatible Windows compiler and SDK when it selects a non-VS generator.
-execFileSync("cmake", ["-S", join(repo, "native/llvm-codegen"), "-B", build, ...cmakeGeneratorArgs(), ...output.configureArgs, `-DLLVM_DIR=${process.env.LLVM_DIR ?? "C:/Program Files/LLVM/lib/cmake/llvm"}`, `-DSCRIPTC_PACKAGE_VERSION=${manifest.version}`, "-DSCRIPTC_DEFAULT_TARGET=x86_64-pc-windows-msvc", "-DSCRIPTC_DEFAULT_DATA_LAYOUT=e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128", "-DSCRIPTC_TARGET_BACKENDS=X86;WebAssembly", "-DSCRIPTC_ALLOWED_TARGETS=x86_64-pc-windows-msvc,wasm32-unknown-wasi"], { stdio: "inherit" });
-execFileSync("cmake", ["--build", build, "--config", "Release", "--target", "scriptc-llvm-codegen"], { stdio: "inherit" }); mkdirSync(join(root, "bin"), { recursive: true }); copyFileSync(output.executable, join(root, "bin", "scriptc-llvm-codegen.exe"));
+execFileSync("cmake", ["-S", join(repo, "native/llvm-codegen"), "-B", build, ...cmakeGeneratorArgs(), ...output.configureArgs, `-DLLVM_DIR=${process.env.LLVM_DIR ?? "C:/Program Files/LLVM/lib/cmake/llvm"}`, `-DJS_RUST_PACKAGE_VERSION=${manifest.version}`, "-DJS_RUST_DEFAULT_TARGET=x86_64-pc-windows-msvc", "-DJS_RUST_DEFAULT_DATA_LAYOUT=e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128", "-DJS_RUST_TARGET_BACKENDS=X86;WebAssembly", "-DJS_RUST_ALLOWED_TARGETS=x86_64-pc-windows-msvc,wasm32-unknown-wasi"], { stdio: "inherit" });
+execFileSync("cmake", ["--build", build, "--config", "Release", "--target", "js-rust-llvm-codegen"], { stdio: "inherit" }); mkdirSync(join(root, "bin"), { recursive: true }); copyFileSync(output.executable, join(root, "bin", "js-rust-llvm-codegen.exe"));

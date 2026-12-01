@@ -2,8 +2,8 @@
 // (`as Config`) validates it against the type and extracts a typed value.
 // This corpus file exercises VALID casts only — under Node the cast is a
 // no-op and behavior is identical, so the differential harness applies.
-// (Invalid casts THROW in scriptc where Node silently proceeds — the
-// documented headline divergence; that behavior is covered scriptc-only in
+// (Invalid casts THROW in js-rust where Node silently proceeds — the
+// documented headline divergence; that behavior is covered js-rust-only in
 // tests/harness/dyncheck.test.ts and the runtime C tests.)
 //
 // Record fields alphabetical (stringify-parity convention, see

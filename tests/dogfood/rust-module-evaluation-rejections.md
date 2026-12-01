@@ -31,4 +31,4 @@ recebidas pelo programa continuam sujeitas ao mecanismo de rejeição não trata
 
 Não há novo unsafe, mudança no caminho sem engine do Redwall ou supressão
 global de avisos. O gate completo plain/sanitized ainda está pendente.
-Evidências: `/tmp/scriptc-module-evaluation-rejection-20260909/`.
+Evidências: `/tmp/js-rust-module-evaluation-rejection-20260909/`.

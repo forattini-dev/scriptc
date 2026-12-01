@@ -314,7 +314,7 @@ fn host_net_server_listen(args: &[v8e::Value]) -> Result<v8e::HostResult, v8e::E
     let hostname: JsString = if arg_is_nullish(args, 2) { JsString::from("") } else { arg_js_string(args, 2)? };
     let listened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| net_server_listen_options(&server, port, &hostname, false)));
     if let Err(payload) = listened {
-        if !is_scriptc_unwind(payload.as_ref()) {
+        if !is_js_rust_unwind(payload.as_ref()) {
             std::panic::resume_unwind(payload);
         }
         let message = caught_error_message(&caught_from_panic(payload)).to_string();
@@ -510,7 +510,7 @@ fn host_http_start(args: &[v8e::Value]) -> Result<v8e::HostResult, v8e::Error> {
     if arg_bool(args, 0) {
         return Err(v8e::Error {
             name: "Error".to_owned(),
-            message: "node:https requests are not supported in the scriptc Rust island yet (node:http is)".to_owned(),
+            message: "node:https requests are not supported in the js-rust Rust island yet (node:http is)".to_owned(),
             code: None,
             stack: None,
             value: None,

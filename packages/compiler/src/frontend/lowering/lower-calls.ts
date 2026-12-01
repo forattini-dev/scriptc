@@ -270,7 +270,7 @@ export interface GenericInstance {
       // keys, class-instance sources, union sources) are the declaration
       // fences verbatim. Rest patterns pack the source before destructuring.
       if (param.questionToken) {
-        lowerer.unsupported("SC1031", param, "optional destructuring pattern parameters");
+        lowerer.unsupported("JSR1031", param, "optional destructuring pattern parameters");
       }
       if (param.dotDotDotToken) {
         // A REST parameter bound to a pattern (`(...[[k1, v1]]: [string,
@@ -392,7 +392,7 @@ export interface GenericInstance {
       // the engine's own undefined likewise (`options?: [string?]` — an
       // optional-tuple param, jsval-mapped), so dyn and jsval params stay
       // omittable.
-      lowerer.unsupported("SC1090", param, `optional parameters of type '${lowerer.fmt(type)}'`);
+      lowerer.unsupported("JSR1090", param, `optional parameters of type '${lowerer.fmt(type)}'`);
     }
     return { type, mode: param.questionToken ? "omittable" : "required" };
   }
@@ -435,7 +435,7 @@ export interface GenericInstance {
         return { type: lowerer.withUndefinedArm(bodyType), mode: "omittable", bodyType };
       }
       if (declParam.questionToken && !lowerer.bareUndefinedArmedUnion(mapped)) {
-        lowerer.unsupported("SC1090", declParam, `optional parameters of type '${lowerer.fmt(mapped)}'`);
+        lowerer.unsupported("JSR1090", declParam, `optional parameters of type '${lowerer.fmt(mapped)}'`);
       }
       return { type: mapped, mode: declParam.questionToken ? "omittable" : "required" };
     });
@@ -459,7 +459,7 @@ export interface GenericInstance {
       isUnitType(bodyType)
     ) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         param,
         `parameter default values on '${lowerer.fmt(bodyType)}'-typed parameters`,
       );
@@ -552,7 +552,7 @@ export interface GenericInstance {
       const stmts: IrStmt[] = [];
       const passed: IrExpr[] = sources.map((source, i) => {
         if (!isIr(source) && ts.isSpreadElement(source)) {
-          lowerer.unsupported("SC1090", source, "spread arguments into fixed parameter positions (a spread can only fill a rest parameter)");
+          lowerer.unsupported("JSR1090", source, "spread arguments into fixed parameter positions (a spread can only fill a rest parameter)");
         }
         const slotType = i < restAt ? positional[i]!.type : DYN;
         const value = isIr(source)
@@ -566,7 +566,7 @@ export interface GenericInstance {
         if (i < passed.length) return passed[i]!;
         if (shape.mode === "omittable") return shape.callDefault ?? lowerer.undefinedArgFor(shape.type, loc, blame);
         if (shape.type.kind === "dyn") return { kind: "dynFrom", value: { kind: "unitLit", unit: "undefined", type: UNDEFINED_T, loc }, type: DYN, loc };
-        lowerer.unsupported("SC1090", blame, "this call form");
+        lowerer.unsupported("JSR1090", blame, "this call form");
       });
       const elems = passed.map((value) => lowerer.coerceInto(blame, value, DYN));
       const full: IrExpr = { kind: "dynArrLit", elems, type: DYN, loc };
@@ -585,7 +585,7 @@ export interface GenericInstance {
         // array's length to decide arity at runtime — the compile-time
         // completion has no home for that. Spreads fill REST slots only.
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           arg,
           "spread arguments into fixed parameter positions (a spread can only fill a rest parameter)",
         );
@@ -602,7 +602,7 @@ export interface GenericInstance {
         }
         // tsc's arity checking admits omitting only the omittable suffix;
         // reaching here means a call form we don't model — defensive.
-        lowerer.unsupported("SC1090", blame, "this call form");
+        lowerer.unsupported("JSR1090", blame, "this call form");
       }
       return shape.callDefault ?? lowerer.undefinedArgFor(shape.type, loc, blame);
     });
@@ -613,7 +613,7 @@ export interface GenericInstance {
       const elems = sources.slice(restAt).map((a): IrExpr => {
         if (isIr(a)) return lowerer.coerceInto(blame, a.ir, JSVAL);
         if (ts.isSpreadElement(a)) {
-          lowerer.unsupported("SC1090", a, "spread arguments into an island rest parameter");
+          lowerer.unsupported("JSR1090", a, "spread arguments into an island rest parameter");
         }
         return lowerer.lowerExprExpecting(a, JSVAL);
       });
@@ -631,7 +631,7 @@ export interface GenericInstance {
         if (tupleShape?.tuple) {
           const rest = sources.slice(restAt);
           if (rest.some((a) => !isIr(a) && ts.isSpreadElement(a)) || rest.length !== tupleShape.fields.length) {
-            lowerer.unsupported("SC1090", blame, "spread or arity-mismatched arguments into a tuple-typed rest parameter");
+            lowerer.unsupported("JSR1090", blame, "spread or arity-mismatched arguments into a tuple-typed rest parameter");
           }
           out.push({
             kind: "recordLit",
@@ -645,7 +645,7 @@ export interface GenericInstance {
           return out;
         }
       }
-      if (restType.kind !== "array") lowerer.unsupported("SC1090", blame, "this call form");
+      if (restType.kind !== "array") lowerer.unsupported("JSR1090", blame, "this call form");
       // The rest pack is a fresh array per call; surplus SPREADS copy
       // their elements in (JS-exact — `f(a, ...xs, b, ...ys)` packs in
       // order, sources untouched).
@@ -672,7 +672,7 @@ export interface GenericInstance {
           }
           if (!typeEquals(src.type, restType)) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               a,
               `spreading '${lowerer.fmt(src.type)}' into a '${lowerer.fmt(restType)}' rest parameter (only a same-element-type array spreads)`,
             );
@@ -699,7 +699,7 @@ export interface GenericInstance {
         if (isIr(a)) continue; // pre-lowered leading values are effect-free
         if (ts.isSpreadElement(a)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             a,
             "spread arguments into fixed parameter positions (a spread can only fill a rest parameter)",
           );
@@ -710,7 +710,7 @@ export interface GenericInstance {
           v.kind !== "boolLit" && v.kind !== "varRef" && v.kind !== "closure"
         ) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             a,
             "surplus arguments with side effects (JS evaluates surplus arguments to a function without a rest parameter, then drops them; only effect-free surplus arguments compile)",
           );
@@ -743,7 +743,7 @@ export interface GenericInstance {
     if (!wrapped) {
       // Omittable params always carry an undefined-armed union (paramShape
       // guarantees it) — defensive.
-      lowerer.unsupported("SC1090", blame, "this call form");
+      lowerer.unsupported("JSR1090", blame, "this call form");
     }
     return wrapped;
   }
@@ -775,7 +775,7 @@ export interface GenericInstance {
       return;
     }
     if (shapes.some((s) => s.mode === "rest") && !(funcType.kind === "func" && funcType.restAbi === "array")) {
-      lowerer.unsupported("SC1090", blame, "functions with rest parameters as values (call them directly)");
+      lowerer.unsupported("JSR1090", blame, "functions with rest parameters as values (call them directly)");
     }
     // The type the value FLOWS under must spell the completed ABI: the
     // contextual (target) type when one exists, otherwise the expression's
@@ -869,7 +869,7 @@ export interface GenericInstance {
       return;
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       blame,
       "functions with optional or defaulted parameters as values, except where the " +
         "target type spells the completed signature with required parameters " +
@@ -931,7 +931,7 @@ export interface GenericInstance {
     }
     body.push({
       kind: "runtimeFence",
-      code: "SC9002",
+      code: "JSR9002",
       message:
         "unreachable: a non-void function completed without returning " +
         "(the checker proved every path returns) — please report this",
@@ -944,7 +944,7 @@ export interface GenericInstance {
    * whole node for lambda-likes — preserving each caller's historical loc). */
   export function declaredReturnType(lowerer: Lowerer, decl: ts.SignatureDeclaration, blame: ts.Node): IrType {
     const sig = lowerer.checker.getSignatureFromDeclaration(decl);
-    if (!sig) lowerer.unsupported("SC1090", decl, "this function form");
+    if (!sig) lowerer.unsupported("JSR1090", decl, "this function form");
     const retTsType = lowerer.checker.getReturnTypeOfSignature(sig);
     // A body that always throws infers `never` — as a RETURN type that is
     // void with a stronger guarantee (`() => never` is assignable to
@@ -1027,7 +1027,7 @@ export function inferredJsRecordFactoryResult(lowerer: Lowerer, initializer: ts.
       return;
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       blame,
       `results that are themselves generic functions ('${lowerer.checker.typeToString(t)}' keeps its type parameters — no call-site instantiation pins them, and the returned value would need the producing call's frame; restructure to one generic function taking all arguments)`,
     );
@@ -1045,7 +1045,7 @@ export function collectSignatureInner(lowerer: Lowerer, decl: ts.FunctionDeclara
     // () {}` — its symbol is the module's default export (declSymbolOf)
     // and it registers under the synthetic "%default" spelling.
     if (!decl.name && declSymbolOf(lowerer, decl) === undefined) {
-      lowerer.unsupported("SC1090", decl, "anonymous function declarations");
+      lowerer.unsupported("JSR1090", decl, "anonymous function declarations");
     }
     // A body-less declaration is type-world and lowers to NOTHING: an
     // OVERLOAD SIGNATURE when an implementation shares the symbol (the
@@ -1087,7 +1087,7 @@ export function collectSignatureInner(lowerer: Lowerer, decl: ts.FunctionDeclara
       if (implicit) {
         const nameText = decl.name?.text ?? "%default";
         const symbol = declSymbolOf(lowerer, decl);
-        if (!symbol) lowerer.unsupported("SC1090", decl, "this function form");
+        if (!symbol) lowerer.unsupported("JSR1090", decl, "this function form");
         lowerer.genericFnsBySymbol.set(symbol, {
           decl,
           baseName: nameText,
@@ -1110,7 +1110,7 @@ export function collectSignatureInner(lowerer: Lowerer, decl: ts.FunctionDeclara
       bodyReadsArguments(decl)
     ) {
       if (decl.parameters.length > 0 && !isNodeEsmFile(decl.getSourceFile())) {
-        lowerer.unsupported("SC1090", decl, "parameterized 'arguments' outside an ES module (sloppy-mode parameter aliases)");
+        lowerer.unsupported("JSR1090", decl, "parameterized 'arguments' outside an ES module (sloppy-mode parameter aliases)");
       }
       params.push({ type: DYN, mode: decl.parameters.length > 0 ? "arguments" : "dynRest" });
     }
@@ -1127,7 +1127,7 @@ export function collectSignatureInner(lowerer: Lowerer, decl: ts.FunctionDeclara
     }
 
     const symbol = declSymbolOf(lowerer, decl);
-    if (!symbol) lowerer.unsupported("SC1090", decl, "this function form");
+    if (!symbol) lowerer.unsupported("JSR1090", decl, "this function form");
     lowerer.fnSigsBySymbol.set(symbol, {
       // Namespace-nested functions carry the namespace path (nsPathPrefix)
       // so `namespace A { export function f }` and a top-level `f` never
@@ -1156,7 +1156,7 @@ export function collectSignatureInner(lowerer: Lowerer, decl: ts.FunctionDeclara
       // inferTypeParamBindings binds any still-unbound parameter from its
       // mapped defaultType.
       const sym = lowerer.checker.getSymbolAtLocation(tp.name);
-      if (!sym) lowerer.unsupported("SC1090", decl, "this function form");
+      if (!sym) lowerer.unsupported("JSR1090", decl, "this function form");
       typeParams.push(sym);
     }
     // Only NAME syntax is checkable here; optional/default/rest shapes are
@@ -1166,12 +1166,12 @@ export function collectSignatureInner(lowerer: Lowerer, decl: ts.FunctionDeclara
     // does for non-generic functions.
     for (const param of decl.parameters) {
       if (!ts.isIdentifier(param.name) && !ts.isObjectBindingPattern(param.name) && !ts.isArrayBindingPattern(param.name)) {
-        lowerer.unsupported("SC1031", param);
+        lowerer.unsupported("JSR1031", param);
       }
     }
     const nameText = decl.name?.text ?? "%default"; // nameless = the default export (checked by collectSignatureInner)
     const symbol = declSymbolOf(lowerer, decl);
-    if (!symbol) lowerer.unsupported("SC1090", decl, "this function form");
+    if (!symbol) lowerer.unsupported("JSR1090", decl, "this function form");
     lowerer.genericFnsBySymbol.set(symbol, {
       decl,
       baseName: nameText,
@@ -1216,7 +1216,7 @@ export function genericFnOf(lowerer: Lowerer, ident: ts.Identifier): GenericFnIn
       (ts.isFunctionDeclaration(rdecl) || ts.isMethodDeclaration(rdecl)) &&
       rdecl.body === undefined;
     if (!rsig || (!selectedOverload && rsig.getParameters().length !== info.decl.parameters.length)) {
-      lowerer.unsupported("SC1090", expr, "this call form");
+      lowerer.unsupported("JSR1090", expr, "this call form");
     }
     if (selectedOverload) {
       // Prefer the implementation's deliberately-wide body contract when
@@ -1348,7 +1348,7 @@ export function genericFnOf(lowerer: Lowerer, ident: ts.Identifier): GenericFnIn
         }
       } else {
         if (declParam.questionToken && !lowerer.bareUndefinedArmedUnion(mapped)) {
-          lowerer.unsupported("SC1090", declParam, `optional parameters of type '${lowerer.fmt(mapped)}'`);
+          lowerer.unsupported("JSR1090", declParam, `optional parameters of type '${lowerer.fmt(mapped)}'`);
         }
         params.push({ type: mapped, mode: declParam.questionToken ? "omittable" : "required" });
       }
@@ -1376,7 +1376,7 @@ export function genericFnOf(lowerer: Lowerer, ident: ts.Identifier): GenericFnIn
     if (!inst) {
       if (info.instances.size >= MAX_GENERIC_INSTANCES) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           blame,
           `unbounded generic instantiation ('${info.baseName}' exceeded ` +
             `${MAX_GENERIC_INSTANCES} instances — polymorphic recursion?)`,
@@ -1773,7 +1773,7 @@ export function genericFnOf(lowerer: Lowerer, ident: ts.Identifier): GenericFnIn
             }
           }
         } else {
-          lowerer.unsupported("SC1090", decl, "function declarations whose block body the frontend cannot locate");
+          lowerer.unsupported("JSR1090", decl, "function declarations whose block body the frontend cannot locate");
         }
         const fn: IrFunction = {
           name: inst.name,
@@ -1855,7 +1855,7 @@ export function genericFnOf(lowerer: Lowerer, ident: ts.Identifier): GenericFnIn
           else if (final.kind === "union") {
             const wrapped = lowerer.wrappedUndefined(final, st.loc);
             if (!wrapped) {
-              lowerer.unsupported("SC1090", e.node ?? decl, `bare 'return' in a function whose inferred return type is '${lowerer.fmt(final)}'`);
+              lowerer.unsupported("JSR1090", e.node ?? decl, `bare 'return' in a function whose inferred return type is '${lowerer.fmt(final)}'`);
             }
             st.value = wrapped;
           }
@@ -1869,17 +1869,17 @@ export function genericFnOf(lowerer: Lowerer, ident: ts.Identifier): GenericFnIn
         // executing THIS return throws the recorded reason (the JS
         // per-statement deferral, applied to one return of an instance).
         const captured = lowerer.diags.splice(diagsBefore);
-        const ice = captured.filter((d) => d.code === "SC9001");
+        const ice = captured.filter((d) => d.code === "JSR9001");
         if (ice.length > 0) lowerer.diags.push(...ice);
-        lowerer.runtimeFences.push(...captured.filter((d) => d.code !== "SC9001"));
-        const first = captured.find((d) => d.code !== "SC9001");
+        lowerer.runtimeFences.push(...captured.filter((d) => d.code !== "JSR9001"));
+        const first = captured.find((d) => d.code !== "JSR9001");
         const mutable = st as unknown as Record<string, unknown>;
         delete mutable["value"];
         mutable["kind"] = "runtimeFence";
-        mutable["code"] = first?.code ?? "SC1090";
+        mutable["code"] = first?.code ?? "JSR1090";
         mutable["message"] = first
           ? `${first.message} [${first.code}]`
-          : "this return value has no lowering onto the instance's settled return type [SC1090]";
+          : "this return value has no lowering onto the instance's settled return type [JSR1090]";
       }
     }
     return final;
@@ -1912,7 +1912,7 @@ export function genericFnOf(lowerer: Lowerer, ident: ts.Identifier): GenericFnIn
     }
     const fenceUnpinned: () => never = () =>
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         ref,
         `generic functions as values without a pinned concrete signature (annotate the destination — e.g. 'const f: (x: number) => number = ${info.baseName}' — instantiate explicitly ('${info.baseName}<number>'), or call '${info.baseName}' directly)`,
       );
@@ -2003,7 +2003,7 @@ function runtimeOptionalHofGenericBinding(
     lowerer.instantiationContext = `instantiating '${info.baseName}' with <${rendered.length > 80 ? rendered.slice(0, 77) + "..." : rendered}>`;
     try {
       const declSig = lowerer.checker.getSignatureFromDeclaration(info.decl);
-      if (!declSig) lowerer.unsupported("SC1090", ref, "this function form");
+      if (!declSig) lowerer.unsupported("JSR1090", ref, "this function form");
       const params = paramShapes(lowerer, info.decl.parameters, declSig);
       const retTs = lowerer.checker.getReturnTypeOfSignature(declSig);
       const returnType = lowerer.mapTypeOf(retTs);
@@ -2238,7 +2238,7 @@ function runtimeOptionalHofGenericBinding(
     if (inst) return inst;
     if (info.instances.size >= MAX_GENERIC_INSTANCES) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         blame,
         `unbounded implicit-any instantiation ('${info.baseName}' exceeded ` +
           `${MAX_GENERIC_INSTANCES} instances — polymorphic recursion?)`,
@@ -2374,9 +2374,9 @@ function runtimeOptionalHofGenericBinding(
     if (existing) return existing;
     const name = (decl.name as ts.Identifier).text;
     const sym = lowerer.checker.getSymbolAtLocation(decl.name);
-    if (!sym) lowerer.unsupported("SC1090", decl.name, "this binding form");
+    if (!sym) lowerer.unsupported("JSR1090", decl.name, "this binding form");
     const implicit = implicitAnyParamSymbolsOf(lowerer, fnNode);
-    if (!implicit) lowerer.unsupported("SC1090", fnNode, "this function form"); // defensive: the probe proved it
+    if (!implicit) lowerer.unsupported("JSR1090", fnNode, "this function form"); // defensive: the probe proved it
     const stmt = decl.parent.parent;
     const info: GenericFnInfo = {
       decl: fnNode,
@@ -2864,8 +2864,8 @@ function ffiReturnDomainDiagnostic(
 }
 
 /** The binding surface's diagnostic flavor: native-manifest bindings
- * speak the SC5002/SC5003 FFI codes; library-mode host callbacks are the
- * same recognition machinery under the profile's vocabulary — SC4024 for
+ * speak the JSR5002/JSR5003 FFI codes; library-mode host callbacks are the
+ * same recognition machinery under the profile's vocabulary — JSR4024 for
  * both the binding and signature halves, with "manifest" respelled
  * "profile" in the shared detail strings so the teaching names the
  * document the author actually edits. */
@@ -3169,7 +3169,7 @@ export function lowerFfiCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr 
             // A called, program-authored ambient with a configured channel
             // name is not unused capacity. Validate the resolved symbol now
             // so unsupported declaration forms (`declare const cb: ...`)
-            // refuse SC4024 instead of silently dropping the call. A valid
+            // refuse JSR4024 instead of silently dropping the call. A valid
             // declaration missed by the up-front syntax walk may proceed as
             // the callback binding after this exact-symbol check.
             const diagnostic = ffiDeclarationDiagnostic(lowerer, binding, symbol, loc);
@@ -3186,7 +3186,7 @@ export function lowerFfiCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr 
         } else {
           // TypeScript resolved this call to a distinct local declaration.
           // The manifest owns only the exact validated ambient binding; a
-          // same-named function with a body remains ordinary scriptc code.
+          // same-named function with a body remains ordinary js-rust code.
           return null;
         }
       }
@@ -3380,7 +3380,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
       const member = expr.expression.expression.name.text;
       if (!ts.isExpressionStatement(expr.parent) && !ts.isArrowFunction(expr.parent)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           `using the result of the '${member}${expr.expression.questionDotToken ? "?." : "."}${expr.expression.name.text}(...)' call (${member} is always undefined on this HTTP/1.1 lowering — call it as its own statement)`,
         );
@@ -3419,7 +3419,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
     // top-level statement (its field-initializer ordering lives there);
     // any other position would misorder initialization — rejected.
     if (expr.expression.kind === ts.SyntaxKind.SuperKeyword) {
-      lowerer.unsupported("SC1090", expr, "super() calls anywhere but as a top-level constructor statement");
+      lowerer.unsupported("JSR1090", expr, "super() calls anywhere but as a top-level constructor statement");
     }
     // super.method(...): a DIRECT (never virtual) call of the base chain's
     // implementation over the same `this` — JS's super dispatch exactly.
@@ -3483,7 +3483,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
           // String() cannot match — silent divergence is banned. Templates
           // are ToString (Node-exact), casts are validated: both honest.
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             a,
             `${surface} of 'any' values (wrap it: ${surface}(\`\${v}\`), or validate with 'as <type>' first)`,
           );
@@ -3794,7 +3794,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
         const served = lowerDynReceiverMethodCall(lowerer, expr, expr.expression);
         if (served) return served;
         lowerer.unsupported(
-          "SC1100",
+          "JSR1100",
           expr,
           `'.${expr.expression.name.text}()' calls through 'unknown'-valued receivers in dynamically-executed positions`,
         );
@@ -4074,7 +4074,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
       // literal prefix parse in scr_string.c; a number-typed isFinite IS
       // Number.isFinite — the global's ToNumber coercion is the identity
       // there, ms's `isFinite(val)` guard). Other argument types fall
-      // through to today's island path (--dynamic) or its SC2012 fence:
+      // through to today's island path (--dynamic) or its JSR2012 fence:
       // coercion hooks on arbitrary objects stay engine
       // territory. The probe never emits — lowering is IR construction.
       if (
@@ -4368,7 +4368,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
       if (viaStatic) return viaStatic;
       const nameId = expr.expression.name;
       if (!ts.isIdentifier(nameId)) {
-        lowerer.unsupported("SC1090", nameId, "private-named module members");
+        lowerer.unsupported("JSR1090", nameId, "private-named module members");
       }
       const generic = lowerer.genericFnOf(nameId);
       if (generic) return lowerer.lowerGenericCall(expr, generic);
@@ -4498,9 +4498,9 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
         lowerClassHasOwnPropertyCall(lowerer, expr, expr.expression) ??
         lowerObjectOwnMethodCall(lowerer, expr, expr.expression) ??
         // Response constructor-object operations are unsupported in both
-        // tiers. Keep their SC2020 inventory contract ahead of the island
+        // tiers. Keep their JSR2020 inventory contract ahead of the island
         // and generic-call fallbacks (Response.json otherwise reports the
-        // generic SC1090 fence).
+        // generic JSR1090 fence).
         lowerer.fenceUnsupportedFetchConstructorMember(expr.expression) ??
         // Static fetch responses are checked-dynamic handles, but the
         // adopted undici declaration exposes a wider API than that handle.
@@ -4584,7 +4584,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
         const recvT = lowerer.typeOf(expr.expression.expression);
         if (recvT.isIntersectionType() && lowerer.checker.getCallSignatures(recvT).length > 0) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `calls through function-with-properties values ('${expr.expression.expression.getText()}' is callable AND carries members — the chalk shape; no hybrid representation exists yet: export the base and the property as separate functions)`,
           );
@@ -4599,13 +4599,13 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
         const propSym = lowerer.checker.getPropertyOfType(lowerer.typeOf(expr.expression.expression), expr.expression.name.text);
         if (propSym && isGenericCallableMemberType(lowerer.checker.getTypeOfSymbol(propSym), lowerer.checker)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             expr,
             `calls of the generic method '${expr.expression.name.text}' through this receiver (no compiled declaration with a body resolves statically here — ambient 'declare class' and interface-only methods are signature-only, and only class, static, and object-literal generic methods with bodies monomorphize)`,
           );
         }
       }
-      lowerer.unsupported("SC1090", expr, `method calls like '${expr.expression.getText()}'`);
+      lowerer.unsupported("JSR1090", expr, `method calls like '${expr.expression.getText()}'`);
     }
 
     // The element spelling of an unsupported native Web method must fence
@@ -4673,7 +4673,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
         // array (lowerSpreadArgsCall). Sources outside it keep the fence.
         const spreadServed = lowerSpreadArgsCall(lowerer, expr, callee, loc);
         if (spreadServed) return spreadServed;
-        lowerer.unsupported("SC1090", expr, "spread arguments in calls through 'unknown' values");
+        lowerer.unsupported("JSR1090", expr, "spread arguments in calls through 'unknown' values");
       }
       const args = expr.arguments.map((a) => lowerer.lowerExprExpecting(a, DYN));
       const calleeName = ts.isPropertyAccessExpression(expr.expression) || ts.isElementAccessExpression(expr.expression)
@@ -4718,7 +4718,7 @@ export function lowerCall(lowerer: Lowerer, expr: ts.CallExpression): IrExpr {
         if (a) return lowerer.lowerExprExpecting(a, p);
         const absent = omittedArgFor(lowerer, p, loc);
         if (!absent) {
-          lowerer.unsupported("SC1090", expr, "calls omitting a non-optional parameter of the callee's type");
+          lowerer.unsupported("JSR1090", expr, "calls omitting a non-optional parameter of the callee's type");
         }
         return absent;
       });
@@ -4787,11 +4787,11 @@ function lowerBufferStaticCallWithNarrowedArg(
       (narrowed.kind === "bytes" && narrowed.elem === "u8")) ||
     lowerer.armTag(lowered.source.type.unionId, narrowed) < 0
   ) {
-    lowerer.unsupported("SC1090", call.arguments[0]!, "a Buffer constructor argument whose narrowed type is not a stored source arm");
+    lowerer.unsupported("JSR1090", call.arguments[0]!, "a Buffer constructor argument whose narrowed type is not a stored source arm");
   }
   const helper = lowerer.narrowedArmHelper(lowered.source.type.unionId, narrowed, lowered.source.loc);
   if (!helper) {
-    lowerer.unsupported("SC1090", call.arguments[0]!, "a Buffer constructor argument whose narrowed type is not a stored source arm");
+    lowerer.unsupported("JSR1090", call.arguments[0]!, "a Buffer constructor argument whose narrowed type is not a stored source arm");
   }
   return {
     ...lowered,
@@ -5408,7 +5408,7 @@ function lowerOptionalStringNumber(
     ) {
       if (spreadParts.length !== 1 || parts[parts.length - 1]!.spreadOf === null) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "spread arguments before positional arguments in island calls (one trailing spread after the fixed arguments is the supported form)",
         );
@@ -5428,7 +5428,7 @@ function lowerOptionalStringNumber(
     // arguments are already lowered, and falling back to the historical
     // per-site fences would lower them a second time (duplicate lambda
     // lifts, duplicated diagnostics).
-    lowerer.unsupported("SC1090", expr, "spread arguments");
+    lowerer.unsupported("JSR1090", expr, "spread arguments");
   }
 
 /** True when a spread argument lands where the compile-time completion
@@ -5602,7 +5602,7 @@ function lowerOptionalStringNumber(
     if (call.questionDotToken || access.questionDotToken) return null;
     const loc = locOf(call);
     if (call.arguments.some((a) => ts.isSpreadElement(a))) {
-      lowerer.unsupported("SC1090", call, "spread arguments in calls through 'unknown' values");
+      lowerer.unsupported("JSR1090", call, "spread arguments in calls through 'unknown' values");
     }
     const member: IrExpr = {
       kind: "dynKeyGet",
@@ -5710,7 +5710,7 @@ export function lowerDynDispatchMethodCall(
   const method = access.name.text;
   if (!DYN_DISPATCH_METHODS.has(method) || call.questionDotToken || access.questionDotToken) return null;
   if (call.arguments.some((arg) => ts.isSpreadElement(arg))) {
-    lowerer.unsupported("SC1090", call, "spread arguments in calls through 'unknown' values");
+    lowerer.unsupported("JSR1090", call, "spread arguments in calls through 'unknown' values");
   }
   // Array.isArray produces `any[]`; evolving JS fields can retain `never[]`.
   // Those contextual residues must not give an inline HOF callback's
@@ -5746,7 +5746,7 @@ export function lowerDynDispatchMethodCall(
     const predicate = method === "filter" && callback ? lowerer.lowerExpr(callback) : null;
     if (arrayReceiver && predicate?.type.kind === "func" && predicate.type.ret.kind === "void") {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         callback ?? call,
         "'.filter()' with a void-returning predicate (the callback return value is erased before its truthiness can be tested)",
       );
@@ -5822,7 +5822,7 @@ const DYN_STRING_ONLY_METHODS = new Set([
           .reduce((left, right) => ({ kind: "logical", op: "||", left, right, type: BOOL, loc }));
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argNode,
         `Array.isArray on '${lowerer.fmt(arg.type)}' values (narrow first: check a discriminant field, or compare with '!== undefined'/'!== null' for unit arms)`,
       );
@@ -5838,7 +5838,7 @@ const DYN_STRING_ONLY_METHODS = new Set([
       return { kind: "boolLit", value: lowerer.isArrayValueType(arg.type), type: BOOL, loc };
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       call,
       "statically-decided Array.isArray on computed arguments (bind the value to a variable first)",
     );
@@ -5870,13 +5870,13 @@ const inliningPredicates = new Set<ts.Symbol>();
     const ret = decl.body.statements.length === 1 ? decl.body.statements[0] : undefined;
     if (!ret || !ts.isReturnStatement(ret) || !ret.expression) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `the type-guard '${callee.text}' on a catch binding (only single-'return' guard bodies inline over the caught value)`,
       );
     }
     if (inliningPredicates.has(symbol)) {
-      lowerer.unsupported("SC1090", call, `the self-recursive type-guard '${callee.text}' on a catch binding`);
+      lowerer.unsupported("JSR1090", call, `the self-recursive type-guard '${callee.text}' on a catch binding`);
     }
     inliningPredicates.add(symbol);
     const guardExpr = ret.expression;
@@ -6418,7 +6418,7 @@ const inliningPredicates = new Set<ts.Symbol>();
     for (const p of pieces) {
       if (!templateEscapesValid(templateRawTextOf(p))) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           p,
           "tagged templates with invalid escape sequences (the span cooks to undefined, which the strings array cannot carry)",
         );
@@ -6473,7 +6473,7 @@ const inliningPredicates = new Set<ts.Symbol>();
       if (lowerer.isTopLevelFnSymbol(expr.tag) && !lowerer.peekLocal(expr.tag)) {
         fenceEarlyAliasUse(lowerer, expr.tag, expr);
         if (lowerer.genericFnOf(expr.tag)) {
-          lowerer.unsupported("SC1090", expr, "tagged templates with generic tag functions");
+          lowerer.unsupported("JSR1090", expr, "tagged templates with generic tag functions");
         }
         const sig = lowerer.fnSigOf(expr.tag);
         if (sig) {
@@ -6518,7 +6518,7 @@ const inliningPredicates = new Set<ts.Symbol>();
       return { kind: "dynCall", callee, calleeName, args, type: DYN, loc };
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       "tagged templates with this tag form (top-level functions and dynamic values tag; call the function directly otherwise)",
     );
@@ -6602,7 +6602,7 @@ function loweredTemplateStrings(
    * initialized. Self-references inside the body lower to `selfRef`, not a
    * capture: a box holding its own closure would be an RC cycle. */
   export function lowerNestedFunctionDecl(lowerer: Lowerer, stmt: ts.FunctionDeclaration): IrStmt {
-    if (!stmt.name) lowerer.unsupported("SC1090", stmt, "anonymous function declarations");
+    if (!stmt.name) lowerer.unsupported("JSR1090", stmt, "anonymous function declarations");
     const { funcType } = lowerer.lambdaSignature(stmt);
     const local = lowerer.declareLocal(stmt.name, stmt.name.text, funcType, true);
     const active = [...lowerer.activeStmtLists].reverse().find((entry) => entry.stmts.includes(stmt));
@@ -6618,7 +6618,7 @@ function loweredTemplateStrings(
    * `T | undefined` unions with required params — exactly the exact-arity
    * value rule (requireExactArityValue decides who may become a value). */
   export function lambdaSignature(lowerer: Lowerer, node: ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration | ts.MethodDeclaration | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration,): { shapes: ParamShape[]; funcType: IrType & { kind: "func" } } {
-    if (!node.body) lowerer.unsupported("SC1090", node, "function overload signatures");
+    if (!node.body) lowerer.unsupported("JSR1090", node, "function overload signatures");
     if (node.typeParameters) {
       // Generic function-like forms monomorphize only where a static home
       // exists: top-level generic function declarations, generic methods
@@ -6628,7 +6628,7 @@ function loweredTemplateStrings(
       // (arguments, IIFEs, default exports, nested declarations) has no
       // per-instantiation story and stays out.
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         ts.isMethodDeclaration(node)
           ? "generic methods"
@@ -6761,7 +6761,7 @@ function loweredTemplateStrings(
       bodyReadsArguments(node);
     if (usesArguments && node.parameters.length > 0) {
       if (!isNodeEsmFile(node.getSourceFile())) {
-        lowerer.unsupported("SC1090", node, "parameterized 'arguments' outside an ES module (sloppy-mode parameter aliases)");
+        lowerer.unsupported("JSR1090", node, "parameterized 'arguments' outside an ES module (sloppy-mode parameter aliases)");
       }
       shapes.push({ type: DYN, mode: "arguments" });
     }
@@ -6949,7 +6949,7 @@ function loweredTemplateStrings(
         // where Node only stops when the lambda is CALLED. The value
         // compiles as a capture-free closure over a runtimeFence body —
         // calling throws the first captured diagnostic at its source
-        // position. ICEs (SC9001) stay compile errors, exactly like
+        // position. ICEs (JSR9001) stay compile errors, exactly like
         // lowerStmts; probe mode (diagSink) keeps the poison.
         if (!(e instanceof PoisonError)) throw e;
         if (!isJsSourceFile(node.getSourceFile())) throw e;
@@ -6957,7 +6957,7 @@ function loweredTemplateStrings(
         // A REST-MARKED value type hides one synthetic trailing dyn-array
         // param in the lifted function (the boxed call thunk fills it) —
         // the fence lambda must spell that slot too or the validator's
-        // closure-signature check trips (SC9001). Island rest types SPELL
+        // closure-signature check trips (JSR9001). Island rest types SPELL
         // their trailing engine-array param, so funcType.params already
         // covers those.
         if (funcType.rest === true && funcType.restAbi === undefined) {
@@ -7032,18 +7032,18 @@ function loweredTemplateStrings(
     while (ts.isParenthesizedExpression(handlerNode)) handlerNode = handlerNode.expression;
     if (!ts.isArrowFunction(handlerNode) && !ts.isFunctionExpression(handlerNode)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argument,
         "rejection handlers that are not inline function literals (the handler's parameter " +
           "becomes a typed-catch binding, which only an inline `(e) => ...` can receive)",
       );
     }
     if (handlerNode.parameters.length > 1) {
-      lowerer.unsupported("SC1090", handlerNode, "rejection handlers with more than one parameter");
+      lowerer.unsupported("JSR1090", handlerNode, "rejection handlers with more than one parameter");
     }
     const param = handlerNode.parameters[0];
     if (param && (!ts.isIdentifier(param.name) || param.dotDotDotToken || param.initializer)) {
-      lowerer.unsupported("SC1062", param);
+      lowerer.unsupported("JSR1062", param);
     }
     if (
       param?.type &&
@@ -7051,7 +7051,7 @@ function loweredTemplateStrings(
       param.type.kind !== ts.SyntaxKind.UnknownKeyword
     ) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         param,
         "rejection handlers with a typed parameter (the reject payload can be any thrown " +
           "value — take `(e)` or `(e: unknown)` and narrow with instanceof)",
@@ -7198,7 +7198,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
     if (receiver.type.kind !== "promise") {
       // mapTypeOf said promise but the value lowered as something else —
       // a lowering gap, named rather than ICEd on.
-      lowerer.unsupported("SC1090", call, `'.${member}' on this receiver`);
+      lowerer.unsupported("JSR1090", call, `'.${member}' on this receiver`);
     }
     // The wrapper types follow the RECEIVER's promise type (the bridge's
     // promise-of-jsval for package receivers, the mapped type otherwise);
@@ -7251,7 +7251,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
       const fulfilled = lowerer.lowerExpr(call.arguments[0]!);
       if (fulfilled.type.kind !== "func" || fulfilled.type.params.length > 1) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[0]!,
           "then fulfillment handlers with more than one parameter or no static function representation",
         );
@@ -7259,7 +7259,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
       const fulfilledParam = fulfilled.type.params[0];
       if (fulfilledParam !== undefined && !typeEquals(fulfilledParam, inner)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[0]!,
           `then fulfillment handlers whose parameter is not the settled value's type ` +
             `(expected '${lowerer.fmt(inner)}', got '${lowerer.fmt(fulfilledParam)}')`,
@@ -7312,7 +7312,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
                     : lowerer.unassignedSlotInit(slotType, loc);
           if (scratch === null) {
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               call,
               `two-handler then over '${lowerer.fmt(inner)}' settled values ` +
                 "(scalar, checked-dynamic, and undefined-armed values are supported)",
@@ -7423,7 +7423,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
             return { kind: "dynFrom", value: v, type: DYN, loc };
           }
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call.arguments[0]!,
             `then handlers receiving '${lowerer.fmt(v.type)}' values through an untyped handler (the settled value cannot cross the checked-dynamic tree boundary)`,
           );
@@ -7485,7 +7485,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
       }
       if (cb.type.kind !== "func" || cb.type.params.length > 1) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[0]!,
           "then fulfillment handlers with more than one parameter",
         );
@@ -7493,7 +7493,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
       const param = cb.type.params[0];
       if (param !== undefined && !typeEquals(param, inner)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[0]!,
           `then handlers whose parameter is not the settled value's type (expected '${lowerer.fmt(inner)}', got '${lowerer.fmt(param)}')`,
         );
@@ -7568,7 +7568,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
       const cb = lowerer.lowerExpr(call.arguments[0]!);
       if (cb.type.kind !== "func" || cb.type.params.length !== 0 || cb.type.ret.kind !== "void") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call.arguments[0]!,
           "finally callbacks with parameters or a return value (use () => { ... })",
         );
@@ -7827,7 +7827,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
       tag = lowerer.armTag(elem.unionId, outElem);
       if (tag < 0) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           `'.filter' narrowing '${lowerer.fmt(elem)}' elements to the multi-arm '${lowerer.fmt(outElem)}' ` +
             `(only a SINGLE arm re-tags — ${annotateEscape})`,
@@ -7850,7 +7850,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
     // Other annotations retain the unchecked-assertion fence.
     if (!ts.isArrowFunction(argNode) && !ts.isFunctionExpression(argNode)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argNode,
         `narrowing '.filter' through a callback VALUE ` +
           `(only an inline callback whose predicate the checker inferred can re-tag — ${annotateEscape})`,
@@ -7858,7 +7858,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
     }
     if (argNode.type && !provesWrittenNullishFilter(lowerer, argNode, elem, outElem!)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argNode,
         `narrowing '.filter' with a hand-written type predicate ` +
           `(a written 'x is T' is an unchecked assertion nothing validates at runtime — ${annotateEscape})`,
@@ -7983,7 +7983,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
    * into the checker's result-element type per field; a multi-arm field
    * union that differs from the result union would need a re-tag — fenced.
    * Null when this isn't an Object static over a fixed record (index
-   * signatures keep the SC2020 fence: the overflow needs a runtime walk). */
+   * signatures keep the JSR2020 fence: the overflow needs a runtime walk). */
   /** Statics on the global Symbol object: `Symbol.for(key)` (the global
    * registry — one interned symbol per key, identical on every call, like
    * Node across realms) and `Symbol.keyFor(sym)` (the registry key as the
@@ -8028,7 +8028,7 @@ export function lowerPromiseMethodCall(lowerer: Lowerer, call: ts.CallExpression
       return lowerer.maybeNarrow(read, call);
     }
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       call,
       `well-known symbols as values (Symbol.${member} — for-of, iteration protocols, and template literals compile through their language constructs; the reified symbol has no static lowering)`,
     );
@@ -8340,7 +8340,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
         }
         const bodyBlock = blockBodyOf(decl);
         if (!bodyBlock) {
-          lowerer.unsupported("SC1090", decl, "function declarations whose block body the frontend cannot locate");
+          lowerer.unsupported("JSR1090", decl, "function declarations whose block body the frontend cannot locate");
         }
         const body = [...prologue, ...lowerer.lowerStmts(bodyBlock.statements)];
         appendImplicitUndefinedReturn(lowerer, body, bodyReturn, locOf(decl));
@@ -8368,7 +8368,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
         // runtimeFence — CALLING it throws the first captured diagnostic
         // at the declaration's position — so a reachable-but-broken
         // signature stops the RUN at its own site instead of the build.
-        // ICEs (SC9001) stay compile errors, exactly like lowerStmts.
+        // ICEs (JSR9001) stay compile errors, exactly like lowerStmts.
         if (isJsSourceFile(decl.getSourceFile())) {
           // An ABI type naming a class that never REGISTERED (the sentence-
           // walker idiom's path type — the #private fence) is fine to emit:
@@ -8430,9 +8430,9 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     const { fnNode, literal } = found;
     const existing = lowerer.objLitGenericFns.get(fnNode);
     if (existing) return existing;
-    if (fnNode.asteriskToken) lowerer.unsupported("SC1071", blame);
+    if (fnNode.asteriskToken) lowerer.unsupported("JSR1071", blame);
     if (fnNode.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) {
-      lowerer.unsupported("SC1090", blame, "async object-literal generic methods");
+      lowerer.unsupported("JSR1090", blame, "async object-literal generic methods");
     }
     // `this` is the receiver object — records don't model it (the
     // lowerObjectLiteral fence, applied at registration because
@@ -8442,7 +8442,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     for (let n: ts.Node = literal.parent; n && !ts.isSourceFile(n); n = n.parent) {
       if (ts.isFunctionLike(n)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           blame,
           `object-literal generic methods declared inside functions (the compiled instantiations of '${name}' are module functions and cannot capture the enclosing frame — declare the object at module scope)`,
         );
@@ -8451,11 +8451,11 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     const typeParams: ts.Symbol[] = [];
     for (const tp of fnNode.typeParameters!) {
       const sym = lowerer.checker.getSymbolAtLocation(tp.name);
-      if (!sym) lowerer.unsupported("SC1090", blame, "this method form");
+      if (!sym) lowerer.unsupported("JSR1090", blame, "this method form");
       typeParams.push(sym);
     }
     for (const param of fnNode.parameters) {
-      if (!ts.isIdentifier(param.name)) lowerer.unsupported("SC1031", param);
+      if (!ts.isIdentifier(param.name)) lowerer.unsupported("JSR1031", param);
     }
     const info: GenericFnInfo = {
       decl: fnNode,
@@ -8869,18 +8869,18 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     const existing = lowerer.bindingGenericFns.get(fnNode);
     if (existing) return existing;
     const name = (decl.name as ts.Identifier).text;
-    if (fnNode.asteriskToken) lowerer.unsupported("SC1071", fnNode);
+    if (fnNode.asteriskToken) lowerer.unsupported("JSR1071", fnNode);
     for (let n: ts.Node = decl.parent; n !== undefined && !ts.isSourceFile(n); n = n.parent) {
       if (ts.isFunctionLike(n)) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           fnNode,
           `generic arrow/function-expression bindings declared inside functions (the compiled instantiations of '${name}' are module functions and cannot capture the enclosing frame — declare the binding at module scope)`,
         );
       }
     }
     const sym = lowerer.checker.getSymbolAtLocation(decl.name);
-    if (!sym) lowerer.unsupported("SC1090", decl.name, "this binding form");
+    if (!sym) lowerer.unsupported("JSR1090", decl.name, "this binding form");
     const isConst = (ts.getCombinedNodeFlags(decl) & ts.NodeFlags.Const) !== 0;
     // Merged `var` redeclarations (`var f = <T>...; var f = ...`) are one
     // symbol with several initializers — writes the assignment scan never
@@ -8890,7 +8890,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
       .some((d) => d !== decl && ts.isVariableDeclaration(d) && d.initializer !== undefined);
     if (!isConst && (redeclared || !bindingNeverReassigned(lowerer, sym, decl))) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         decl.name,
         `generic function values in reassigned bindings (calls of '${name}' resolve statically against this initializer, so the binding must provably hold it — a const, or a let/var nothing in its declaring file writes)`,
       );
@@ -8899,7 +8899,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     if (fnNode.typeParameters !== undefined) {
       for (const tp of fnNode.typeParameters) {
         const tpSym = lowerer.checker.getSymbolAtLocation(tp.name);
-        if (!tpSym) lowerer.unsupported("SC1090", fnNode, "this function form");
+        if (!tpSym) lowerer.unsupported("JSR1090", fnNode, "this function form");
         typeParams.push(tpSym);
       }
     } else {
@@ -8909,10 +8909,10 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
       // symbols the instance bodies resolve through.
       const sigs = lowerer.checker.getCallSignatures(lowerer.typeOf(decl.name));
       const tps = sigs.length === 1 ? sigs[0]!.getTypeParameters() : [];
-      if (tps.length === 0) lowerer.unsupported("SC1090", fnNode, "this function form");
+      if (tps.length === 0) lowerer.unsupported("JSR1090", fnNode, "this function form");
       for (const tp of tps) {
         const tpSym: ts.Symbol | undefined = tp.getSymbol();
-        if (!tpSym) lowerer.unsupported("SC1090", fnNode, "this function form");
+        if (!tpSym) lowerer.unsupported("JSR1090", fnNode, "this function form");
         typeParams.push(tpSym);
       }
     }
@@ -8921,7 +8921,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     // collectGenericSignature's rule, binding patterns included.
     for (const param of fnNode.parameters) {
       if (!ts.isIdentifier(param.name) && !ts.isObjectBindingPattern(param.name) && !ts.isArrayBindingPattern(param.name)) {
-        lowerer.unsupported("SC1031", param);
+        lowerer.unsupported("JSR1031", param);
       }
     }
     const stmt = decl.parent.parent; // declarator → list → statement (nsPathPrefix wants the statement)
@@ -8984,7 +8984,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
       .some((d) => d !== decl && ts.isVariableDeclaration(d) && d.initializer !== undefined);
     if (!isConst && (redeclared || !bindingNeverReassigned(lowerer, sym, decl))) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         decl.name,
         `generic function values in reassigned bindings (calls of '${name}' resolve statically against this initializer, so the binding must provably hold it — a const, or a let/var nothing in its declaring file writes)`,
       );
@@ -9008,7 +9008,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     while (ts.isParenthesizedExpression(recv)) recv = recv.expression;
     const fenceReceiver: () => never = () =>
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         blame,
         `reaching the object-literal generic method '${name}' through this receiver (resolution is static, so the receiver must be a never-reassigned binding initialized with the defining literal)`,
       );
@@ -9125,7 +9125,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
       // Function.prototype.apply/call/bind spelled through a FUNCTION
       // receiver: compiled functions are direct calls with no runtime
       // `this`/arguments object to re-route — name the working spelling
-      // instead of a class-receiver hint (or an SC2020 recitation) no
+      // instead of a class-receiver hint (or an JSR2020 recitation) no
       // function value can follow. Before the stdlib decline: these ARE
       // stdlib members (CallableFunction), but the pointed message is
       // the honest one.
@@ -9134,14 +9134,14 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
         lowerer.checker.getCallSignatures(recvT).length > 0
       ) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           `Function.prototype.${name} on a compiled function value (compiled calls are direct — no runtime 'this' or arguments object exists to re-route; spell the call directly: '${access.expression.getText()}(...)')`,
         );
       }
       // STANDARD-LIBRARY generic members (Promise.then, Object.
       // defineProperty, Array-augmentation methods) are the lib fence's
-      // story (SC2020, naming the member) — decline so the stdlib
+      // story (JSR2020, naming the member) — decline so the stdlib
       // chokepoint downstream reports, instead of an interface-dispatch
       // recitation about a receiver no user constructed.
       if (lowerer.isStdlibMember(access)) return null;
@@ -9154,13 +9154,13 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
         .some((d) => d.parent !== undefined && ts.isInterfaceDeclaration(d.parent));
       if (onInterface) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           `calls of the generic method '${name}' through this receiver (the interface declaration is signature-only and generic methods dispatch statically, so the receiver's runtime class must be provable — bind the receiver to a const initialized with its 'new' expression, e.g. 'const r: ${lowerer.checker.typeToString(recvT)} = new C(...)')`,
         );
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `calls of the generic method '${name}' with no defining object literal (the declaration is signature-only — only methods declared with a body in an object literal monomorphize)`,
       );
@@ -9189,7 +9189,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     if (!info && receiverIr?.kind === "object") lowerer.flushDeferredClass(receiverIr.className);
     const found = info ? lowerer.findMethodOn(info, access.name.text) : null;
     if (info && !exact && deferredJsAsyncOverrideBelow(lowerer, info, access.name.text)) {
-      lowerer.unsupported("SC1090", call,
+      lowerer.unsupported("JSR1090", call,
         `calls of '${access.name.text}' through a receiver with a deferred async override (async methods dispatch statically)`);
     }
     // The stream surface: API-named calls on stream-rooted receivers
@@ -9237,7 +9237,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
         }
         if (callee?.type.kind === "dyn") {
           if (call.arguments.some((a) => ts.isSpreadElement(a))) {
-            lowerer.unsupported("SC1090", call, "spread arguments in calls through 'unknown' values");
+            lowerer.unsupported("JSR1090", call, "spread arguments in calls through 'unknown' values");
           }
           const args = call.arguments.map((a) => lowerer.lowerExprExpecting(a, DYN));
           return { kind: "dynCall", callee, calleeName: access.getText(), args, type: DYN, loc: locOf(call) };
@@ -9266,7 +9266,7 @@ export function lowerFunction(lowerer: Lowerer, decl: ts.FunctionDeclaration): I
     // non-value (`null!`); the fence is the honest answer.
     if (found.sig.abstract === true && !lowerer.overrideBelow(info, method)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `calls of the abstract method '${method}' with no concrete implementation below the receiver's static class`,
       );

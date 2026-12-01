@@ -9,15 +9,15 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
 const fixturesRoot = join(repoRoot, "tests/fixtures/fetch");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
 const oracleExecutable = primaryOracleExecutable(NODE_COMPAT_MATRIX);
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 
 interface RunResult {
   stdout: Buffer;
@@ -101,7 +101,7 @@ for (const [name, fixture] of cases) {
       runBinary(oracleExecutable, ["--no-warnings", entry]),
       runBinary(binary, [], {
         ...process.env,
-        SCRIPTC_RUST_HEAP_AUDIT: "1",
+        JS_RUST_RUST_HEAP_AUDIT: "1",
       }),
     ]);
     expect(nodeResult.exitCode, nodeResult.stderr.toString("utf8")).toBe(0);

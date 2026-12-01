@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust lowers @types/node ChildProcessByStdio and matches Node", async () => {
   const fixture = resolve("tests/fixtures/node-types/child-process-by-stdio.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-node-child-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-node-child-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "child-process-by-stdio"),
@@ -28,7 +28,7 @@ test("Rust lowers @types/node ChildProcessByStdio and matches Node", async () =>
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture], { env }),
     execFileAsync(result.binaryPath, [], {
-      env: { ...env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

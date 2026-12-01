@@ -21,7 +21,7 @@
  *    the class-value spelling and the module-member spelling of the same
  *    property are DIFFERENT compiler claims, and they do not even split
  *    the same way twice: `EventEmitter.setMaxListeners(n)` lowers while
- *    `events.setMaxListeners(n)` raises SC2020, but `defaultMaxListeners`
+ *    `events.setMaxListeners(n)` raises JSR2020, but `defaultMaxListeners`
  *    is the exact inverse — the module spelling reads and writes, and the
  *    class-value spelling fences. Rows that split carry the surviving
  *    spelling in their `scope`.
@@ -99,11 +99,11 @@ const corpus = compatCorpus;
  *    instance member — once, on, getMaxListeners, listenerCount,
  *    setMaxListeners with two arguments — reaches the emitter lowering,
  *    which recognises the name and refuses the static form with the
- *    stdlib fence SC2020 ("'the static EventEmitter.once form' … has no
- *    scriptc lowering yet");
+ *    stdlib fence JSR2020 ("'the static EventEmitter.once form' … has no
+ *    js-rust lowering yet");
  *  - a call whose name has no instance counterpart (getEventListeners,
  *    addAbortListener) never reaches that lowering at all and is refused
- *    as an unclaimed call shape, SC1090 ("method calls like
+ *    as an unclaimed call shape, JSR1090 ("method calls like
  *    'EventEmitter.getEventListeners' is not supported yet"), and so is
  *    every plain property READ off the class value, plus every read or
  *    write of Node's `_`-prefixed internals ("reading 'usingDomains' from
@@ -112,8 +112,8 @@ const corpus = compatCorpus;
  *
  * That is the same per-row-not-per-profile fence discipline the URL
  * profile uses for its component writes. */
-const { staticEntry, unsupportedEntry, outOfScopeEntry } = compatEntries("SC2020");
-const { unsupportedEntry: unsupportedShapeEntry } = compatEntries("SC1090");
+const { staticEntry, unsupportedEntry, outOfScopeEntry } = compatEntries("JSR2020");
+const { unsupportedEntry: unsupportedShapeEntry } = compatEntries("JSR1090");
 
 const classValueOnly =
   "the class-value statics have no lowering yet; instance emitters lower the same-named member, and the module-member spelling raises the same fence";
@@ -184,7 +184,7 @@ export const NODE24_EVENTS_COMPAT_PROFILE = {
       "constructor",
       ["argument-tuple"],
       [corpus("1644-ee-basics"), corpus("1645-ee-extends"), corpus("1654-ee-namespace")],
-      "the zero-argument form, under every spelling that names the class — `new EventEmitter()` from a named import, `new events.EventEmitter()` through the module namespace, and `class X extends EventEmitter`; the options-object form is refused per site (SC1090, 'EventEmitter constructor options')",
+      "the zero-argument form, under every spelling that names the class — `new EventEmitter()` from a named import, `new events.EventEmitter()` through the module namespace, and `class X extends EventEmitter`; the options-object form is refused per site (JSR1090, 'EventEmitter constructor options')",
     ),
     emitterOperation(
       "on",
@@ -375,7 +375,7 @@ export const NODE24_EVENTS_COMPAT_PROFILE = {
       ),
       // No instance member shares this name, so the class-value call is
       // refused as an unclaimed call shape rather than as a declared
-      // stdlib member with no lowering — the SC1090/SC2020 split above.
+      // stdlib member with no lowering — the JSR1090/JSR2020 split above.
       unsupportedShapeEntry(
         "stdlib.events.static.getEventListeners",
         "EventEmitter",

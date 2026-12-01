@@ -1,5 +1,5 @@
-/* scriptc runtime — public API.
- * Every scriptc binary compiles these sources in; there is no shared library.
+/* js-rust runtime — public API.
+ * Every js-rust binary compiles these sources in; there is no shared library.
  *
  * Prefix conventions: the runtime owns "scr_" and "SCR_" macros/"Scr" type names.
  * Compiler-emitted symbols use "sc_f_" (functions), "sc_l_" (locals),
@@ -113,15 +113,15 @@ typedef struct ScrBytes ScrBytes;
  *
  * Every trap the runtime DETECTS arrives structured: the funnel assembles
  * the baseline human line into field 0 unchanged, a stable code for the
- * trap kind (the compiler registry's runtime family — SC4013–SC4019 plus
- * the SC4025 unregistered-callback and SC4026 callback-re-entry traps,
+ * trap kind (the compiler registry's runtime family — JSR4013–JSR4019 plus
+ * the JSR4025 unregistered-callback and JSR4026 callback-re-entry traps,
  * classified in scr_library.c), the
  * entry symbol recorded by the trapping
  * entry's prologue, and the profile's remediation for that code when the
  * program TU's overlay table declares one (the whole fourth field is
  * absent otherwise). A message that already begins with the marker — a
  * facade-authored structured throw, or the wrapper's compile-time-
- * assembled SC4012 contract trap — passes through byte-for-byte. */
+ * assembled JSR4012 contract trap — passes through byte-for-byte. */
 typedef void (*ScrLibSinkFn)(void *ctx, const uint8_t *msg, size_t msg_len,
                               uint64_t address);
 void scr_library_set_sink(ScrLibSinkFn fn, void *ctx); /* latest wins */
@@ -132,7 +132,7 @@ void scr_library_set_sink(ScrLibSinkFn fn, void *ctx); /* latest wins */
  * signatures), the generated registration symbol maps a channel name to a
  * slot index here, and compiled call sites fetch the slot through
  * scr_library_cb_require — which returns the host's pointer or delivers
- * the call site's trap message through the funnel (the SC4025 detected
+ * the call site's trap message through the funnel (the JSR4025 detected
  * trap) when the host never registered. The typed shape of each stored
  * pointer is the channel's, with the opaque context first:
  *
@@ -150,7 +150,7 @@ void scr_library_set_sink(ScrLibSinkFn fn, void *ctx); /* latest wins */
  * NOT call back into any library entry (exports, init, reset, collect, sink
  * registration, or callback registration) or unwind/longjmp across library
  * frames: read the borrowed buffers, copy what outlives the call, return.
- * A re-entry is a detected SC4026 trap: it poisons only this library
+ * A re-entry is a detected JSR4026 trap: it poisons only this library
  * instance, delivers exactly once to the already-registered sink, names the
  * attempted inner ABI symbol in structured field 2, then aborts if the sink
  * returns. A later host-loop turn may enter normally after the callback has
@@ -224,7 +224,7 @@ _Noreturn void scr_trap_len(const char *msg, size_t len);
  * (both emissions emit identical data) and consumed by the funnel when it
  * assembles a detected trap's structured message: flat triples of
  * (code, teaching-or-NULL, remediation-or-NULL), one per runtime trap code
- * (the SC4013–SC4019 family plus SC4025 and SC4026) the profile declares
+ * (the JSR4013–JSR4019 family plus JSR4025 and JSR4026) the profile declares
  * text for;
  * _len counts triples. A declared teaching replaces the baseline human line as field 0;
  * a declared remediation becomes the optional fourth field. */
@@ -243,7 +243,7 @@ ScrStr *scr_library_str_in(const uint8_t *p, size_t len);   /* +1 */
 ScrBytes *scr_library_bytes_in(const uint8_t *p, size_t len, const char *trap_msg); /* +1, u8 */
 /* The inbound declared-integer edge (ask 4's i64/u64 parameter classes):
  * exact conversion for |v| <= 2^53-1, the host-contract trap (same
- * assembled SC4012 message shape as the bytes trap) past it — silent
+ * assembled JSR4012 message shape as the bytes trap) past it — silent
  * rounding is a coercion the author never wrote. */
 double scr_library_i64_in(int64_t v, const char *trap_msg);
 double scr_library_u64_in(uint64_t v, const char *trap_msg);
@@ -687,8 +687,8 @@ ScrStr *scr_str_slice(ScrStr *s, double start, double end);
 /* substring: clamp-and-swap (negatives clamp to 0, start > end swaps). */
 ScrStr *scr_str_substring(ScrStr *s, double start, double end);
 
-/* repeat(count): count < 0 or Infinity is a JS RangeError; scriptc has no
- * exceptions, so it prints "scriptc: RangeError: Invalid count value" to
+/* repeat(count): count < 0 or Infinity is a JS RangeError; js-rust has no
+ * exceptions, so it prints "js-rust: RangeError: Invalid count value" to
  * stderr and abort()s. Returns +1. */
 ScrStr *scr_str_repeat(ScrStr *s, double count);
 
@@ -896,7 +896,7 @@ ScrStr *scr_b64_missing_arg(void);
  * extend len through a sparse hole. Noncanonical numeric keys are ordinary
  * properties stored by their JavaScript number-to-string spelling. Anything
  * else prints
- *   scriptc: RangeError: array index <i> out of bounds (length <n>)
+ *   js-rust: RangeError: array index <i> out of bounds (length <n>)
  * to stderr and abort()s in the proven-presence accessors. `scr_arr_has` is
  * the shared presence query used before those accessors when the language
  * surface permits an undefined result.
@@ -2206,7 +2206,7 @@ void scr_exc_print_uncaught(void);
  * (the interned process.argv array is built lazily on first read) and
  * registers an atexit cleanup that releases the library's interned values
  * BEFORE the RC audit runs (atexit is LIFO; scr_init registered the audit
- * earlier). scriptc argv shape: ["scriptc", argv[0], argv[1], ...] so
+ * earlier). js-rust argv shape: ["js-rust", argv[0], argv[1], ...] so
  * positions and length line up with Node's [node-path, script-path, ...args]
  * — the argv[0]/argv[1] VALUES diverge (see SEMANTICS.md).
  */
@@ -2276,7 +2276,7 @@ ScrBigInt *scr_bigint_dataview_get(ScrBytes *bytes, double offset, bool sign, bo
 void scr_bigint_dataview_set(ScrBytes *bytes, double offset, ScrBigInt *value, bool le);
 
 /* Raw argv accessors — the island's process shim builds the same
- * ["scriptc", argv[0], ...] shape from the same stash. */
+ * ["js-rust", argv[0], ...] shape from the same stash. */
 int scr_lib_arg_count(void);
 const char *scr_lib_arg(int i);
 /* True only for a child_process call whose command and first argument both
@@ -2452,7 +2452,7 @@ void scr_fs_mkdir_recursive_mode(ScrStr *path, double mode);
 
 /* Atomics.wait(int32Array, idx, expected, timeoutMs): "not-equal" when
  * the element differs from expected, else a real nanosleep for the
- * timeout and "timed-out" (+1 string either way). scriptc has no
+ * timeout and "timed-out" (+1 string either way). js-rust has no
  * threads, so nothing can ever notify — for every compilable program
  * this IS the spec's behavior and "ok" is unreachable (the compiler
  * requires the timeout argument; an infinite wait would be a certain
@@ -3578,7 +3578,7 @@ bool scr_dyn_err_instanceof(const ScrDyn *d, double pre, double post);
 
 /* structuredClone over the checked-dynamic tree: JSON-safe data + bytes deep-copy;
  * functions/handles throw the spec's catchable DataCloneError; cycles
- * throw the scriptc fence (the checked-dynamic tree cannot represent them). Option
+ * throw the js-rust fence (the checked-dynamic tree cannot represent them). Option
  * validation (shared with scr_domex_clone) throws Node's exact
  * TypeErrors; any non-empty transfer list throws DataCloneError. The
  * _missing form is the zero-argument call: always throws Node's
@@ -3659,7 +3659,7 @@ typedef struct ScrDynPath {
  * got <kind>" (got == NULL renders as "undefined" — a missing object
  * member) and THROWS it through the exception cell (catchable; uncaught it
  * prints as "Uncaught TypeError: ..." and exits 1). This is
- * scriptc-specific behavior — JS `as` never checks (SEMANTICS.md). */
+ * js-rust-specific behavior — JS `as` never checks (SEMANTICS.md). */
 void scr_dyn_check_fail(const ScrDynPath *path, const char *want, const ScrDyn *got);
 
 /* ── native handles in the checked-dynamic tree (SCR_DYN_HANDLE) ────────────────────────
@@ -3891,7 +3891,7 @@ void scr_dyn_arg_value_fail(const char *name, const char *reason, const ScrDyn *
 /* The ERR_INVALID_ARG_VALUE/%j "Received" renderer (inspect-lite:
  * strings quote, scalars print plain, deep shapes sketch). */
 const char *scr_dyn_inspect_lite(const ScrDyn *v, char *buf, size_t cap);
-/* A ladder's post-validation refuse: throws the compiler-rendered SC2020
+/* A ladder's post-validation refuse: throws the compiler-rendered JSR2020
  * statement-fence text verbatim (Node's validation errors run first). */
 void scr_throw_lowering_fence(const ScrStr *msg);
 /* ERR_OUT_OF_RANGE's "Received" number rendering (Node's
@@ -4684,7 +4684,7 @@ int scr_island_drain_jobs(void);
  * through an emitted island op. */
 void scr_island_host_enter(void);
 
-/* Bridges the engine's CURRENT pending exception into the scriptc
+/* Bridges the engine's CURRENT pending exception into the js-rust
  * pending cell (the island timer bridge fires engine callbacks from the
  * static heap; a throw there must become the loop's uncaught report). */
 void scr_island_bridge_exception(void);
@@ -4706,7 +4706,7 @@ void scr_island_timers_teardown(void);
 /* ── dynamic fetch hooks ──────────────────────────────────────────────
  * The native bridge registers NO pending/poll hooks (its
  * transfers live on real sockets the loop's poller sleeps on); the curl
- * reference implementation (scr_fetch_curl.c, SCRIPTC_FETCH_CURL=1 —
+ * reference implementation (scr_fetch_curl.c, JS_RUST_FETCH_CURL=1 —
  * one release as the flip's reference) still registers all four so the
  * loop can sleep on curl's fds. */
 void scr_island_set_fetch(void (*boot)(void *jsctx), bool (*pending)(void),
@@ -4727,7 +4727,7 @@ void scr_island_set_netmod(void (*attach)(void *jsctx, void *host_obj), void (*t
 void scr_net_island_install(void);
 
 /* ── island value handles (the `any` runtime type) ────────────────────
- * A ScrJsval is an ordinary refcounted scriptc heap cell owning ONE
+ * A ScrJsval is an ordinary refcounted js-rust heap cell owning ONE
  * engine value. It is opaque here (the engine's value type must not leak
  * into static-build translation units) and deliberately NOT
  * cycle-collector-traced: its internal references live in the engine's
@@ -4843,7 +4843,7 @@ ScrJsval *scr_jsval_call_spread(ScrJsval *f, ScrJsval *pre, ScrJsval *spread, co
  * Borrows everything; +1 out, or NULL with the exception bridged. */
 ScrJsval *scr_jsval_construct(ScrJsval *f, int argc, ScrJsval **argv);
 
-/* A scriptc closure entering the island as an engine function (the
+/* A js-rust closure entering the island as an engine function (the
  * package-callback pattern: `.action((a, b) => ...)`). `adapt` is the
  * compiler-emitted per-signature adapter — one uniform shape over the
  * closure ABI: borrowed argument cells in (the closure ABI consumes its
@@ -4851,7 +4851,7 @@ ScrJsval *scr_jsval_construct(ScrJsval *f, int argc, ScrJsval **argv);
  * void) out. The wrapper retains the closure; the engine finalizer
  * releases it (before the RC audit — teardown precedes it). Calls from
  * the engine pad missing arguments with undefined and drop surplus, like
- * any JS call; a scriptc exception thrown inside reverse-bridges to an
+ * any JS call; a js-rust exception thrown inside reverse-bridges to an
  * engine throw (strings stay strings — the two bridges round-trip). */
 ScrJsval *scr_jsval_from_closure(ScrClosure *c, int arity,
                                   ScrJsval *(*adapt)(ScrClosure *, ScrJsval **));
@@ -4894,7 +4894,7 @@ enum {
   SCR_ISLP_JSVAL_ARR = 5,
 };
 
-/* Wrap a scriptc promise as an ENGINE promise (async callbacks crossing
+/* Wrap a js-rust promise as an ENGINE promise (async callbacks crossing
  * into the island: the package sees a real thenable). Takes ownership of
  * `p` (+1 moves in). A waiter fiber awaits it and settles the engine
  * capability when it settles — fulfillment marshals per `payload`
@@ -5216,7 +5216,7 @@ long scr_bytes_live_count(void);
 double scr_bytes_len(const ScrBytes *b);      /* element count */
 double scr_bytes_byte_len(const ScrBytes *b); /* len * elem size */
 
-/* `.byteOffset`: 0 for owners (scriptc typed arrays always own their
+/* `.byteOffset`: 0 for owners (js-rust typed arrays always own their
  * whole storage — SEMANTICS.md notes the divergence from Node's Buffer
  * pooling), the view's offset into its owner's storage for a DataView. */
 double scr_bytes_byte_offset(const ScrBytes *b);

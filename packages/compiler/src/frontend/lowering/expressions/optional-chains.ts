@@ -157,7 +157,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       // A `f?.()` step under a member tail, or no token at all (a
       // dispatch bug): short-circuiting those is not modeled.
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         expr,
         "multi-step optional chains (split them: const v = a?.b; then use v?.c)",
       );
@@ -218,7 +218,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       if (body.type.kind !== "dyn") {
         if (body.type.kind !== "void" && !lowerer.dynConvertible(body.type)) {
           lowerer.unsupported(
-            "SC1100",
+            "JSR1100",
             expr,
             `optional METHOD calls on 'unknown' values where the result ('${lowerer.fmt(body.type)}' ` +
               `from '.${m}(...)') has no dynamic representation`,
@@ -231,7 +231,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
       }
       return { kind: "optChain", id, receiver, body, type: DYN, loc };
     }
-    lowerer.unsupported("SC1100", expr, "optional chaining on 'unknown' values");
+    lowerer.unsupported("JSR1100", expr, "optional chaining on 'unknown' values");
   }
   // An 'any' (island-handle) receiver: the nullish test asks the ENGINE
   // value at runtime — null/undefined short-circuit to the engine's
@@ -259,7 +259,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
           return { kind: "jsOp", op: "optCallMethod", name: recvNode.name.text, args: [obj, ...args], type: JSVAL, loc };
         }
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           expr,
           "optional calls of computed 'any' member values (a[k]?.() — bind the member to a const first)",
         );
@@ -309,7 +309,7 @@ export function lowerOptionalChain(lowerer: Lowerer, expr: ts.CallExpression | t
   const rest = def.arms.filter((a) => !isUnitType(a));
   if (rest.length !== 1) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `'?.' on '${lowerer.fmt(receiver.type)}' (the guarded receiver is a sub-union; check a discriminant field first)`,
     );
@@ -403,7 +403,7 @@ export function finishOptionalChain(lowerer: Lowerer, expr: ts.Expression,
   if (hiddenOptionalResult) type = hiddenOptionalResult;
   if (type.kind !== "union" || lowerer.armTag(type.unionId, UNDEFINED_T) < 0) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       expr,
       `'?.' where the result '${lowerer.fmt(type)}' has no undefined arm (narrow the receiver with 'if (x !== undefined)' instead)`,
     );

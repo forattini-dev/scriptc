@@ -8,23 +8,23 @@ instead of changing backend.
 
 ## Owned LLVM targets
 
-Source artifacts selected with <code>--emit=ir|rust|c|llvm</code> need only Node. On supported hosts, <code>--emit=asm|obj</code> uses the version-matched platform helper installed with scriptc and does not invoke a compiler, archiver, linker, or SDK. Supported assembly/object targets are macOS arm64/x64 (macOS 14.0 artifacts; helper needs macOS 15+), Linux x64/arm64 glibc, Windows x64 MSVC, Linux x64/arm64 musl, and WASI Preview 1. Ordinary LLVM-tier executables additionally need the platform linker and SDK/sysroot; the helper emits the program object and the packaged runtime supplies objects/archives, so that driver compiles neither program nor runtime C. Explicit C builds and C/LLVM sanitizer builds still require a C compiler. Experimental native Rust sanitizer builds instead require a separately installed, dated Rust nightly; see <a href="/limitations#rust-sanitizer-builds">Rust sanitizer limits</a>. Object output retains undefined runtime references and is not a library archive.
+Source artifacts selected with <code>--emit=ir|rust|c|llvm</code> need only Node. On supported hosts, <code>--emit=asm|obj</code> uses the version-matched platform helper installed with js-rust and does not invoke a compiler, archiver, linker, or SDK. Supported assembly/object targets are macOS arm64/x64 (macOS 14.0 artifacts; helper needs macOS 15+), Linux x64/arm64 glibc, Windows x64 MSVC, Linux x64/arm64 musl, and WASI Preview 1. Ordinary LLVM-tier executables additionally need the platform linker and SDK/sysroot; the helper emits the program object and the packaged runtime supplies objects/archives, so that driver compiles neither program nor runtime C. Explicit C builds and C/LLVM sanitizer builds still require a C compiler. Experimental native Rust sanitizer builds instead require a separately installed, dated Rust nightly; see <a href="/limitations#rust-sanitizer-builds">Rust sanitizer limits</a>. Object output retains undefined runtime references and is not a library archive.
 
 ## Cross-compilation via zig
 
 The explicit C/LLVM backends cross-compile using zig's bundled clang and sysroots. Install [zig](https://ziglang.org), then select it with two environment variables:
 
 <dl>
-  <dt><code>SCRIPTC_CC=zigcc</code></dt>
+  <dt><code>JS_RUST_CC=zigcc</code></dt>
   <dd>Use zig's clang as the C compiler.</dd>
-  <dt><code>SCRIPTC_TARGET=&lt;triple&gt;</code></dt>
+  <dt><code>JS_RUST_TARGET=&lt;triple&gt;</code></dt>
   <dd>The target triple; GNU/Linux targets include a glibc version.</dd>
 </dl>
 
 ### Linux (arm64, x86_64)
 
 ```console
-$ SCRIPTC_CC=zigcc SCRIPTC_TARGET=aarch64-linux-gnu.2.36 scriptc build fib.ts --backend llvm -o fib-linux
+$ JS_RUST_CC=zigcc JS_RUST_TARGET=aarch64-linux-gnu.2.36 js-rust build fib.ts --backend llvm -o fib-linux
 $ file fib-linux
 fib-linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, for GNU/Linux 2.0.0, with debug_info, not stripped
 ```
@@ -34,7 +34,7 @@ The runtime has native Linux backends throughout: the event loop is epoll (kqueu
 ### Windows (x86_64)
 
 ```console
-$ SCRIPTC_CC=zigcc SCRIPTC_TARGET=x86_64-windows-gnu scriptc build fib.ts --backend llvm -o fib.exe
+$ JS_RUST_CC=zigcc JS_RUST_TARGET=x86_64-windows-gnu js-rust build fib.ts --backend llvm -o fib.exe
 $ file fib.exe
 fib.exe: PE32+ executable (console) x86-64, for MS Windows
 ```
@@ -45,37 +45,37 @@ Windows executable builds use the console subsystem by default. Set <code>--wind
 
 ### iOS and Android (arm64, library mode)
 
-Three mobile triples build **library-mode static archives** for an embedding app to link — a mobile app is the executable, so `scriptc build` without `--lib` rejects these targets with `SC3002`:
+Three mobile triples build **library-mode static archives** for an embedding app to link — a mobile app is the executable, so `js-rust build` without `--lib` rejects these targets with `JSR3002`:
 
 <dl>
-  <dt><code>SCRIPTC_TARGET=aarch64-apple-ios</code></dt>
+  <dt><code>JS_RUST_TARGET=aarch64-apple-ios</code></dt>
   <dd>iOS device archives (Mach-O, arm64). Requires a macOS host with Xcode's iPhoneOS SDK. Every object carries <code>LC_BUILD_VERSION</code> with minimum OS 15.0.</dd>
-  <dt><code>SCRIPTC_TARGET=aarch64-apple-ios-simulator</code></dt>
+  <dt><code>JS_RUST_TARGET=aarch64-apple-ios-simulator</code></dt>
   <dd>iOS simulator archives (Mach-O, arm64, simulator platform). Requires a macOS host with Xcode's iPhoneSimulator SDK. Same iOS 15.0 minimum.</dd>
-  <dt><code>SCRIPTC_TARGET=aarch64-linux-android</code></dt>
+  <dt><code>JS_RUST_TARGET=aarch64-linux-android</code></dt>
   <dd>Android archives (ELF, arm64) compiled against the NDK's bionic headers at API level 26 — the embedder's <code>minSdkVersion</code> must be 26 or higher. Requires an Android NDK: <code>ANDROID_NDK_ROOT</code>, or the newest <code>ndk/&lt;version&gt;</code> under <code>ANDROID_HOME</code> or the default SDK location.</dd>
 </dl>
 
 ```console
-$ SCRIPTC_CC=zigcc SCRIPTC_TARGET=aarch64-apple-ios scriptc build --lib --profile app.profile.json
-$ SCRIPTC_CC=zigcc SCRIPTC_TARGET=aarch64-linux-android scriptc build --lib --profile app.profile.json
+$ JS_RUST_CC=zigcc JS_RUST_TARGET=aarch64-apple-ios js-rust build --lib --profile app.profile.json
+$ JS_RUST_CC=zigcc JS_RUST_TARGET=aarch64-linux-android js-rust build --lib --profile app.profile.json
 ```
 
 The full library-mode feature set applies: profile-declared exports and ABI entry points, host-callback channels (`callbacks` + `abi.callback_register_symbol`), contract sidecars, determinism fences, `abi.localize_runtime` (multi-instance archives — Mach-O localization runs the macOS host linker for both iOS platforms; Android rides the same in-process ELF localization as the Linux cross targets), and `abi.instance_per_thread` (thread-instanced state). The archive's external-symbol contract is unchanged: undefined references only to the target's C/math runtime and system APIs, resolved by Xcode's link against the selected SDK or the NDK clang link at API 26+. Simulator and emulator execution of the archive probes is part of the test matrix; device-architecture archives are build- and link-verified.
 
 ### WebAssembly (WASI Preview 1)
 
-Select <code>--backend llvm</code>, <code>SCRIPTC_CC=zigcc</code> and <code>SCRIPTC_TARGET=wasm32-wasi</code> to produce a standalone <code>.wasm</code> module. Without <code>-o</code>, <code>scriptc build hello.ts --backend llvm</code> writes <code>.scriptc/hello.wasm</code>. <code>scriptc run --backend llvm</code> hosts the module with Node's WASI implementation, inherits stdio and environment, preopens the current working directory as <code>/</code>, and maps the host platform's temporary directory to the guest's <code>/tmp</code>. A built module can run in another WASI Preview 1 host instead.
+Select <code>--backend llvm</code>, <code>JS_RUST_CC=zigcc</code> and <code>JS_RUST_TARGET=wasm32-wasi</code> to produce a standalone <code>.wasm</code> module. Without <code>-o</code>, <code>js-rust build hello.ts --backend llvm</code> writes <code>.js-rust/hello.wasm</code>. <code>js-rust run --backend llvm</code> hosts the module with Node's WASI implementation, inherits stdio and environment, preopens the current working directory as <code>/</code>, and maps the host platform's temporary directory to the guest's <code>/tmp</code>. A built module can run in another WASI Preview 1 host instead.
 
-WASI uses the explicit LLVM compatibility backend. The latest local smoke is blocked compiling C runtime references to realpath, chmod and DT_SOCK; a passing WASI build is not established for this checkpoint. Its 32-bit LLVM ABI supports collections, closures, exceptions, classes, checked dynamic values, async/await, promises, synchronous and asynchronous generators, timers, stdin/readline events, process-exit listeners, filesystem callbacks and promises, and the <code>--dynamic</code> QuickJS island. The debugging C backend remains available for async-free inspection only through an explicit <code>--backend c</code>; coroutine-dependent programs report <code>SC3001</code>, and WASI never silently falls back to C.
+WASI uses the explicit LLVM compatibility backend. The latest local smoke is blocked compiling C runtime references to realpath, chmod and DT_SOCK; a passing WASI build is not established for this checkpoint. Its 32-bit LLVM ABI supports collections, closures, exceptions, classes, checked dynamic values, async/await, promises, synchronous and asynchronous generators, timers, stdin/readline events, process-exit listeners, filesystem callbacks and promises, and the <code>--dynamic</code> QuickJS island. The debugging C backend remains available for async-free inspection only through an explicit <code>--backend c</code>; coroutine-dependent programs report <code>JSR3001</code>, and WASI never silently falls back to C.
 
-The remaining executable boundary is host capability, not language coverage. WASI Preview 1 has no portable socket, process-spawn, OS-signal, network-interface, or filesystem-notification APIs. Networking/fetch, child processes, signal APIs, <code>os.networkInterfaces()</code>, and <code>fs.watch</code> therefore fail before linking with diagnostic <code>SC3002</code>. <code>--sanitize</code>, native FFI, and library-mode archive builds are unavailable too. Filesystem behavior is bounded by the host's preopens, and process/OS introspection follows WASI's reduced model.
+The remaining executable boundary is host capability, not language coverage. WASI Preview 1 has no portable socket, process-spawn, OS-signal, network-interface, or filesystem-notification APIs. Networking/fetch, child processes, signal APIs, <code>os.networkInterfaces()</code>, and <code>fs.watch</code> therefore fail before linking with diagnostic <code>JSR3002</code>. <code>--sanitize</code>, native FFI, and library-mode archive builds are unavailable too. Filesystem behavior is bounded by the host's preopens, and process/OS introspection follows WASI's reduced model.
 
 ## Cross-target limits
 
 - `--sanitize` is a host-build lane.
-- Library-mode static archives are native embedder artifacts; <code>wasm32-wasi</code> rejects <code>scriptc build --lib</code> with <code>SC3002</code>.
-- Mobile triples are library-mode-only: standalone executable builds reject with <code>SC3002</code>, and only the library-admissible surface (the async-free static tier a library archive links) is supported there.
+- Library-mode static archives are native embedder artifacts; <code>wasm32-wasi</code> rejects <code>js-rust build --lib</code> with <code>JSR3002</code>.
+- Mobile triples are library-mode-only: standalone executable builds reject with <code>JSR3002</code>, and only the library-admissible surface (the async-free static tier a library archive links) is supported there.
 - iOS targets build on macOS hosts only (the Apple SDK sysroot and Mach-O localization); Android targets build from any host with an NDK.
 - WASI cannot host APIs for capabilities missing from Preview 1, as described above.
 
@@ -97,7 +97,7 @@ The remaining executable boundary is host capability, not language coverage. WAS
     </tr>
     <tr>
       <td>Linux arm64 / x86_64</td>
-      <td>native host helper + runtime pack; <code>SCRIPTC_TARGET=&lt;arch&gt;-linux-musl</code> selects musl</td>
+      <td>native host helper + runtime pack; <code>JS_RUST_TARGET=&lt;arch&gt;-linux-musl</code> selects musl</td>
       <td>Static and dynamic surfaces incl. servers, TLS, fetch, fs.watch, and child_process; executable linking needs the matching libc/sysroot</td>
     </tr>
     <tr>
@@ -107,12 +107,12 @@ The remaining executable boundary is host capability, not language coverage. WAS
     </tr>
     <tr>
       <td>iOS arm64 (device and simulator)</td>
-      <td><code>SCRIPTC_CC=zigcc SCRIPTC_TARGET=aarch64-apple-ios</code> or <code>aarch64-apple-ios-simulator</code>, macOS host with Xcode</td>
+      <td><code>JS_RUST_CC=zigcc JS_RUST_TARGET=aarch64-apple-ios</code> or <code>aarch64-apple-ios-simulator</code>, macOS host with Xcode</td>
       <td>Library mode only (<code>--lib</code>): static archives for Xcode projects, iOS 15.0 minimum; multi-instance and thread-instanced profiles; simulator-executed test matrix</td>
     </tr>
     <tr>
       <td>Android arm64</td>
-      <td><code>SCRIPTC_CC=zigcc SCRIPTC_TARGET=aarch64-linux-android</code>, any host with an NDK</td>
+      <td><code>JS_RUST_CC=zigcc JS_RUST_TARGET=aarch64-linux-android</code>, any host with an NDK</td>
       <td>Library mode only (<code>--lib</code>): static archives for Gradle/NDK projects, API level 26 minimum; multi-instance and thread-instanced profiles; emulator-executed test matrix</td>
     </tr>
     <tr>

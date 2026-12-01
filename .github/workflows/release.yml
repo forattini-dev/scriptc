@@ -37,11 +37,11 @@ jobs:
           LOCAL_VERSION=$(node -p "require('./packages/cli/package.json').version")
           echo "Local version: $LOCAL_VERSION"
 
-          if NPM_VERSION=$(npm view "scriptc@$LOCAL_VERSION" version 2>/dev/null); then
+          if NPM_VERSION=$(npm view "js-rust@$LOCAL_VERSION" version 2>/dev/null); then
             echo "npm already has: $NPM_VERSION"
             echo "should_release=false" >> "$GITHUB_OUTPUT"
           else
-            echo "npm does not have scriptc@$LOCAL_VERSION"
+            echo "npm does not have js-rust@$LOCAL_VERSION"
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
           echo "version=$LOCAL_VERSION" >> "$GITHUB_OUTPUT"
@@ -157,17 +157,17 @@ jobs:
       - name: Build native packages (POSIX)
         if: matrix.platform != 'windows-x64'
         run: |
-          pnpm --filter @scriptc/${{ matrix.helper }} build:native
+          pnpm --filter @js-rust/${{ matrix.helper }} build:native
           if [ "${{ matrix.use_zig }}" = true ]; then
-            CC=zig AR=zig pnpm --filter @scriptc/${{ matrix.runtime }} build:native
+            CC=zig AR=zig pnpm --filter @js-rust/${{ matrix.runtime }} build:native
           else
-            CC=clang AR=llvm-ar pnpm --filter @scriptc/${{ matrix.runtime }} build:native
+            CC=clang AR=llvm-ar pnpm --filter @js-rust/${{ matrix.runtime }} build:native
           fi
       - name: Build native packages (Windows)
         if: matrix.platform == 'windows-x64'
         run: |
-          pnpm --filter @scriptc/${{ matrix.helper }} build:native
-          pnpm --filter @scriptc/${{ matrix.runtime }} build:native
+          pnpm --filter @js-rust/${{ matrix.helper }} build:native
+          pnpm --filter @js-rust/${{ matrix.runtime }} build:native
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.platform }}
@@ -228,7 +228,7 @@ jobs:
           cp -R native-artifacts/. packages/
           # upload-artifact does not preserve executable bits. Restore the
           # helper mode before pnpm runs its prepack checks.
-          find packages -type f -path '*/bin/scriptc-llvm-codegen' -exec chmod 755 {} +
+          find packages -type f -path '*/bin/js-rust-llvm-codegen' -exec chmod 755 {} +
           pnpm -r build
 
       - name: Check version sync

@@ -1,6 +1,6 @@
-// Mixes every blocker kind the report distinguishes: SC2011 (operations
+// Mixes every blocker kind the report distinguishes: JSR2011 (operations
 // on any-typed values past the honest static subset — the binding itself
-// compiles now), SC2010 (__island_eval) —
+// compiles now), JSR2010 (__island_eval) —
 // all of which RUN under --dynamic — and static rejections that no flag
 // fixes.
 const v: any = 21;

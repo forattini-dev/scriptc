@@ -46,20 +46,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as renderer from ${specifier(renderer)};
 const original = { ...renderer };
-const binary = process.env.SCRIPTC_NATIVE_REDWALL_BINARY;
-if (!binary) throw new Error("SCRIPTC_NATIVE_REDWALL_BINARY is required");
+const binary = process.env.JS_RUST_NATIVE_REDWALL_BINARY;
+if (!binary) throw new Error("JS_RUST_NATIVE_REDWALL_BINARY is required");
 let calls = 0;
 mock.module(${JSON.stringify(renderer)}, () => ({
   ...original,
   renderRedwall(input: Parameters<typeof renderer.renderRedwall>[0]): Uint8Array {
-    const dir = mkdtempSync(join(tmpdir(), "scriptc-redwall-contract-"));
+    const dir = mkdtempSync(join(tmpdir(), "js-rust-redwall-contract-"));
     try {
       const art = join(dir, "art.png"), font = join(dir, "font.ttf"), output = join(dir, "result.png");
       const config = join(dir, "input.json");
       writeFileSync(art, input.art);
       writeFileSync(font, input.font);
       writeFileSync(config, JSON.stringify({ art, font, output, theme: input.theme, state: input.state, year: input.year }));
-      const result = Bun.spawnSync([binary, config], { timeout: 300_000, env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } });
+      const result = Bun.spawnSync([binary, config], { timeout: 300_000, env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } });
       if (result.exitCode !== 0 || result.stderr.byteLength !== 0) throw new Error("native renderer failed: " + result.exitCode + ": " + result.stderr.toString());
       const actual = readFileSync(output);
       if (!actual.equals(Buffer.from(original.renderRedwall(input)))) throw new Error("native PNG differs from the original Bun renderer");

@@ -5,7 +5,7 @@ trait NativeTrace {
 struct NativeCell<T: NativeTrace + Clone + 'static> { value: Option<T>, lexical_name: Option<&'static str> }
 fn native_cell<T: NativeTrace + Clone + 'static>(value: T) -> runtime::Gc<NativeCell<T>> { runtime::Gc::new(NativeCell { value: Some(value), lexical_name: None }) }
 fn native_lexical_cell<T: NativeTrace + Clone + 'static>(name: &'static str) -> runtime::Gc<NativeCell<T>> { runtime::Gc::new(NativeCell { value: None, lexical_name: Some(name) }) }
-fn native_cell_read<T: NativeTrace + Clone + 'static>(cell: &runtime::Gc<NativeCell<T>>) -> T { cell.with(|cell| match &cell.value { Some(value) => value.clone(), None => match cell.lexical_name { Some(name) => runtime::throw_reference_error(format!("Cannot access '{name}' before initialization")), None => panic!("scriptc: cleared lexical cell") } }) }
+fn native_cell_read<T: NativeTrace + Clone + 'static>(cell: &runtime::Gc<NativeCell<T>>) -> T { cell.with(|cell| match &cell.value { Some(value) => value.clone(), None => match cell.lexical_name { Some(name) => runtime::throw_reference_error(format!("Cannot access '{name}' before initialization")), None => panic!("js-rust: cleared lexical cell") } }) }
 fn native_cell_write<T: NativeTrace + Clone + 'static>(cell: &runtime::Gc<NativeCell<T>>, value: T) { cell.with_mut(|cell| { if cell.value.is_none() { if let Some(name) = cell.lexical_name { runtime::throw_reference_error(format!("Cannot access '{name}' before initialization")); } } cell.value = Some(value); }); }
 impl<T: NativeTrace + Clone + 'static> runtime::Trace for NativeCell<T> {
     fn trace(&self, tracer: &mut runtime::Tracer<'_>) { if let Some(value) = &self.value { value.trace_native(tracer); } }

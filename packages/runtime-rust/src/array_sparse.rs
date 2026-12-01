@@ -20,9 +20,9 @@ pub fn array_get<T: ArrayElement>(array: &JsArray<T>, index: f64) -> T {
         Some(view) => view.get(index as f64),
         None => {
             if data.slot_state(index) != ARRAY_VALUE {
-                throw_type_error_code(format!("reading the missing array element {index} as a non-optional value is not supported yet"), "SC3001");
+                throw_type_error_code(format!("reading the missing array element {index} as a non-optional value is not supported yet"), "JSR3001");
             }
-            data.stored_value(index).expect("scriptc: present array payload").clone()
+            data.stored_value(index).expect("js-rust: present array payload").clone()
         }
     })
 }
@@ -132,7 +132,7 @@ pub fn array_set<T: ArrayElement>(array: &JsArray<T>, index: f64, value: T) {
             let sparse = data
                 .sparse
                 .as_mut()
-                .expect("scriptc: sparse array bookkeeping");
+                .expect("js-rust: sparse array bookkeeping");
             if at - stored > ARRAY_DENSE_LIMIT {
                 sparse.tail_undefined.remove(&at);
                 sparse.tail_values.insert(at, value);

@@ -7,7 +7,7 @@ import { overridesDtsPath } from "./dts-paths.js";
  * Resolve it against this instantiation's record layouts, like T[keyof T]. */
 export function mapObjectIterationValueAlias(type: ts.Type, ctx: TypeMapperCtx): IrType | null {
   const alias = type.getAliasSymbol();
-  if (alias?.name !== "ScriptcObjectValue" || !ctx.checker.declarationsOf(alias).some(
+  if (alias?.name !== "JsRustObjectValue" || !ctx.checker.declarationsOf(alias).some(
     declaration => ts.isTypeAliasDeclaration(declaration) && declaration.getSourceFile().fileName === overridesDtsPath(),
   )) return null;
   const args = type.getAliasTypeArguments();

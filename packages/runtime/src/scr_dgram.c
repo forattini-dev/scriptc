@@ -80,7 +80,7 @@
 #endif
 
 static void scr_dgram_oom(void) {
-  fputs("scriptc: out of memory\n", stderr);
+  fputs("js-rust: out of memory\n", stderr);
   abort();
 }
 
@@ -501,12 +501,12 @@ static bool scr_dgram_host4(const char *host, uint16_t port, struct sockaddr_in 
 static void scr_dgram_ensure_fd(ScrDgramSocket *s) {
   if (s->fd >= 0) return;
   if (!scr_dgram_poller_init()) {
-    fputs("scriptc: event poller init failed\n", stderr);
+    fputs("js-rust: event poller init failed\n", stderr);
     abort();
   }
   int fd = socket(AF_INET, SOCK_DGRAM, 0);
   if (fd < 0) {
-    fputs("scriptc: socket() failed\n", stderr);
+    fputs("js-rust: socket() failed\n", stderr);
     abort();
   }
   scr_dgram_nonblock(fd);

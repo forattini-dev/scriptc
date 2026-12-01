@@ -28,7 +28,7 @@ use boa_parser::lexer::regex::RegExpFlags;
 use regress::{Flags, Range, Regex};
 use std::str::FromStr;
 
-// scriptc: a compiled-pattern cache (see PATCHES.md). Every evaluation of
+// js-rust: a compiled-pattern cache (see PATCHES.md). Every evaluation of
 // a regex literal (and every `new RegExp`) reaches compile_native_regexp,
 // and regress parses and optimizes the pattern from scratch each time;
 // code that evaluates a literal inside a hot loop — string-width's
@@ -55,7 +55,7 @@ mod tests;
 // Safety: `RegExp` does not contain any objects which needs to be traced, so this is safe.
 #[boa_gc(unsafe_empty_trace)]
 pub struct RegExp {
-    /// Regex matcher (shared with the compiled-pattern cache; scriptc).
+    /// Regex matcher (shared with the compiled-pattern cache; js-rust).
     matcher: std::rc::Rc<Regex>,
     flags: RegExpFlags,
     original_source: JsString,

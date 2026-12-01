@@ -1,6 +1,6 @@
-/* Localized + thread-instanced SC4026 probe. Thread A re-enters from its
+/* Localized + thread-instanced JSR4026 probe. Thread A re-enters from its
  * callback and is poisoned; thread B's independent instance still calls a
- * callback and completes an entry. The ordinary SC4025 isolation fixture
+ * callback and completes an entry. The ordinary JSR4025 isolation fixture
  * remains in probe_threads.c. */
 #include <pthread.h>
 #include <setjmp.h>
@@ -66,7 +66,7 @@ static void on_chunk(void *ctx, const uint8_t *p, size_t len, uint32_t seq) {
   Worker *w = (Worker *)ctx;
   if (!pthread_equal(pthread_self(), w->self)) w->thread_ok = 0;
   if (w->reenter) {
-    cbt_stream(1, 1); /* rejected SC4026; never returns */
+    cbt_stream(1, 1); /* rejected JSR4026; never returns */
     printf("UNREACHABLE callback return\n");
   }
   w->chunks++;

@@ -25,14 +25,14 @@ import type { NativeLinkPlan } from "./link-plan.js";
 
 const execFileAsync = promisify(execFile);
 
-/** The linker (or linker driver) is independent from SCRIPTC_CC.  A plain
+/** The linker (or linker driver) is independent from JS_RUST_CC.  A plain
  * `clang` is the initial macOS driver because it locates the selected SDK and
  * CRT inputs; it receives only objects and archives on this route. */
 export function resolvePlatformLinker(
   env: NodeJS.ProcessEnv = process.env,
   defaultLinker: string = "clang",
 ): string {
-  return env["SCRIPTC_LINKER"] || defaultLinker;
+  return env["JS_RUST_LINKER"] || defaultLinker;
 }
 
 /** Exact executable selected for a linker spelling.  The object-only route
@@ -95,7 +95,7 @@ export async function executableLinkerEnvironmentFingerprint(
     // but the trusted default cannot safely address an existing early
     // executable entry. Explicit drivers never publish complete executables,
     // so their own file identity remains a sufficient stable partial-cache key.
-    effectiveDriverIdentity = env["SCRIPTC_LINKER"] === undefined
+    effectiveDriverIdentity = env["JS_RUST_LINKER"] === undefined
       ? `<unavailable:${linker}:${randomUUID()}>`
       : `<unavailable:${linker}>`;
   }
@@ -104,7 +104,7 @@ export async function executableLinkerEnvironmentFingerprint(
     .update(toolchainEnvironmentFingerprint(env)).update("\0")
     .update(linkerIdentity).update("\0")
     .update(effectiveDriverIdentity).update("\0");
-  for (const name of ["PATH", "SCRIPTC_FETCH_CURL", "SCRIPTC_TEST_RUNTIME_SRC_DIR"] as const) {
+  for (const name of ["PATH", "JS_RUST_FETCH_CURL", "JS_RUST_TEST_RUNTIME_SRC_DIR"] as const) {
     const value = env[name];
     hash.update(name).update(value === undefined ? "\0unset\0" : "\0set\0").update(value ?? "").update("\0");
   }
@@ -113,7 +113,7 @@ export async function executableLinkerEnvironmentFingerprint(
 
 /** Whether the object-only linker route can publish a whole executable cache
  * entry. The current proof machinery trusts only the direct default driver;
- * a caller-selected SCRIPTC_LINKER may be a wrapper with hidden inputs. */
+ * a caller-selected JS_RUST_LINKER may be a wrapper with hidden inputs. */
 export function platformLinkerSupportsPersistentCache(
   env: NodeJS.ProcessEnv = process.env,
   target?: Pick<NativeLinkPlan["target"], "platform" | "defaultLinker">,
@@ -122,7 +122,7 @@ export function platformLinkerSupportsPersistentCache(
   // The Apple system shim is a stable front door to the active SDK/linker;
   // linkNativeExecutable snapshots the selected transitive inputs before it
   // publishes the final cache entry. A PATH wrapper is intentionally opaque.
-  return env["SCRIPTC_LINKER"] === undefined &&
+  return env["JS_RUST_LINKER"] === undefined &&
     toolchainEnvironmentCachePolicy(env).completeArtifacts &&
     platformLinkerIdentity(env).startsWith("/usr/bin/clang\0");
 }
@@ -204,13 +204,13 @@ export async function linkNativeExecutable(
     onArtifactReady?: (artifact: { dependencies: NativeArtifactDependency[] }) => Promise<void>;
   } = {},
 ): Promise<void> {
-  const explicitLinker = options.linker ?? process.env["SCRIPTC_LINKER"];
+  const explicitLinker = options.linker ?? process.env["JS_RUST_LINKER"];
   const linker = explicitLinker ?? plan.target.defaultLinker;
   // ld64 derives an ad-hoc signature identifier from the output basename.
   // Keep that basename caller-visible while a private sibling directory gives
   // the link its own inode and preserves an atomic same-filesystem install.
   const privateOutRoot = await mkdtemp(
-    join(dirname(plan.outputPath), ".scriptc-runtime-pack-link-"),
+    join(dirname(plan.outputPath), ".js-rust-runtime-pack-link-"),
   );
   const privateOut = join(privateOutRoot, basename(plan.outputPath));
   let stagedRoot: string | null = null;

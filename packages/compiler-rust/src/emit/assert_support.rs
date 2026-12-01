@@ -11,8 +11,8 @@ fn native_assert_operand(value: &NativeValue) -> String {
         | NativeValue::BigInt(_)
         | NativeValue::Symbol(_) => native_value_inspect(value.clone()),
         _ => runtime::throw_error_code(
-            "scriptc: assert.equal failure messages for object operands are not ported".into(),
-            "SC1031",
+            "js-rust: assert.equal failure messages for object operands are not ported".into(),
+            "JSR1031",
         ),
     }
 }
@@ -35,8 +35,8 @@ fn native_assert_loose(actual: NativeValue, expected: NativeValue, message: Nati
             runtime::assert_fail(native_value_string(message).to_utf8_lossy().to_owned())
         }
         _ => runtime::throw_error_code(
-            "scriptc: assert.equal with a non-primitive message is not ported".into(),
-            "SC1031",
+            "js-rust: assert.equal with a non-primitive message is not ported".into(),
+            "JSR1031",
         ),
     }
 }

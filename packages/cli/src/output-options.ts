@@ -1,4 +1,4 @@
-import type { CompileOutputKind } from "@scriptc/compiler";
+import type { CompileOutputKind } from "@js-rust/compiler";
 import type { CliOutputKind } from "./paths.js";
 
 export interface OutputOptionValues {
@@ -49,7 +49,7 @@ export function resolveOutputOptions(
   }
   const emit = (rawEmit ?? "exe") as CliOutputKind;
   if (command === "run" && emit !== "exe") {
-    return { ok: false, message: `scriptc run requires --emit=exe` };
+    return { ok: false, message: `js-rust run requires --emit=exe` };
   }
   if (values.emitIr && rawEmit !== undefined && emit !== "ir" && emit !== "exe") {
     return { ok: false, message: `--emit-ir cannot be combined with --emit=${emit}; use --emit=ir` };

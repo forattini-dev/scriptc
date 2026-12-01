@@ -39,7 +39,7 @@ test.each([
   expectedUncaught,
 ) => {
   const fixture = resolve("tests/corpus", fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-island-destructure-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-island-destructure-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -55,7 +55,7 @@ test.each([
 
   const [node, rust] = await Promise.all([
     runToExit(nodeOracleExecutable(), [fixture], process.env),
-    runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" }),
+    runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" }),
   ]);
   expect(node.exitCode).toBe(expectedExit);
   expect(rust.exitCode).toBe(expectedExit);

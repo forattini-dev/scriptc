@@ -4,21 +4,21 @@
  * listeners, for-await over process.stdin, the race-then-destroy timeout
  * shape — run here, where the harness controls what flows into the pipe
  * and when. Node stays the oracle: same program, same stdin script, same
- * stdout bytes and exit code. SCRIPTC_SAN=1 sanitizes the native side like
+ * stdout bytes and exit code. JS_RUST_SAN=1 sanitizes the native side like
  * the corpus. */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compile } from "@scriptc/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
 import { eventLoopCases, type StdinScript } from "./event-loop-cases.js";
 import { primaryOracleExecutable } from "./node-matrix.js";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureDir = join(repoRoot, "tests/fixtures/event-loop");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
 // SEMANTIC oracle (differential.test.ts's rationale, node-matrix.ts's
 // header): stdout/exit code must match ONE Node's fixed behavior, so
 // this pins to the compat matrix primary rather than whichever `node`

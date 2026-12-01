@@ -4,9 +4,9 @@ import json
 import pathlib
 import re
 
-OUT = pathlib.Path('/tmp/scriptc-dependency-compliance-20260913')
+OUT = pathlib.Path('/tmp/js-rust-dependency-compliance-20260913')
 ROOT = pathlib.Path('/home/cyber/Work/reddb.io/redcode')
-EVIDENCE = pathlib.Path('/tmp/scriptc-redcode-native-proxy-20260913a')
+EVIDENCE = pathlib.Path('/tmp/js-rust-redcode-native-proxy-20260913a')
 build = json.loads((EVIDENCE / 'build.json').read_text())
 captured = {s['file']: s['text'] for s in json.loads((EVIDENCE / 'source-capture.json').read_text())['sources']}
 diagnostics = build['diagnostics']
@@ -43,7 +43,7 @@ def site(d):
 groups = collections.defaultdict(list)
 local = []
 for d in diagnostics:
-    if d['code'] != 'SC2013':
+    if d['code'] != 'JSR2013':
         continue
     spec = re.search("^(?:values from the|importing) '([^']+)'", d['message']).group(1)
     if spec.startswith('.') or spec.startswith('@/'):
@@ -55,7 +55,7 @@ rows = []
 for pkg, items in sorted(groups.items()):
     pj, resolution_note = locate_package(pkg, [d['loc']['file'] for _, d in items])
     row = {'diagnostic_owner': pkg, 'diagnostic_labels': sorted(set(s for s, _ in items)),
-           'SC2013_occurrences': len(items), 'examples': [site(d) for _, d in items[:3]],
+           'JSR2013_occurrences': len(items), 'examples': [site(d) for _, d in items[:3]],
            'package_location_method': resolution_note}
     if pj:
         meta = json.loads(pj.read_text())
@@ -77,19 +77,19 @@ for pkg, items in sorted(groups.items()):
                    runtime_package_location_method=runtime_note,
                    selected_npm_static=runtime_pkg in build['options']['npmStatic'])
         if pkg.startswith('@types/'):
-            row.update(typing_class='third-party-declarations-present', owner='scriptc-admission-and-runtime',
+            row.update(typing_class='third-party-declarations-present', owner='js-rust-admission-and-runtime',
                        cause='Typed authoring through installed @types; auto admission excludes third-party declarations. Latest explicit package list did not select this runtime.')
         elif pkg == '@npmcli/config':
-            row.update(typing_class='confirmed-missing-declarations-at-used-imports', owner='consumer-or-package-for-contract;scriptc-for-native-runtime',
+            row.update(typing_class='confirmed-missing-declarations-at-used-imports', owner='consumer-or-package-for-contract;js-rust-for-native-runtime',
                        cause='Two imports suppressed with @ts-expect-error in core/src/npm-config.ts. A narrow checked declaration/adapter is missing; adding one alone does not establish native body support.')
         elif ts_sources or declarations:
-            row.update(typing_class='own-declarations-or-executable-ts-present', owner='scriptc-admission-lowering-runtime',
-                       cause='SC2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support.')
+            row.update(typing_class='own-declarations-or-executable-ts-present', owner='js-rust-admission-lowering-runtime',
+                       cause='JSR2013 is a native admission/fallback diagnostic, not evidence of missing typings. Bodies and transitive APIs still require compiler support.')
         else:
             row.update(typing_class='needs-manual-resolution', owner='undetermined')
     rows.append(row)
 
-effect_ds = [d for d in diagnostics if d['code'] == 'SC1090' and ('effect kernel' in d['message'] or 'Schema.Struct over a non-literal' in d['message'])]
+effect_ds = [d for d in diagnostics if d['code'] == 'JSR1090' and ('effect kernel' in d['message'] or 'Schema.Struct over a non-literal' in d['message'])]
 compiler_examples = []
 for fragment in ['the effect kernel supports only literal concurrency', 'object spread after explicit properties', "rest parameter 'items'", 'WeakMap<AnyTool', 'checker crashed']:
     match = next((d for d in diagnostics if fragment in d['message']), None)
@@ -97,23 +97,23 @@ for fragment in ['the effect kernel supports only literal concurrency', 'object 
         compiler_examples.append(site(match))
 
 result = {
-    'scope': 'Cause audit of latest original complete Redcode CLI refusal. Exhaustive SC2013 labels only; root unified inventory covers all18 and packages without an emitted diagnostic.',
+    'scope': 'Cause audit of latest original complete Redcode CLI refusal. Exhaustive JSR2013 labels only; root unified inventory covers all18 and packages without an emitted diagnostic.',
     'compiler_source_commit': '5e0830c24a73a2122b6ecec430c4d31b810de215',
     'consumer_commit': 'b8fa0e8e31cd6dac384347f4852fc7b3c8519a86',
     'build_evidence': str(EVIDENCE / 'build.json'),
     'build_evidence_sha256': hashlib.sha256((EVIDENCE / 'build.json').read_bytes()).hexdigest(),
     'entry': build['entry'], 'options': build['options'],
     'diagnostic_occurrences': len(diagnostics), 'counts_by_code': dict(collections.Counter(d['code'] for d in diagnostics)),
-    'SC2013': {'occurrences': 643, 'relative_or_at_alias_propagations': len(local),
+    'JSR2013': {'occurrences': 643, 'relative_or_at_alias_propagations': len(local),
                'named_label_occurrences': sum(len(v) for v in groups.values()),
                'distinct_named_labels': len(set(s for items in groups.values() for s, _ in items)),
                'distinct_diagnostic_package_owners': len(groups)},
     'effect_kernel_diagnostic_occurrences': len(effect_ds),
     'compiler_gap_examples': compiler_examples,
-    'confirmed_missing_typing_candidates_in_SC2013': ['@npmcli/config', '@npmcli/config/lib/definitions/index.js'],
+    'confirmed_missing_typing_candidates_in_JSR2013': ['@npmcli/config', '@npmcli/config/lib/definitions/index.js'],
     'typing_caveats': [
-        'These are diagnostic occurrences, not independent defects; SC2004 and local SC2013 often cascade.',
-        'SC2013 includes declarations package identity and propagated workspace imports; do not count @types packages as runtime libraries.',
+        'These are diagnostic occurrences, not independent defects; JSR2004 and local JSR2013 often cascade.',
+        'JSR2013 includes declarations package identity and propagated workspace imports; do not count @types packages as runtime libraries.',
         'Shipped JavaScript does not establish the language in which a package was authored.',
         'An own .d.ts or local shim establishes a typing surface, not implementation correctness or static compilation success.',
         'unknown is an explicit safe type; its occurrence is not missing minimum typing.',
@@ -141,14 +141,14 @@ if imports_path.exists():
          'import_line': 4, 'suppression_line': 3, 'assertion_line': 32,
          'consumer_contract': "createWrapper(binding) as typeof import('@parcel/watcher'); lazy callback has this typed return facade, but no typed input/body or runtime assertion",
          'independent_native_gap': 'computed require of platform-specific native addon; Effect.context/runForkWith/forkScoped and Promise.allSettled also refused in the same module',
-         'owner': 'consumer-or-package-for-private-subpath-contract;scriptc-for-native-addon-and-async-APIs'},
+         'owner': 'consumer-or-package-for-private-subpath-contract;js-rust-for-native-addon-and-async-APIs'},
         {'specifier': '@npmcli/config', 'consumer_file': str(ROOT / 'packages/core/src/npm-config.ts'),
          'import_lines': [5, 7], 'suppression_lines': [4, 6],
          'consumer_contract': 'config.flat cast to Record<string, unknown>; constructor/load/private definitions inputs remain undeclared',
          'independent_native_gap': 'class body and transitive module/runtime support still required after a declaration is supplied',
-         'owner': 'consumer-or-package-for-private-API-contract;scriptc-for-runtime-body'}
+         'owner': 'consumer-or-package-for-private-API-contract;js-rust-for-runtime-body'}
     ]
     next(r for r in rows if r['diagnostic_owner'] == '@parcel/watcher')['known_untyped_subpaths'] = ['@parcel/watcher/wrapper']
-    result['confirmed_missing_typing_candidates_in_SC2013'].append('@parcel/watcher/wrapper')
+    result['confirmed_missing_typing_candidates_in_JSR2013'].append('@parcel/watcher/wrapper')
 (OUT / 'redcode-causes.json').write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n')
 print(json.dumps({'owners': len(rows), 'typing_classes': dict(collections.Counter(r.get('typing_class', 'unresolved') for r in rows)), 'effect_kernel_occurrences': len(effect_ds)}, indent=2))

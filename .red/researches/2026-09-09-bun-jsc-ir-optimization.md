@@ -1,22 +1,22 @@
-# Otimizações do Bun/JavaScriptCore aplicáveis ao backend Rust do scriptc
+# Otimizações do Bun/JavaScriptCore aplicáveis ao backend Rust do js-rust
 
 Data: 2026-09-09
 Pedido: clonar o Bun em outro diretório e estudar suas otimizações de IR.
-Escopo: código oficial do Bun, JavaScriptCore usado pelo Bun e o caminho de loops de bytes do scriptc. Não compilamos nem instalamos outra versão do Bun.
+Escopo: código oficial do Bun, JavaScriptCore usado pelo Bun e o caminho de loops de bytes do js-rust. Não compilamos nem instalamos outra versão do Bun.
 
 ## Resultado
 
 O Bun atual tem seu runtime e vários componentes de parsing/bundling em Rust. Seu README o declara explicitamente e o workspace Cargo confirma isso [B1, B2]. A execução de JavaScript continua usando JavaScriptCore, cujos passes examinados são C++. Portanto, a migração da implementação do Bun para Rust não transforma `bun build --compile` em uma tradução AOT do programa TypeScript para Rust [B1, B3, J1].
 
-Para o scriptc, a principal oportunidade é preservar e provar informações de alto nível antes de emitir Rust: intervalos inteiros, identidade e limites das views, efeitos das chamadas e ausência de escapes. O JavaScriptCore faz trabalho explícito nessas áreas antes da geração final de código [J1–J7]. Isto é uma recomendação de arquitetura baseada no código, ainda não uma atribuição medida da diferença de tempo do Redwall.
+Para o js-rust, a principal oportunidade é preservar e provar informações de alto nível antes de emitir Rust: intervalos inteiros, identidade e limites das views, efeitos das chamadas e ausência de escapes. O JavaScriptCore faz trabalho explícito nessas áreas antes da geração final de código [J1–J7]. Isto é uma recomendação de arquitetura baseada no código, ainda não uma atribuição medida da diferença de tempo do Redwall.
 
 ## Checkouts e versões
 
-- Bun: `/tmp/scriptc-research/bun`, clone raso com filtro de blobs, commit `5f554969bc8ab2159583cdf5ff26f5277ca35e91`; `LATEST` contém `1.4.2` [B5]. Checkout limpo após o clone.
-- JavaScriptCore: `/tmp/scriptc-research/WebKit`, checkout esparso em `dfd696443b9ba87c4f516d1c724f0abacdd8768a`, o pin declarado pelo Bun clonado [B4]. Inclui DFG, FTL, B3, bytecompiler e bytecode.
+- Bun: `/tmp/js-rust-research/bun`, clone raso com filtro de blobs, commit `5f554969bc8ab2159583cdf5ff26f5277ca35e91`; `LATEST` contém `1.4.2` [B5]. Checkout limpo após o clone.
+- JavaScriptCore: `/tmp/js-rust-research/WebKit`, checkout esparso em `dfd696443b9ba87c4f516d1c724f0abacdd8768a`, o pin declarado pelo Bun clonado [B4]. Inclui DFG, FTL, B3, bytecompiler e bytecode.
 - Bun instalado e usado no benchmark: `1.4.1+4661e494f`. O arquivo oficial de dependências desse commit declara WebKit `6119947592b6e1c1faef02a4c2e03174cf05d062` [B6]; também foi buscado no clone WebKit para comparação. Esse é o pin de fonte, não uma inspeção dos flags usados para construir o executável instalado.
 - `DFGPlan.cpp`, `DFGIntegerRangeOptimizationPhase.cpp`, `DFGIntegerCheckCombiningPhase.cpp`, `DFGLICMPhase.cpp`, `DFGStrengthReductionPhase.cpp`, `B3ReduceStrength.cpp` e `B3Generate.cpp` não apresentam diferenças entre esses dois commits de WebKit. Outros arquivos, incluindo parser DFG, fixup e lowering FTL, mudaram. Não extrapolar a igualdade para o engine inteiro.
-- Evidência local de versões: `/tmp/scriptc-research/bun-benchmark-webkit.ts` e os dois objetos Git do WebKit. O clone ocupa aproximadamente 321 MiB; o checkout esparso do WebKit, 117 MiB no momento da inspeção.
+- Evidência local de versões: `/tmp/js-rust-research/bun-benchmark-webkit.ts` e os dois objetos Git do WebKit. O clone ocupa aproximadamente 321 MiB; o checkout esparso do WebKit, 117 MiB no momento da inspeção.
 
 ## Caminho de compilação
 
@@ -33,11 +33,11 @@ flowchart LR
 
 O gráfico simplifica os níveis de execução: código frio pode continuar no interpretador ou no JIT baseline; não é obrigatório que uma função chegue ao FTL. `--bytecode` antecipa o parsing e geração de bytecode para o build. O Bun clonado também documenta otimização desse bytecode e `compile.jitPolicy`, que altera os limiares para subir de nível no JIT [B3]. Nenhuma dessas flags foi aplicada ao controle de Bun que já vinha sendo medido.
 
-O caminho relevante do scriptc continua sendo frontend TypeScript → IR tipada → Rust → rustc. O build Rust corrente usa `opt-level=2` em `packages/compiler/src/backend/rust/compile.ts`. O backend padrão do rustc usa LLVM: fortalecer nosso backend Rust significa entregar representações melhores ao rustc, e não demonstrar superioridade sobre LLVM apenas por trocar a linguagem emitida.
+O caminho relevante do js-rust continua sendo frontend TypeScript → IR tipada → Rust → rustc. O build Rust corrente usa `opt-level=2` em `packages/compiler/src/backend/rust/compile.ts`. O backend padrão do rustc usa LLVM: fortalecer nosso backend Rust significa entregar representações melhores ao rustc, e não demonstrar superioridade sobre LLVM apenas por trocar a linguagem emitida.
 
 ## O que estudar e o que transferir
 
-| Mecanismo confirmado | Código de referência | Aplicação proposta ao scriptc |
+| Mecanismo confirmado | Código de referência | Aplicação proposta ao js-rust |
 |---|---|---|
 | Seleção de representações numéricas e de arrays | `DFGFixupPhase.cpp` [J2] | Manter valores comprovadamente inteiros em representação inteira ao longo das operações, reconvertendo para `number` nas observações que exigem a semântica JS. |
 | Relações entre valores, limites e condições | `DFGIntegerRangeOptimizationPhase.cpp` [J3] | Analisar `0 <= i < length` e intervalos de expressões derivadas, com prova de overflow e zero negativo. |
@@ -52,7 +52,7 @@ O caminho relevante do scriptc continua sendo frontend TypeScript → IR tipada 
 
 O IRO do JSC mantém relações entre nós e propaga fatos entre blocos. Para eliminar `CheckInBounds`, exige simultaneamente que o índice seja não negativo e menor que aquele comprimento. Para remover checagens de overflow de soma, verifica combinações dos extremos dos intervalos. Também trata explicitamente zero negativo em multiplicações [J3].
 
-No scriptc, `packages/compiler/src/ir/integer-loops.ts` reconhece atualmente o caso canônico `for (let i = 0; i < bytes.length; i++)`. `backend/rust/integer-loops.ts` mantém o índice como `usize`, mas suas leituras comuns continuam aparecendo como `f64`, e a especialização direta de índices reconhece apenas referências à variável de indução. Isso deixa expressões como `row * stride + column * 4 + channel` fora desse caso específico. Essa observação é sobre os arquivos examinados, não uma alegação de que todo o compilador carece de otimizações.
+No js-rust, `packages/compiler/src/ir/integer-loops.ts` reconhece atualmente o caso canônico `for (let i = 0; i < bytes.length; i++)`. `backend/rust/integer-loops.ts` mantém o índice como `usize`, mas suas leituras comuns continuam aparecendo como `f64`, e a especialização direta de índices reconhece apenas referências à variável de indução. Isso deixa expressões como `row * stride + column * 4 + channel` fora desse caso específico. Essa observação é sobre os arquivos examinados, não uma alegação de que todo o compilador carece de otimizações.
 
 Proposta: uma análise de fatos numéricos por expressão/bloco, começando com literais, leituras válidas de u8 e variáveis de indução. Fatos úteis: integralidade, finitude, limites inferior/superior, possibilidade de `-0` e dependências que justificam cada prova. Propagação conservadora através de soma, subtração, multiplicação por constantes e junções de controle. Valores desconhecidos mantêm o caminho atual.
 
@@ -64,7 +64,7 @@ LICM exige que uma operação não escreva memória e não leia algo que o loop 
 
 O plano DFG registra que IRO deve ocorrer depois de LICM, porque movimentar operações pode invalidar relações usadas pelas provas. O IRO também mantém vivos nós usados como prova de limites ao retirar verificações de overflow [J1, J3]. Copiar apenas uma transformação aritmética e omitir suas dependências seria incorreto.
 
-No scriptc já há uma análise estrutural conservadora para regiões de leitura em `backend/rust/byte-read-regions.ts`. Ela inspeciona chamadas diretas, recusa chamadas indiretas/recursivas e efeitos desconhecidos, tem orçamento e limita profundidade. É uma base útil, mas ainda não é um resumo reutilizável de efeitos para toda a IR.
+No js-rust já há uma análise estrutural conservadora para regiões de leitura em `backend/rust/byte-read-regions.ts`. Ela inspeciona chamadas diretas, recusa chamadas indiretas/recursivas e efeitos desconhecidos, tem orçamento e limita profundidade. É uma base útil, mas ainda não é um resumo reutilizável de efeitos para toda a IR.
 
 ### Buffer como operação que o compilador entende
 
@@ -81,14 +81,14 @@ O processo saiu com código zero e o PNG manteve SHA256
 O log confirma compilação DFG e FTL de `unfilter`, `toRgba`, `filtered` e
 `paeth`; nas três primeiras também aparece `FTLForOSREntry`.
 
-Evidência: `/tmp/scriptc-research/bun-jit.stderr`. Os milissegundos desse log
+Evidência: `/tmp/js-rust-research/bun-jit.stderr`. Os milissegundos desse log
 são tempo gasto **compilando funções**, não tempo de execução dessas funções.
 Esta execução instrumentada está fora das amostras de desempenho. A opção
 está declarada em `Source/JavaScriptCore/runtime/OptionsList.h` do pin antigo
-(cópia local em `/tmp/scriptc-research/benchmark-jsc-options.h`).
+(cópia local em `/tmp/js-rust-research/benchmark-jsc-options.h`).
 
 Isso confirma que esses níveis do JIT participam da execução real. Ainda
-não isola o benefício de cada passe nem explica sozinho o gap do scriptc.
+não isola o benefício de cada passe nem explica sozinho o gap do js-rust.
 
 ### IR real de `filtered`: o que mudou
 
@@ -100,8 +100,8 @@ completo, repetimos somente o diagnóstico com
 `BUN_JSC_useConcurrentJIT=false`. Ambos produziram o PNG esperado; nenhum
 foi incluído nas amostras de desempenho.
 
-O dump completo está em `/tmp/scriptc-research/bun-filtered-ir-sync.stderr`
-e a extração de nós em `/tmp/scriptc-research/filtered-ir-summary.json`.
+O dump completo está em `/tmp/js-rust-research/bun-filtered-ir-sync.stderr`
+e a extração de nós em `/tmp/js-rust-research/filtered-ir-summary.json`.
 Na segunda sequência de compilação, observamos:
 
 - Antes de `fixup`: 9 `ValueAdd`, 8 `ValueSub` e 4 `ValueMul`. Depois de
@@ -189,7 +189,7 @@ uma fração medida do custo a cada uma dessas operações.
 
 ## Critérios de sucesso e limites
 
-- Comparação principal: executável `bun build --compile` contra executável Rust gerado pelo scriptc, mesmos fontes, entrada, assets e resultado. O benchmark corrente usa um adaptador TS do renderer, não a CLI original completa do Redwall.
+- Comparação principal: executável `bun build --compile` contra executável Rust gerado pelo js-rust, mesmos fontes, entrada, assets e resultado. O benchmark corrente usa um adaptador TS do renderer, não a CLI original completa do Redwall.
 - Ganho precisa sobreviver a rodadas intercaladas com aquecimento. Três amostras servem como triagem; não estabelecem um ganho estável.
 - Correctness: corpus diferencial com stdout/stderr/status equivalentes, contratos reais do renderer e auditoria de heap. Ambas as lanes completas do repositório continuam necessárias antes de shipping.
 - O código-fonte prova que os passes existem, e o log instrumentado confirma as quatro funções mencionadas chegando ao FTL. Isso não prova o percentual de tempo economizado por cada transformação.
@@ -239,7 +239,7 @@ views e índices inválidos. Isso é uma hipótese para o próximo passo, não u
 otimização já implementada.
 
 Detalhes: `tests/dogfood/rust-byte-projections.md`.
-Evidências: `/tmp/scriptc-palette-regions-20260909/`.
+Evidências: `/tmp/js-rust-palette-regions-20260909/`.
 
 
 ## Leitura inteira de bytes — resultado e limite
@@ -265,7 +265,7 @@ IR mostrou que filtered/unfilter não melhoraram nesta etapa; um novo perfil
 pode mudar a prioridade antes de implementar a próxima hipótese.
 
 Detalhes: `tests/dogfood/rust-byte-value-ranges.md`.
-Evidências: `/tmp/scriptc-byte-values-20260909/`.
+Evidências: `/tmp/js-rust-byte-values-20260909/`.
 
 ## Escritas e chamadas numéricas inteiras — confirmação integrada
 
@@ -297,5 +297,5 @@ e problemas de correção registrados, incluindo bulk set em uma view indireta.
 
 Detalhes: `tests/dogfood/rust-integer-byte-stores.md` e
 `tests/dogfood/rust-integer-numeric-calls.md`.
-Evidências: `/tmp/scriptc-integer-byte-stores-20260909/` e
-`/tmp/scriptc-numeric-calls-20260909/`.
+Evidências: `/tmp/js-rust-integer-byte-stores-20260909/` e
+`/tmp/js-rust-numeric-calls-20260909/`.

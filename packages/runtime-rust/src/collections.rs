@@ -81,8 +81,8 @@ fn map_mark_namespace_by<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>, compare:
         data.prototype = None;
         data.entries.retain(Option::is_some);
         data.entries.sort_by(|left, right| {
-            let left = &left.as_ref().expect("scriptc: namespace export tombstone").0;
-            let right = &right.as_ref().expect("scriptc: namespace export tombstone").0;
+            let left = &left.as_ref().expect("js-rust: namespace export tombstone").0;
+            let right = &right.as_ref().expect("js-rust: namespace export tombstone").0;
             compare(left, right)
         });
     });
@@ -131,7 +131,7 @@ pub fn map_symbol_has<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>, key: &JsSym
 /// Delete an ordinary owning symbol property without confusing equal descriptions.
 pub fn map_symbol_delete<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>, key: &JsSymbol) {
     if map_view(map).is_some() {
-        throw_error_code("scriptc SC1031: symbol deletion through a projected map is not ported".into(), "SC1031");
+        throw_error_code("js-rust JSR1031: symbol deletion through a projected map is not ported".into(), "JSR1031");
     }
     if map_is_module_namespace(map) {
         throw_type_error("Cannot modify module namespace".to_owned());
@@ -150,7 +150,7 @@ pub fn map_has_symbol_properties<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>) 
 pub fn map_symbol_entries<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>) -> Vec<(JsSymbol, V)> {
     if let Some(view) = map_view(map) {
         if view.has_symbol_properties() {
-            throw_error("scriptc: symbol enumeration through a projected map is not ported".into());
+            throw_error("js-rust: symbol enumeration through a projected map is not ported".into());
         }
         return Vec::new();
     }
@@ -296,7 +296,7 @@ pub fn map_iter_key<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>, index: f64) -
     map.with(|data| {
         data.entries[index]
             .as_ref()
-            .expect("scriptc: map key read from a tombstone")
+            .expect("js-rust: map key read from a tombstone")
             .0
             .clone()
     })
@@ -309,7 +309,7 @@ pub fn map_iter_value<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>, index: f64)
     map.with(|data| {
         data.entries[index]
             .as_ref()
-            .expect("scriptc: map value read from a tombstone")
+            .expect("js-rust: map value read from a tombstone")
             .1
             .clone()
     })
@@ -326,7 +326,7 @@ pub fn map_iter_exit<K: HeapValue, V: HeapValue>(map: &JsMap<K, V>) {
         data.iteration_depth = data
             .iteration_depth
             .checked_sub(1)
-            .expect("scriptc: unbalanced map iteration exit");
+            .expect("js-rust: unbalanced map iteration exit");
         if data.iteration_depth == 0 {
             data.entries.retain(Option::is_some);
         }
@@ -365,7 +365,7 @@ pub fn map_string_keys_js_order<V: HeapValue>(map: &JsMap<JsString, V>) -> JsArr
         map_string_entry_order(data)
             .into_iter()
             .map(|position| {
-                data.entry_key(position).expect("scriptc: ordered map key points at a tombstone")
+                data.entry_key(position).expect("js-rust: ordered map key points at a tombstone")
             })
             .collect()
     }))
@@ -378,7 +378,7 @@ pub fn map_string_entries_js_order<V: HeapValue>(
         map_string_entry_order(data)
             .into_iter()
             .map(|position| {
-                (data.entry_key(position).expect("scriptc: ordered map entry points at a tombstone"), data.entry_value(position))
+                (data.entry_key(position).expect("js-rust: ordered map entry points at a tombstone"), data.entry_value(position))
             })
             .collect()
     })

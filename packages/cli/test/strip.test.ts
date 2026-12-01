@@ -16,10 +16,10 @@ const tsxLoader = join(dirname(require.resolve("tsx/package.json")), "dist/loade
 test.each(["auto", "c", "from-c"] as const)(
   "--strip shrinks and runs %s executables without mixing cache variants",
   async (route) => {
-    const dir = await mkdtemp(join(process.platform === "win32" ? tmpdir() : "/tmp", "scriptc-strip-"));
+    const dir = await mkdtemp(join(process.platform === "win32" ? tmpdir() : "/tmp", "js-rust-strip-"));
     const entry = join(dir, route === "from-c" ? "main.c" : "main.ts");
     const outPath = join(dir, process.platform === "win32" ? "program.exe" : "program");
-    const env = { ...process.env, SCRIPTC_CACHE_DIR: join(dir, "cache") };
+    const env = { ...process.env, JS_RUST_CACHE_DIR: join(dir, "cache") };
     const routeArgs = route === "auto" ? [] : route === "c" ? ["--backend=c"] : ["--from-c"];
     const build = async (strip: boolean, bootstrap = false): Promise<number> => {
       await execFileAsync(process.execPath, [

@@ -1,20 +1,20 @@
 // process.env reads: string | undefined unions off getenv(3). PATH exists
 // everywhere the harness runs but its VALUE differs by machine, so it is
-// tested for presence and narrowed use only; SCRIPTC_TEST_ENV is set by
+// tested for presence and narrowed use only; JS_RUST_TEST_ENV is set by
 // the differential harness for BOTH sides, so its value prints exactly.
 
 console.log(process.env.PATH !== undefined);
-console.log(process.env.SCRIPTC_DEFINITELY_NOT_SET_12345 === undefined);
+console.log(process.env.JS_RUST_DEFINITELY_NOT_SET_12345 === undefined);
 
 // Value-exact round trip through the harness-set variable (unnarrowed
 // union prints stay rejected — narrow first, then print the string arm).
-const known = process.env.SCRIPTC_TEST_ENV;
+const known = process.env.JS_RUST_TEST_ENV;
 if (known !== undefined) {
   console.log("known:", known, known.length);
 }
 
 // The element form takes computed keys and narrows the same way.
-const name = "SCRIPTC_TEST" + "_ENV";
+const name = "JS_RUST_TEST" + "_ENV";
 const dynamic = process.env[name];
 if (dynamic !== undefined) {
   console.log("computed:", dynamic);
@@ -30,8 +30,8 @@ function envOr(key: string, dflt: string): string {
   }
   return v;
 }
-console.log(envOr("SCRIPTC_TEST_ENV", "fallback"));
-console.log(envOr("SCRIPTC_DEFINITELY_NOT_SET_12345", "fallback"));
+console.log(envOr("JS_RUST_TEST_ENV", "fallback"));
+console.log(envOr("JS_RUST_DEFINITELY_NOT_SET_12345", "fallback"));
 
 // Narrowed member use: the PATH value itself never prints (machine-
 // dependent), only derived booleans.

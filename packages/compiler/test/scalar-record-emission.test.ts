@@ -8,7 +8,7 @@ import { emitLlvmModule } from "../src/backend/llvm/emitter.js";
 import { scalarizeNumericRecords } from "../src/ir/scalar-records.js";
 
 test("both backends scalarize ordinary typed calls while preserving producers with finally", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-scalar-record-emission-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-scalar-record-emission-"));
   try {
     const entry = join(dir, "main.ts");
     const outPath = join(dir, "main.ir.json");

@@ -1,7 +1,7 @@
 // @dynamic
 // JSON.stringify of ISLAND values — the error-inspection catch-22: the
-// value has no static shape to serialize (SC1090) and `as unknown` is
-// refused too (SC1101), yet inspecting an island error object is the
+// value has no static shape to serialize (JSR1090) and `as unknown` is
+// refused too (JSR1101), yet inspecting an island error object is the
 // zod idiom. The ENGINE's own JSON.stringify runs — key order, nesting,
 // toJSON, and the space argument match Node by construction — and the
 // result converts through the engine's ToString, so a root the

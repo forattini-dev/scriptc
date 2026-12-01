@@ -8,7 +8,7 @@ import { moduleLibNondeterministicSurface } from "../src/ir/ir.js";
 import { evaluateLibraryFences, resolveLibraryFences } from "../src/library/fence-eval.js";
 
 test("Bun.write admits typed text and byte inputs with ambient provenance and explicit overload fences", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-bun-write-contract-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-bun-write-contract-"));
   try {
     const types = join(root, "node_modules/bun-types");
     await mkdir(types, { recursive: true });
@@ -67,7 +67,7 @@ test("Bun.write admits typed text and byte inputs with ambient provenance and ex
       await writeFile(entry, item.source);
       const result = await compile(entry, { backend: "rust", outputKind: "rust", allowEngine: false, target: item.target, outPath: output, outDir: root });
       expect(result.ok, item.source).toBe(false);
-      if (!result.ok) expect(result.diagnostics.some(diagnostic => ["SC2020", "SC1090"].includes(diagnostic.code)), JSON.stringify(result)).toBe(true);
+      if (!result.ok) expect(result.diagnostics.some(diagnostic => ["JSR2020", "JSR1090"].includes(diagnostic.code)), JSON.stringify(result)).toBe(true);
     }
   } finally { await rm(root, { recursive: true, force: true }); }
 });

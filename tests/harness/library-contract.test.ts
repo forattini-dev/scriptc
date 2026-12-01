@@ -17,7 +17,7 @@
  *   - absent forms: the pre-ask-4/ask-5 sequencing emits integer_slots []
  *     with every numeric slot f64, and the attestations are COMPUTED —
  *     the clock-touching fixture attests deterministic: false
- *   - SC4009: unprojectable designations refuse with the declaration
+ *   - JSR4009: unprojectable designations refuse with the declaration
  *     named, never guessed around
  *   - ask-5 §4: the full-fence worked-example profile compiles a clean
  *     program and the computed attestation agrees — deterministic: true
@@ -28,15 +28,15 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compileLibrary, validateSidecar, wyhash64, type SidecarDoc } from "@scriptc/compiler";
+import { compileLibrary, validateSidecar, wyhash64, type SidecarDoc } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureRoot = join(repoRoot, "tests/library-mode");
-/* Suite-flavor segment: the plain and SCRIPTC_SAN=1 suites may run
+/* Suite-flavor segment: the plain and JS_RUST_SAN=1 suites may run
  * concurrently (the suite lock is per flavor) and both run these same
  * builds, so they must never share build dirs. */
-const flavor = process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain";
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/library-contract", flavor);
+const flavor = process.env["JS_RUST_SAN"] === "1" ? "san" : "plain";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/library-contract", flavor);
 
 type Emission = "llvm" | "c";
 const EMISSIONS: Emission[] = ["llvm", "c"];
@@ -267,7 +267,7 @@ title: atlas
 title2: atlas2
 headline: atlas2!
 counts: 2/2
-sink[1]: scriptc: RangeError: array index 9 out of bounds (length 3)
+sink[1]: js-rust: RangeError: array index 9 out of bounds (length 3)
 survived, sink_calls=1
 post build_id: ${doc.build_id} abi 7
 identity stable: 1
@@ -283,7 +283,7 @@ identity stable: 1
   });
 
   test("identity hashes cover statically-compiled npm modules; the type table stays authored surface", async () => {
-    const npmRoot = join(tmpdir(), `scriptc-tests-library-contract-${flavor}`);
+    const npmRoot = join(tmpdir(), `js-rust-tests-library-contract-${flavor}`);
     const a = await buildContract("contract-npm", emission, "-npm1", npmRoot);
     const b = await buildContract("contract-npm", emission, "-npm2", npmRoot);
     expect(validateSidecar(a.doc)).toEqual([]);
@@ -852,7 +852,7 @@ export function boot(): number {
   });
 });
 
-/* ── SC4009: unprojectable designations refuse, never guess ────────────── */
+/* ── JSR4009: unprojectable designations refuse, never guess ────────────── */
 
 let refusalCounter = 0;
 async function sidecarRefusal(
@@ -965,7 +965,7 @@ export function boot(): number {
   return state.item.value;
 }
 `);
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain(`${name}<number>`);
   });
 
@@ -985,7 +985,7 @@ export function boot(): number {
       {},
       { "box.ts": "export type Box<T> = { value: T };\n" },
     );
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("ReadonlyArray<number>");
   });
 
@@ -1010,10 +1010,10 @@ export function boot(): number {
   });
 });
 
-describe("SC4009: contract sidecar refusals", () => {
+describe("JSR4009: contract sidecar refusals", () => {
   test("an explicit subscriptions export naming nothing refuses at the profile", async () => {
     const diags = await sidecarRefusal(REFUSAL_BASE, { subscriptions_export: "watch" });
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("'sidecar.subscriptions_export'");
     expect(diags[0]!.message).toContain("'watch'");
     expect(diags[0]!.file).toMatch(/[/\\]profile\.json$/);
@@ -1026,13 +1026,13 @@ describe("SC4009: contract sidecar refusals", () => {
 
   test("a model designation naming nothing refuses", async () => {
     const diags = await sidecarRefusal(REFUSAL_BASE, { model: "Nope" });
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("'Nope'");
   });
 
   test("a msg designation that is not a tagged union refuses", async () => {
     const diags = await sidecarRefusal(REFUSAL_BASE, { msg: "Model", model: "Msg" });
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
   });
 
   test("an inline union field refuses toward a named declaration", async () => {
@@ -1042,25 +1042,25 @@ describe("SC4009: contract sidecar refusals", () => {
         'return { count: 0, mode: "a" };',
       ).replace("return { count: m.count + 1 };", 'return { count: m.count + 1, mode: m.mode };'),
     );
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("inline union");
   });
 
   test("a malformed convention const refuses", async () => {
     const diags = await sidecarRefusal(REFUSAL_BASE + `export const envMsgs = ["nope"];\n`);
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("envMsgs");
   });
 
   test("an env channel targeting a non-bytes arm refuses", async () => {
     const diags = await sidecarRefusal(REFUSAL_BASE + `export const envMsgs = [{ env: "APP_X", msg: "tick" }];\n`);
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("bytes");
   });
 
   test("a helper without a return annotation refuses", async () => {
     const diags = await sidecarRefusal(REFUSAL_BASE + `export function peek(m: Model) { return m.count; }\n`);
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("peek");
   });
 
@@ -1073,7 +1073,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
 export function boot(): number { return init().count; }
 `,
     );
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("repeats arm 'tick'");
   });
 
@@ -1087,19 +1087,19 @@ export function update(m: Model, msg: Msg): Model { return m; }
 export function boot(): number { return init().count; }
 `,
     );
-    expect(diags[0]!.code).toBe("SC4009");
+    expect(diags[0]!.code).toBe("JSR4009");
     expect(diags[0]!.message).toContain("'Mode'");
     expect(diags[0]!.message).toContain("only kind-tagged unions compose by reference");
   });
 });
 
 /* ── ask-3 §3 define-or-refuse: order not derivable from ONE site ────────
- * SC4010 (multi-site declarations: interface merging, module
- * augmentation, a same-name exported type in another module) and SC4011
+ * JSR4010 (multi-site declarations: interface merging, module
+ * augmentation, a same-name exported type in another module) and JSR4011
  * (conditional/mapped types producing a tabled or designated type). The
  * teaching names every contributing site, file:line each. */
 
-describe("SC4010: multi-site declarations feeding a tabled type refuse", () => {
+describe("JSR4010: multi-site declarations feeding a tabled type refuse", () => {
   test("interface merging in one file names both sites", async () => {
     // Merged declarations must agree on export (TS2395), so the second
     // block is exported too — still two sites, still refused.
@@ -1113,7 +1113,7 @@ let state = init();
 export function boot(): number { state = update(state, { kind: "tick" }); return state.count; }
 `,
     );
-    expect(diags[0]!.code).toBe("SC4010");
+    expect(diags[0]!.code).toBe("JSR4010");
     expect(diags[0]!.message).toContain("'Model'");
     expect(diags[0]!.message).toContain("lib.ts:1");
     expect(diags[0]!.message).toContain("lib.ts:2");
@@ -1137,7 +1137,7 @@ export function boot(): number { return update(init(), { kind: "tick" }).box.n; 
         "augment.ts": `import "./payload.ts";\ndeclare module "./payload.ts" {\n  interface Box { extra: number; }\n}\nexport {};\n`,
       },
     );
-    expect(diags[0]!.code).toBe("SC4010");
+    expect(diags[0]!.code).toBe("JSR4010");
     expect(diags[0]!.message).toContain("'Box'");
     expect(diags[0]!.message).toContain("payload.ts:1");
     expect(diags[0]!.message).toContain("augment.ts:3");
@@ -1159,14 +1159,14 @@ export function boot(): number { return init().n; }
         "b.ts": `export interface Box { m: number; }\n`,
       },
     );
-    expect(diags[0]!.code).toBe("SC4010");
+    expect(diags[0]!.code).toBe("JSR4010");
     expect(diags[0]!.message).toContain("'Box'");
     expect(diags[0]!.message).toContain("a.ts:1");
     expect(diags[0]!.message).toContain("b.ts:1");
   });
 });
 
-describe("SC4011: computed types producing a tabled/designated type refuse", () => {
+describe("JSR4011: computed types producing a tabled/designated type refuse", () => {
   test("a conditional type as the designated msg", async () => {
     const diags = await sidecarRefusal(
       `export interface Model { count: number; }
@@ -1176,7 +1176,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
 export function boot(): number { return init().count; }
 `,
     );
-    expect(diags[0]!.code).toBe("SC4011");
+    expect(diags[0]!.code).toBe("JSR4011");
     expect(diags[0]!.message).toContain("'Msg'");
     expect(diags[0]!.message).toContain("conditional");
   });
@@ -1191,7 +1191,7 @@ export function update(m: Model, msg: Msg): Model { return m; }
 export function boot(): number { return init().count; }
 `,
     );
-    expect(diags[0]!.code).toBe("SC4011");
+    expect(diags[0]!.code).toBe("JSR4011");
     expect(diags[0]!.message).toContain("'Flags'");
     expect(diags[0]!.message).toContain("mapped");
   });

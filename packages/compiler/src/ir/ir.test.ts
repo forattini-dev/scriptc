@@ -106,7 +106,7 @@ test("callable views require the record's exact function signature", () => {
   const closure: IrExpr = { kind: "closure", fnName: "target", captures: [], type: signature, loc };
   const view: IrExpr = { kind: "libCall", fn: "callable.view", args: [closure], type: record, loc };
   const module = moduleWithExpr(view);
-  module.records = [{ id: "callable", fields: [{ name: "\0scriptc.call", type: signature }] }];
+  module.records = [{ id: "callable", fields: [{ name: "\0js-rust.call", type: signature }] }];
   module.functions.push({ name: "target", params: [], locals: [], returnType: VOID, body: [], loc });
   expect(validateModule(module)).toEqual([]);
   expect(validateModule(deserializeModule(serializeModule(module)))).toEqual([]);

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { compile, deserializeModule, validateModule } from "../../index.js";
 
 test("constructed fallbacks keep optional array and record results present", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-constructed-fallback-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-constructed-fallback-"));
   try {
     const entry = join(directory, "main.ts"), output = join(directory, "main.ir.json");
     await writeFile(entry, `

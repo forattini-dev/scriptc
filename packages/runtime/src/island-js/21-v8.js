@@ -11,7 +11,7 @@
      * the (De)Serializer classes) fences loudly at the call — the
      * embedded engine cannot produce or consume V8 serialization data. */
   builtins.v8 = memo(() => {
-    const fence = (what) => () => { throw new Error("node:v8 '" + what + "' is not supported in the scriptc island (the embedded engine has no V8 heap or serialization format)"); };
+    const fence = (what) => () => { throw new Error("node:v8 '" + what + "' is not supported in the js-rust island (the embedded engine has no V8 heap or serialization format)"); };
     const notBuilding = () => {
       const e = new Error('Operation cannot be invoked when not building startup snapshot');
       e.code = 'ERR_NOT_BUILDING_SNAPSHOT';

@@ -51,7 +51,7 @@ export type ObjectIterationResult = Extract<IrType, { kind: "array" | "dyn" }>;
     const arrayIndexRe = /^(0|[1-9][0-9]{0,9})$/;
     if (shape.fields.some((f) => arrayIndexRe.test(f.name) && Number(f.name) <= 4294967294)) {
       L.unsupported(
-        "SC1090",
+        "JSR1090",
         node,
         `Object.${member} over '${L.fmt(argIr)}' (a declared field name is integer-like — JS orders integer keys first, across declared and overflow keys)`,
       );
@@ -65,7 +65,7 @@ export type ObjectIterationResult = Extract<IrType, { kind: "array" | "dyn" }>;
         (valueT.kind === "dyn" && iv.kind === "dyn");
       if (!ivSurfaces) {
         L.unsupported(
-          "SC1090",
+          "JSR1090",
           node,
           `Object.${member} over '${L.fmt(argIr)}' (the index signature's '${L.fmt(iv)}' value cannot flow into the '${L.fmt(valueT)}' result element)`,
         );
@@ -140,7 +140,7 @@ export type ObjectIterationResult = Extract<IrType, { kind: "array" | "dyn" }>;
           const s = surfaced();
           if (!s) {
             L.unsupported(
-              "SC1090",
+              "JSR1090",
               node,
               `Object.${member} over '${L.fmt(argIr)}' (field '${f.name}' of type '${L.fmt(f.type)}' cannot flow into the '${L.fmt(valueT!)}' result element — read the fields directly)`,
             );

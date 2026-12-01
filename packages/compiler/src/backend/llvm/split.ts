@@ -14,7 +14,7 @@
  * - declarations synthesized from definitions make every shard independently
  *   valid LLVM IR without changing call signatures.
  *
- * The splitter deliberately accepts only the narrow grammar scriptc emits.
+ * The splitter deliberately accepts only the narrow grammar js-rust emits.
  * An unexpected top-level form returns null and the caller compiles the
  * canonical TU normally — cache optimization must never become correctness.
  */

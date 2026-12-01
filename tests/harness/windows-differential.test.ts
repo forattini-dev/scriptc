@@ -1,7 +1,7 @@
-/* The Windows differential lane — env-gated (SCRIPTC_WIN=1), skipped
+/* The Windows differential lane — env-gated (JS_RUST_WIN=1), skipped
  * everywhere else so the macOS lanes never see it. The workflow: corpus
- * programs are CROSS-COMPILED on the host via `zig cc` (SCRIPTC_CC=zigcc,
- * SCRIPTC_TARGET=x86_64-windows-gnu), the .exe and the program source ship
+ * programs are CROSS-COMPILED on the host via `zig cc` (JS_RUST_CC=zigcc,
+ * JS_RUST_TARGET=x86_64-windows-gnu), the .exe and the program source ship
  * to the Windows box over scp, and both sides run THERE over ssh — the
  * binary, and the box's own WINDOWS Node as the oracle (Node on Windows is
  * what a Windows user would compare against; the box pins the same
@@ -30,11 +30,11 @@
  * The skip lists ARE the remaining-phases worklist.
  *
  * Box etiquette (shared machine): everything lives in ONE directory
- * (C:/Users/rdp/work/scriptc-lane, recreated per run, deleted at the end),
+ * (C:/Users/rdp/work/js-rust-lane, recreated per run, deleted at the end),
  * a machine-wide advisory lock keeps two lane runs from stampeding the
  * box, and ssh connection multiplexing (ControlMaster) keeps the ~3 remote
- * ops per program cheap. SCRIPTC_WIN_FILTER=<regex> narrows a run for
- * triage; SCRIPTC_WIN_HOST overrides the ssh host alias (default
+ * ops per program cheap. JS_RUST_WIN_FILTER=<regex> narrows a run for
+ * triage; JS_RUST_WIN_HOST overrides the ssh host alias (default
  * windows-dev). */
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -44,23 +44,23 @@ import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 
 const execFileAsync = promisify(execFile);
-const enabled = process.env["SCRIPTC_WIN"] === "1";
+const enabled = process.env["JS_RUST_WIN"] === "1";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const corpusDir = join(repoRoot, "tests/corpus");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const target = process.env["SCRIPTC_WIN_TARGET"] ?? "x86_64-windows-gnu";
-const host = process.env["SCRIPTC_WIN_HOST"] ?? "windows-dev";
-const laneDirWin = "C:\\Users\\rdp\\work\\scriptc-lane"; // remote commands (cmd.exe)
-const laneDirScp = "C:/Users/rdp/work/scriptc-lane"; // scp destinations
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const target = process.env["JS_RUST_WIN_TARGET"] ?? "x86_64-windows-gnu";
+const host = process.env["JS_RUST_WIN_HOST"] ?? "windows-dev";
+const laneDirWin = "C:\\Users\\rdp\\work\\js-rust-lane"; // remote commands (cmd.exe)
+const laneDirScp = "C:/Users/rdp/work/js-rust-lane"; // scp destinations
 
 /* ssh connection multiplexing: one master connection per run, every scp/ssh
  * rides it (~0.1s per op instead of ~0.4s). The control socket lives in the
  * OS tmpdir and dies with the run (ControlPersist=yes + explicit -O exit). */
-const controlPath = join(tmpdir(), `scriptc-win-lane-${process.pid}.sock`);
+const controlPath = join(tmpdir(), `js-rust-win-lane-${process.pid}.sock`);
 const sshOpts = [
   "-o", "ControlMaster=auto",
   "-o", `ControlPath=${controlPath}`,
@@ -146,7 +146,7 @@ const WINDOWS_SKIPS: Record<string, string> = {
   // @exit says 0.
   "1520-fs-wider-surface.ts": "posix-shaped: writeFileSync {mode} re-applies readonly on Windows (Node too) — the unguarded accessSync crashes both sides, rendered differently",
   // (1480 left this list: GetAdaptersAddresses walks libuv's exact rows.)
-  // os.userInfo: shell is null on Windows Node; the scriptc surface types
+  // os.userInfo: shell is null on Windows Node; the js-rust surface types
   // it string ("" here) — and username/homedir differ per box anyway.
   "1540-os-userinfo.ts": "userInfo().shell null on Windows Node (typed string here)",
 };
@@ -211,7 +211,7 @@ function decOraclePath(file: string): string {
   return path;
 }
 
-const filter = process.env["SCRIPTC_WIN_FILTER"];
+const filter = process.env["JS_RUST_WIN_FILTER"];
 const ENTRY_EXTS = ["ts", "js", "mjs", "cjs"];
 const files = enabled
   ? ENTRY_EXTS.flatMap((ext) => [
@@ -225,10 +225,10 @@ const files = enabled
 if (enabled) {
   // compileC reads these at call time; this file runs in its own worker
   // process, so the macOS lanes never see them.
-  process.env["SCRIPTC_CC"] = "zigcc";
-  process.env["SCRIPTC_TARGET"] = target;
+  process.env["JS_RUST_CC"] = "zigcc";
+  process.env["JS_RUST_TARGET"] = target;
 }
-process.env["SCRIPTC_TEST_ENV"] = "from-harness";
+process.env["JS_RUST_TEST_ENV"] = "from-harness";
 
 interface RunResult {
   stdout: Buffer;
@@ -258,7 +258,7 @@ async function runOnBox(remoteCmd: string, env?: Record<string, string>): Promis
   const sets = Object.entries(env ?? {})
     .map(([k, v]) => `set ${k}=${v}&& `)
     .join("");
-  const full = `cd /d ${laneDirWin} && set SCRIPTC_TEST_ENV=from-harness&& ${sets}${remoteCmd}`;
+  const full = `cd /d ${laneDirWin} && set JS_RUST_TEST_ENV=from-harness&& ${sets}${remoteCmd}`;
   const pending = execFileAsync("ssh", [...sshOpts, host, full], {
     encoding: "buffer",
     maxBuffer: 64 * 1024 * 1024,
@@ -280,7 +280,7 @@ async function runOnBox(remoteCmd: string, env?: Record<string, string>): Promis
  * lane proves byte-exact pipe output; this catches terminal decoding bugs that
  * are invisible once ssh captures the child through a pipe. */
 async function runOnBoxConsole(remoteCmd: string): Promise<Buffer> {
-  const full = `cd /d ${laneDirWin} && set SCRIPTC_TEST_ENV=from-harness&& ${remoteCmd}`;
+  const full = `cd /d ${laneDirWin} && set JS_RUST_TEST_ENV=from-harness&& ${remoteCmd}`;
   const pending = execFileAsync("ssh", [...sshOpts, "-tt", host, full], {
     encoding: "buffer",
     maxBuffer: 64 * 1024 * 1024,
@@ -404,7 +404,7 @@ function boxRel(hostPath: string): string {
  * rides ssh untranslated, but the tolerance costs nothing and decouples
  * the harness from CRT text-mode trivia. */
 function runBoxFixtureLane(remoteCmd: string, driver: string | null): Promise<FixtureRun> {
-  const full = `cd /d ${laneDirWin} && set SCRIPTC_TEST_ENV=from-harness&& ${remoteCmd}`;
+  const full = `cd /d ${laneDirWin} && set JS_RUST_TEST_ENV=from-harness&& ${remoteCmd}`;
   return new Promise((resolve, reject) => {
     const child = spawn("ssh", [...sshOpts, host, full], { stdio: ["ignore", "pipe", "pipe"] });
     const out: Buffer[] = [];
@@ -483,7 +483,7 @@ async function shipFixture(c: { name: string; entry: string }): Promise<void> {
  * a stray second invocation) would stampede the shared box, so the run
  * queues behind an mkdir lock in the OS tmpdir. Stale locks from dead
  * processes are stolen after a bounded wait. */
-const laneLockDir = join(tmpdir(), "scriptc-win-lane.lock");
+const laneLockDir = join(tmpdir(), "js-rust-win-lane.lock");
 async function acquireLaneLock(): Promise<void> {
   const deadline = Date.now() + 10 * 60 * 1000;
   for (;;) {
@@ -503,9 +503,9 @@ async function acquireLaneLock(): Promise<void> {
 
 describe.skipIf(!enabled)(`windows differential (${target})`, () => {
   beforeAll(async () => {
-    // Fail loudly, not skip: SCRIPTC_WIN=1 promises a Windows verdict.
+    // Fail loudly, not skip: JS_RUST_WIN=1 promises a Windows verdict.
     await execFileAsync("zig", ["version"]).catch(() => {
-      throw new Error("SCRIPTC_WIN=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
+      throw new Error("JS_RUST_WIN=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
     });
     await acquireLaneLock();
     try {
@@ -513,7 +513,7 @@ describe.skipIf(!enabled)(`windows differential (${target})`, () => {
       try {
         nodeV = (await execFileAsync("ssh", [...sshOpts, host, "node --version"])).stdout.trim();
       } catch (err) {
-        throw new Error(`SCRIPTC_WIN=1 needs ssh access to '${host}' (see ~/.ssh/config): ${String(err)}`);
+        throw new Error(`JS_RUST_WIN=1 needs ssh access to '${host}' (see ~/.ssh/config): ${String(err)}`);
       }
       const pinned = readFileSync(join(repoRoot, ".node-version"), "utf8").trim();
       if (nodeV !== `v${pinned}`) {
@@ -538,7 +538,7 @@ describe.skipIf(!enabled)(`windows differential (${target})`, () => {
       const trees = [
         // Fetch's shared server reads the loopback HTTPS proxy certificate
         // from the server fixture tree. Keep that dependency staged even
-        // when SCRIPTC_WIN_FILTER narrows the run to fetch cases only.
+        // when JS_RUST_WIN_FILTER narrows the run to fetch cases only.
         ...(serverCases.length > 0 || fetchCases.length > 0
           ? [join(repoRoot, "tests/fixtures/server")]
           : []),
@@ -572,7 +572,7 @@ describe.skipIf(!enabled)(`windows differential (${target})`, () => {
     }
   }, 120_000);
 
-  // skipIf(empty): a SCRIPTC_WIN_FILTER narrowing to fixtures only must not
+  // skipIf(empty): a JS_RUST_WIN_FILTER narrowing to fixtures only must not
   // fail the corpus suite for having no tests (and vice versa).
   describe.skipIf(files.length === 0)(`corpus (${files.length} programs)`, () => {
     test.for(files.map((f) => [f.slice(corpusDir.length + 1), f] as const))(

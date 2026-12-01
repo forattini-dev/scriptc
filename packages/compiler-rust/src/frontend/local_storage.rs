@@ -154,7 +154,7 @@ fn erased_record(
             .fields
             .iter()
             .chain(&target.fields)
-            .any(|f| f.name == "\0scriptc.call")
+            .any(|f| f.name == "\0js-rust.call")
     {
         return false;
     }
@@ -1149,9 +1149,9 @@ impl Lowerer<'_> {
                     .iter()
                     .all(|target| self.contextual_result_compatible(target, &source_field.r#type))
             };
-            if !compatible && std::env::var_os("SCRIPTC_TRACE_RECORD_VIEWS").is_some() {
+            if !compatible && std::env::var_os("JS_RUST_TRACE_RECORD_VIEWS").is_some() {
                 eprintln!(
-                    "scriptc: record join field={} source={:?} targets={:?}",
+                    "js-rust: record join field={} source={:?} targets={:?}",
                     source_field.name, source_field.r#type, target_types
                 );
             }

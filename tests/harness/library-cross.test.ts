@@ -1,4 +1,4 @@
-/* The cross-target library conformance lane — env-gated (SCRIPTC_CROSS=1),
+/* The cross-target library conformance lane — env-gated (JS_RUST_CROSS=1),
  * skipped everywhere else so the macOS lanes never see it (the linux/
  * windows differential lanes' contract). The executable corpus already
  * cross-compiles AND cross-executes under those lanes; this one closes the
@@ -39,9 +39,9 @@
  *     fails HERE, at build time on the host, not in an embedder's build.
  *
  * Execution is staged where infrastructure exists, gated exactly like the
- * sibling lanes: with SCRIPTC_LINUX=1 the K2 scalar probe (a plain-C
+ * sibling lanes: with JS_RUST_LINUX=1 the K2 scalar probe (a plain-C
  * embedder host linked against the cross archive) runs in the docker
- * container per linux triple; with SCRIPTC_WIN=1 it ships to the Windows
+ * container per linux triple; with JS_RUST_WIN=1 it ships to the Windows
  * box over scp and runs there (its stdout arrives CRLF — the PROBE's own
  * printf goes through the mingw CRT's text-mode stdout, an honest
  * plain-C-embedder fact, so that leg alone normalizes line endings).
@@ -51,23 +51,23 @@
  * Cost (warm zig cache, M-series host): ~1s per archive build, ~2.5min
  * for the full 112-build matrix — plus zig on PATH as a hard requirement,
  * which is why the lane is env-gated rather than part of the default
- * suite. SCRIPTC_CROSS_FILTER=<regex> narrows the fixture list for
+ * suite. JS_RUST_CROSS_FILTER=<regex> narrows the fixture list for
  * triage. Never part of the commit gate. */
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compileLibrary } from "@scriptc/compiler";
+import { compileLibrary } from "@js-rust/compiler";
 
-const enabled = process.env["SCRIPTC_CROSS"] === "1";
+const enabled = process.env["JS_RUST_CROSS"] === "1";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureRoot = join(repoRoot, "tests/library-mode");
 /* Suite-flavor segment (the library suites' convention): the plain and
- * SCRIPTC_SAN=1 suites may run concurrently and must never share build
+ * JS_RUST_SAN=1 suites may run concurrently and must never share build
  * dirs. */
-const flavor = process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain";
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/library-cross", flavor);
+const flavor = process.env["JS_RUST_SAN"] === "1" ? "san" : "plain";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/library-cross", flavor);
 
 /* The embedder-relevant target list. GNU/Linux triples pin the glibc minor
  * the differential container's bookworm ships (the linux lane's default);
@@ -94,7 +94,7 @@ const WIN32_EMBEDDER_LIBS = ["-ladvapi32", "-liphlpapi", "-lws2_32"];
 type Emission = "llvm" | "c";
 const EMISSIONS: Emission[] = ["llvm", "c"];
 
-const filter = process.env["SCRIPTC_CROSS_FILTER"];
+const filter = process.env["JS_RUST_CROSS_FILTER"];
 /* Every K fixture that IS a library profile (int-corpus and npm-refuse
  * have no profile.json — their suites synthesize profiles per test). */
 const fixtures = enabled
@@ -105,12 +105,12 @@ const fixtures = enabled
   : [];
 
 if (enabled) {
-  // compileLibrary reads SCRIPTC_CC/SCRIPTC_TARGET at call time; this file
+  // compileLibrary reads JS_RUST_CC/JS_RUST_TARGET at call time; this file
   // runs in its own worker process, so the macOS lanes never see them.
-  // SCRIPTC_TARGET flips per build in buildLibrary below — safe because
+  // JS_RUST_TARGET flips per build in buildLibrary below — safe because
   // vitest runs this file's tests sequentially and every build is awaited
   // before the next begins.
-  process.env["SCRIPTC_CC"] = "zigcc";
+  process.env["JS_RUST_CC"] = "zigcc";
 }
 
 interface LibProfile {
@@ -163,7 +163,7 @@ async function buildLibrary(
   // here a sidecar only matters as its declared identity symbols).
   const profilePath = join(outDir, "profile.json");
   writeFileSync(profilePath, JSON.stringify(profile, null, 2));
-  process.env["SCRIPTC_TARGET"] = target;
+  process.env["JS_RUST_TARGET"] = target;
   try {
     const result = await compileLibrary({ profilePath, outDir });
     if (!result.ok) {
@@ -172,7 +172,7 @@ async function buildLibrary(
     expect(result.backend).toBe(emission);
     return { archive: result.archivePath, outDir, profile };
   } finally {
-    delete process.env["SCRIPTC_TARGET"];
+    delete process.env["JS_RUST_TARGET"];
   }
 }
 
@@ -237,11 +237,11 @@ const LOOPISH = /^scr_(loop|fiber|on_fiber|timer|set_timeout|set_interval|set_im
 
 describe.skipIf(!enabled)("cross-target library conformance", () => {
   test("zig is on PATH", () => {
-    // Fail loudly, not skip: SCRIPTC_CROSS=1 promises a cross verdict.
+    // Fail loudly, not skip: JS_RUST_CROSS=1 promises a cross verdict.
     try {
       execFileSync("zig", ["version"], { encoding: "utf8" });
     } catch {
-      throw new Error("SCRIPTC_CROSS=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
+      throw new Error("JS_RUST_CROSS=1 needs zig on PATH (zigup) — the lane cross-compiles with `zig cc`.");
     }
   });
 
@@ -288,13 +288,13 @@ describe.skipIf(!enabled)("cross-target library conformance", () => {
 
   /* ── K2 execution probes, where infrastructure exists ──────────────────
    * Gated exactly like the sibling lanes: the linux legs need the docker
-   * daemon (SCRIPTC_LINUX=1), the windows leg the ssh box (SCRIPTC_WIN=1).
+   * daemon (JS_RUST_LINUX=1), the windows leg the ssh box (JS_RUST_WIN=1).
    * Each leg builds the scalars archive fresh for its triple (both
    * emissions), links the K2 probe, executes it on the target, and
    * compares the full scripted round-trip byte-for-byte. */
   describe("K2 execution probes", () => {
-    const linuxOn = process.env["SCRIPTC_LINUX"] === "1";
-    const winOn = process.env["SCRIPTC_WIN"] === "1";
+    const linuxOn = process.env["JS_RUST_LINUX"] === "1";
+    const winOn = process.env["JS_RUST_WIN"] === "1";
     const nodeVersion = (): string => readFileSync(join(repoRoot, ".node-version"), "utf8").trim();
 
     test.skipIf(!linuxOn).for(
@@ -334,18 +334,18 @@ describe.skipIf(!enabled)("cross-target library conformance", () => {
     test.skipIf(!winOn).for(EMISSIONS)(
       "scalar round-trip on the Windows box (%s emission)",
       async (emission) => {
-        const host = process.env["SCRIPTC_WIN_HOST"] ?? "windows-dev";
+        const host = process.env["JS_RUST_WIN_HOST"] ?? "windows-dev";
         // Box etiquette (the windows lane's): everything in ONE directory,
         // created per run and deleted at the end — a lane-distinct name so
         // a concurrent windows-differential run is never disturbed.
-        const dirWin = "C:\\Users\\rdp\\work\\scriptc-xlib-lane";
+        const dirWin = "C:\\Users\\rdp\\work\\js-rust-xlib-lane";
         const { archive, outDir } = await buildLibrary("scalars", emission, "x86_64-windows-gnu");
         const probe = linkProbe("scalars", archive, outDir, "x86_64-windows-gnu");
         const ssh = (cmd: string): string =>
           execFileSync("ssh", ["-o", "ConnectTimeout=15", host, cmd], { encoding: "utf8", timeout: 120_000 });
         try {
           ssh(`cmd /c if not exist ${dirWin} mkdir ${dirWin}`);
-          execFileSync("scp", ["-q", probe, `${host}:C:/Users/rdp/work/scriptc-xlib-lane/probe-${emission}.exe`], {
+          execFileSync("scp", ["-q", probe, `${host}:C:/Users/rdp/work/js-rust-xlib-lane/probe-${emission}.exe`], {
             timeout: 120_000,
           });
           const out = ssh(`cd /d ${dirWin} && probe-${emission}.exe`);

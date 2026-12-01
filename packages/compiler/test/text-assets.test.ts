@@ -35,7 +35,7 @@ function runToExit(file: string, args: string[], env: NodeJS.ProcessEnv = proces
 
 test.each(["rust", "c"] as const)("text assets embed at build time like Bun's loader (%s)", async (backend) => {
   const fixture = resolve("packages/compiler/test/fixtures/text-assets/src/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-text-assets-${backend}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-text-assets-${backend}-`));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -47,7 +47,7 @@ test.each(["rust", "c"] as const)("text assets embed at build time like Bun's lo
     result.ok ? fixture : result.diagnostics.map((diagnostic) => diagnostic.message).join("; "),
   ).toBe(true);
   if (!result.ok) return;
-  const binary = await runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+  const binary = await runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
   expect(binary.exitCode).toBe(0);
   expect(binary.stdout).toBe(`32 25\ngreeting from the asset\nline two\n"# Doc\\n\\nbody **text** here"\n`);
 });
@@ -55,8 +55,8 @@ test.each(["rust", "c"] as const)("text assets embed at build time like Bun's lo
 test("non-text type attributes fence", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/text-assets/src/bad-attribute.ts");
   const result = await compile(fixture, {
-    outDir: await mkdtemp(join(tmpdir(), "scriptc-text-assets-fence-")),
-    outPath: join(await mkdtemp(join(tmpdir(), "scriptc-text-assets-fence-out-")), "program"),
+    outDir: await mkdtemp(join(tmpdir(), "js-rust-text-assets-fence-")),
+    outPath: join(await mkdtemp(join(tmpdir(), "js-rust-text-assets-fence-out-")), "program"),
     backend: "rust",
     optimization: "dev",
   });
@@ -69,8 +69,8 @@ test("non-text type attributes fence", async () => {
 test("named imports of text assets fence", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/text-assets/src/named-fence.ts");
   const result = await compile(fixture, {
-    outDir: await mkdtemp(join(tmpdir(), "scriptc-text-assets-named-")),
-    outPath: join(await mkdtemp(join(tmpdir(), "scriptc-text-assets-named-out-")), "program"),
+    outDir: await mkdtemp(join(tmpdir(), "js-rust-text-assets-named-")),
+    outPath: join(await mkdtemp(join(tmpdir(), "js-rust-text-assets-named-out-")), "program"),
     backend: "rust",
     optimization: "dev",
   });
@@ -82,7 +82,7 @@ test("named imports of text assets fence", async () => {
 
 test.each(["rust", "c"] as const)("file assets embed, extract, and answer the path (%s)", async (backend) => {
   const fixture = resolve("packages/compiler/test/fixtures/text-assets/src/asset-fs.ts");
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-file-assets-${backend}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-file-assets-${backend}-`));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -94,7 +94,7 @@ test.each(["rust", "c"] as const)("file assets embed, extract, and answer the pa
     result.ok ? fixture : result.diagnostics.map((diagnostic) => diagnostic.message).join("; "),
   ).toBe(true);
   if (!result.ok) return;
-  const binary = await runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+  const binary = await runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
   expect(binary.exitCode).toBe(0);
   // Bun-source parity note: bun answers the SOURCE file's path for a
   // type:"file" import; a compiled binary embeds and extracts (Bun's own

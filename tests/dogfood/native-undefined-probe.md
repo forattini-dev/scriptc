@@ -29,7 +29,7 @@ Validação:
 - Artefatos gerados do caso 2003 foram preservados, sem os helpers de erro genérico.
 - Gate completo ainda pendente; testes focados não constituem aprovação global.
 
-Evidências: `/tmp/scriptc-undefined-probe-20260909/`, incluindo `red.log`,
+Evidências: `/tmp/js-rust-undefined-probe-20260909/`, incluindo `red.log`,
 `green.log`, `sanitized.log`, `build.log`, `lint.log` e `generated/`.
 A otimização de compressão e sua comparação C/LLVM/Rust/Bun permanecem documentadas
 em `redwall-zlib-borrowed-input.md` como um checkpoint medido separadamente.

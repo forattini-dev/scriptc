@@ -5,7 +5,7 @@ export function emitNativeDeleteDefinitions(context: RustDynamicContext): void {
   const functions = [...context.dynBoxedFunctionShapes].flatMap(key => {
     const shape = context.closureShapes.get(key);
     return shape === undefined ? [] : [`Self::${context.dynFunctionVariant(shape)}(_, _, properties) => {
-      if matches!(runtime::JsStringSource::well_formed_utf8(key), Some("name" | "length" | "bind" | "call" | "apply" | "prototype" | "caller" | "arguments" | "constructor" | "__proto__" | "toString" | "valueOf" | "hasOwnProperty" | "isPrototypeOf" | "propertyIsEnumerable" | "toLocaleString")) { runtime::throw_type_error("scriptc: intrinsic function properties require their native member contract".into()); }
+      if matches!(runtime::JsStringSource::well_formed_utf8(key), Some("name" | "length" | "bind" | "call" | "apply" | "prototype" | "caller" | "arguments" | "constructor" | "__proto__" | "toString" | "valueOf" | "hasOwnProperty" | "isPrototypeOf" | "propertyIsEnumerable" | "toLocaleString")) { runtime::throw_type_error("js-rust: intrinsic function properties require their native member contract".into()); }
       runtime::map_delete_by(properties, key, |a,b| a == b); D::Deleted
     },`];
   }).join("\n");

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync, statSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const root = mkdtempSync(join(tmpdir(), "scriptc-bun-write-"));
+const root = mkdtempSync(join(tmpdir(), "js-rust-bun-write-"));
 const path = join(root, "ação.txt");
 async function contents(): Promise<void> {
   const count = await Bun.write(path, "ação🚀");

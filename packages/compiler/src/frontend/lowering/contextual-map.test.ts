@@ -6,7 +6,7 @@ import { compile, deserializeModule, validateModule } from "../../index.js";
 import type { IrType } from "../../ir/ir.js";
 
 async function maps(source: string, extension: "js" | "ts"): Promise<IrType[]> {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-contextual-map-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-contextual-map-"));
   try {
     const entry = join(dir, `main.${extension}`), output = join(dir, "main.ir.json");
     await writeFile(entry, source);
@@ -48,7 +48,7 @@ test("explicitly typed and populated Map constructors retain their own element t
 });
 
 test("Rust constructs the JSDoc map directly instead of deferring an unknown-map cast failure", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-jsdoc-rust-map-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-jsdoc-rust-map-"));
   try {
     const entry = join(dir, "main.js"), output = join(dir, "main.rs");
     await writeFile(entry, `
@@ -60,6 +60,6 @@ test("Rust constructs the JSDoc map directly instead of deferring an unknown-map
     expect(result.ok, JSON.stringify(result)).toBe(true);
     const source = await readFile(output, "utf8");
     expect(source).not.toContain("Map<unknown, unknown>");
-    expect(source).not.toContain("SC1090");
+    expect(source).not.toContain("JSR1090");
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

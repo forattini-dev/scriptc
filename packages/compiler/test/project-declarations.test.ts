@@ -6,7 +6,7 @@ import { checkPreflight, loadProgram } from "../src/frontend/program.js";
 
 const directories: string[] = [];
 function fixture(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-project-types-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-project-types-"));
   directories.push(dir);
   for (const [name, source] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, name)), { recursive: true });
@@ -89,7 +89,7 @@ test("npm-static preserves configured ambient roots of a workspace without reviv
   const invalid = loadProgram(entry, { npmStatic: ["configured-workspace"] });
   try {
     expect(checkPreflight(invalid)).toContainEqual(expect.objectContaining({
-      code: "SC0001", message: "Type 'string' is not assignable to type 'number'.",
+      code: "JSR0001", message: "Type 'string' is not assignable to type 'number'.",
     }));
   } finally { invalid.dispose(); }
 });
@@ -101,7 +101,7 @@ test("ambient declarations constrain actual use rather than suppressing errors",
     "main.ts": "const answer: LocalAnswer = 'wrong'; console.log(answer);\n",
   });
   const load = loadProgram(join(dir, "main.ts"));
-  try { expect(checkPreflight(load).some(d => d.code === "SC0001" && d.message.includes("not assignable"))).toBe(true); }
+  try { expect(checkPreflight(load).some(d => d.code === "JSR0001" && d.message.includes("not assignable"))).toBe(true); }
   finally { load.dispose(); }
 });
 

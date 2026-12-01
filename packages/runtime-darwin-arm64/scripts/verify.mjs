@@ -8,7 +8,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const manifest = JSON.parse(await readFile(join(root, "runtime-pack.json"), "utf8"));
 const packageManifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 if (
-  manifest.schema !== "scriptc.runtime-pack.v1" || manifest.format !== 1 ||
+  manifest.schema !== "js-rust.runtime-pack.v1" || manifest.format !== 1 ||
   manifest.package !== packageManifest.name || manifest.version !== packageManifest.version
 ) throw new Error("runtime pack identity does not match package.json");
 const artifacts = [

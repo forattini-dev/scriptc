@@ -43,10 +43,10 @@ export function emitRustProgramEntry(options: RustProgramEntryOptions): string[]
     // (the runtime is thread-confined), and exits propagate as they did.
     "fn main() {",
     "    let sc_program = std::thread::Builder::new()",
-    "        .name(\"scriptc-program\".to_owned())",
+    "        .name(\"js-rust-program\".to_owned())",
     "        .stack_size(256 * 1024 * 1024)",
     "        .spawn(sc_program_main)",
-    "        .expect(\"scriptc: could not start the program thread\");",
+    "        .expect(\"js-rust: could not start the program thread\");",
     "    if sc_program.join().is_err() { std::process::exit(101); }",
     "}",
     "fn sc_program_main() {",

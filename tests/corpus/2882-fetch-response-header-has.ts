@@ -2,7 +2,7 @@
 import * as http from "node:http";
 
 const server = http.createServer((_request, response) => {
-  response.setHeader("X-Agent", "scriptc-rust");
+  response.setHeader("X-Agent", "js-rust-rust");
   response.end("accepted");
 });
 

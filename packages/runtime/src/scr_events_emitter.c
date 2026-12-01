@@ -55,7 +55,7 @@
 #endif
 
 static void scr_ee_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* One registered listener. Shared between the live list and emit
@@ -394,7 +394,7 @@ ScrEmitter *scr_emitter_on_dyn(ScrEmitter *em, ScrStr *name, const ScrDyn *cb,
 
 ScrEmitter *scr_emitter_on_flex(ScrEmitter *em, ScrStr *name, const ScrDyn *cb,
                                 bool once, bool prepend) {
-  if (cb->kind != SCR_DYN_FUNC) scr_trap("scriptc: computed event listener is not a function\n");
+  if (cb->kind != SCR_DYN_FUNC) scr_trap("js-rust: computed event listener is not a function\n");
   return scr_ee_add(em, name, NULL, NULL, NULL, scr_closure_retain(cb->v.fn.clo),
                     cb->v.fn.thunk, once, prepend);
 }
@@ -641,13 +641,13 @@ static bool scr_ee_emit_core(ScrEmitter *em, ScrStr *name, va_list *ap_template,
       }
     }
     if (ap_template) {
-      if (!e->inv) scr_trap("scriptc: computed event collided with a fixed event\n");
+      if (!e->inv) scr_trap("js-rust: computed event collided with a fixed event\n");
       va_list ap;
       va_copy(ap, *ap_template);
       e->inv(e->cb, ap);
       va_end(ap);
     } else {
-      if (!e->flex_invoke) scr_trap("scriptc: computed event collided with a fixed event\n");
+      if (!e->flex_invoke) scr_trap("js-rust: computed event collided with a fixed event\n");
       ScrDyn *answer = e->flex_invoke(e->flex_cb, flex_args, flex_argc);
       scr_dyn_release(answer); /* EventEmitter ignores callback results. */
     }
@@ -679,7 +679,7 @@ bool scr_emitter_emit(ScrEmitter *em, ScrStr *name, ...) {
 
 bool scr_emitter_emit_flex(ScrEmitter *em, ScrStr *name, ScrDyn *const *args, size_t argc) {
   if (name->len == 5 && memcmp(name->data, "error", 5) == 0) {
-    scr_trap("scriptc: computed event collided with the error event\n");
+    scr_trap("js-rust: computed event collided with the error event\n");
   }
   return scr_ee_emit_core(em, name, NULL, args, argc);
 }

@@ -11,10 +11,10 @@ fn spawn_sync_full_preserves_cwd_environment_and_exit_status() {
     let cwd = directory.to_str().unwrap();
     let args = array_new(vec![
         string("-e"),
-        string("process.stdout.write(process.cwd() + '\\n' + process.env.SCRIPTC_SPAWN_TEST); process.stderr.write('failure'); process.exitCode = 7"),
+        string("process.stdout.write(process.cwd() + '\\n' + process.env.JS_RUST_SPAWN_TEST); process.stderr.write('failure'); process.exitCode = 7"),
     ]);
-    let env = array_new(vec![string("SCRIPTC_SPAWN_TEST"), string("native-value")]);
-    let executable = std::env::var("SCRIPTC_TEST_NODE").unwrap_or_else(|_| "node".into());
+    let env = array_new(vec![string("JS_RUST_SPAWN_TEST"), string("native-value")]);
+    let executable = std::env::var("JS_RUST_TEST_NODE").unwrap_or_else(|_| "node".into());
     let result = child_spawn_sync_full(
         &string(&executable), &args, 0.0, &string("SIGTERM"), 0.0, 0.0, 0.0,
         Some(&env), &string(cwd),
@@ -199,7 +199,7 @@ fn child_spawn_enoent_emits_error() {
     let log = transcript();
 
     let child = child_spawn(
-        &string("scriptc-no-such-program-04d1"),
+        &string("js-rust-no-such-program-04d1"),
         &array_new::<JsString>(Vec::new()),
     );
     assert!(child_pid(&child).is_none(), "a failed spawn has no pid");

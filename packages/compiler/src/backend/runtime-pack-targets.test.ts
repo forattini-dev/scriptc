@@ -20,7 +20,7 @@ const dirs: string[] = [];
 afterEach(async () => Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true }))));
 
 async function fixture(target: NativeTargetSpec) {
-  const root = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-target-"));
+  const root = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-target-"));
   dirs.push(root);
   const packagePath = join(root, "package.json");
   const bytes = Buffer.from("runtime object");
@@ -32,7 +32,7 @@ async function fixture(target: NativeTargetSpec) {
     writeFile(packagePath, JSON.stringify({ name: target.runtimePackPackage, version: compilerReleaseVersion() })),
   ]);
   const manifest: RuntimePackManifest = {
-    schema: "scriptc.runtime-pack.v1", format: 1, package: target.runtimePackPackage, version: compilerReleaseVersion(),
+    schema: "js-rust.runtime-pack.v1", format: 1, package: target.runtimePackPackage, version: compilerReleaseVersion(),
     target: { name: target.name, llvm_triple: target.llvmTriple, architecture: target.architecture, object_format: target.objectFormat, minimum_os: target.minimumOs },
     runtime_abi: { version: 1, marker: "scr_runtime_abi_v1" },
     compiler: { command: "fixture", identity: "fixture", target: target.llvmTriple },

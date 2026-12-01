@@ -1,18 +1,18 @@
-/* Regex behavior that is scriptc-only by nature — deliberately NOT in the
+/* Regex behavior that is js-rust-only by nature — deliberately NOT in the
  * differential corpus (tests/corpus/1200.. holds everything Node-comparable):
  *
  * - The statefulness fence at runtime: test() on a g/y regex that flowed
  *   through a variable (the frontend only sees literal receivers) must
  *   abort with the fence message, never silently model lastIndex.
  * - split() on a pattern with capture groups: Node splices the captured
- *   values into the result — scriptc throws a catchable TypeError naming
+ *   values into the result — js-rust throws a catchable TypeError naming
  *   the limitation instead, so the caught branch is asserted here.
  * - The two size/stability pins: a regex-free program must not reference
  *   the regex runtime at all (byte-identical link line — its C names no
  *   ScrRegex symbol), and a regex-USING static binary pays libregexp
  *   never the complete engine. Measured budgets live in native-size-budgets.
  *
- * SCRIPTC_SAN=1 builds the programs with ASan + the RC audit.
+ * JS_RUST_SAN=1 builds the programs with ASan + the RC audit.
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -20,14 +20,14 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 import { C_REGEX_SIZE_LIMIT, C_STATIC_SIZE_LIMIT } from "./native-size-budgets.js";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
-const platformTest = process.env["SCRIPTC_PORTABLE_ONLY"] === "1" ? test.skip : test;
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
+const platformTest = process.env["JS_RUST_PORTABLE_ONLY"] === "1" ? test.skip : test;
 
 interface BuildResult {
   binaryPath: string;
@@ -63,7 +63,7 @@ async function build(
   return { binaryPath: result.binaryPath, cPath: result.cPath };
 }
 
-describe("regex (scriptc-only behavior)", () => {
+describe("regex (js-rust-only behavior)", () => {
   test("test() on a g-flagged regex reaching runtime aborts with the fence message", async () => {
     // The g flag is invisible to the frontend here: the regex flows through
     // a function parameter, so the RUNTIME fence must catch it.

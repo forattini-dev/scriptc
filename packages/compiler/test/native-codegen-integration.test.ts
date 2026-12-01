@@ -14,10 +14,10 @@ const supported = process.platform === "darwin" && process.arch === "arm64" &&
 const repoRoot = join(import.meta.dirname, "../../..");
 const require = createRequire(import.meta.url);
 const helperPackage = supported
-  ? require.resolve("@scriptc/llvm-darwin-arm64/package.json")
+  ? require.resolve("@js-rust/llvm-darwin-arm64/package.json")
   : "";
 const helper = supported
-  ? join(dirname(helperPackage), "bin", "scriptc-llvm-codegen")
+  ? join(dirname(helperPackage), "bin", "js-rust-llvm-codegen")
   : "";
 const dirs: string[] = [];
 
@@ -50,7 +50,7 @@ async function run(command: string, args: string[]) {
 
 describe.runIf(supported)("LLVM native helper integration", () => {
   test("malformed IR and unsupported targets are structured and preserve caller output", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-errors-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-errors-"));
     dirs.push(dir);
     const input = join(dir, "bad.ll");
     const output = join(dir, "out.o");
@@ -76,7 +76,7 @@ describe.runIf(supported)("LLVM native helper integration", () => {
   test("LLVM fatal diagnostics remain process-isolated JSON", async () => {
     const result = await execFileAsync(helper, ["version", "--format=json"], {
       encoding: "utf8",
-      env: { ...process.env, SCRIPTC_LLVM_TEST_FATAL: "1" },
+      env: { ...process.env, JS_RUST_LLVM_TEST_FATAL: "1" },
     }).then(
       () => null,
       (error: { stderr?: string; code?: number }) => error,
@@ -89,7 +89,7 @@ describe.runIf(supported)("LLVM native helper integration", () => {
   });
 
   test("an interrupted helper cannot truncate an existing caller artifact", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-interrupt-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-interrupt-"));
     dirs.push(dir);
     const input = join(dir, "large.ll");
     const output = join(dir, "out.o");
@@ -109,7 +109,7 @@ describe.runIf(supported)("LLVM native helper integration", () => {
   });
 
   test("helper and clang objects have matching metadata and identical runtime behavior", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-parity-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-parity-"));
     dirs.push(dir);
     const entry = join(repoRoot, "tests/corpus/001-hello.ts");
     const helperExe = join(dir, "helper-program");
@@ -182,7 +182,7 @@ describe.runIf(supported)("LLVM native helper integration", () => {
   });
 
   test("helper-object validation isolates concurrent link inputs", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-concurrent-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-concurrent-"));
     dirs.push(dir);
     const firstEntry = join(dir, "first", "main.ts");
     const secondEntry = join(dir, "second", "main.ts");
@@ -213,15 +213,15 @@ describe.runIf(supported)("LLVM native helper integration", () => {
   });
 
   test("partial executable-cache hits still emit the program object through the helper", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-cache-hit-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-cache-hit-"));
     dirs.push(dir);
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldFatal = process.env["SCRIPTC_LLVM_TEST_FATAL"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldFatal = process.env["JS_RUST_LLVM_TEST_FATAL"];
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = join(dir, "cache");
-      delete process.env["SCRIPTC_NO_CACHE"];
-      delete process.env["SCRIPTC_LLVM_TEST_FATAL"];
+      process.env["JS_RUST_CACHE_DIR"] = join(dir, "cache");
+      delete process.env["JS_RUST_NO_CACHE"];
+      delete process.env["JS_RUST_LLVM_TEST_FATAL"];
       const options = {
         outDir: dir,
         outPath: join(dir, "program"),
@@ -236,30 +236,30 @@ describe.runIf(supported)("LLVM native helper integration", () => {
       // because the caller-owned object disables final-binary caching. Evict
       // the independent helper-object cache so the hit must regenerate that
       // object rather than compiling the restored .ll directly through clang.
-      process.env["SCRIPTC_LLVM_TEST_FATAL"] = "1";
+      process.env["JS_RUST_LLVM_TEST_FATAL"] = "1";
       const second = await compile(join(repoRoot, "tests/corpus/001-hello.ts"), options);
       expect(second).toMatchObject({
         ok: false,
-        diagnostics: [{ code: "SC3004", message: expect.stringContaining("LLVM fatal") }],
+        diagnostics: [{ code: "JSR3004", message: expect.stringContaining("LLVM fatal") }],
       });
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldFatal === undefined) delete process.env["SCRIPTC_LLVM_TEST_FATAL"];
-      else process.env["SCRIPTC_LLVM_TEST_FATAL"] = oldFatal;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldFatal === undefined) delete process.env["JS_RUST_LLVM_TEST_FATAL"];
+      else process.env["JS_RUST_LLVM_TEST_FATAL"] = oldFatal;
     }
   });
 
   test("helper-object validation does not reuse an ordinary runtime-pack executable entry", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-cache-identity-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-cache-identity-"));
     dirs.push(dir);
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = join(dir, "cache");
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = join(dir, "cache");
+      delete process.env["JS_RUST_NO_CACHE"];
       const entry = join(repoRoot, "tests/corpus/001-hello.ts");
       const options = { outDir: dir, outPath: join(dir, "program"), backend: "llvm" as const };
       const ordinary = await compile(entry, options);
@@ -269,22 +269,22 @@ describe.runIf(supported)("LLVM native helper integration", () => {
       if (!validation.ok) throw new Error(validation.diagnostics.map((d) => d.message).join("\n"));
       expect((await stat(join(dir, "001-hello.helper.o"))).size).toBeGreaterThan(0);
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   });
 
   test("runtime-pack executable proofs include the helper package and binary", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-cache-proof-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-cache-proof-"));
     dirs.push(dir);
     const cache = join(dir, "cache");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     try {
-      process.env["SCRIPTC_CACHE_DIR"] = cache;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cache;
+      delete process.env["JS_RUST_NO_CACHE"];
       const result = await compile(join(repoRoot, "tests/corpus/001-hello.ts"), {
         outDir: dir,
         outPath: join(dir, "program"),
@@ -300,30 +300,30 @@ describe.runIf(supported)("LLVM native helper integration", () => {
       };
       const dependencies = stamp.nativeDependencies.map((entry) => entry.path);
       expect(dependencies).toContain(helperPackage);
-      expect(dependencies).toContain(join(dirname(helperPackage), "bin", "scriptc-llvm-codegen"));
+      expect(dependencies).toContain(join(dirname(helperPackage), "bin", "js-rust-llvm-codegen"));
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
     }
   });
 
   test("runtime-pack FFI system libraries are relinked after an in-place rebuild", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-ffi-cache-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-ffi-cache-"));
     dirs.push(dir);
     const entry = join(dir, "main.ts");
     const profile = join(dir, "ffi.json");
     const source = join(dir, "probe.c");
     const object = join(dir, "probe.o");
-    const library = join(dir, "libscriptc_cache_probe.a");
+    const library = join(dir, "libjs_rust_cache_probe.a");
     const cache = join(dir, "cache");
     const output = join(dir, "program");
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
     const oldLibraryPath = process.env["LIBRARY_PATH"];
     const rebuildLibrary = async (value: number) => {
-      await writeFile(source, `double scriptc_cache_probe(void) { return ${value}; }\n`);
+      await writeFile(source, `double js_rust_cache_probe(void) { return ${value}; }\n`);
       await execFileAsync("clang", ["-c", source, "-o", object]);
       await execFileAsync("ar", ["rcs", library, object]);
     };
@@ -337,15 +337,15 @@ describe.runIf(supported)("LLVM native helper integration", () => {
         ffi_format: 1,
         functions: [{
           name: "nativeValue",
-          symbol: "scriptc_cache_probe",
+          symbol: "js_rust_cache_probe",
           params: [],
           returns: "f64",
         }],
         libraries: [],
-        system_libraries: ["scriptc_cache_probe"],
+        system_libraries: ["js_rust_cache_probe"],
       }));
-      process.env["SCRIPTC_CACHE_DIR"] = cache;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cache;
+      delete process.env["JS_RUST_NO_CACHE"];
       process.env["LIBRARY_PATH"] = dir;
       const options = { outDir: dir, outPath: output, backend: "llvm" as const, ffiProfilePath: profile };
 
@@ -359,17 +359,17 @@ describe.runIf(supported)("LLVM native helper integration", () => {
       if (!second.ok) throw new Error(second.diagnostics.map((d) => d.message).join("\n"));
       expect((await execFileAsync(output, [], { encoding: "utf8" })).stdout.trim()).toBe("2");
     } finally {
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
       if (oldLibraryPath === undefined) delete process.env["LIBRARY_PATH"];
       else process.env["LIBRARY_PATH"] = oldLibraryPath;
     }
   });
 
   test("runtime-pack PATH linker wrappers cannot restore hidden link inputs", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-pack-linker-cache-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-pack-linker-cache-"));
     dirs.push(dir);
     const entry = join(dir, "main.ts");
     const wrapper = join(dir, "clang");
@@ -380,9 +380,9 @@ describe.runIf(supported)("LLVM native helper integration", () => {
     const cache = join(dir, "cache");
     const output = join(dir, "program");
     const oldPath = process.env["PATH"];
-    const oldCacheDir = process.env["SCRIPTC_CACHE_DIR"];
-    const oldNoCache = process.env["SCRIPTC_NO_CACHE"];
-    const oldLinkInput = process.env["SCRIPTC_TEST_LINK_INPUT"];
+    const oldCacheDir = process.env["JS_RUST_CACHE_DIR"];
+    const oldNoCache = process.env["JS_RUST_NO_CACHE"];
+    const oldLinkInput = process.env["JS_RUST_TEST_LINK_INPUT"];
     try {
       await Promise.all([
         writeFile(entry, 'console.log("program");\n'),
@@ -403,8 +403,8 @@ describe.runIf(supported)("LLVM native helper integration", () => {
           "done",
           'has_output=""',
           'for arg in "$@"; do [ "$arg" = "-o" ] && has_output=1; done',
-          'if [ -n "$has_output" ] && [ -n "$SCRIPTC_TEST_LINK_INPUT" ]; then',
-          '  exec /usr/bin/clang "$@" "$SCRIPTC_TEST_LINK_INPUT"',
+          'if [ -n "$has_output" ] && [ -n "$JS_RUST_TEST_LINK_INPUT" ]; then',
+          '  exec /usr/bin/clang "$@" "$JS_RUST_TEST_LINK_INPUT"',
           "fi",
           'exec /usr/bin/clang "$@"',
           "",
@@ -420,33 +420,33 @@ describe.runIf(supported)("LLVM native helper integration", () => {
         ]),
       ]);
       process.env["PATH"] = `${dir}:${oldPath ?? "/usr/bin:/bin"}`;
-      process.env["SCRIPTC_CACHE_DIR"] = cache;
-      delete process.env["SCRIPTC_NO_CACHE"];
+      process.env["JS_RUST_CACHE_DIR"] = cache;
+      delete process.env["JS_RUST_NO_CACHE"];
       const options = { outDir: dir, outPath: output, backend: "llvm" as const };
 
-      process.env["SCRIPTC_TEST_LINK_INPUT"] = firstObject;
+      process.env["JS_RUST_TEST_LINK_INPUT"] = firstObject;
       const first = await compile(entry, options);
       if (!first.ok) throw new Error(first.diagnostics.map((d) => d.message).join("\n"));
       expect((await execFileAsync(output, [], { encoding: "utf8" })).stdout).toBe("first\nprogram\n");
 
-      process.env["SCRIPTC_TEST_LINK_INPUT"] = secondObject;
+      process.env["JS_RUST_TEST_LINK_INPUT"] = secondObject;
       const second = await compile(entry, options);
       if (!second.ok) throw new Error(second.diagnostics.map((d) => d.message).join("\n"));
       expect((await execFileAsync(output, [], { encoding: "utf8" })).stdout).toBe("second\nprogram\n");
     } finally {
       if (oldPath === undefined) delete process.env["PATH"];
       else process.env["PATH"] = oldPath;
-      if (oldCacheDir === undefined) delete process.env["SCRIPTC_CACHE_DIR"];
-      else process.env["SCRIPTC_CACHE_DIR"] = oldCacheDir;
-      if (oldNoCache === undefined) delete process.env["SCRIPTC_NO_CACHE"];
-      else process.env["SCRIPTC_NO_CACHE"] = oldNoCache;
-      if (oldLinkInput === undefined) delete process.env["SCRIPTC_TEST_LINK_INPUT"];
-      else process.env["SCRIPTC_TEST_LINK_INPUT"] = oldLinkInput;
+      if (oldCacheDir === undefined) delete process.env["JS_RUST_CACHE_DIR"];
+      else process.env["JS_RUST_CACHE_DIR"] = oldCacheDir;
+      if (oldNoCache === undefined) delete process.env["JS_RUST_NO_CACHE"];
+      else process.env["JS_RUST_NO_CACHE"] = oldNoCache;
+      if (oldLinkInput === undefined) delete process.env["JS_RUST_TEST_LINK_INPUT"];
+      else process.env["JS_RUST_TEST_LINK_INPUT"] = oldLinkInput;
     }
   });
 
   test("object emission preserves outbound FFI declarations as native C ABI references", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-ffi-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-ffi-"));
     dirs.push(dir);
     const object = join(dir, "ffi.o");
     const result = await compile(join(repoRoot, "tests/ffi/main.ts"), {
@@ -464,7 +464,7 @@ describe.runIf(supported)("LLVM native helper integration", () => {
   });
 
   test("helper and clang object paths retain the same outbound FFI C ABI", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-helper-ffi-parity-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-helper-ffi-parity-"));
     dirs.push(dir);
     const entry = join(dir, "main.ts");
     const profile = join(dir, "ffi.json");

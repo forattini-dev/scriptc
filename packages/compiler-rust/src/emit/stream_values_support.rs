@@ -73,7 +73,7 @@ fn native_stream_pipeline_chunk(
         state
             .destination
             .as_ref()
-            .expect("scriptc: cleared stream.pipeline destination")
+            .expect("js-rust: cleared stream.pipeline destination")
             .clone()
     });
     let completion = runtime::promise_new();
@@ -103,7 +103,7 @@ fn native_stream_pipeline_read(frame: runtime::Gc<NativeStreamPipelineFrame>) {
         state
             .reader
             .as_ref()
-            .expect("scriptc: cleared stream.pipeline reader")
+            .expect("js-rust: cleared stream.pipeline reader")
             .clone()
     });
     let next = runtime::web_reader_read(&reader);
@@ -151,8 +151,8 @@ fn native_stream_finished(stream: NativeValue, callback: NativeValue) -> NativeV
     }
     let NativeValue::WebBytesStream(web) = &stream else {
         runtime::throw_error_code(
-            "scriptc: stream.finished is ported for WHATWG ReadableStreams only".to_owned(),
-            "SC1031",
+            "js-rust: stream.finished is ported for WHATWG ReadableStreams only".to_owned(),
+            "JSR1031",
         );
     };
     let closed = runtime::web_stream_closed(web);
@@ -174,7 +174,7 @@ fn native_stream_finished(stream: NativeValue, callback: NativeValue) -> NativeV
 
 // `stream.finished(stream, options, callback)`: Node validates the options
 // object first. WHATWG streams honour only `signal`, whose abort wiring is not
-// ported, so a signal throws SC1031; the remaining options do not apply.
+// ported, so a signal throws JSR1031; the remaining options do not apply.
 fn native_stream_finished_options(stream: NativeValue, options: NativeValue, callback: NativeValue) -> NativeValue {
     if matches!(options, NativeValue::Null | NativeValue::Undefined) {
         return native_stream_finished(stream, callback);
@@ -199,8 +199,8 @@ fn native_stream_finished_options(stream: NativeValue, options: NativeValue, cal
         )
     {
         runtime::throw_error_code(
-            "scriptc: stream.finished options.signal is not ported".to_owned(),
-            "SC1031",
+            "js-rust: stream.finished options.signal is not ported".to_owned(),
+            "JSR1031",
         );
     }
     native_stream_finished(stream, callback)

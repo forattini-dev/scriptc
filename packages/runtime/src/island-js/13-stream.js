@@ -855,7 +855,7 @@ function makeStream(env) {
     },
     json: async (stream) => JSON.parse(await consumers.text(stream)),
     blob: async () => {
-      throw new Error("stream.consumers.blob is not available in the scriptc island");
+      throw new Error("stream.consumers.blob is not available in the js-rust island");
     },
   };
   const addAbortSignal = (signal, stream) => {
@@ -917,7 +917,7 @@ function makeStream(env) {
       return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
     };
     const json = async (stream) => JSON.parse(await text(stream));
-    const blob = async () => { throw new Error('stream.consumers.blob is not available in the scriptc island'); };
+    const blob = async () => { throw new Error('stream.consumers.blob is not available in the js-rust island'); };
     const c = { text, buffer, arrayBuffer, json, blob };
     c.default = c;
     return c;

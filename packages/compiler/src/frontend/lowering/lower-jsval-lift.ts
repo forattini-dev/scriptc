@@ -133,7 +133,7 @@ import type { Lowerer } from "./lowerer.js";
     // satisfies the all-paths-return rule and keeps a corrupted tag loud.
     body.push({
       kind: "throw",
-      value: { kind: "strLit", value: "scriptc: internal error: invalid union tag", type: STRING, loc },
+      value: { kind: "strLit", value: "js-rust: internal error: invalid union tag", type: STRING, loc },
       loc,
     });
     lowerer.liftedFns.push({

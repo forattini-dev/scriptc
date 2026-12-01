@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { LEGACY_C_EXECUTABLE_WARNING, shouldWarnLegacyCExecutable } from "./legacy-c-warning.js";
 import { CLI_OPTIONS, USAGE } from "./usage.js";
 
-// Node 24 can persist V8's compiled module bytecode. scriptc's CLI imports
+// Node 24 can persist V8's compiled module bytecode. js-rust's CLI imports
 // the compiler and its lowering/backend graph before handling any command, so
 // enabling this in the tiny bootstrap avoids reparsing that graph on every
 // edit/build invocation.
@@ -88,10 +88,10 @@ async function tryFastPath(): Promise<number | null> {
     npmStatic = npmRaw;
   }
 
-  let startup: typeof import("@scriptc/compiler/startup-cache");
+  let startup: typeof import("@js-rust/compiler/startup-cache");
   let buildPlatform: string;
   try {
-    startup = await import("@scriptc/compiler/startup-cache");
+    startup = await import("@js-rust/compiler/startup-cache");
     buildPlatform = startup.configuredTargetPlatform();
   } catch {
     return null;
@@ -107,7 +107,7 @@ async function tryFastPath(): Promise<number | null> {
   } catch {
     return null;
   }
-  const outDir = values.out ? dirname(resolve(values.out)) : join(dirname(input), ".scriptc");
+  const outDir = values.out ? dirname(resolve(values.out)) : join(dirname(input), ".js-rust");
   const stem = basename(input).replace(/\.(ts|mts|cts|js|mjs|cjs|c|ll)$/, "");
   const defaultName = buildPlatform === "win32"
     ? `${stem}.exe`
@@ -152,7 +152,7 @@ async function tryFastPath(): Promise<number | null> {
     npmStatic,
     typeAcquisition: values["types-mode"] === "local" ? "local" : "auto",
     ffiProfile: ffiPath === null ? null : { path: ffiPath, bytes: ffiBytes! },
-    target: `${process.env["SCRIPTC_TARGET"] ?? "native"}:${buildPlatform}:${process.arch}:${
+    target: `${process.env["JS_RUST_TARGET"] ?? "native"}:${buildPlatform}:${process.arch}:${
       helperObjectRoute ? "runtime-pack" : "driver-tu"
     }`,
     runtimeTarget,
@@ -162,7 +162,7 @@ async function tryFastPath(): Promise<number | null> {
     ),
     compiler: [helperObjectRoute
       ? startup.resolvePlatformLinker(process.env, helperRuntimePackTarget.defaultLinker)
-      : (process.env["SCRIPTC_CC"] ?? "clang")],
+      : (process.env["JS_RUST_CC"] ?? "clang")],
     nativeEnvironment,
     nodeVersion: process.version,
   });
@@ -176,7 +176,7 @@ async function tryFastPath(): Promise<number | null> {
     process.stderr.write(LEGACY_C_EXECUTABLE_WARNING);
   }
   if (hit.native.llvmRefusal !== undefined) {
-    process.stderr.write(`scriptc: backend c (llvm refused: ${hit.native.llvmRefusal})\n`);
+    process.stderr.write(`js-rust: backend c (llvm refused: ${hit.native.llvmRefusal})\n`);
   }
   if (!values["keep-c"]) await rm(hit.cPath, { force: true });
   if (command === "build") {
@@ -187,7 +187,7 @@ async function tryFastPath(): Promise<number | null> {
     const child = spawn(outPath, [], { stdio: "inherit" });
     child.on("exit", (code, signal) => {
       if (signal) {
-        process.stderr.write(`scriptc: program killed by ${signal}\n`);
+        process.stderr.write(`js-rust: program killed by ${signal}\n`);
         resolveExit(1);
       } else {
         resolveExit(code ?? 0);

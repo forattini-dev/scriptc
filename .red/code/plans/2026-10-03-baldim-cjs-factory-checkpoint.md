@@ -1,14 +1,14 @@
 # Baldim: CommonJS, factories de configuração e o caminho restante até S3
 
-Em 2026-10-03, duas falhas gerais do frontend foram corrigidas e um erro de inicialização do backend Rust foi encontrado e corrigido por teste diferencial. O consumidor S3 original passou de sete para seis diagnósticos de build; ainda não produz binário. A remoção do bloqueio `_config_0` permitiu enxergar recusas antes escondidas no AWS SDK: o build isolado passou a relatar 1.080 recusas, incluindo 321 cascatas SC2004. Esses números não representam tarefas independentes, percentual de compatibilidade ou conclusão do Baldim.
+Em 2026-10-03, duas falhas gerais do frontend foram corrigidas e um erro de inicialização do backend Rust foi encontrado e corrigido por teste diferencial. O consumidor S3 original passou de sete para seis diagnósticos de build; ainda não produz binário. A remoção do bloqueio `_config_0` permitiu enxergar recusas antes escondidas no AWS SDK: o build isolado passou a relatar 1.080 recusas, incluindo 321 cascatas JSR2004. Esses números não representam tarefas independentes, percentual de compatibilidade ou conclusão do Baldim.
 
 ## O que mudou e por quê
 
 ### Exportar uma função CommonJS não é chamá-la
 
-O `pino-std-serializers` original faz `module.exports = errSerializer` antes dos requires que alimentam o corpo dessa função. A análise conservadora tratava esse armazenamento como possível execução do corpo e emitia SC1013 para uma leitura antecipada inexistente. A atribuição de uma função a module.exports é uma forma normal de exportação CommonJS; a inicialização e as regras de ciclos continuam sendo obrigações separadas. A referência normativa usada foi a [documentação oficial de módulos do Node 24.15.0](https://nodejs.org/download/release/v24.15.0/docs/api/modules.html).
+O `pino-std-serializers` original faz `module.exports = errSerializer` antes dos requires que alimentam o corpo dessa função. A análise conservadora tratava esse armazenamento como possível execução do corpo e emitia JSR1013 para uma leitura antecipada inexistente. A atribuição de uma função a module.exports é uma forma normal de exportação CommonJS; a inicialização e as regras de ciclos continuam sendo obrigações separadas. A referência normativa usada foi a [documentação oficial de módulos do Node 24.15.0](https://nodejs.org/download/release/v24.15.0/docs/api/modules.html).
 
-A nova exceção de prefixo aceita somente uma atribuição simples `module.exports = identificador` em arquivo CommonJS, quando o símbolo identifica uma declaração de função com corpo no mesmo arquivo. Arrows, funções inline, aliases arbitrários e objetos exportados não ganharam essa exceção. Se qualquer outra instrução do prefixo puder executar código, volta a valer a análise conservadora anterior inteira. A análise de ciclos continua independente; um ciclo que chama o export antes do require terminar permanece recusado por SC1016.
+A nova exceção de prefixo aceita somente uma atribuição simples `module.exports = identificador` em arquivo CommonJS, quando o símbolo identifica uma declaração de função com corpo no mesmo arquivo. Arrows, funções inline, aliases arbitrários e objetos exportados não ganharam essa exceção. Se qualquer outra instrução do prefixo puder executar código, volta a valer a análise conservadora anterior inteira. A análise de ciclos continua independente; um ciclo que chama o export antes do require terminar permanece recusado por JSR1016.
 
 O reconhecimento e a análise TDZ foram extraídos para `packages/compiler/src/frontend/require-tdz.ts`. O export público `isRequireStatement` de program.ts foi preservado. O scanner mantém identidade de símbolos, caminhada iterativa, trabalho transitivo sobre funções/classes e prefetch em lote; não houve substituição por comparação textual de nomes ou retirada das proteções existentes.
 
@@ -24,7 +24,7 @@ A extensão mantém fora desse caminho bindings mutáveis, assinaturas TS anotad
 
 ### Antes da inicialização, ReferenceError capturável, não panic Rust
 
-A auditoria de borda chamou um construtor que usa a factory antes de sua declaração. O Node imprime um ReferenceError capturável e continua depois da declaração; o Rust inicialmente abortava com `scriptc: uninitialized global`. A regressão diferencial permanente ficou vermelha antes da correção.
+A auditoria de borda chamou um construtor que usa a factory antes de sua declaração. O Node imprime um ReferenceError capturável e continua depois da declaração; o Rust inicialmente abortava com `js-rust: uninitialized global`. A regressão diferencial permanente ficou vermelha antes da correção.
 
 O backend Rust agora verifica a ausência de uma função global imutável e usa o mecanismo existente `runtime::throw_reference_error` com a mensagem `Cannot access 'factory' before initialization`. Não foi adicionado unsafe nem engine para representar o erro. O caminho de globals mutáveis e os checks de outras categorias de armazenamento não foram ampliados nessa correção. O teste cobre captura do erro, stderr vazio, status zero e uso posterior bem-sucedido da mesma factory.
 
@@ -37,12 +37,12 @@ O backend Rust agora verifica a ausência de uma função global imutável e usa
 - Treze testes de `js-factory-global.test.ts`: quatro formas positivas e nove limites de qualificação. Dois testes de `values.test.ts` verificam o check de globals de função imutáveis e a preservação do caminho mutável, sem mutar o IR recebido.
 - Node 26.10.0, alvo node26: bateria final de oito arquivos, 45 testes verdes, 93,69 segundos de runner. Node 24.15.0, alvo node24: os mesmos 45 testes verdes, 91,73 segundos. Não somar as execuções intermediárias repetidas a essa contagem.
 - Os quatro testes Rust já existentes de factories recursivas/capturas e rest JS/tupla TS também passaram em cada Node. Os testes LLVM desses dois arquivos foram filtrados nessa execução focada; isso não qualifica LLVM para a nova extensão.
-- Todos os seis testes nativos novos exigem engine none, externalFfi false, nenhuma runtime fence e stdout/stderr/status/sinal iguais ao Node; os binários são executados com `SCRIPTC_RUST_HEAP_AUDIT=1`.
+- Todos os seis testes nativos novos exigem engine none, externalFfi false, nenhuma runtime fence e stdout/stderr/status/sinal iguais ao Node; os binários são executados com `JS_RUST_RUST_HEAP_AUDIT=1`.
 - Build recursivo do workspace, ESLint dos helpers/testes/backend tocados, parse do YAML do CI, `pnpm node-compat:check` e `git diff --check` passaram. O lint dos dois arquivos legados maiores terminou sem erros, com 25 warnings de non-null assertion. O build expõe 77 warnings upstream do zlib-rs vendorizado já existente.
 
 O workflow existente inclui esses arquivos nas lanes Node 26 e Node 24. CI remoto não foi executado. O pin Node 26 do projeto continua 26.8.1, mas a instalação local disponível é 26.10.0: os resultados locais não substituem a qualificação exata do pin. Node 24.15.0 foi executado exatamente. Nenhum manifesto de compatibilidade ou artefato gerado recebeu uma nova alegação de suporte nesta etapa.
 
-Os gates completos plain e SAN foram tentados novamente após a última alteração de produção, com um worker e bail. Ambos pararam no teste `new nested runtime headers invalidate complete and output-local artifacts`, após quatro aprovações, em `spawnSync /tmp/scriptc-runtime-shadow-.../project/first EPERM`. Isso não é uma aprovação dos gates completos. Uma tentativa extra do arquivo emit-rust inteiro foi interrompida com exit 130 depois de `context canceled`; não há aprovação atribuída a essa tentativa. Não foram desativados comparadores, sanitizers ou testes para obter verde.
+Os gates completos plain e SAN foram tentados novamente após a última alteração de produção, com um worker e bail. Ambos pararam no teste `new nested runtime headers invalidate complete and output-local artifacts`, após quatro aprovações, em `spawnSync /tmp/js-rust-runtime-shadow-.../project/first EPERM`. Isso não é uma aprovação dos gates completos. Uma tentativa extra do arquivo emit-rust inteiro foi interrompida com exit 130 depois de `context canceled`; não há aprovação atribuída a essa tentativa. Não foram desativados comparadores, sanitizers ou testes para obter verde.
 
 O limitador cgroup foi tentado e falhou ao conectar ao user bus com Operation not permitted. Workers e jobs ficaram limitados a um e o heap Node a 1536 MiB; esses limites não equivalem ao teto rígido de RAM do cgroup. Nenhum processo alheio foi encerrado. A autorização anterior do mantenedor para desenvolvimento local sem fetch/reconciliação, enquanto `.git/FETCH_HEAD` estiver somente leitura, permanece o limite desta etapa. Não houve commit/push ou sobrescrita do WIP concorrente; shipping depende dos gates e da reconciliação.
 
@@ -54,31 +54,31 @@ O consumidor `s3-client.ts` continua usando o adapter original, credenciais fict
 | --- | --- | --- | --- | --- |
 | S3 antes da etapa | Build recusado, 7 diagnósticos | 93.061 ms | 665788 KiB | `results/s3-client-level6-baseline-20261003/probe.json` |
 | S3 após CommonJS, antes da factory | Analyze recusado, mesmos 7 diagnósticos | 91.921 ms | 674120 KiB | `results/s3-client-cjs-prefix-20261003/probe.json` |
-| AWS isolado antes da factory | Analyze recusado, SC2004 em `_config_0` | 45.341 ms | 575192 KiB | `results/aws-config-primary-20261003/probe.json` |
-| AWS isolado após a factory | Build recusado, 1.080 SC3003 de fences | 37.663 ms | 561388 KiB | `results/aws-factory-global-20261003/probe.json` |
+| AWS isolado antes da factory | Analyze recusado, JSR2004 em `_config_0` | 45.341 ms | 575192 KiB | `results/aws-config-primary-20261003/probe.json` |
+| AWS isolado após a factory | Build recusado, 1.080 JSR3003 de fences | 37.663 ms | 561388 KiB | `results/aws-factory-global-20261003/probe.json` |
 | S3 após a factory | Build recusado, 6 diagnósticos | 87.865 ms | 711064 KiB | `results/s3-client-factory-global-20261003/probe.json` |
 
 O prefixo comum dos reports é `.red/tmp/baldim-rust-20261001-nDbseO/`. Analyze não foi rotulado como build. A correção posterior do check TDZ no emitter não muda esses diagnósticos do frontend; os testes nativos finais já exercitam esse check. Não existe binário S3 produzido ou CRUD qualificado. Redwall e daemon/plugins redskilled não foram reconstruídos nesta etapa.
 
-Os seis diagnósticos do consumidor são quatro SC2013 de imports pino/recker, um SC2011 do agregado unknown que o consumidor imprime e um SC1090 da chamada `client.destroy`. O `_config_0` não aparece mais. Esses seis erros não enumeram todos os problemas do código transitivo: o probe AWS isolado demonstra essa diferença.
+Os seis diagnósticos do consumidor são quatro JSR2013 de imports pino/recker, um JSR2011 do agregado unknown que o consumidor imprime e um JSR1090 da chamada `client.destroy`. O `_config_0` não aparece mais. Esses seis erros não enumeram todos os problemas do código transitivo: o probe AWS isolado demonstra essa diferença.
 
 ## O que ainda falta: separar causas de cascatas
 
-O build AWS isolado, com `--no-engine`, reporta recusas SC3003 que transportam os códigos originais das fences. A contagem abaixo é de ocorrências no programa, não de APIs independentes ou prioridades por frequência.
+O build AWS isolado, com `--no-engine`, reporta recusas JSR3003 que transportam os códigos originais das fences. A contagem abaixo é de ocorrências no programa, não de APIs independentes ou prioridades por frequência.
 
 | Família original | Ocorrências | Leitura correta |
 | --- | --- | --- |
-| SC2004 | 321 | Cascatas; corrigir a declaração causadora, não cada uso |
-| SC1090 | 404 | Várias famílias JS: classes computadas, expressões de atribuição, funções como valores, indexing, delete, instanceof e outras |
-| SC2020 | 127 | Superfícies standard/Node sem lowering para a forma exata encontrada |
-| SC2003 | 82 | Representação/retag de unions, incluindo tabelas geradas S3 |
-| SC2011 | 37 | Resíduos any/unknown/unions que ainda caem na recusa sem engine |
-| SC1100 | 29 | Optional chaining sobre unknown |
+| JSR2004 | 321 | Cascatas; corrigir a declaração causadora, não cada uso |
+| JSR1090 | 404 | Várias famílias JS: classes computadas, expressões de atribuição, funções como valores, indexing, delete, instanceof e outras |
+| JSR2020 | 127 | Superfícies standard/Node sem lowering para a forma exata encontrada |
+| JSR2003 | 82 | Representação/retag de unions, incluindo tabelas geradas S3 |
+| JSR2011 | 37 | Resíduos any/unknown/unions que ainda caem na recusa sem engine |
+| JSR1100 | 29 | Optional chaining sobre unknown |
 | Demais códigos | 80 | Desestruturação, for-in, parâmetros, coerções, imports e outras recusas |
 
 Entre as mensagens repetidas há 113 de extends computado, 25 de atribuição a propriedade como expressão, 21 de redeclaração de campo herdado em tipo diferente e 16 de for-in sobre any. Uma única implementação por família pode remover várias ocorrências e suas cascatas. Nem a contagem alta prova que todas são atingidas pelo construtor mínimo, nem a ausência de um erro no resumo externo prova suporte.
 
-O analyze isolado também chegou a SC9001 de IR incompleto/ABI inconsistente em paths que contêm fences. O build com no-engine recusa essas fences antes de gerar binário. Esses SC9001 são uma dívida de diagnóstico/análise, não devem ser anunciados como código nativo funcional e não justificam retirar a validação de IR. O caminho ainda recusado precisa ser minimizado antes de alterar a representação das funções.
+O analyze isolado também chegou a JSR9001 de IR incompleto/ABI inconsistente em paths que contêm fences. O build com no-engine recusa essas fences antes de gerar binário. Esses JSR9001 são uma dívida de diagnóstico/análise, não devem ser anunciados como código nativo funcional e não justificam retirar a validação de IR. O caminho ainda recusado precisa ser minimizado antes de alterar a representação das funções.
 
 ## Sequência proposta para fechar o Baldim sem atalhos
 
@@ -98,7 +98,7 @@ Tratar coerentemente for-in, optional chaining, delete, computed keys e instance
 
 Pino ainda encontra dependências sem declaração própria (`atomic-sleep`, `on-exit-leak-free`, `quick-format-unescaped`), sonic-boom cascata e thread-stream com destructuring de require JSON. Investigar admissão/transitive typing e require JSON mantendo o conteúdo e semântica Node dos metadados externos; não criar declaração permissiva falsa para fazer o pacote parecer estático. A aceitação do serializer corrigida nesta etapa é só um ponto desse grafo. Os testes devem cobrir logger, serializer, escrita/flush e erros reais em execução local controlada.
 
-O recker original importa default `node:dns/promises` em `dist/utils/timing-connector.js`, hoje SC1010. Faz lookup IPv4 e, em caso de erro, tenta IPv6. O runtime DNS atual só implementa callback IPv4; portanto um wrapper que apenas promete esse callback não fecha a forma do recker. Verificar o backlog/basis, as docs oficiais do pin e o código, definir os overloads e erros de lookup, implementar resolução IPv4/IPv6 e promise/default import, e adicionar diferencial executado sem depender de um DNS remoto. Depois auditar as formas exatas de net/tls, perf_hooks, HTTP/HTTP2 e stream efetivamente usadas. O smoke de `expandHTTP2Options` não equivale a qualificação do recker completo.
+O recker original importa default `node:dns/promises` em `dist/utils/timing-connector.js`, hoje JSR1010. Faz lookup IPv4 e, em caso de erro, tenta IPv6. O runtime DNS atual só implementa callback IPv4; portanto um wrapper que apenas promete esse callback não fecha a forma do recker. Verificar o backlog/basis, as docs oficiais do pin e o código, definir os overloads e erros de lookup, implementar resolução IPv4/IPv6 e promise/default import, e adicionar diferencial executado sem depender de um DNS remoto. Depois auditar as formas exatas de net/tls, perf_hooks, HTTP/HTTP2 e stream efetivamente usadas. O smoke de `expandHTTP2Options` não equivale a qualificação do recker completo.
 
 ### 5. Contrato mínimo do adapter, depois protocolo S3
 

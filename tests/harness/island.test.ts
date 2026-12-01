@@ -1,9 +1,9 @@
-/* Island engine behavior that is scriptc-only by nature — deliberately NOT
+/* Island engine behavior that is js-rust-only by nature — deliberately NOT
  * in the differential corpus:
  *
  * - Exception TEXT crossing the boundary: the bridge renders an island
  *   exception as String(e) ("TypeError: boom") and throws it as a catchable
- *   scriptc string. Node's engine (V8) words some messages differently, so
+ *   js-rust string. Node's engine (V8) words some messages differently, so
  *   message content is asserted here against OUR bridge, never against Node
  *   (island VALUE results stay differential — tests/corpus/1100..).
  * - Stack-overflow containment on fibers: async bodies run on ucontext
@@ -15,7 +15,7 @@
  *   static binary must stay in its size class (the ~620KB engine must never
  *   leak into default builds).
  *
- * SCRIPTC_SAN=1 builds the programs with ASan + the RC audit; the island's
+ * JS_RUST_SAN=1 builds the programs with ASan + the RC audit; the island's
  * counting allocator asserts zero live engine allocations at teardown.
  */
 import { execFile } from "node:child_process";
@@ -24,14 +24,14 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { compile } from "@scriptc/compiler";
+import { compile } from "@js-rust/compiler";
 import { C_STATIC_SIZE_LIMIT } from "./native-size-budgets.js";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests");
-const sanitize = process.env["SCRIPTC_SAN"] === "1";
-const platformTest = process.env["SCRIPTC_PORTABLE_ONLY"] === "1" ? test.skip : test;
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests");
+const sanitize = process.env["JS_RUST_SAN"] === "1";
+const platformTest = process.env["JS_RUST_PORTABLE_ONLY"] === "1" ? test.skip : test;
 
 interface RunResult {
   stdout: string;
@@ -106,7 +106,7 @@ async function compileAndRun(
   }
 }
 
-describe(`island engine (scriptc-only${sanitize ? ", sanitized" : ""})`, () => {
+describe(`island engine (js-rust-only${sanitize ? ", sanitized" : ""})`, () => {
   test("island throw is caught by static try/catch and execution recovers", async () => {
     const r = await compileAndRun(
       "catchable",
@@ -250,7 +250,7 @@ main();
     // The island's JS_SetHostPromiseRejectionTracker ledger joins the
     // static promise ledger's report — same line shape ("Unhandled promise
     // rejection: <String(reason)>", an Error reason rendering name:
-    // message), same exit code 1. scriptc-only: Node's stderr for this
+    // message), same exit code 1. js-rust-only: Node's stderr for this
     // wears ERR_UNHANDLED_REJECTION clothing; the LINE is ours to pin.
     // The async main gives the program a loop turn (a program with no
     // async/timers/embedded modules never runs the loop, and its island
@@ -393,7 +393,7 @@ console.log(greet("world"), 6 * 7);
 
   /* ── the `any` boundary (validated exits) ─────────────────────────────
    * Node never checks an `as`, so LYING casts cannot be differential:
-   * scriptc throws a catchable TypeError (the same trust-but-verify rule
+   * js-rust throws a catchable TypeError (the same trust-but-verify rule
    * as the dyn boundary — SEMANTICS.md documents both under the headline
    * divergence). Valid casts live in the corpus (760–764). */
 
@@ -508,7 +508,7 @@ main();
   });
 
   test("composites cross the boundary as deep copies (the documented aliasing divergence)", async () => {
-    // In Node `const d: any = point` aliases; scriptc deep-copies at the
+    // In Node `const d: any = point` aliases; js-rust deep-copies at the
     // boundary (SEMANTICS.md). This is exactly the case that cannot be a
     // differential test — pinned here so the divergence stays deliberate.
     const r = await compileAndRun(
@@ -590,7 +590,7 @@ try {
 
   /* ── dynamic import of the program's OWN modules ──────────────────────
    * Value results and evaluation order are differential (corpus
-   * 2050–2052); what lives here is the deliberately scriptc-only half:
+   * 2050–2052); what lives here is the deliberately js-rust-only half:
    * exports with no island representation cross as TRAP functions (Node's
    * namespace holds the real class — divergence 700), and the namespace
    * is a SNAPSHOT taken when the import resolves where Node's bindings

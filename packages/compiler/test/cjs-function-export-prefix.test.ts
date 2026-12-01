@@ -8,7 +8,7 @@ import { compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 
 test.each(["dev", "release"] as const)("Rust %s preserves a CommonJS function exported before its require bindings", async optimization => {
   const entry = resolve("tests/corpus/3415-cjs-function-export-prefix/main.cjs");
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-cjs-function-prefix-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-cjs-function-prefix-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code).toBe(0);
@@ -23,7 +23,7 @@ test.each(["dev", "release"] as const)("Rust %s preserves a CommonJS function ex
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);

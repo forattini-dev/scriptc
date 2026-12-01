@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze, compile } from "../src/index.js";
 
 function coverageOf(entrySource: string, librarySource?: string, target: "node24" | "bun" = "node24") {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-type-only-graph-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-type-only-graph-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(join(dir, "package.json"), '{"type":"module"}');
@@ -36,7 +36,7 @@ test("type-only runtime graph retains checker errors in the importing file", () 
   const coverage = coverageOf('import type { Shape } from "./library.ts"; const value: Shape = { label: 3 };');
   expect(coverage.preflightFailed).toBe(true);
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC0001", message: expect.stringContaining("not assignable") }),
+    expect.objectContaining({ code: "JSR0001", message: expect.stringContaining("not assignable") }),
   ]);
 });
 
@@ -55,7 +55,7 @@ test("type-only runtime graph retains checker errors inside an erased module", (
     'export interface Shape { label: string } const invalid: number = "wrong";');
   expect(coverage.preflightFailed).toBe(true);
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC0001", message: expect.stringContaining("not assignable") }),
+    expect.objectContaining({ code: "JSR0001", message: expect.stringContaining("not assignable") }),
   ]);
 });
 
@@ -74,7 +74,7 @@ test.each([
 ])("type-only runtime graph preserves runtime refusal for %s", source => {
   const coverage = coverageOf(source, 'import "node:inspector"; export interface Shape { label: string } export const value = 7;');
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC1010", message: expect.stringContaining("inspector") }),
+    expect.objectContaining({ code: "JSR1010", message: expect.stringContaining("inspector") }),
   ]);
 });
 
@@ -83,7 +83,7 @@ test.each([
   "tests/corpus/3337-type-only-link-graph/main.ts",
   "tests/fixtures/type-only-npm-graph/main.ts",
 ])("Rust compiles %s without an engine", async fixture => {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-type-only-native-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-type-only-native-"));
   try {
     const result = await compile(resolve(fixture), {
       backend: "rust", allowEngine: false, npmStatic: "auto", outDir: dir, outPath: join(dir, "program"),

@@ -16,10 +16,10 @@
  *                          host returns riding i32/u32 back into compiled
  *                          code, re-registration routing to the new
  *                          context, and a NULL-fn clear followed by a
- *                          call: the SC4025 structured trap, exactly
+ *                          call: the JSR4025 structured trap, exactly
  *                          once, naming the entry the host called
  *   CB2 unregistered call  a channel the host never registered traps
- *                          SC4025 through the sink (default text names
+ *                          JSR4025 through the sink (default text names
  *                          the channel; fields=3 — no remediation on a
  *                          teachings-free profile) and poisons the
  *                          instance: the next entry aborts
@@ -27,15 +27,15 @@
  *   CB4 symbols + audit    prefix-carrying external definitions equal the
  *                          declared set exactly (the register symbol
  *                          included); the ambient audit holds
- *   CB5 teaching overlay   SC4025 joins the runtime detected-trap family:
+ *   CB5 teaching overlay   JSR4025 joins the runtime detected-trap family:
  *                          a teachings-declared profile overlays its text
  *                          and remediation (fields=4) through the
  *                          existing overlay table
- *   CB6 refusals           SC4024 — a call of a program-authored
+ *   CB6 refusals           JSR4024 — a call of a program-authored
  *                          signature-only ambient function the profile's
  *                          channels cannot serve (undeclared name, or a
  *                          TypeScript signature off the declared
- *                          classes), decorated with the profile's SC4024
+ *                          classes), decorated with the profile's JSR4024
  *                          teaching; a callback-free profile keeps the
  *                          ambient ReferenceError lowering (the standing
  *                          guarantee), and an unused declared channel is
@@ -47,7 +47,7 @@
  *                          refuse because they cannot cover the host ABI's
  *                          whole domain, and unsupported program-authored
  *                          ambient shapes refuse instead of disappearing
- *                          (SC4001 profile shapes live in library-profile.test.ts)
+ *                          (JSR4001 profile shapes live in library-profile.test.ts)
  *   CB7 composition        a runtime-localized AND thread-instanced
  *                          archive with channels: two embedder threads
  *                          register different contexts, chunks route to
@@ -56,7 +56,7 @@
  *                          once while B streams through and after the
  *                          window; the localized external surface is
  *                          exactly the declared set
- *   CB8 callback re-entry  every ABI entry is rejected as SC4026 while a
+ *   CB8 callback re-entry  every ABI entry is rejected as JSR4026 while a
  *                          host callback is active; the attempted INNER
  *                          symbol wins, the original sink sees it, pure
  *                          registration retains its post-poison behavior,
@@ -67,18 +67,18 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { compileLibrary } from "@scriptc/compiler";
+import { compileLibrary } from "@js-rust/compiler";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const fixtureDir = join(repoRoot, "tests/library-mode/callbacks");
-const platformTest = process.env["SCRIPTC_PORTABLE_ONLY"] === "1" ? test.skip : test;
+const platformTest = process.env["JS_RUST_PORTABLE_ONLY"] === "1" ? test.skip : test;
 const localizationTest =
-  process.env["SCRIPTC_PORTABLE_ONLY"] === "1" ||
+  process.env["JS_RUST_PORTABLE_ONLY"] === "1" ||
   !(process.platform === "darwin" || process.platform === "linux" || process.platform === "win32")
     ? test.skip
     : platformTest;
-const flavor = process.env["SCRIPTC_SAN"] === "1" ? "san" : "plain";
-const cacheDir = join(repoRoot, "node_modules/.cache/scriptc-tests/library-callbacks", flavor);
+const flavor = process.env["JS_RUST_SAN"] === "1" ? "san" : "plain";
+const cacheDir = join(repoRoot, "node_modules/.cache/js-rust-tests/library-callbacks", flavor);
 
 type Emission = "llvm" | "c";
 const EMISSIONS: Emission[] = ["llvm", "c"];
@@ -179,7 +179,7 @@ function runProbe(bin: string, args: string[] = []): { stdout: string; status: n
   const r = spawnSync(bin, args, {
     encoding: "utf8",
     timeout: 60_000,
-    env: process.env["SCRIPTC_SAN"] === "1" || bin.includes("-san/")
+    env: process.env["JS_RUST_SAN"] === "1" || bin.includes("-san/")
       ? { ...process.env, ASAN_OPTIONS: "detect_leaks=0" }
       : undefined,
   });
@@ -228,9 +228,9 @@ log_b: 1 chunk(s), thread_ok=1
   seq=0 len=3 bytes=A9!
 reg emitChunk clear: 0
 sink[1]:
-text=[scriptc: library callback 'emitChunk' invoked before registration
+text=[js-rust: library callback 'emitChunk' invoked before registration
 ]
-code=[SC4025]
+code=[JSR4025]
 symbol=[cb_stream]
 fields=3 text_printable=1
 addr: nonzero
@@ -239,9 +239,9 @@ survived, sink_calls=1
 
 const ORPHAN_EXPECTED = `callbacks ready
 sink[1]:
-text=[scriptc: library callback 'orphan' invoked before registration
+text=[js-rust: library callback 'orphan' invoked before registration
 ]
-code=[SC4025]
+code=[JSR4025]
 symbol=[cb_poke_orphan]
 fields=3 text_printable=1
 addr: nonzero
@@ -263,12 +263,12 @@ const REENTRY_SYMBOLS: Record<string, string> = {
 };
 
 function reentryExpected(symbol: string, overlay = false): string {
-  const text = overlay ? "return from the callback before calling the library" : `scriptc: library entry '${symbol}' invoked from a host callback\n`;
+  const text = overlay ? "return from the callback before calling the library" : `js-rust: library entry '${symbol}' invoked from a host callback\n`;
   const remediation = overlay ? "schedule the operation for a later host-loop turn" : undefined;
   return `callbacks ready
 sink[1]:
 text=[${text}]
-code=[SC4026]
+code=[JSR4026]
 symbol=[${symbol}]
 ${remediation === undefined ? "" : `remediation=[${remediation}]\n`}fields=${overlay ? 4 : 3} text_printable=1
 addr: nonzero
@@ -298,7 +298,7 @@ describe.each(EMISSIONS)("library host callbacks, %s emission", (emission) => {
     }
   });
 
-  platformTest("CB2: an unregistered channel traps SC4025 and poisons the instance", async () => {
+  platformTest("CB2: an unregistered channel traps JSR4025 and poisons the instance", async () => {
     const { archive, outDir } = await buildLibrary(emission);
     const probe = buildProbe("probe.c", archive, outDir, { pthread: true });
     // The sink's longjmp survives the trap; the poisoned instance then
@@ -317,12 +317,12 @@ describe.each(EMISSIONS)("library host callbacks, %s emission", (emission) => {
     expect(run.stdout).toBe("callbacks ready\n");
   });
 
-  platformTest("CB5: SC4025 rides the teaching overlay table", async () => {
+  platformTest("CB5: JSR4025 rides the teaching overlay table", async () => {
     const { archive, outDir } = await buildLibrary(emission, {
       tag: "teach",
       determinism: {
-        teachings: { SC4025: "register every channel before starting an operation" },
-        remediations: { SC4025: "call cb_set_callback for the named channel" },
+        teachings: { JSR4025: "register every channel before starting an operation" },
+        remediations: { JSR4025: "call cb_set_callback for the named channel" },
       },
     });
     const probe = buildProbe("probe.c", archive, outDir, { pthread: true });
@@ -331,7 +331,7 @@ describe.each(EMISSIONS)("library host callbacks, %s emission", (emission) => {
     expect(run.stdout).toBe(`callbacks ready
 sink[1]:
 text=[register every channel before starting an operation]
-code=[SC4025]
+code=[JSR4025]
 symbol=[cb_poke_orphan]
 remediation=[call cb_set_callback for the named channel]
 fields=4 text_printable=1
@@ -340,7 +340,7 @@ survived, sink_calls=1
 `);
   });
 
-  platformTest("CB8: callback-time entries trap SC4026 before mutation and poison the instance", async () => {
+  platformTest("CB8: callback-time entries trap JSR4026 before mutation and poison the instance", async () => {
     const { archive, outDir } = await buildLibrary(emission, { tag: "reentry" });
     const probe = buildProbe("probe.c", archive, outDir, { pthread: true });
     for (const [mode, symbol] of Object.entries(REENTRY_SYMBOLS)) {
@@ -351,12 +351,12 @@ survived, sink_calls=1
     }
   });
 
-  platformTest("CB8: SC4026 rides the teaching overlay table with its inner symbol", async () => {
+  platformTest("CB8: JSR4026 rides the teaching overlay table with its inner symbol", async () => {
     const { archive, outDir } = await buildLibrary(emission, {
       tag: "reentry-teach",
       determinism: {
-        teachings: { SC4026: "return from the callback before calling the library" },
-        remediations: { SC4026: "schedule the operation for a later host-loop turn" },
+        teachings: { JSR4026: "return from the callback before calling the library" },
+        remediations: { JSR4026: "schedule the operation for a later host-loop turn" },
       },
     });
     const probe = buildProbe("probe.c", archive, outDir, { pthread: true });
@@ -365,25 +365,25 @@ survived, sink_calls=1
     expect(run.stdout).toBe(reentryExpected("cb_reset_results", true));
   });
 
-  test("CB6: an undeclared host-callback reference refuses SC4024 with the profile teaching", async () => {
+  test("CB6: an undeclared host-callback reference refuses JSR4024 with the profile teaching", async () => {
     const diags = await buildRefusal(emission, {
       tag: "undeclared",
       entry: "lib_undeclared.ts",
-      determinism: { teachings: { SC4024: "channels are declared in the embedder profile" } },
+      determinism: { teachings: { JSR4024: "channels are declared in the embedder profile" } },
     });
-    expect(diags.map((d) => d.code)).toEqual(["SC4024"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4024"]);
     expect(diags[0]!.message).toContain("library callback 'sneaky'");
     expect(diags[0]!.message).toContain("declares no callback channel");
     expect(diags[0]!.note).toContain("channels are declared in the embedder profile");
   });
 
-  test("CB6: an undeclared callback in a project .d.ts also refuses SC4024", async () => {
+  test("CB6: an undeclared callback in a project .d.ts also refuses JSR4024", async () => {
     const diags = await buildRefusal(emission, {
       tag: "undeclared-project-dts",
       entry: "lib_undeclared_project_dts.ts",
-      determinism: { teachings: { SC4024: "channels are declared in the embedder profile" } },
+      determinism: { teachings: { JSR4024: "channels are declared in the embedder profile" } },
     });
-    expect(diags.map((d) => d.code)).toEqual(["SC4024"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4024"]);
     expect(diags[0]!.message).toContain("library callback 'sneaky'");
     expect(diags[0]!.message).toContain("declares no callback channel");
     expect(diags[0]!.note).toContain("channels are declared in the embedder profile");
@@ -394,7 +394,7 @@ survived, sink_calls=1
       tag: "narrow-returns",
       profileFile: "profile_narrow_returns.json",
     });
-    expect(diags.map((d) => d.code)).toEqual(["SC4024", "SC4024"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4024", "JSR4024"]);
     expect(diags[0]!.message).toContain("library callback 'answerBool'");
     expect(diags[0]!.message).toContain("return type is 'true'");
     expect(diags[0]!.message).toContain("may supply any boolean");
@@ -403,16 +403,16 @@ survived, sink_calls=1
     expect(diags[1]!.message).toContain("may supply any number");
   });
 
-  test("CB6: a declaration off the channel's classes refuses SC4024", async () => {
+  test("CB6: a declaration off the channel's classes refuses JSR4024", async () => {
     const diags = await buildRefusal(emission, { tag: "mismatch", entry: "lib_mismatch.ts" });
-    expect(diags.map((d) => d.code)).toEqual(["SC4024"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4024"]);
     expect(diags[0]!.message).toContain("library callback 'emitChunk'");
     expect(diags[0]!.message).toContain("does not fit profile class 'bytes'");
   });
 
-  test("CB6: a called function-valued ambient refuses SC4024 instead of disappearing", async () => {
+  test("CB6: a called function-valued ambient refuses JSR4024 instead of disappearing", async () => {
     const diags = await buildRefusal(emission, { tag: "ambient-const", entry: "lib_ambient_const.ts" });
-    expect(diags.map((d) => d.code)).toEqual(["SC4024"]);
+    expect(diags.map((d) => d.code)).toEqual(["JSR4024"]);
     expect(diags[0]!.message).toContain("library callback 'orphan'");
     expect(diags[0]!.message).toContain("does not resolve exclusively to signature-only function declarations");
   });
@@ -421,7 +421,7 @@ survived, sink_calls=1
     // The standing guarantee's behavioral half: without a callbacks
     // section the same signature-only declaration keeps Node's
     // ReferenceError semantics — the call throws, and the escaped
-    // exception reaches the sink as SC4013, never SC4024/SC4025.
+    // exception reaches the sink as JSR4013, never JSR4024/JSR4025.
     const { archive, outDir } = await buildLibrary(emission, {
       tag: "no-callbacks",
       entry: "lib_undeclared.ts",
@@ -433,7 +433,7 @@ survived, sink_calls=1
     expect(run.signal).toBeNull();
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(`sink[1]:
-code=[SC4013]
+code=[JSR4013]
 symbol=[cb_stream]
 text has ReferenceError: 1
 survived, sink_calls=1
@@ -498,7 +498,7 @@ A: r1=13 r2=0 chunks=3 thread_ok=1 sink_calls=1
   seq=0 len=3 bytes=A2!
   seq=1 len=3 bytes=B3!
   seq=2 len=3 bytes=C4!
-  sink code=SC4025 symbol=cbt_poke_orphan ctx_ok=1
+  sink code=JSR4025 symbol=cbt_poke_orphan ctx_ok=1
 B: r1=31 r2=6 chunks=4 thread_ok=1 sink_calls=0
   seq=0 len=3 bytes=A5!
   seq=1 len=3 bytes=B6!
@@ -524,7 +524,7 @@ B: r1=31 r2=6 chunks=4 thread_ok=1 sink_calls=0
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(`callbacks ready
 callbacks ready
-A: result=0 chunks=0 thread_ok=1 sink_calls=1 code=SC4026 symbol=cbt_stream ctx_ok=1
+A: result=0 chunks=0 thread_ok=1 sink_calls=1 code=JSR4026 symbol=cbt_stream ctx_ok=1
 B: result=5 chunks=1 thread_ok=1 sink_calls=0
 `);
   });

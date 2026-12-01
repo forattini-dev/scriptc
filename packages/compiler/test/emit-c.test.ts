@@ -14,7 +14,7 @@ const execFileAsync = promisify(execFile);
 
 async function emitCompileRun(mod: IrModule, sanitize = true): Promise<string> {
   expect(validateModule(mod)).toEqual([]);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-emit-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-emit-"));
   const cPath = join(dir, "program.c");
   await writeFile(cPath, emitCModule(mod));
   const outPath = join(dir, "program");

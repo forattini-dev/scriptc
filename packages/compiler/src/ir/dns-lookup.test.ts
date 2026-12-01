@@ -45,7 +45,7 @@ test.each(["dns.promises.lookup", "dns.lookupAsync"] as const)("%s validates as 
   expect(nativeModuleBackendDiagnostics(module, "rust")).toEqual([]);
   for (const backend of ["c", "llvm"] as const) {
     expect(nativeModuleBackendDiagnostics(module, backend)).toEqual([{
-      code: "SC3001", loc, message: `the ${backend} backend does not support native ${fn} yet; use --backend rust`,
+      code: "JSR3001", loc, message: `the ${backend} backend does not support native ${fn} yet; use --backend rust`,
     }]);
   }
   expect(validateModule({ ...module, unions: [{ ...union, arms: [STRING, F64] }] })

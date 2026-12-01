@@ -195,7 +195,7 @@ import { lowerFreshArrayMapExpecting } from "./lower-fresh-array-map.js";
     // stance intoIndexValueSlot documents; SEMANTICS.md). Bare
     // undefined/null literals store the dyn unit values. Types outside the
     // dyn's domain (bytes, classes, Maps, ...) fall through to
-    // requireExactShape's SC1101 fence.
+    // requireExactShape's JSR1101 fence.
     // A promise flowing into a VOID-promise slot (an inferred
     // Promise<never> return holding a `return Promise.reject(value)` the
     // dyn arm typed promise<dyn>): awaiting through the slot ignores the
@@ -238,7 +238,7 @@ import { lowerFreshArrayMapExpecting } from "./lower-fresh-array-map.js";
     // slot's type throws a catchable TypeError instead of misreading the
     // payload. Only dynCheck's own domain (JSON-representable types,
     // undefined-armed unions of those, bytes<u8>, the %Error root)
-    // converts; everything else keeps requireExactShape's SC1100 fence.
+    // converts; everything else keeps requireExactShape's JSR1100 fence.
     if (expr.type.kind === "dyn" && expected.kind !== "dyn") {
       const undefArmedOk =
         expected.kind === "union" &&
@@ -399,7 +399,7 @@ import { lowerFreshArrayMapExpecting } from "./lower-fresh-array-map.js";
     if (expr.type.kind === "union") {
       // A DIFFERENT union flowing into this slot: re-tag at runtime when
       // every arm maps (unionRetagHelper); anything unmappable falls
-      // through to requireExactShape's SC2003.
+      // through to requireExactShape's JSR2003.
       const helper = lowerer.unionRetagHelper(expr.type.unionId, expected.unionId, expr.loc);
       if (helper) {
         return { kind: "call", callee: helper, args: [expr], type: expected, loc: expr.loc };
@@ -512,7 +512,7 @@ import { lowerFreshArrayMapExpecting } from "./lower-fresh-array-map.js";
 
   /** THE coercion path for values flowing into a typed slot: union arms
    * wrap implicitly (coerceToExpected), then the exact-type fence runs
-   * (SC2002 for record shapes, SC2003 for unions). Every slot-directed
+   * (JSR2002 for record shapes, JSR2003 for unions). Every slot-directed
    * lowering goes through here (via lowerExprExpecting) or calls this
    * directly when the expression was already lowered. */
   export function coerceInto(lowerer: Lowerer, node: ts.Node, expr: IrExpr, expected: IrType): IrExpr {
@@ -569,7 +569,7 @@ import { lowerFreshArrayMapExpecting } from "./lower-fresh-array-map.js";
       const unit = lowerer.provenUnitAnyOf(node, e.value);
       if (unit !== null) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           node,
           `an 'any' value that is always ${unit} flowing into a '${lowerer.fmt(expected)}' slot (nothing in the program gives this value another shape, and the island boundary's validated exit refuses ${unit} — every run would throw a TypeError where Node proceeds silently)`,
           `give the binding a value other than ${unit} before this use, or keep the slot's type 'any'`,
@@ -695,7 +695,7 @@ import { lowerFreshArrayMapExpecting } from "./lower-fresh-array-map.js";
       if (familyArms.length > 1 && familyFnOfValue(lowerer, node) !== null) {
         // Two family arms cannot be told apart by the value: picking one would compile the body against the other
         // family's argument types (the constraint rule familyIdOf keeps).
-        lowerer.unsupported("SC1090", node, "a generic function value flowing into a union with more than one generic arm (annotate the destination with the one signature it fills)");
+        lowerer.unsupported("JSR1090", node, "a generic function value flowing into a union with more than one generic arm (annotate the destination with the one signature it fills)");
       }
       if (familyArm?.kind === "genericFunc") {
         const fn = familyFnOfValue(lowerer, node);
@@ -804,7 +804,7 @@ import { lowerFreshArrayMapExpecting } from "./lower-fresh-array-map.js";
     }
     if (!lowerer.dynConvertible(value.type)) {
       lowerer.unsupported(
-        "SC1100",
+        "JSR1100",
         node,
         `storing '${lowerer.fmt(value.type)}' values under an 'unknown'-valued index signature (only numbers, strings, booleans, and JSON-safe records/arrays/unions convert)`,
       );

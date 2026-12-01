@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust dynamic addition matches JavaScript numeric and string addition", async () => {
   const fixture = resolve("tests/corpus/1595-js-island-gap/main.js");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-island-add-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-island-add-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -28,7 +28,7 @@ test("Rust dynamic addition matches JavaScript numeric and string addition", asy
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

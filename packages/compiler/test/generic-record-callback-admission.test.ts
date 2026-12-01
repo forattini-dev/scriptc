@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function coverageOf(source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-generic-callback-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-generic-callback-"));
   try {
     const entry = join(dir, "main.ts");
     writeFileSync(entry, source + "\nexport {};\n");
@@ -42,7 +42,7 @@ read({ flag: { kind: "boolean" }, value: { kind: "value", coerce: (raw: string) 
 `);
   expect(coverage.preflightFailed).toBe(false);
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC1090", message: expect.stringContaining("spec.coerce") }),
+    expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("spec.coerce") }),
   ]);
 });
 
@@ -59,6 +59,6 @@ read(pick(false));
 `);
   expect(coverage.preflightFailed).toBe(false);
   expect(coverage.diagnostics).toEqual([
-    expect.objectContaining({ code: "SC1090", message: expect.stringContaining("spec.coerce") }),
+    expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("spec.coerce") }),
   ]);
 });

@@ -7835,7 +7835,7 @@
    ],
    "diags": [
     {
-     "code": "SC1010",
+     "code": "JSR1010",
      "message": "the 'bun:sqlite' module (a Bun runtime module — compile with --target bun, where its uses trap at runtime instead of failing the build) is not supported yet",
      "loc": {
       "file": "<repo>/tests/corpus/2965-bun-sqlite-island/db.ts",

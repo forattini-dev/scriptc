@@ -14,7 +14,7 @@ fn windows_child_kill_terminates_owned_processes_and_reports_the_requested_signa
                 .with(|children| children.borrow_mut().retain(|child| !child.ptr_eq(&self.0)));
         }
     }
-    let executable = std::env::var("SCRIPTC_NODE_ORACLE").unwrap_or_else(|_| "node".to_owned());
+    let executable = std::env::var("JS_RUST_NODE_ORACLE").unwrap_or_else(|_| "node".to_owned());
     for numeric in [false, true] {
         let _deadline = loop_deadline(3_000.0);
         let child = child_spawn_options(

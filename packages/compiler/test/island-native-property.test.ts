@@ -15,7 +15,7 @@ function field(value: unknown, key: string): unknown {
 
 test("native property reads keep the checked byte exit without marshaling its copy back", async () => {
   const entry = resolve(import.meta.dirname, "../../../tests/corpus/3155-island-native-property-reads/main.ts");
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-island-native-property-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-island-native-property-"));
   try {
     const result = await compile(entry, {
       outDir: directory, outPath: join(directory, "program"),

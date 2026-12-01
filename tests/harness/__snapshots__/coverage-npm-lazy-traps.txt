@@ -1,4 +1,4 @@
-scriptc coverage tests/fixtures/npm/cases/lazy-traps/main.ts
+js-rust coverage tests/fixtures/npm/cases/lazy-traps/main.ts
 
   backend rust; JavaScript engine v8; external FFI no
 

@@ -1,9 +1,9 @@
 'use strict'
 
 const util = require('node:util')
-const direct = util.debuglog('scriptc-disabled-fixture')
+const direct = util.debuglog('js-rust-disabled-fixture')
 const { debuglog } = require('node:util')
-const destructured = debuglog('scriptc-disabled-fixture-two')
+const destructured = debuglog('js-rust-disabled-fixture-two')
 
 console.log(typeof direct, direct.enabled)
 console.log(typeof destructured, destructured.enabled)

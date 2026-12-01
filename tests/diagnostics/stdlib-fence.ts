@@ -1,7 +1,7 @@
 // The lib-fence battery: everything here TYPECHECKS against the real
 // standard library (es2023) — the old minimal-ambient world rejected most
 // of it with "Cannot find name" — and every statement must terminate in a
-// clean lowering diagnostic (SC2020 for surface with no lowering, a
+// clean lowering diagnostic (JSR2020 for surface with no lowering, a
 // specific fence otherwise). Never an ICE, never a silent mis-lowering.
 
 // Globals as values and calls. (Symbol(desc) itself LOWERS now — the

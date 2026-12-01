@@ -26,12 +26,12 @@ export function lowerBuiltinErrorConstruction(
   blame: ts.Node,
 ): IrExpr {
   if (args.length > 2) {
-    L.unsupported("SC1090", args[2] ?? blame, "Error constructor arguments after options");
+    L.unsupported("JSR1090", args[2] ?? blame, "Error constructor arguments after options");
   }
   if (args.length === 2) {
     const options = args[1]!;
     if (!ts.isObjectLiteralExpression(options)) {
-      L.unsupported("SC1090", options, "Error constructor options that are not an inline { cause: value } literal");
+      L.unsupported("JSR1090", options, "Error constructor options that are not an inline { cause: value } literal");
     }
     let causeNode: ts.Expression | null = null;
     for (const property of options.properties) {
@@ -46,7 +46,7 @@ export function lowerBuiltinErrorConstruction(
         causeNode = property.name;
         continue;
       }
-      L.unsupported("SC1090", property, "Error constructor option other than a plain 'cause' property");
+      L.unsupported("JSR1090", property, "Error constructor option other than a plain 'cause' property");
     }
     if (causeNode !== null) return errorWithCause(L, args[0]!, causeNode, className, loc);
   }

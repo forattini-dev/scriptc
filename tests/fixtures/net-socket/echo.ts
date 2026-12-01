@@ -12,4 +12,4 @@ socket.once("close", function (this: Socket, hadError: boolean) {
   console.log("closed", this === socket, hadError);
 });
 socket.once("error", () => console.log("error"));
-socket.connect(Number(process.env.SCRIPTC_TEST_PORT), "127.0.0.1");
+socket.connect(Number(process.env.JS_RUST_TEST_PORT), "127.0.0.1");

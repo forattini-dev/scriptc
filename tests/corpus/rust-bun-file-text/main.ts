@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const root = mkdtempSync(join(tmpdir(), "scriptc-bun-text-"));
+const root = mkdtempSync(join(tmpdir(), "js-rust-bun-text-"));
 const path = join(root, "ação.txt");
 async function decoding(): Promise<void> {
   writeFileSync(path, "ação🚀\n");

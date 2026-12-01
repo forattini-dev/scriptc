@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function analyzeSource(source: string) {
-  const dir = mkdtempSync(join(tmpdir(), "scriptc-context-service-"));
+  const dir = mkdtempSync(join(tmpdir(), "js-rust-context-service-"));
   try {
     symlinkSync(resolve(import.meta.dirname, "../../../node_modules"), join(dir, "node_modules"), "dir");
     const entry = join(dir, "main.ts");

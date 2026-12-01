@@ -1,5 +1,5 @@
 // @rust-only
-// better-sqlite3 is a C++ addon that scriptc provides natively on its SQLite.
+// better-sqlite3 is a C++ addon that js-rust provides natively on its SQLite.
 // expected.stdout was recorded from Node 24.15.0 with the official
 // better-sqlite3 12.8.0 prebuilt addon (the corpus cannot ship the addon).
 async function main(): Promise<void> {

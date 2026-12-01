@@ -847,10 +847,10 @@ impl Lowerer<'_> {
             .rev()
             .find_map(|scope| scope.get(&symbol))
             .cloned();
-        if source.is_none() && std::env::var_os("SCRIPTC_TRACE_BINDINGS").is_some() {
+        if source.is_none() && std::env::var_os("JS_RUST_TRACE_BINDINGS").is_some() {
             let info = self.checker.sym(source_frontend::prelude::SymbolId(symbol));
             eprintln!(
-                "scriptc: unlowered binding symbol={symbol} name={} value_file={:?} flags={:?} declarations={:?} module={:?}",
+                "js-rust: unlowered binding symbol={symbol} name={} value_file={:?} flags={:?} declarations={:?} module={:?}",
                 info.name,
                 (!info.value_declaration.is_nil()).then(|| {
                     source_file_info(source_frontend::prelude::get_source_file_of_node(
@@ -1554,9 +1554,9 @@ impl Lowerer<'_> {
         let name = format!("lambda{}", self.next_closure);
         self.next_closure += 1;
         if let Some(js_name) = function_properties::js_function_name(node) {
-            if std::env::var_os("SCRIPTC_TRACE_FUNCTION_NAMES").is_some() {
+            if std::env::var_os("JS_RUST_TRACE_FUNCTION_NAMES").is_some() {
                 eprintln!(
-                    "scriptc: closure {name} {:?} parent {:?} named {js_name:?}",
+                    "js-rust: closure {name} {:?} parent {:?} named {js_name:?}",
                     node.kind(),
                     node.parent().kind()
                 );
@@ -2260,9 +2260,9 @@ impl Lowerer<'_> {
         {
             callee = self.coerce(callee, Type::Dyn, target)?;
         }
-        if std::env::var_os("SCRIPTC_TRACE_CALL_VALUES").is_some() {
+        if std::env::var_os("JS_RUST_TRACE_CALL_VALUES").is_some() {
             eprintln!(
-                "scriptc: call value {}:{}..{} target={:?} callee={:?}",
+                "js-rust: call value {}:{}..{} target={:?} callee={:?}",
                 self.file,
                 node.pos(),
                 node.end(),
@@ -2646,7 +2646,7 @@ mod tests {
                     .canonicalize()
                     .unwrap();
                 let work = tempfile::Builder::new()
-                    .prefix("scriptc-self-assignment-")
+                    .prefix("js-rust-self-assignment-")
                     .tempdir()
                     .unwrap();
                 let error = match crate::frontend::lower(&input, work.path(), None, false) {
@@ -2679,7 +2679,7 @@ mod tests {
                 for entry in ["main.mts", "leak.mts"] {
                     let input = std::fs::canonicalize(root.join(entry)).unwrap();
                     let work = tempfile::Builder::new()
-                        .prefix("scriptc-native-")
+                        .prefix("js-rust-native-")
                         .tempdir()
                         .unwrap();
                     let module = crate::frontend::lower(&input, work.path(), Some(&project), false)

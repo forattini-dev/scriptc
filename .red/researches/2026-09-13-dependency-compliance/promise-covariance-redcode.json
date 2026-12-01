@@ -52,7 +52,7 @@
   },
   "attempts": [
     {
-      "directory": "/tmp/scriptc-redcode-promise-20260913",
+      "directory": "/tmp/js-rust-redcode-promise-20260913",
       "compiler": "current",
       "status": "resource-limit-termination",
       "cpuQuota": "100%",
@@ -60,10 +60,10 @@
       "memoryMax": "6G",
       "binaryProduced": false,
       "terminalDiagnosticCount": null,
-      "journal": "Started run-u1723.service - /usr/bin/timeout --signal=TERM --kill-after=10s 600s node --import ./node_modules/tsx/dist/loader.mjs /tmp/scriptc-redcode-promise-20260913/worker.mjs.\nrun-u1723.service: systemd-oomd killed 4 process(es) in this unit.\nrun-u1723.service: Main process exited, code=killed, status=9/KILL\nrun-u1723.service: Failed with result 'oom-kill'.\nrun-u1723.service: Consumed 58.244s CPU time, 5.2G memory peak, 0B memory swap peak.\n"
+      "journal": "Started run-u1723.service - /usr/bin/timeout --signal=TERM --kill-after=10s 600s node --import ./node_modules/tsx/dist/loader.mjs /tmp/js-rust-redcode-promise-20260913/worker.mjs.\nrun-u1723.service: systemd-oomd killed 4 process(es) in this unit.\nrun-u1723.service: Main process exited, code=killed, status=9/KILL\nrun-u1723.service: Failed with result 'oom-kill'.\nrun-u1723.service: Consumed 58.244s CPU time, 5.2G memory peak, 0B memory swap peak.\n"
     },
     {
-      "directory": "/tmp/scriptc-redcode-promise-20260913b",
+      "directory": "/tmp/js-rust-redcode-promise-20260913b",
       "compiler": "current",
       "status": "resource-limit-termination",
       "cpuQuota": "100%",
@@ -71,10 +71,10 @@
       "memoryMax": "8G",
       "binaryProduced": false,
       "terminalDiagnosticCount": null,
-      "journal": "Started run-u1724.service - /usr/bin/timeout --signal=TERM --kill-after=10s 600s node --import ./node_modules/tsx/dist/loader.mjs /tmp/scriptc-redcode-promise-20260913b/worker.mjs.\nrun-u1724.service: systemd-oomd killed some process(es) in this unit.\nrun-u1724.service: Main process exited, code=killed, status=9/KILL\nrun-u1724.service: Failed with result 'oom-kill'.\nrun-u1724.service: Consumed 1min 35.299s CPU time, 7.3G memory peak, 0B memory swap peak.\n"
+      "journal": "Started run-u1724.service - /usr/bin/timeout --signal=TERM --kill-after=10s 600s node --import ./node_modules/tsx/dist/loader.mjs /tmp/js-rust-redcode-promise-20260913b/worker.mjs.\nrun-u1724.service: systemd-oomd killed some process(es) in this unit.\nrun-u1724.service: Main process exited, code=killed, status=9/KILL\nrun-u1724.service: Failed with result 'oom-kill'.\nrun-u1724.service: Consumed 1min 35.299s CPU time, 7.3G memory peak, 0B memory swap peak.\n"
     },
     {
-      "directory": "/tmp/scriptc-redcode-promise-baseline-20260913",
+      "directory": "/tmp/js-rust-redcode-promise-baseline-20260913",
       "compiler": "baseline",
       "status": "resource-limit-termination",
       "cpuQuota": "100%",
@@ -82,7 +82,7 @@
       "memoryMax": "8G",
       "binaryProduced": false,
       "terminalDiagnosticCount": null,
-      "journal": "Started run-u1725.service - /usr/bin/timeout --signal=TERM --kill-after=10s 600s node --import ./node_modules/tsx/dist/loader.mjs /tmp/scriptc-redcode-promise-baseline-20260913/worker.mjs.\nrun-u1725.service: systemd-oomd killed 4 process(es) in this unit.\nrun-u1725.service: Main process exited, code=killed, status=9/KILL\nrun-u1725.service: Failed with result 'oom-kill'.\nrun-u1725.service: Consumed 1min 35.974s CPU time, 3.7M memory peak, 0B memory swap peak.\n"
+      "journal": "Started run-u1725.service - /usr/bin/timeout --signal=TERM --kill-after=10s 600s node --import ./node_modules/tsx/dist/loader.mjs /tmp/js-rust-redcode-promise-baseline-20260913/worker.mjs.\nrun-u1725.service: systemd-oomd killed 4 process(es) in this unit.\nrun-u1725.service: Main process exited, code=killed, status=9/KILL\nrun-u1725.service: Failed with result 'oom-kill'.\nrun-u1725.service: Consumed 1min 35.974s CPU time, 3.7M memory peak, 0B memory swap peak.\n"
     }
   ],
   "conclusion": "The full CLI build was terminated by systemd-oomd on both current source and the preceding commit with identical 7G/8G limits. No new complete diagnostics count or executable was produced. This does not measure runtime performance.",

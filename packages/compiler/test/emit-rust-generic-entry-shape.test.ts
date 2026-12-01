@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 test("Rust reads present and absent fields from a generic function's concrete record", async () => {
   const fixture = resolve("tests/corpus/2855-generic-record-concrete-shape.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-generic-entry-shape-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-generic-entry-shape-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -27,7 +27,7 @@ test("Rust reads present and absent fields from a generic function's concrete re
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [fixture]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

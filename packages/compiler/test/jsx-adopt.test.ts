@@ -8,7 +8,7 @@ import { compile } from "../src/index.js";
 /* The adopted tsconfig "jsx"/"jsxImportSource" widens what RESOLVES and
  * TYPES: .tsx modules join the program graph and typecheck against the
  * project's own JSX surface. The element tree itself keeps its lowering
- * fence (SC1090, named). Two goldens: the JSX-free .tsx module lowers as
+ * fence (JSR1090, named). Two goldens: the JSX-free .tsx module lowers as
  * an ordinary module (rust + c byte-par), and a JSX element fences with
  * the named feature instead of the generic syntax fence. Node has no
  * oracle for .tsx imports (its strip-types lane refuses the extension) —
@@ -32,7 +32,7 @@ function runToExit(file: string, args: string[], env: NodeJS.ProcessEnv = proces
 
 test.each(["rust", "c"] as const)("adopted jsx config lowers JSX-free .tsx modules (%s)", async (backend) => {
   const fixture = resolve("packages/compiler/test/fixtures/jsx-adopts/src/main.ts");
-  const dir = await mkdtemp(join(tmpdir(), `scriptc-jsx-adopts-${backend}-`));
+  const dir = await mkdtemp(join(tmpdir(), `js-rust-jsx-adopts-${backend}-`));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -44,7 +44,7 @@ test.each(["rust", "c"] as const)("adopted jsx config lowers JSX-free .tsx modul
     result.ok ? fixture : result.diagnostics.map((diagnostic) => diagnostic.message).join("; "),
   ).toBe(true);
   if (!result.ok) return;
-  const binary = await runToExit(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+  const binary = await runToExit(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
   expect(binary.exitCode).toBe(0);
   expect(binary.stdout).toBe("a x1, b x2\nc x3\n");
 });
@@ -52,8 +52,8 @@ test.each(["rust", "c"] as const)("adopted jsx config lowers JSX-free .tsx modul
 test("JSX elements fence with the named feature", async () => {
   const fixture = resolve("packages/compiler/test/fixtures/jsx-element-fence/src/main.tsx");
   const result = await compile(fixture, {
-    outDir: await mkdtemp(join(tmpdir(), "scriptc-jsx-fence-")),
-    outPath: join(await mkdtemp(join(tmpdir(), "scriptc-jsx-fence-out-")), "program"),
+    outDir: await mkdtemp(join(tmpdir(), "js-rust-jsx-fence-")),
+    outPath: join(await mkdtemp(join(tmpdir(), "js-rust-jsx-fence-out-")), "program"),
     backend: "rust",
     optimization: "dev",
   });

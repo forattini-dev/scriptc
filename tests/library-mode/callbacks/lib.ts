@@ -4,7 +4,7 @@
 // value depends on work done between emits, so ordering is observable);
 // `askHost` round-trips scalars through host RETURNS (i32/u32 inbound);
 // `pokeOrphan` calls the one channel the probe deliberately never
-// registers (the SC4025 unregistered-call trap path).
+// registers (the JSR4025 unregistered-call trap path).
 declare function emitChunk(chunk: Uint8Array, seq: number): void;
 declare function progress(done: number, total: number): number;
 declare function note(text: string, last: boolean): void;
@@ -46,7 +46,7 @@ export function askHost(x: number): number {
 // The re-entry probe keeps one result borrowed, then enters here with a
 // callback that tries result reset/collect. Its longjmp means this outer
 // buffer can never be returned, while the earlier result proves the inner
-// control entry did not touch the arena before SC4026.
+// control entry did not touch the arena before JSR4026.
 export function buffered(n: number): string {
   const chunk = chunkFor(n, n);
   emitChunk(chunk, n);

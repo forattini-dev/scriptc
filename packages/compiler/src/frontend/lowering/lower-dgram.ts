@@ -48,7 +48,7 @@ function lowerCallbackArg(
 function requireStatementPosition(lowerer: Lowerer, call: ts.CallExpression, what: string): void {
   if (resultIsDiscarded(call)) return;
   lowerer.unsupported(
-    "SC1090",
+    "JSR1090",
     call,
     `using the result of ${what} (the result is void here — call it as its own statement)`,
   );

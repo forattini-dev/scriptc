@@ -32,16 +32,16 @@ function fixture(seeded: boolean): IrModule {
 test.each([true, false])("reference Rust Set preserves SameValueZero, normalized zero and insertion order (seeded=%s)", async seeded => {
   const module = fixture(seeded);
   expect(validateModule(module)).toEqual([]);
-  const oracle = process.env["SCRIPTC_NODE_ORACLE"] ?? process.execPath;
+  const oracle = process.env["JS_RUST_NODE_ORACLE"] ?? process.execPath;
   expect((await execute(oracle, ["--version"])).stdout.trim()).toBe("v24.15.0");
   const source = `const s = new Set(${seeded ? "[NaN,NaN,-0,0]" : ""}); ${seeded ? "" : "for(const v of [NaN,NaN,-0,0]) s.add(v);"} console.log(s.size); console.log(s.has(NaN)); console.log(1/[...s][1]); console.log(s.delete(NaN)); s.add(NaN); console.log(1/[...s][0]); console.log(Number.isNaN([...s][1]));`;
   const expected = await execute(oracle, ["--input-type=module", "--eval", source]);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-set-values-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-set-values-"));
   try {
     const sourcePath = join(directory, "program.rs");
     const outPath = join(directory, process.platform === "win32" ? "program.exe" : "program");
     await writeFile(sourcePath, emitRustModule(module));
     await compileRust({ sourcePath, outPath, optimization: "dev", runtimeFeatures: [], allowEngine: false });
-    expect(await execute(outPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } })).toEqual(expected);
+    expect(await execute(outPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } })).toEqual(expected);
   } finally { await rm(directory, { recursive: true, force: true }); }
 }, 120_000);

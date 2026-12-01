@@ -53,12 +53,12 @@ test("own-value construction preserves extras and catches invalid field types, m
   module.functions[0]!.body = [log({ kind: "libCall", fn: "dyn.hasOwn", args: [{ kind: "dynFrom", value: valid, type: DYN, loc }, text("__proto__")], type: BOOL, loc })];
   for (const value of [own([]), own([["a", text("wrong")]]), { kind: "dynFrom", value: text("wrong"), type: DYN, loc } as IrExpr]) module.functions[0]!.body.push({ kind: "tryCatch", tryBody: [{ kind: "exprStmt", expr: construct(value), loc }], catchLocalId: null, catchBody: [log(text("refused"))], finallyBody: null, loc });
   expect(validateModule(module)).toEqual([]);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-record-views-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-record-views-"));
   try {
     const sourcePath = join(directory, "program.rs");
     const outPath = join(directory, process.platform === "win32" ? "program.exe" : "program");
     await writeFile(sourcePath, emitRustModule(module));
     await compileRust({ sourcePath, outPath, optimization: "dev", runtimeFeatures: [], allowEngine: false });
-    expect(await execute(outPath, [], { env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" } })).toEqual({ stdout: "true\nrefused\nrefused\nrefused\n", stderr: "" });
+    expect(await execute(outPath, [], { env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" } })).toEqual({ stdout: "true\nrefused\nrefused\nrefused\n", stderr: "" });
   } finally { await rm(directory, { recursive: true, force: true }); }
 }, 120_000);

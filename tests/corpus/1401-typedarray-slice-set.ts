@@ -1,5 +1,5 @@
 // slice (relative indices, clamping, always a copy), subarray CONTENTS
-// (scriptc subarray COPIES — a documented divergence — so no mutation
+// (js-rust subarray COPIES — a documented divergence — so no mutation
 // flows through it here), and set(src, offset) with Node's RangeError.
 function hex(x: Uint8Array): string {
   return Buffer.from(x).toString("hex");

@@ -143,7 +143,7 @@ export function lowerBytesFromCall(lowerer: Lowerer, call: ts.CallExpression, ac
    * the readFile chain's `new Uint8Array(await readFile(p))`), a number[]
    * literal (element-coerced; its contextual type is the lib's
    * ArrayLike/Iterable union, which cannot map — the Set-seed pattern), or
-   * a number[]-typed value. ArrayBuffer/view forms are fenced: scriptc
+   * a number[]-typed value. ArrayBuffer/view forms are fenced: js-rust
    * typed arrays own their storage. Null when this isn't a stdlib
    * typed-array construction. */
 export function lowerBytesNew(lowerer: Lowerer, expr: ts.NewExpression, symbol: ts.Symbol | null | undefined): IrExpr | null {
@@ -172,7 +172,7 @@ export function lowerBytesNew(lowerer: Lowerer, expr: ts.NewExpression, symbol: 
     // Node's RangeError — rejected at compile time instead of
     // half-lowering), and the whole expression is a zero-filled typed
     // array of n/elemSize elements. Erasing the buffer is exact: nothing
-    // else can ever reference it, so neither sharing (scriptc has no
+    // else can ever reference it, so neither sharing (js-rust has no
     // threads) nor aliasing is observable — SEMANTICS.md documents the
     // stance. The RESIZABLE form (a maxByteLength options bag) fences by
     // name: resize needs the buffer to exist as a value, and none does.
@@ -257,7 +257,7 @@ export function lowerBytesNew(lowerer: Lowerer, expr: ts.NewExpression, symbol: 
 
 /** `new DataView(x.buffer, byteOffset?, byteLength?)` (stdlib provenance).
    * The first argument must be the SYNTACTIC `.buffer` of a typed-array/
-   * Buffer value — `x.buffer` names x's own storage (scriptc typed arrays
+   * Buffer value — `x.buffer` names x's own storage (js-rust typed arrays
    * always own it whole, byteOffset 0), so the view construction takes x
    * itself as the receiver and no ArrayBuffer value ever exists.
    * byteOffset/byteLength are optional f64s (omitted args OMITTED, like
@@ -338,7 +338,7 @@ function lowerDataViewNew(lowerer: Lowerer, expr: ts.NewExpression): IrExpr {
    * whole numeric read/write family (fixed widths BE/LE and the
    * variable-width read/writeUIntLE quartet — BUF_NUM_METHODS). Everything
    * else the lib declares (fill, indexOf, reverse, ...) falls through to
-   * the SC2020 member fence. Null when this isn't a bytes method call. */
+   * the JSR2020 member fence. Null when this isn't a bytes method call. */
 export function lowerBytesMethodCall(lowerer: Lowerer, call: ts.CallExpression,
   access: ts.PropertyAccessExpression,): IrExpr | null {
   if (lowerer.chainBlocked(access, call)) return null;
@@ -1213,5 +1213,5 @@ export function lowerBufferStaticCall(lowerer: Lowerer, call: ts.CallExpression,
       "one string-typed argument is the lowered form",
     );
   }
-  return null; // of, copyBytesFrom, ... → the SC2020 member fence
+  return null; // of, copyBytesFrom, ... → the JSR2020 member fence
 }

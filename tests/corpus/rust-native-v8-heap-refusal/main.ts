@@ -2,7 +2,7 @@
 // `process.memoryUsage().heapUsed` and `v8.getHeapStatistics().heap_size_limit`.
 // `v8.getHeapStatistics` keeps its existing native process snapshot;
 // `process.memoryUsage` (V8 heap figures, no cross-platform native source)
-// throws SC1031 natively (`node main.ts heap`). Other process data works.
+// throws JSR1031 natively (`node main.ts heap`). Other process data works.
 import v8 from 'node:v8';
 
 function heapRatio(): string {

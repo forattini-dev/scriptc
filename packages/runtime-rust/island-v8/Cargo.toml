@@ -1,14 +1,14 @@
 [package]
-name = "scriptc-island-v8"
+name = "js-rust-island-v8"
 version = "0.0.1"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
-description = "The V8 island engine behind scriptc's runtime: an engine-neutral surface over rusty_v8"
+description = "The V8 island engine behind js-rust's runtime: an engine-neutral surface over rusty_v8"
 publish = false
 
 [lib]
-name = "scriptc_island_v8"
+name = "js_rust_island_v8"
 path = "src/lib.rs"
 
 [dependencies]

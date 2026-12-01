@@ -1,12 +1,12 @@
 [package]
-name = "scriptc-compiler"
+name = "js-rust-compiler"
 version = "0.1.1-rust.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
 
 [[bin]]
-name = "scriptc"
+name = "js-rust"
 path = "src/main.rs"
 
 [dependencies]

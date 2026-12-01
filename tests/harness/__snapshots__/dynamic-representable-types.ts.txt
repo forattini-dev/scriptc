@@ -1,13 +1,13 @@
-dynamic-representable-types.ts:9:7 - error SC2011: values of type 'any[]' have no static representation but run in the embedded dynamic engine, which this build does not include
+dynamic-representable-types.ts:9:7 - error JSR2011: values of type 'any[]' have no static representation but run in the embedded dynamic engine, which this build does not include
 
-   8 |  * (an optional-element tuple) keep the SC2001 recitation. */
+   8 |  * (an optional-element tuple) keep the JSR2001 recitation. */
    9 | const arr: any[] = [1, "x"];
      |       ^~~
   10 | var evolving = []; // never used — the tsc-clean evolving-array shape
 
   hint: build with --dynamic to run these values in the embedded engine (adds ~620KB to the binary), or restate the type inside the static surface (https://scriptc.dev/limitations describes the boundary)
 
-dynamic-representable-types.ts:10:5 - error SC2011: values of type 'any[]' have no static representation but run in the embedded dynamic engine, which this build does not include
+dynamic-representable-types.ts:10:5 - error JSR2011: values of type 'any[]' have no static representation but run in the embedded dynamic engine, which this build does not include
 
    9 | const arr: any[] = [1, "x"];
   10 | var evolving = []; // never used — the tsc-clean evolving-array shape
@@ -16,7 +16,7 @@ dynamic-representable-types.ts:10:5 - error SC2011: values of type 'any[]' have 
 
   hint: build with --dynamic to run these values in the embedded engine (adds ~620KB to the binary), or restate the type inside the static surface (https://scriptc.dev/limitations describes the boundary)
 
-dynamic-representable-types.ts:11:7 - error SC2009: values of type '{ workItem: any; width: string; }' cannot be compiled: the record shape is supported, but its member 'workItem' has type 'any', which does not compile
+dynamic-representable-types.ts:11:7 - error JSR2009: values of type '{ workItem: any; width: string; }' cannot be compiled: the record shape is supported, but its member 'workItem' has type 'any', which does not compile
 
   10 | var evolving = []; // never used — the tsc-clean evolving-array shape
   11 | const rec = { workItem: {} as any, width: "10px" };
@@ -25,7 +25,7 @@ dynamic-representable-types.ts:11:7 - error SC2009: values of type '{ workItem: 
 
   hint: the outer shape is supported — the named component is the blocker; restate it inside the compilable set (number, string, boolean, arrays, Maps, Sets, RegExp, functions, classes, records, unions of those, and 'unknown')
 
-dynamic-representable-types.ts:11:13 - error SC2009: values of type '{ workItem: any; width: string; }' cannot be compiled: the record shape is supported, but its member 'workItem' has type 'any', which does not compile
+dynamic-representable-types.ts:11:13 - error JSR2009: values of type '{ workItem: any; width: string; }' cannot be compiled: the record shape is supported, but its member 'workItem' has type 'any', which does not compile
 
   10 | var evolving = []; // never used — the tsc-clean evolving-array shape
   11 | const rec = { workItem: {} as any, width: "10px" };
@@ -34,7 +34,7 @@ dynamic-representable-types.ts:11:13 - error SC2009: values of type '{ workItem:
 
   hint: the outer shape is supported — the named component is the blocker; restate it inside the compilable set (number, string, boolean, arrays, Maps, Sets, RegExp, functions, classes, records, unions of those, and 'unknown')
 
-dynamic-representable-types.ts:14:7 - error SC2011: values of type '[number, (string | undefined)?]' have no static representation but run in the embedded dynamic engine, which this build does not include
+dynamic-representable-types.ts:14:7 - error JSR2011: values of type '[number, (string | undefined)?]' have no static representation but run in the embedded dynamic engine, which this build does not include
 
   13 | const bare: any = 41;
   14 | const optTuple: [number, string?] = [1];
@@ -43,7 +43,7 @@ dynamic-representable-types.ts:14:7 - error SC2011: values of type '[number, (st
 
   hint: build with --dynamic to run these values in the embedded engine (adds ~620KB to the binary), or restate the type inside the static surface (https://scriptc.dev/limitations describes the boundary)
 
-dynamic-representable-types.ts:15:25 - error SC2004: uses of 'rec' inherit the blocker on its declaration
+dynamic-representable-types.ts:15:25 - error JSR2004: uses of 'rec' inherit the blocker on its declaration
 
   14 | const optTuple: [number, string?] = [1];
   15 | console.log(arr.length, rec.width, fn(1), bare, optTuple.length);

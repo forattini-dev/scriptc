@@ -338,7 +338,7 @@ static void test_fs_roundtrip(const char *scratch) {
   scr_str_release(hex);
   scr_str_release(path);
 
-  ScrStr *missing = S("/nonexistent-scriptc-test/nope.bin");
+  ScrStr *missing = S("/nonexistent-js-rust-test/nope.bin");
   ScrBytes *none = scr_fs_read_file_bytes(missing);
   check(none == NULL, "read of missing file returns NULL");
   expect_pending("read of missing file throws ENOENT");

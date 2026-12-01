@@ -10,7 +10,7 @@ test.each([
   ["lib", "fixture", "fixture"],
   ["lib", "@fixture/value", "fixture__value"],
 ] as const)("npm %s attributes third-party declarations to runtime package %s", (mode, name, typesName) => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-npm-identity-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-npm-identity-"));
   const runtime = join(directory, "node_modules", name);
   const declarations = join(directory, "node_modules", "@types", typesName);
   try {

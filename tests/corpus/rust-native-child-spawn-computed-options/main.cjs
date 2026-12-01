@@ -12,7 +12,7 @@ function spawn(command, args, options) {
 const windows = process.platform === 'win32';
 const child = spawn(windows ? 'cmd.exe' : 'sh', windows ? ['/d', '/s', '/c', 'exit 3'] : ['-c', 'exit 3'], {
   stdio: 'ignore',
-  env: Object.assign({}, process.env, { SCRIPTC_SPAWN_FLAG: 'set' }),
+  env: Object.assign({}, process.env, { JS_RUST_SPAWN_FLAG: 'set' }),
   windowsHide: true,
 });
 child.on('close', (code) => console.log('closed', code));

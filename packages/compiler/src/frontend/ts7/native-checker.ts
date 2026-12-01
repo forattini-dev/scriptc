@@ -15,7 +15,7 @@ export function patchedCheckerPath(): string | undefined {
   const hash = (data: Uint8Array): string => createHash("sha256").update(data).digest("hex");
   const patchHash = hash(readFileSync(join(pkg, "native-checker", manifest.patch)));
   const key = `${manifest.commit}-${patchHash.slice(0, 16)}`, platform = `${process.platform}-${process.arch}`;
-  for (const directory of [join(pkg, "native-checker/bin", platform, key), join(pkg, "node_modules/.cache/scriptc-tsgo", key, platform)]) {
+  for (const directory of [join(pkg, "native-checker/bin", platform, key), join(pkg, "node_modules/.cache/js-rust-tsgo", key, platform)]) {
     const binary = join(directory, process.platform === "win32" ? "tsgo.exe" : "tsgo");
     const receipt = join(directory, "build.json");
     if (!existsSync(binary) || !existsSync(receipt)) continue;

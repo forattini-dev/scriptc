@@ -72,7 +72,7 @@ test.each([
   "2695-net-typed-roundtrip.ts",
 ])("Rust TCP corpus matches Node: %s", async (fixtureName) => {
   const fixture = resolve("tests/corpus", fixtureName);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-net-server-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-net-server-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, fixtureName.slice(0, -3)),
@@ -87,7 +87,7 @@ test.each([
 
   const node = await execFileAsync(nodeOracleExecutable(), [fixture]);
   const rust = await execFileAsync(result.binaryPath, [], {
-    env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+    env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
   });
   expect(rust.stdout).toBe(node.stdout);
   expect(rust.stderr).toBe(node.stderr);
@@ -95,7 +95,7 @@ test.each([
 
 test("Rust TCP corpus matches Node with open stdin: 2807-event-loop-stdin-network-fairness.ts", async () => {
   const fixture = resolve("tests/corpus/2807-event-loop-stdin-network-fairness.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-net-stdin-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-net-stdin-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "event-loop-stdin-network-fairness"),
@@ -111,7 +111,7 @@ test("Rust TCP corpus matches Node with open stdin: 2807-event-loop-stdin-networ
   const node = await runWithDelayedNetwork(nodeOracleExecutable(), [fixture], process.env);
   const rust = await runWithDelayedNetwork(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   });
   expect(node.stdout).toBe("network\n");
   expect(node.elapsedMs).toBeLessThan(1_500);
@@ -122,7 +122,7 @@ test("Rust TCP corpus matches Node with open stdin: 2807-event-loop-stdin-networ
 
 test("Rust TCP waits use descriptor polling: 2809-net-poll-context-switches.ts", async () => {
   const fixture = resolve("tests/corpus/2809-net-poll-context-switches.ts");
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-net-poll-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-net-poll-"));
   const result = await compile(fixture, {
     outDir: dir,
     outPath: join(dir, "net-poll-context-switches"),
@@ -138,7 +138,7 @@ test("Rust TCP waits use descriptor polling: 2809-net-poll-context-switches.ts",
   const node = await runWithDelayedNetwork(nodeOracleExecutable(), [fixture], process.env, 750);
   const rust = await runWithDelayedNetwork(result.binaryPath, [], {
     ...process.env,
-    SCRIPTC_RUST_HEAP_AUDIT: "1",
+    JS_RUST_RUST_HEAP_AUDIT: "1",
   }, 750);
   expect(node.stdout).toBe("network true\n");
   expect(rust.stdout).toBe(node.stdout);

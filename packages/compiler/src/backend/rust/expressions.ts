@@ -675,7 +675,7 @@ export class RustExpressionEmitter {
         if (isSharedRecord(shape)) return `(${this.emitExpr(expr.obj)}).get_${mangleField(field.name)}()`;
         const access = `record.${mangleField(field.name)}`;
         const result = this.context.isEdgeValue(field.type)
-          ? `${access}.as_ref().expect("scriptc: cleared live record field").clone()`
+          ? `${access}.as_ref().expect("js-rust: cleared live record field").clone()`
           : this.context.needsClone(field.type) ? `${access}.clone()` : access;
         return `(${this.emitExpr(expr.obj)}).with(|record| ${result})`;
       }
@@ -695,7 +695,7 @@ export class RustExpressionEmitter {
           const declared = shape.fields.map(field => `key.as_ref() != "${this.context.rustString(field.name)}"`).join(" && ");
           return `{ let ${object} = ${this.emitExpr(expr.obj)}; let keys = ${object}.own_keys(); let output = runtime::array_new(Vec::new()); let mut index = 0.0; while index < runtime::array_len(&keys) { let key = runtime::array_get(&keys, index); if ${declared} { runtime::array_push(&output, key); } index += 1.0; } output }`;
         }
-        return `{ let ${object} = ${this.emitExpr(expr.obj)}; ${object}.with(|record| runtime::map_string_keys_js_order(record.${RUST_RECORD_OVERFLOW}.as_ref().expect("scriptc: cleared live record overflow"))) }`;
+        return `{ let ${object} = ${this.emitExpr(expr.obj)}; ${object}.with(|record| runtime::map_string_keys_js_order(record.${RUST_RECORD_OVERFLOW}.as_ref().expect("js-rust: cleared live record overflow"))) }`;
       }
       case "caughtToDyn":
         return `sc_dyn_from_caught(${this.emitExpr(expr.value)})`;
@@ -763,7 +763,7 @@ export class RustExpressionEmitter {
           if (this.context.runtimeErrorAncestor(meta.def.name) !== null) {
             const caught = this.context.nextName("sc_rt");
             const variant = `${this.context.errorValueName()}::${this.context.errorValueVariant(meta)}`;
-            return `{ let ${caught} = ${this.emitExpr(expr.value)}; if runtime::caught_is::<${type}>(&${caught}) { runtime::caught_narrow::<${type}>(&${caught}) } else { match runtime::caught_narrow::<${this.context.errorValueName()}>(&${caught}) { ${variant}(value) => value, _ => unreachable!("scriptc invariant: narrowed caught Error has the wrong subclass"), } } }`;
+            return `{ let ${caught} = ${this.emitExpr(expr.value)}; if runtime::caught_is::<${type}>(&${caught}) { runtime::caught_narrow::<${type}>(&${caught}) } else { match runtime::caught_narrow::<${this.context.errorValueName()}>(&${caught}) { ${variant}(value) => value, _ => unreachable!("js-rust invariant: narrowed caught Error has the wrong subclass"), } } }`;
           }
           return `runtime::caught_narrow::<${type}>(&(${this.emitExpr(expr.value)}))`;
         }
@@ -787,7 +787,7 @@ export class RustExpressionEmitter {
           if (field === undefined) this.context.unsupported(`unknown class field '${expr.className}.${expr.field}'`, expr.loc);
           const access = `object.${this.context.classFieldName(expr.className, field.name, expr.loc)}`;
           const result = this.context.isEdgeValue(field.type)
-            ? `${access}.as_ref().expect("scriptc: cleared live class field").clone()`
+            ? `${access}.as_ref().expect("js-rust: cleared live class field").clone()`
             : this.context.needsClone(field.type) ? `${access}.clone()` : access;
           return `(${this.emitExpr(expr.obj)}).with(|object| ${result})`;
         }
@@ -809,7 +809,7 @@ export class RustExpressionEmitter {
         const variant = `${this.context.unionName(union.id)}::${this.context.unionVariant(expr.tag)}`;
         const raw = this.emitExpr(expr.value);
         const input = sharedDiscriminatedUnion(this.context, union) ? discriminatedUnionCheck(this.context, union, discriminatedUnionBox(this.context, union, raw)) : raw;
-        return `{ let ${value} = ${input}; match ${value} { ${variant}(payload) => payload, _ => unreachable!("scriptc invariant: invalid union narrowing") } }`;
+        return `{ let ${value} = ${input}; match ${value} { ${variant}(payload) => payload, _ => unreachable!("js-rust invariant: invalid union narrowing") } }`;
       }
       case "unionDisc":
         return emitRustUnionDisc(expr, this.context, (value) => this.emitExpr(value));
@@ -888,7 +888,7 @@ export class RustExpressionEmitter {
         const arms = [...implementations.values()].map(({ fn, tags }) =>
           `${tags.join(" | ")} => ${mangleFunction(fn.name)}(${callArgs}),`
         ).join(" ");
-        return `{ ${bindings} let ${pre} = ${receiver}.with(|object| object.sc_class_pre); match ${pre} { ${arms} _ => unreachable!("scriptc invariant: invalid dynamic class"), } }`;
+        return `{ ${bindings} let ${pre} = ${receiver}.with(|object| object.sc_class_pre); match ${pre} { ${arms} _ => unreachable!("js-rust invariant: invalid dynamic class"), } }`;
       }
       case "instanceOf": {
         if (expr.value.type.kind !== "object") this.context.unsupported("instanceof on a non-object", expr.loc);
@@ -936,7 +936,7 @@ export class RustExpressionEmitter {
         const arms = this.context.classSubtree(staticTarget).map((candidate) =>
           `${candidate.pre} => ${candidate.pre} <= ${pre} && ${pre} <= ${candidate.post},`
         ).join(" ");
-        return `{ let ${value} = ${this.emitExpr(expr.value)}; let ${target} = ${this.emitExpr(expr.classValue)}; let ${pre} = ${value}.with(|object| object.sc_class_pre); match ${target} { ${arms} _ => unreachable!("scriptc invariant: invalid class value"), } }`;
+        return `{ let ${value} = ${this.emitExpr(expr.value)}; let ${target} = ${this.emitExpr(expr.classValue)}; let ${pre} = ${value}.with(|object| object.sc_class_pre); match ${target} { ${arms} _ => unreachable!("js-rust invariant: invalid class value"), } }`;
       }
       case "classRef":
         return String(this.context.classMetaOf(expr.className, expr.loc).pre);
@@ -974,7 +974,7 @@ export class RustExpressionEmitter {
               return index === 0 || staticParam !== undefined && typeEquals(param.type, staticParam.type);
             });
         }).map((dynamic) => `${dynamic.pre} => ${this.context.classAllocation(dynamic, args, expr.loc)},`).join(" ");
-        return `{ ${bindings} match ${callee} { ${arms} _ => unreachable!("scriptc invariant: invalid class value"), } }`;
+        return `{ ${bindings} match ${callee} { ${arms} _ => unreachable!("js-rust invariant: invalid class value"), } }`;
       }
       case "upcast":
         if (expr.type.kind === "object" && RUNTIME_ERROR_CLASSES.has(expr.type.className) &&
@@ -1000,9 +1000,9 @@ export class RustExpressionEmitter {
           const value = this.context.nextName("sc_rt");
           const variant = `${this.context.errorValueName()}::${this.context.errorValueVariant(meta)}`;
           const check = meta.hierarchy
-            ? `if !object.with(|object| ${meta.pre} <= object.sc_class_pre && object.sc_class_pre <= ${meta.post}) { unreachable!("scriptc invariant: invalid Error subclass downcast"); }`
+            ? `if !object.with(|object| ${meta.pre} <= object.sc_class_pre && object.sc_class_pre <= ${meta.post}) { unreachable!("js-rust invariant: invalid Error subclass downcast"); }`
             : "";
-          return `{ let ${value} = ${this.emitExpr(expr.value)}; match ${value} { ${variant}(object) => { ${check} object }, _ => unreachable!("scriptc invariant: invalid Error subclass downcast"), } }`;
+          return `{ let ${value} = ${this.emitExpr(expr.value)}; match ${value} { ${variant}(object) => { ${check} object }, _ => unreachable!("js-rust invariant: invalid Error subclass downcast"), } }`;
         }
         return this.emitExpr(expr.value);
       case "libCall":
@@ -1110,7 +1110,7 @@ export class RustExpressionEmitter {
             const field = shape.fields.find(field => field.name === String(index));
             if (!field || !typeEquals(field.type, arg.type.inner)) this.context.unsupported("Promise.all tuple entry type", arg.loc);
             const value: IrExpr = { kind: "unitLit", unit: "undefined", type: field.type, loc: expr.loc };
-            replacements.push([value, `*${values}.next().expect("scriptc: missing Promise.all tuple slot").downcast::<${this.context.rustType(field.type, expr.loc)}>().expect("scriptc: Promise.all tuple slot type mismatch")`]);
+            replacements.push([value, `*${values}.next().expect("js-rust: missing Promise.all tuple slot").downcast::<${this.context.rustType(field.type, expr.loc)}>().expect("js-rust: Promise.all tuple slot type mismatch")`]);
             return { name: field.name, value };
           });
           const record: IrExpr = { kind: "recordLit", fields, type: expr.type.inner, loc: expr.loc };
@@ -1183,7 +1183,7 @@ export class RustExpressionEmitter {
             this.context.unsupported(`malformed checked-dynamic class field '${expr.className}.${expr.field}'`, expr.loc);
           }
           const dynamic = this.context.dynTypeName();
-          return `{ let ${object} = ${this.emitExpr(expr.obj)}; ${object}.with_mut(|object| { let ${old} = sc_dyn_check_number(object.${name}.as_ref().expect("scriptc: cleared live dynamic class field").clone()); let ${next} = ${old} ${operation} 1.0; object.${name} = Some(${dynamic}::Number(${next})); ${result} }) }`;
+          return `{ let ${object} = ${this.emitExpr(expr.obj)}; ${object}.with_mut(|object| { let ${old} = sc_dyn_check_number(object.${name}.as_ref().expect("js-rust: cleared live dynamic class field").clone()); let ${next} = ${old} ${operation} 1.0; object.${name} = Some(${dynamic}::Number(${next})); ${result} }) }`;
         }
         if (field.type.kind !== "f64") {
           this.context.unsupported(`increment/decrement of class field '${expr.className}.${expr.field}'`, expr.loc);

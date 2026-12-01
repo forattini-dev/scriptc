@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 test("passing assertions", () => {
   assert.ok(1 + 1 === 2);
-  assert.strictEqual("scriptc", "scr" + "iptc");
+  assert.strictEqual("js-rust", "scr" + "iptc");
   assert.deepStrictEqual([1, 2, 3], [1, 2, 3]);
 });
 

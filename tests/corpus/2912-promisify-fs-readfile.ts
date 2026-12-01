@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   const source = await readFileAsync(import.meta.filename, "utf8");
   console.log("read", source.includes("promisify over a second"), source.length > 100);
   try {
-    await readFileAsync("/definitely/missing/scriptc-promisify-file", "utf8");
+    await readFileAsync("/definitely/missing/js-rust-promisify-file", "utf8");
   } catch (error) {
     if (error instanceof Error) console.log("missing", error.name, error.message.includes("ENOENT"));
   }

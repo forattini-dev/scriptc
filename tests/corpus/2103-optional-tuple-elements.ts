@@ -7,7 +7,7 @@
 // per position, and tsc's contextual padding of an under-length literal
 // (`options || []` types the empty literal at the tuple's full arity)
 // builds island-native with its ACTUAL elements. Static builds fence
-// with the dynamic-family story (SC2011) instead of the recitation.
+// with the dynamic-family story (JSR2011) instead of the recitation.
 function f2(options?: [string?, number?]) {
   let [str, num] = options || [];
   console.log(typeof str, typeof num, `${str} ${num}`);

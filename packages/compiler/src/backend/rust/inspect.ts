@@ -16,7 +16,7 @@ export function emitRustInspectCall(
     // The frontend's dispatch helper already answered every user Error
     // subclass in this value's tree, so the builtin arm is the only one
     // a well-typed value can reach here (the DOMException precedent).
-    return `{ ${bindings} match &${error} { ${context.errorValueName()}::Builtin(error) => runtime::inspect_error(error, ${recurse}, ${depth}), _ => unreachable!("scriptc invariant: inspect dispatch covered all user Error subclasses"), } }`;
+    return `{ ${bindings} match &${error} { ${context.errorValueName()}::Builtin(error) => runtime::inspect_error(error, ${recurse}, ${depth}), _ => unreachable!("js-rust invariant: inspect dispatch covered all user Error subclasses"), } }`;
   }
   return `{ ${bindings} runtime::inspect_error(&${error}, ${recurse}, ${depth}) }`;
 }

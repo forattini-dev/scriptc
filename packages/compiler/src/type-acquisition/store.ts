@@ -33,7 +33,7 @@ export async function readTypesLock(path: string): Promise<TypesLock> {
   try { text = await readFile(path, "utf8"); }
   catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyTypesLock(); throw error; }
   const raw = object(JSON.parse(text));
-  if (raw["version"] !== 1) throw new Error("unsupported scriptc types lock version");
+  if (raw["version"] !== 1) throw new Error("unsupported js-rust types lock version");
   const lock = emptyTypesLock();
   for (const [key, value] of Object.entries(object(raw["packages"]))) {
     const pkg = object(value);

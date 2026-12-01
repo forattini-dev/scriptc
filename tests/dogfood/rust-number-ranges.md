@@ -20,7 +20,7 @@ Correctness tests passed, but optimized LLVM IR for `filtered` contained
 samples plus warmup gave median 2190.90 ms for control Rust, 2755.02 ms
 for the candidate and 834.03 ms for compiled Bun. All 12 outputs matched.
 This implementation was rejected. Source and generated IR are in
-`/tmp/scriptc-number-ranges-20260909/`, including `cast-candidate/`.
+`/tmp/js-rust-number-ranges-20260909/`, including `cast-candidate/`.
 
 ## Complete integer leaf functions
 
@@ -51,7 +51,7 @@ warmup rejected the optimization:
 
 All 24 outputs matched. The integer-leaf candidate lost all seven paired
 rounds; its median was 1.56% slower than control. Evidence is in
-`/tmp/scriptc-integer-leaves-20260909/measurements-seven/benchmark.json`.
+`/tmp/js-rust-integer-leaves-20260909/measurements-seven/benchmark.json`.
 Do not compare absolute times across rounds: host conditions varied.
 
 ## Implication and scope
@@ -67,7 +67,7 @@ The comparison covers the renderer's TS adapter, not the complete original
 Redwall CLI. Full compiler validation lanes remain outstanding; focused
 correctness checks do not establish shipping readiness. Restoration build
 and acceptance evidence uses the `restored-*` files under
-`/tmp/scriptc-integer-leaves-20260909/`.
+`/tmp/js-rust-integer-leaves-20260909/`.
 
 Restoration is verified: workspace build and Rust corpus 3133 passed with
 heap audit. A fresh Redwall compilation passed 38 renderer contracts and

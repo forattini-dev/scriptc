@@ -166,11 +166,11 @@ function lowerDurationMember(L: Lowerer, member: string, args: ts.Expression[], 
   }
   if ((member === "toMillis" || member === "toSeconds") && first !== undefined && args.length === 1) {
     const handle = L.lowerExpr(first);
-    if (handle.type.kind !== "effect") L.unsupported("SC1090", first, `Duration.${member} over a non-Duration value`);
+    if (handle.type.kind !== "effect") L.unsupported("JSR1090", first, `Duration.${member} over a non-Duration value`);
     const millis = lib("effect.durationToMillis", [handle], { kind: "f64" }, loc);
     return member === "toMillis" ? millis : { kind: "bin", op: "/", left: millis, right: numLit(1000, loc), type: { kind: "f64" }, loc };
   }
-  return L.unsupported("SC1090", expr, `the effect kernel does not cover Duration.${member} in this call shape`);
+  return L.unsupported("JSR1090", expr, `the effect kernel does not cover Duration.${member} in this call shape`);
 }
 
 /** `Exit.member(...)`: the opaque exit handle's constructors and tests. */
@@ -184,7 +184,7 @@ function lowerExitMember(L: Lowerer, member: string, args: ts.Expression[], expr
       if (exit.type.kind === "effect") return lib(member === "isSuccess" ? "effect.exitIsSuccess" : "effect.exitIsFailure", [exit], BOOL, loc);
     }
   }
-  return L.unsupported("SC1090", expr, `the effect kernel does not cover Exit.${member} in this call shape`);
+  return L.unsupported("JSR1090", expr, `the effect kernel does not cover Exit.${member} in this call shape`);
 }
 
 /** `Option.member(...)`: the opaque option handle's constructors, tests and reads (site-typed by the checker). */
@@ -240,7 +240,7 @@ function lowerOptionMember(L: Lowerer, member: string, pre: IrExpr[], args: ts.E
     default:
       break;
   }
-  return L.unsupported("SC1090", expr, `the effect kernel does not cover Option.${member} in this call shape`);
+  return L.unsupported("JSR1090", expr, `the effect kernel does not cover Option.${member} in this call shape`);
 }
 
 /** A logger message argument as the text effect's default logger prints: strings as they are, numbers and booleans
@@ -264,16 +264,16 @@ function lowerEffectFn(L: Lowerer, expr: ts.CallExpression, loc: SrcLoc): IrExpr
   if (body !== undefined && (ts.isArrowFunction(body) || (ts.isFunctionExpression(body) && body.asteriskToken === undefined))) {
     // `Effect.fn("name")((input) => effect)`: the function IS the value (the span is not observable natively).
     const plain = L.lowerExpr(body);
-    if (plain.type.kind !== "func" || plain.type.ret.kind !== "effect") L.unsupported("SC1090", expr, "the effect kernel covers Effect.fn over a function returning an effect");
+    if (plain.type.kind !== "func" || plain.type.ret.kind !== "effect") L.unsupported("JSR1090", expr, "the effect kernel covers Effect.fn over a function returning an effect");
     if (expr.arguments.length === 1) return plain;
-    L.unsupported("SC1090", expr, "the effect kernel covers pipeline steps after a generator body only");
+    L.unsupported("JSR1090", expr, "the effect kernel covers pipeline steps after a generator body only");
   }
   if (body === undefined || !ts.isFunctionExpression(body) || body.asteriskToken === undefined) {
-    L.unsupported("SC1090", expr, "the effect kernel covers Effect.fn over a generator function (with optional pipeline steps)");
+    L.unsupported("JSR1090", expr, "the effect kernel covers Effect.fn over a generator function (with optional pipeline steps)");
   }
   const lowered = L.lowerExpr(body);
   if (lowered.type.kind !== "func" || lowered.type.ret.kind !== "generator" || lowered.type.ret.yieldT.kind !== "effect") {
-    L.unsupported("SC1090", expr, "the effect kernel covers Effect.fn over a generator body yielding effects");
+    L.unsupported("JSR1090", expr, "the effect kernel covers Effect.fn over a generator body yielding effects");
   }
   const type: IrType = { kind: "func", params: lowered.type.params, ret: EFFECT_T };
   const steps = expr.arguments.slice(1);
@@ -310,7 +310,7 @@ function applyPipeStep(L: Lowerer, source: IrExpr, step: ts.Expression, loc: Src
     if (fn !== undefined) return lib(fn, [source], EFFECT_T, loc);
     // No interruption in the kernel: both wrappers are the identity, as a bare step too.
     if (step.name.text === "uninterruptible" || step.name.text === "interruptible") return source;
-    L.unsupported("SC1090", step, `the effect kernel does not cover Effect.${step.name.text} as a pipe step`);
+    L.unsupported("JSR1090", step, `the effect kernel does not cover Effect.${step.name.text} as a pipe step`);
   }
   if (ts.isCallExpression(step) && ts.isPropertyAccessExpression(step.expression) && ts.isIdentifier(step.expression.name)) {
     const stepNs = effectNamespaceOf(L, step.expression.expression);
@@ -320,7 +320,7 @@ function applyPipeStep(L: Lowerer, source: IrExpr, step: ts.Expression, loc: Src
   }
   const program = applyProgramPipeStep(L, source, step, loc);
   if (program !== null) return program;
-  return L.unsupported("SC1090", step, "the effect kernel covers pipe steps that are Effect.* combinators or one-parameter function values");
+  return L.unsupported("JSR1090", step, "the effect kernel covers pipe steps that are Effect.* combinators or one-parameter function values");
 }
 
 /** `Effect.member(...)` → the kernel's lib call, or null when the callee
@@ -336,7 +336,7 @@ export function lowerEffectCall(L: Lowerer, expr: ts.CallExpression, loc: SrcLoc
     if (client.type.kind === "effect" && request.type.kind === "effect") {
       return lib("effect.httpClientExecute", [client, request], EFFECT_T, loc);
     }
-    return L.unsupported("SC1090", expr, "HttpClient.execute requires native client and request handles");
+    return L.unsupported("JSR1090", expr, "HttpClient.execute requires native client and request handles");
   }
   // `HttpClientRequest.make(method)(url)`: the constructor is curried in
   // effect's public API, but the kernel stores the complete immutable value.
@@ -357,7 +357,7 @@ export function lowerEffectCall(L: Lowerer, expr: ts.CallExpression, loc: SrcLoc
   const free = effectExportOf(L, callee);
   if (free !== null && free.module === "Function" && free.name === "pipe" && expr.arguments.length >= 1) {
     let acc = L.lowerExpr(expr.arguments[0]!);
-    if (acc.type.kind !== "effect") L.unsupported("SC1090", expr, "the effect kernel covers pipe over an Effect value");
+    if (acc.type.kind !== "effect") L.unsupported("JSR1090", expr, "the effect kernel covers pipe over an Effect value");
     for (const step of expr.arguments.slice(1)) acc = applyPipeStep(L, acc, step, loc);
     return acc;
   }
@@ -439,12 +439,12 @@ export function lowerEffectCall(L: Lowerer, expr: ts.CallExpression, loc: SrcLoc
     if (stream.type.kind === "effect" && callback.type.kind === "func" && callback.type.params.length === 1 && callback.type.ret.kind === "effect") {
       return lib("effect.httpStreamRunForEach", [stream, callback], EFFECT_T, loc);
     }
-    return L.unsupported("SC1090", expr, "Stream.runForEach requires a native stream and a one-argument effect callback");
+    return L.unsupported("JSR1090", expr, "Stream.runForEach requires a native stream and a one-argument effect callback");
   }
   if (ns === "http/HttpClientRequest") {
     const args = [...expr.arguments];
     const request = args[0] === undefined ? null : L.lowerExpr(args[0]);
-    const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover http/HttpClientRequest.${callee.name.text} in this call shape`);
+    const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover http/HttpClientRequest.${callee.name.text} in this call shape`);
     if (request?.type.kind !== "effect") return refused();
     if ((callee.name.text === "setUrlParam" || callee.name.text === "appendUrlParam" || callee.name.text === "setHeader") && args.length === 3) {
       const name = L.lowerExprExpecting(args[1]!, STRING);
@@ -510,7 +510,7 @@ export function lowerEffectCall(L: Lowerer, expr: ts.CallExpression, loc: SrcLoc
       return lib(callee.name.text === "close" ? "effect.scopeClose" : "effect.scopeProvide", [first, second], EFFECT_T, loc);
     }
   }
-  if (ns !== "Effect") L.unsupported("SC1090", expr, `the effect kernel does not cover ${ns}.${callee.name.text}`);
+  if (ns !== "Effect") L.unsupported("JSR1090", expr, `the effect kernel does not cover ${ns}.${callee.name.text}`);
   return lowerEffectMember(L, callee.name.text, [], [...expr.arguments], expr, loc);
 }
 
@@ -553,7 +553,7 @@ function asCallType(L: Lowerer, expr: ts.CallExpression, value: IrExpr): IrExpr 
 
 /** `Context.Reference(id, { defaultValue })`, and `Context.get/getUnsafe/getOption(context, key)` over a fiber context. */
 function lowerContextMember(L: Lowerer, member: string, args: ts.Expression[], expr: ts.CallExpression, loc: SrcLoc): IrExpr {
-  const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover Context.${member} in this call shape`);
+  const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover Context.${member} in this call shape`);
   if (member === "Reference" && args.length === 2 && ts.isStringLiteral(args[0]!) && ts.isObjectLiteralExpression(args[1]!)) {
     const fallback = args[1].properties.find((p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === "defaultValue");
     if (fallback === undefined || args[1].properties.length !== 1) return refused();
@@ -590,7 +590,7 @@ function liftedRestore(L: Lowerer, loc: SrcLoc): IrExpr {
  * still need their own carrier and remain refused. */
 function lowerRefMember(L: Lowerer, ns: string, member: string, args: ts.Expression[], expr: ts.Node, loc: SrcLoc): IrExpr {
   const at = (index: number): IrExpr => L.lowerExpr(args[index]!);
-  const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover ${ns}.${member}`);
+  const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover ${ns}.${member}`);
   switch (member) {
     case "make":
     case "makeUnsafe":
@@ -629,7 +629,7 @@ function lowerRefMember(L: Lowerer, ns: string, member: string, args: ts.Express
  * waiter queue (the same machine `Effect.promise` suspends on), and the settling effect answers whether IT settled. */
 function lowerDeferredMember(L: Lowerer, member: string, args: ts.Expression[], expr: ts.Node, loc: SrcLoc): IrExpr {
   const at = (index: number): IrExpr => L.lowerExpr(args[index]!);
-  const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover Deferred.${member}`);
+  const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover Deferred.${member}`);
   switch (member) {
     case "make":
       if (args.length !== 0) refused();
@@ -654,7 +654,7 @@ function lowerDeferredMember(L: Lowerer, member: string, args: ts.Expression[], 
  * effect ends — a released permit hands straight to the longest-waiting fiber. */
 function lowerSemaphoreMember(L: Lowerer, member: string, args: ts.Expression[], expr: ts.Node, loc: SrcLoc): IrExpr {
   const at = (index: number): IrExpr => L.lowerExpr(args[index]!);
-  const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover Semaphore.${member}`);
+  const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover Semaphore.${member}`);
   if ((member === "make" || member === "makeUnsafe") && args.length === 1 && at(0).type.kind === "f64") {
     return lib(member === "make" ? "effect.semaphoreMake" : "effect.semaphoreMakeUnsafe", [at(0)], EFFECT_T, loc);
   }
@@ -665,7 +665,7 @@ function lowerSemaphoreMember(L: Lowerer, member: string, args: ts.Expression[],
  * `bounded(n)` parks the offering fiber when full, `dropping(n)` refuses the item, `sliding(n)` evicts the oldest. */
 function lowerQueueMember(L: Lowerer, member: string, args: ts.Expression[], expr: ts.Node, loc: SrcLoc): IrExpr {
   const at = (index: number): IrExpr => L.lowerExpr(args[index]!);
-  const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover Queue.${member}`);
+  const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover Queue.${member}`);
   const INF = Number.MAX_SAFE_INTEGER;
   switch (member) {
     case "unbounded":
@@ -694,7 +694,7 @@ function lowerQueueMember(L: Lowerer, member: string, args: ts.Expression[], exp
 /** `PubSub`: subscriptions use queue handles and are released by their acquiring scope or hub shutdown. */
 function lowerPubSubMember(L: Lowerer, member: string, args: ts.Expression[], expr: ts.Node, loc: SrcLoc): IrExpr {
   const at = (index: number): IrExpr => L.lowerExpr(args[index]!);
-  const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover PubSub.${member}`);
+  const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover PubSub.${member}`);
   const INF = Number.MAX_SAFE_INTEGER;
   switch (member) {
     case "unbounded":
@@ -726,7 +726,7 @@ function lowerPubSubMember(L: Lowerer, member: string, args: ts.Expression[], ex
 /** `Cause`: failures, defects and interruptions, including combined finalizer reasons. */
 function lowerCauseMember(L: Lowerer, member: string, args: ts.Expression[], expr: ts.Node, loc: SrcLoc): IrExpr {
   const at = (index: number): IrExpr => L.lowerExpr(args[index]!);
-  const refused = (): never => L.unsupported("SC1090", expr, `the effect kernel does not cover Cause.${member}`);
+  const refused = (): never => L.unsupported("JSR1090", expr, `the effect kernel does not cover Cause.${member}`);
   switch (member) {
     case "fail":
       if (args.length !== 1) refused();
@@ -744,7 +744,7 @@ function lowerCauseMember(L: Lowerer, member: string, args: ts.Expression[], exp
       // effect types the result `unknown`: the value rides the site's checked-dynamic slot, which only takes what
       // the dynamic tier can hold (a class instance cannot cross it).
       if (carried?.kind !== "void" && !canConvertToDyn(carried as IrType, (id) => L.shapes.get(id), (id) => L.unions.get(id))) {
-        L.unsupported("SC1090", expr, `Cause.squash into a checked-dynamic slot for the '${L.fmt(carried as IrType)}' failure channel (only values the dynamic tier holds cross it)`);
+        L.unsupported("JSR1090", expr, `Cause.squash into a checked-dynamic slot for the '${L.fmt(carried as IrType)}' failure channel (only values the dynamic tier holds cross it)`);
       }
       if (carried?.kind === "void") return lib("effect.causeSquash", [at(0)], DYN, loc);
       // Retain the declared carrier so native emission can still reconstruct
@@ -774,33 +774,33 @@ export function effectSuccessOf(L: Lowerer, type: ts.Type): ts.Type | null {
 function collectionCarrier(L: Lowerer, success: IrType | null, discard: boolean, expr: ts.Node, loc: SrcLoc): IrExpr {
   if (discard) return { kind: "strLit", value: "discard", type: STRING, loc };
   if (success?.kind === "array") {
-    if (!isSupportedArrayElem(success.elem, L.nativeCollectionArrays)) L.unsupported("SC1090", expr, `the effect kernel cannot collect '${L.fmt(success.elem)}' elements`);
+    if (!isSupportedArrayElem(success.elem, L.nativeCollectionArrays)) L.unsupported("JSR1090", expr, `the effect kernel cannot collect '${L.fmt(success.elem)}' elements`);
     return { kind: "arrayLit", elems: [], type: success, loc };
   }
   if (success?.kind === "record") return { kind: "strLit", value: `record:${success.shapeId}`, type: STRING, loc };
-  return L.unsupported("SC1090", expr, "the effect kernel collects into arrays, tuples and records");
+  return L.unsupported("JSR1090", expr, "the effect kernel collects into arrays, tuples and records");
 }
 
 /** Collection options must be fully checked: ignoring concurrency can deadlock
  * effects that depend on one another, and skipping expressions loses effects. */
 function discardOption(L: Lowerer, options: ts.Expression | undefined, expr: ts.Node): boolean {
   if (options === undefined) return false;
-  if (!ts.isObjectLiteralExpression(options)) return L.unsupported("SC1090", expr, "the effect kernel reads combinator options from an object literal");
+  if (!ts.isObjectLiteralExpression(options)) return L.unsupported("JSR1090", expr, "the effect kernel reads combinator options from an object literal");
   let discard = false;
   for (const property of options.properties) {
-    if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) return L.unsupported("SC1090", expr, "combinator option shape");
+    if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) return L.unsupported("JSR1090", expr, "combinator option shape");
     const value = property.initializer;
     if (property.name.text === "discard") {
       if (value.kind !== ts.SyntaxKind.TrueKeyword && value.kind !== ts.SyntaxKind.FalseKeyword) {
-        return L.unsupported("SC1090", value, "the effect kernel requires a literal boolean discard option");
+        return L.unsupported("JSR1090", value, "the effect kernel requires a literal boolean discard option");
       }
       discard = value.kind === ts.SyntaxKind.TrueKeyword;
     } else if (property.name.text === "concurrency") {
       if (!ts.isNumericLiteral(value) || Number(value.text) !== 1) {
-        return L.unsupported("SC1090", value, "the effect kernel supports only literal concurrency: 1; concurrent and inherited execution are not implemented yet");
+        return L.unsupported("JSR1090", value, "the effect kernel supports only literal concurrency: 1; concurrent and inherited execution are not implemented yet");
       }
     } else {
-      return L.unsupported("SC1090", property, `the effect kernel does not honor the '${property.name.text}' option yet`);
+      return L.unsupported("JSR1090", property, `the effect kernel does not honor the '${property.name.text}' option yet`);
     }
   }
   return discard;
@@ -840,7 +840,7 @@ function lowerLayerMember(L: Lowerer, member: string, pre: IrExpr[], args: ts.Ex
       if (acc.type.kind !== "effect") break;
       for (let i = 1; i < total; i++) {
         const next = at(i);
-        if (next.type.kind !== "effect") return L.unsupported("SC1090", expr, "Layer.mergeAll over non-layer arguments");
+        if (next.type.kind !== "effect") return L.unsupported("JSR1090", expr, "Layer.mergeAll over non-layer arguments");
         acc = lib("layer.merge", [acc, next], EFFECT_T, loc);
       }
       return acc;
@@ -848,7 +848,7 @@ function lowerLayerMember(L: Lowerer, member: string, pre: IrExpr[], args: ts.Ex
     default:
       break;
   }
-  return L.unsupported("SC1090", expr, `the effect kernel does not cover Layer.${member} in this call shape`);
+  return L.unsupported("JSR1090", expr, `the effect kernel does not cover Layer.${member} in this call shape`);
 }
 
 /** One `Effect.member` call: `pre` are already-lowered leading arguments (a pipe's accumulated effect), `args` the
@@ -973,7 +973,7 @@ function lowerEffectMember(L: Lowerer, member: string, pre: IrExpr[], args: ts.E
         if (total !== 3 || at(0).type.kind !== "effect") break;
         const tag = at(1);
         let handler = at(2);
-        if (tag.kind !== "strLit") L.unsupported("SC1090", expr, "Effect.catchTag with a non-literal tag");
+        if (tag.kind !== "strLit") L.unsupported("JSR1090", expr, "Effect.catchTag with a non-literal tag");
         if (handler.type.kind !== "func" || handler.type.params.length > 1 || handler.type.ret.kind !== "effect") break;
         if (handler.type.params.length === 0) {
           // The contextual callback contract retains the tag-narrowed error
@@ -984,7 +984,7 @@ function lowerEffectMember(L: Lowerer, member: string, pre: IrExpr[], args: ts.E
           const signature = contextual === undefined ? undefined : L.checker.getCallSignatures(contextual)[0];
           const parameter = signature?.getParameters()[0];
           const type = parameter === undefined ? null : L.mapTypeOf(L.checker.getTypeOfSymbol(parameter));
-          if (type === null) L.unsupported("SC1090", expr, "Effect.catchTag without a representable contextual error type");
+          if (type === null) L.unsupported("JSR1090", expr, "Effect.catchTag without a representable contextual error type");
           handler = L.coerceInto(expr, handler, { kind: "func", params: [type], ret: EFFECT_T });
         }
         return lib("effect.catchTag", [at(0), tag, handler], EFFECT_T, loc);
@@ -1163,10 +1163,10 @@ function lowerEffectMember(L: Lowerer, member: string, pre: IrExpr[], args: ts.E
           const shape = L.shapes.get(success.shapeId);
           const byName = new Map<string, ts.Expression>();
           for (const property of source.properties) {
-            if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) return L.unsupported("SC1090", expr, "Effect.all over a record of plain properties");
+            if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) return L.unsupported("JSR1090", expr, "Effect.all over a record of plain properties");
             byName.set(property.name.text, property.initializer);
           }
-          const elems = (shape?.fields ?? []).map((field) => { const init = byName.get(field.name); return init === undefined ? L.unsupported("SC1090", expr, `Effect.all record field '${field.name}'`) : L.lowerExpr(init); });
+          const elems = (shape?.fields ?? []).map((field) => { const init = byName.get(field.name); return init === undefined ? L.unsupported("JSR1090", expr, `Effect.all record field '${field.name}'`) : L.lowerExpr(init); });
           if (elems.some((e) => e.type.kind !== "effect")) break;
           effects = { kind: "arrayLit", elems, type: arrayOf(EFFECT_T), loc };
         } else {
@@ -1223,5 +1223,5 @@ function lowerEffectMember(L: Lowerer, member: string, pre: IrExpr[], args: ts.E
         break;
     }
   }
-  return L.unsupported("SC1090", expr, `the effect kernel does not cover Effect.${member} in this call shape`);
+  return L.unsupported("JSR1090", expr, `the effect kernel does not cover Effect.${member} in this call shape`);
 }

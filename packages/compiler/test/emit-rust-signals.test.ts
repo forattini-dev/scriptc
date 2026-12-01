@@ -14,7 +14,7 @@ test.each([
   "1469-remove-listener.ts",
 ])("Rust process signal listeners match Node: %s", async (fixture) => {
   const entry = resolve("tests/corpus", fixture);
-  const dir = await mkdtemp(join(tmpdir(), "scriptc-rust-signals-"));
+  const dir = await mkdtemp(join(tmpdir(), "js-rust-rust-signals-"));
   const result = await compile(entry, {
     outDir: dir,
     outPath: join(dir, "program"),
@@ -30,7 +30,7 @@ test.each([
   const [node, rust] = await Promise.all([
     execFileAsync(nodeOracleExecutable(), [entry]),
     execFileAsync(result.binaryPath, [], {
-      env: { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" },
+      env: { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" },
     }),
   ]);
   expect(rust.stdout).toBe(node.stdout);

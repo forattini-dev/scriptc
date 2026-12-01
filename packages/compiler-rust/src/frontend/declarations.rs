@@ -177,7 +177,7 @@ pub(super) fn member_demands(source: &str) -> Result<MemberDemands, String> {
         .iter()
         .copied()
         .find(|file| source_file_info(*file).file_name == source)
-        .ok_or("SCN0002: missing execution entry for object method contracts")?;
+        .ok_or("JSRN0002: missing execution entry for object method contracts")?;
     Ok(program::with_type_checker_for_file(entry, move |checker| {
         let mut objects = HashMap::new();
         let mut exports = HashMap::<String, HashSet<String>>::new();
@@ -335,7 +335,7 @@ pub(super) fn snapshot(
         .iter()
         .copied()
         .find(|f| source_file_info(*f).file_name == source)
-        .ok_or("SCN0002: missing checked entry")?;
+        .ok_or("JSRN0002: missing checked entry")?;
     let source = source.to_string();
     Ok(program::with_type_checker_for_file(entry, move |checker| {
         let edges = edges(checker, &files);
@@ -350,9 +350,9 @@ pub(super) fn snapshot(
             .map(|(checked, _)| checked.clone())
             .filter(|checked| is_declaration(checked))
             .collect::<HashSet<_>>();
-        if std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
+        if std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1") {
             eprintln!(
-                "scriptc: declaration catalog graph: {} files, {} pairs, {} runtime projections, {} declaration contracts",
+                "js-rust: declaration catalog graph: {} files, {} pairs, {} runtime projections, {} declaration contracts",
                 files.len(),
                 pairs.len(),
                 projection_paths.len(),
@@ -398,17 +398,17 @@ pub(super) fn snapshot(
             let Some(wanted_exports) = needed_exports.get(&path) else {
                 continue;
             };
-            if std::env::var_os("SCRIPTC_TRACE_DECLARATION_CATALOG").is_some() {
+            if std::env::var_os("JS_RUST_TRACE_DECLARATION_CATALOG").is_some() {
                 eprintln!(
-                    "scriptc: declaration catalog file {path} ({} demanded exports)",
+                    "js-rust: declaration catalog file {path} ({} demanded exports)",
                     wanted_exports.len()
                 );
             }
             let mut wanted_exports = wanted_exports.iter().collect::<Vec<_>>();
             wanted_exports.sort();
             for name in wanted_exports {
-                if std::env::var_os("SCRIPTC_TRACE_DECLARATION_CATALOG").is_some() {
-                    eprintln!("scriptc: declaration catalog export {path}::{name}");
+                if std::env::var_os("JS_RUST_TRACE_DECLARATION_CATALOG").is_some() {
+                    eprintln!("js-rust: declaration catalog export {path}::{name}");
                 }
                 let exported = lowerer
                     .checker
@@ -440,7 +440,7 @@ pub(super) fn snapshot(
                 if constructors.len() == 1 {
                     let signature = constructors[0];
                     let trace_catalog =
-                        std::env::var_os("SCRIPTC_TRACE_DECLARATION_CATALOG").is_some();
+                        std::env::var_os("JS_RUST_TRACE_DECLARATION_CATALOG").is_some();
                     // A polymorphic declaration has one implementation ABI.
                     // Keep its payloads in owning native slots, just as for
                     // generic exported functions, rather than specializing
@@ -484,7 +484,7 @@ pub(super) fn snapshot(
                     let properties = lowerer.checker.get_properties_of_type(instance).to_vec();
                     if trace_catalog {
                         eprintln!(
-                            "scriptc: declaration catalog class {path}::{name}: erased={erased}, {} properties",
+                            "js-rust: declaration catalog class {path}::{name}: erased={erased}, {} properties",
                             properties.len()
                         );
                     }
@@ -494,7 +494,7 @@ pub(super) fn snapshot(
                         let info = lowerer.checker.sym(property);
                         let name = info.name.to_string();
                         if trace_catalog {
-                            eprintln!("scriptc: declaration catalog class member {path}::{name}");
+                            eprintln!("js-rust: declaration catalog class member {path}::{name}");
                         }
                         if info.flags.intersects(SymbolFlags::METHOD) {
                             let id = lowerer.checker.get_type_of_symbol(property);
@@ -744,11 +744,11 @@ pub(super) fn snapshot(
                     }
                     continue;
                 }
-                if std::env::var_os("SCRIPTC_TRACE_DECLARATION_CATALOG").is_some()
+                if std::env::var_os("JS_RUST_TRACE_DECLARATION_CATALOG").is_some()
                     && !signatures.is_empty()
                 {
                     eprintln!(
-                        "scriptc: declaration catalog callable {path}::{name}: generic={}, params={:?}, optional={:?}, callback_results={:?}, ret={:?}",
+                        "js-rust: declaration catalog callable {path}::{name}: generic={}, params={:?}, optional={:?}, callback_results={:?}, ret={:?}",
                         !lowerer
                             .checker
                             .sig(signatures[0])
@@ -767,9 +767,9 @@ pub(super) fn snapshot(
                 });
             }
         }
-        if std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
+        if std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1") {
             eprintln!(
-                "scriptc: declaration catalog export scan finished: {} exports, {} members",
+                "js-rust: declaration catalog export scan finished: {} exports, {} members",
                 exports.len(),
                 members.len()
             );
@@ -886,9 +886,9 @@ pub(super) fn snapshot(
         // lowerer; project them consistently with the main pipeline.
         lowerer.inventory_implemented_interfaces(&files);
         for transport in [true, false] {
-            if std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
+            if std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1") {
                 eprintln!(
-                    "scriptc: declaration catalog {} projection started",
+                    "js-rust: declaration catalog {} projection started",
                     if transport { "checked" } else { "execution" }
                 );
             }
@@ -913,9 +913,9 @@ pub(super) fn snapshot(
                     );
                 }
             }
-            if std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
+            if std::env::var("JS_RUST_TRACE_PHASES").is_ok_and(|value| value == "1") {
                 eprintln!(
-                    "scriptc: declaration catalog {} projection finished: {} projections",
+                    "js-rust: declaration catalog {} projection finished: {} projections",
                     if transport { "checked" } else { "execution" },
                     projections.len()
                 );

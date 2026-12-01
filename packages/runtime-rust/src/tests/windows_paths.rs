@@ -62,12 +62,12 @@ fn windows_path_family_matches_the_committed_node_oracle() {
                     b'0'..=b'9' => byte - b'0',
                     b'a'..=b'f' => byte - b'a' + 10,
                     b'A'..=b'F' => byte - b'A' + 10,
-                    _ => panic!("scriptc: invalid path oracle hex"),
+                    _ => panic!("js-rust: invalid path oracle hex"),
                 };
                 digit(pair[0]) * 16 + digit(pair[1])
             })
             .collect::<Vec<_>>();
-        JsString::from(String::from_utf8(bytes).expect("scriptc: path oracle must be UTF-8"))
+        JsString::from(String::from_utf8(bytes).expect("js-rust: path oracle must be UTF-8"))
     }
 
     let oracle = std::fs::read_to_string(
@@ -104,7 +104,7 @@ fn windows_path_family_matches_the_committed_node_oracle() {
                 // runner's checkout path into those deterministic cases.
                 resolve_windows_path(&array_new(args.clone()), b"\\", false)
             }
-            _ => panic!("scriptc: unknown path oracle operation {op}"),
+            _ => panic!("js-rust: unknown path oracle operation {op}"),
         };
         total += 1;
         if got != expected && failures.len() < 20 {

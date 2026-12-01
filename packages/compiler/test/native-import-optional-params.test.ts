@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { analyze } from "../src/index.js";
 
 function coverageOf(dependency: string, strict: boolean, backend: "rust" | "c" | "llvm" = "rust") {
-  const root = mkdtempSync(join(tmpdir(), "scriptc-native-optional-params-"));
+  const root = mkdtempSync(join(tmpdir(), "js-rust-native-optional-params-"));
   try {
     const entry = join(root, "main.ts");
     writeFileSync(entry, 'const ns = await import("./module.ts"); console.log(typeof ns); export {};');
@@ -44,17 +44,17 @@ test.each([
 ] as const)("native imports retain the boundary for %s", (_name, dependency) => {
   const coverage = coverageOf(dependency, true);
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "SC1090", message: expect.stringContaining("native import() export 'value'") }));
+  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("native import() export 'value'") }));
 });
 
 test("optional argument counts retain their explicit diagnostic", () => {
   const coverage = coverageOf('export function value(input?: string): number { return arguments.length; }', true);
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "SC1090", message: expect.stringContaining("'arguments.length'") }));
+  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "JSR1090", message: expect.stringContaining("'arguments.length'") }));
 });
 
 test.each(["c", "llvm"] as const)("%s keeps its native-module backend refusal for optional parameters", backend => {
   const coverage = coverageOf('export function value(input?: string): string { return input ?? "missing"; }', true, backend);
   expect(coverage.preflightFailed).toBe(false);
-  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "SC3001", message: expect.stringContaining("native local module imports") }));
+  expect(coverage.diagnostics).toContainEqual(expect.objectContaining({ code: "JSR3001", message: expect.stringContaining("native local module imports") }));
 });

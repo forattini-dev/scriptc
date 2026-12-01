@@ -158,7 +158,7 @@
               if (typeof a.host === 'string') hostname = a.host;
               if (a.allowHalfOpen === true) this.allowHalfOpen = true;
               if (a.path !== undefined) {
-                throw new Error("node:net IPC ('path') sockets are not supported in the scriptc island yet (TCP is)");
+                throw new Error("node:net IPC ('path') sockets are not supported in the js-rust island yet (TCP is)");
               }
             }
           }

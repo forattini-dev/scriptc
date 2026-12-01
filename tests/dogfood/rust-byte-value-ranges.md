@@ -32,7 +32,7 @@ entre o load u8 e a aritmética inteira. Sete amostras mostraram piora:
 
 A variante ficou 11,1% mais lenta na mediana. As 24 saídas coincidiram.
 Não é ganho consolidado. Fonte e executável preservados em
-`/tmp/scriptc-byte-values-20260909/cast-variant/` e `redwall/program`;
+`/tmp/js-rust-byte-values-20260909/cast-variant/` e `redwall/program`;
 benchmark em `measurements-seven/benchmark.json`.
 
 ## Validação da leitura inteira direta
@@ -80,4 +80,4 @@ A leitura inteira direta foi mantida neste checkpoint. Evidência da repetição
 está em `direct-measurements-seven/benchmark.json`. Todas as compilações próprias
 terminaram antes das medições. Flags, inputs e hash do executável Bun não mudaram.
 O gate completo plain/sanitized permanece separado e não está aprovado.
-Evidências: `/tmp/scriptc-byte-values-20260909/`.
+Evidências: `/tmp/js-rust-byte-values-20260909/`.

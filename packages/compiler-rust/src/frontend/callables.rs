@@ -4,7 +4,7 @@ use source_frontend::prelude::get_source_file_of_node;
 
 mod contracts;
 
-pub(super) const CALL_FIELD: &str = "\0scriptc.call";
+pub(super) const CALL_FIELD: &str = "\0js-rust.call";
 
 impl Lowerer<'_> {
     /// Empty-constructor factory whose prototype is `Object.create(null)`.

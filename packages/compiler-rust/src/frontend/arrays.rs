@@ -2611,7 +2611,7 @@ impl Lowerer<'_> {
         }
         let callback_type = self.ty(callback_node).ok();
         let checked_output = self.ty(node)?;
-        if std::env::var_os("SCRIPTC_TRACE_ARRAYS").is_some() {
+        if std::env::var_os("JS_RUST_TRACE_ARRAYS").is_some() {
             let callback_body = callback_node.body();
             let callback_body_type = if callback_body.is_nil() {
                 None
@@ -2619,7 +2619,7 @@ impl Lowerer<'_> {
                 self.ty(callback_body).ok()
             };
             eprintln!(
-                "scriptc: flatMap call output={checked_output:?} callback={:?} callbackBody={:?}",
+                "js-rust: flatMap call output={checked_output:?} callback={:?} callbackBody={:?}",
                 callback_type, callback_body_type,
             );
         }

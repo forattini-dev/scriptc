@@ -57,7 +57,7 @@ ScrArr *scr_arr_to_spliced(const ScrArr *a, double start,
   size_t ndelete =
       d0 <= 0 ? 0 : d0 >= avail ? (size_t)avail : (size_t)d0;
   if (items->len > SIZE_MAX - (a->len - ndelete)) {
-    scr_trap("scriptc: out of memory\n");
+    scr_trap("js-rust: out of memory\n");
   }
   size_t out_len = a->len - ndelete + items->len;
   ScrArr *out = copying_arr_new_like(a, out_len);

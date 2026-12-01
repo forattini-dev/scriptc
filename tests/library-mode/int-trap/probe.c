@@ -3,7 +3,7 @@
  *   ok        — in-range int64_t/uint64_t values convert exactly (the
  *               edges: ±(2^53 − 1) for i64, 2^53 − 1 for u64)
  *   trap-i64  — 2^53 + 1 through the i64 parameter: the wrapper's
- *               range-check delivers the structured SC4012 message (the
+ *               range-check delivers the structured JSR4012 message (the
  *               profile's teaching text and remediation riding it) and
  *               the library poisons — silent rounding never happens
  *   trap-u64  — 2^60 through the u64 parameter, same story

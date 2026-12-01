@@ -2,7 +2,7 @@
  * correctly disables production caches, while a stable-toolchain hint skips
  * the fresh probes these tests need. Restore both when the suite finishes. */
 export function isolateNativeToolchainEnvironment(): () => void {
-  const keys = ["LD_LIBRARY_PATH", "SCRIPTC_TEST_STABLE_TOOLCHAIN"] as const;
+  const keys = ["LD_LIBRARY_PATH", "JS_RUST_TEST_STABLE_TOOLCHAIN"] as const;
   const original = keys.map(key => process.env[key]);
   for (const key of keys) delete process.env[key];
   return () => {

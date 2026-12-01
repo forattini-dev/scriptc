@@ -32,7 +32,7 @@ console.log("extra-cached", getCACertificates("extra") === getCACertificates("ex
 
 // Windows is the store-backed implementation this case needs to pin. Other
 // hosts may legitimately expose an empty/inaccessible system store, and
-// scriptc's documented POSIX bundle source need not share that cardinality.
+// js-rust's documented POSIX bundle source need not share that cardinality.
 if (process.platform === "win32") {
   console.log("system-nonempty", system.length > 0);
   tls.setDefaultCACertificates(system);

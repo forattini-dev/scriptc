@@ -91,7 +91,7 @@
 #define SCR_RC(obj) (*(size_t *)(obj))
 
 static void scr_cyc_oom(void) {
-  scr_trap("scriptc: out of memory\n");
+  scr_trap("js-rust: out of memory\n");
 }
 
 /* Live cycle-headered objects — what the full-pass trigger watches. */

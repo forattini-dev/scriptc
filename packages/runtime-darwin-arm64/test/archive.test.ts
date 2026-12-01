@@ -29,7 +29,7 @@ afterEach(async () => {
 
 describe.runIf(process.platform === "darwin")("runtime-pack archives", () => {
   test("serializes concurrent pack builders", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-build-lock-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-build-lock-"));
     dirs.push(dir);
     const lock = join(dir, "build.lock");
     const events: string[] = [];
@@ -56,7 +56,7 @@ describe.runIf(process.platform === "darwin")("runtime-pack archives", () => {
   });
 
   test("installs a staged pack over the previous complete pair", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-build-install-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-build-install-"));
     dirs.push(dir);
     const outputRoot = join(dir, "artifacts");
     const manifestPath = join(dir, "runtime-pack.json");
@@ -85,7 +85,7 @@ describe.runIf(process.platform === "darwin")("runtime-pack archives", () => {
   });
 
   test("normalize timestamps, ownership, and modes", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "scriptc-runtime-archive-"));
+    const dir = await mkdtemp(join(tmpdir(), "js-rust-runtime-archive-"));
     dirs.push(dir);
     const member = join(dir, "member.o");
     const first = join(dir, "first.a");

@@ -54,17 +54,17 @@ pub(super) fn expression(
             arg()
         ),
         "dyn.sloppyReceiver" => format!(
-            "{{ let value = {}; match value {{ NativeValue::Number(_) | NativeValue::String(_) | NativeValue::Boolean(_) | NativeValue::BigInt(_) | NativeValue::Symbol(_) => runtime::throw_error_code(\"scriptc: boxing a primitive receiver for a sloppy-mode function is not ported\".into(), \"SC1031\"), other => other }} }}",
+            "{{ let value = {}; match value {{ NativeValue::Number(_) | NativeValue::String(_) | NativeValue::Boolean(_) | NativeValue::BigInt(_) | NativeValue::Symbol(_) => runtime::throw_error_code(\"js-rust: boxing a primitive receiver for a sloppy-mode function is not ported\".into(), \"JSR1031\"), other => other }} }}",
             arg()
         ),
         // Typed as NativeValue so a checked view can wrap the refusal.
         "dyn.unportedValue" => format!(
-            "{{ let unported: NativeValue = runtime::throw_error_code(format!(\"scriptc: {{}} used as a function value is not ported\", native_value_string({})), \"SC1031\"); #[allow(unreachable_code)] unported }}",
+            "{{ let unported: NativeValue = runtime::throw_error_code(format!(\"js-rust: {{}} used as a function value is not ported\", native_value_string({})), \"JSR1031\"); #[allow(unreachable_code)] unported }}",
             arg()
         ),
         "dyn.arrayApply" => format!("native_array_apply_construct({})", arg()),
         "dyn.unportedConstruct" => format!(
-            "{{ let unported: NativeValue = runtime::throw_error_code(format!(\"scriptc: {{}} is not ported\", native_value_string({})), \"SC1031\"); #[allow(unreachable_code)] unported }}",
+            "{{ let unported: NativeValue = runtime::throw_error_code(format!(\"js-rust: {{}} is not ported\", native_value_string({})), \"JSR1031\"); #[allow(unreachable_code)] unported }}",
             arg()
         ),
         "module.requireMain" => format!("native_require_main({})", arg()),
@@ -72,7 +72,7 @@ pub(super) fn expression(
         "dyn.objectPrototype" => "native_object_prototype_value()".into(),
         "dyn.errorPrototype" => "native_error_prototype_value()".into(),
         "dyn.expectUndefined" => format!(
-            "{{ match {} {{ NativeValue::Undefined => (), _ => runtime::throw_type_error(\"scriptc: native value does not match the required type\".into()) }} }}",
+            "{{ match {} {{ NativeValue::Undefined => (), _ => runtime::throw_type_error(\"js-rust: native value does not match the required type\".into()) }} }}",
             arg()
         ),
         "dyn.getPrototypeOf" => format!("native_value_get_prototype({})", arg()),

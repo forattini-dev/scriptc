@@ -277,14 +277,14 @@ function lowerMethodReceiver(
 export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer: string, elem: IrType): void {
   if (elem.kind === "dyn") {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `${producer} with a callback returning 'unknown'-typed values (the result array has no static element type — annotate the callback's return)`,
     );
   }
   if (!isSupportedArrayElem(elem, lowerer.nativeCollectionArrays)) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       node,
       `${producer} with a callback returning '${lowerer.fmt(elem)}' values (arrays of this element kind have no representation — store the values individually)`,
     );
@@ -297,7 +297,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
    * `find`/`some`/`every`/`flatMap`/`reduce`/`reduceRight` — desugars to a
    * direct call of a synthetic loop function (see lowerArrayHofCall and
    * friends). Null when this isn't an ambient array method call. tsc has
-   * already checked arity and argument types against ambient/scriptc.d.ts. */
+   * already checked arity and argument types against ambient/js-rust.d.ts. */
   export function lowerArrayMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     access: ts.PropertyAccessExpression,): IrExpr | null {
     if (lowerer.chainBlocked(access, call)) return null;
@@ -344,7 +344,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
         const loweredArgs = call.arguments.map((a) => lowerer.lowerExpr(a));
         if (name === "filter" && loweredArgs[0]?.type.kind === "func" && loweredArgs[0].type.ret.kind === "void") {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             call.arguments[0]!,
             "'.filter()' with a void-returning predicate (the callback return value is erased before its truthiness can be tested)",
           );
@@ -572,7 +572,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
 
     // The lib declares wider call forms than the lowered surface — the
     // predicate/mapping HOFs take a thisArg. Each unlowered form is fenced
-    // per site (SC2020), never silently truncated to the supported
+    // per site (JSR2020), never silently truncated to the supported
     // arguments. push/unshift lower every declared form (variadic, 0 args
     // included — Node returns the unchanged length); reduce/reduceRight
     // lower both declared forms (with and without an initial value).
@@ -629,7 +629,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
         }
         if (!typeEquals(src.type, receiverIr)) {
           lowerer.unsupported(
-            "SC1090",
+            "JSR1090",
             spreadArg,
             `${name === "push" ? "pushing" : "unshifting"} a spread of '${lowerer.fmt(src.type)}' onto a '${lowerer.fmt(receiverIr)}' array (only a same-element-type array spreads)`,
           );
@@ -684,7 +684,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
       // wrapper would lose the element identity contract.
       if (elem.kind === "union" && lowerer.armTag(elem.unionId, UNDEFINED_T) < 0) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "'.pop()' on union-element arrays without an undefined arm (read the last element and splice it after narrowing instead)",
         );
@@ -716,7 +716,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
       const args: IrExpr[] = [];
       for (const argNode of call.arguments) {
         if (ts.isSpreadElement(argNode)) {
-          lowerer.unsupported("SC1090", argNode, "spread arguments to concat (pass the array itself — concat already spreads array arguments)");
+          lowerer.unsupported("JSR1090", argNode, "spread arguments to concat (pass the array itself — concat already spreads array arguments)");
         }
         const argIr = lowerer.mapTypeOf(lowerer.typeOf(argNode));
         if (argIr !== null && argIr.kind === "array" && typeEquals(argIr.elem, elem)) {
@@ -724,7 +724,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
             // number[][].concat(inner: number[]) — TS says element, JS's
             // IsArray says spread; no honest static answer exists.
             lowerer.unsupported(
-              "SC1090",
+              "JSR1090",
               argNode,
               "concat of a bare inner array onto an array-of-arrays (JS would SPREAD it one level — wrap it: a.concat([inner]))",
             );
@@ -799,7 +799,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
       // the box can't say which world the undefined came from).
       if (elem.kind === "union" && lowerer.armTag(elem.unionId, UNDEFINED_T) < 0) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "'.shift()' on union-element arrays without an undefined arm (read [0] and splice(0, 1) with the narrowed value instead)",
         );
@@ -826,7 +826,7 @@ export function fenceProducedArrayElem(lowerer: Lowerer, node: ts.Node, producer
           false);
       if (elem.kind !== "f64" && elem.kind !== "string" && elem.kind !== "bool" && !joinableUnion) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "'.join()' on arrays of this element type (number, string, and boolean arrays join — unions of those with undefined/null arms too, the units printing empty like JS)",
         );
@@ -1335,7 +1335,7 @@ function arraySearchHelper(
     }
     const receiver = receiverOverride ?? lowerer.lowerExpr(access.expression);
     const argNode = call.arguments[0];
-    if (!argNode) lowerer.unsupported("SC1090", call, "this call form"); // tsc-guarded
+    if (!argNode) lowerer.unsupported("JSR1090", call, "this call form"); // tsc-guarded
     const booleanFilter =
       method === "filter" &&
       ts.isIdentifier(argNode) &&
@@ -1373,7 +1373,7 @@ function arraySearchHelper(
     if (method === "filter" && !filterPredicateOk(lowerer, fnRet)) {
       if (fnRet.kind === "void") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           argNode,
           "'.filter()' with a void-returning predicate (the callback return value is erased before its truthiness can be tested)",
         );
@@ -1440,7 +1440,7 @@ function filterResultElem(
   if (!booleanFilter) {
     if (!ts.isArrowFunction(argNode) && !ts.isFunctionExpression(argNode)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argNode,
         `narrowing '.filter' through a callback VALUE (only an inline callback whose predicate ` +
           `the checker inferred can re-tag — ${annotateEscape})`,
@@ -1449,7 +1449,7 @@ function filterResultElem(
     // filter skips holes, so the proof ranges over stored elements only.
     if (argNode.type && !provesWrittenNullishFilter(lowerer, argNode, elem, outElem)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         argNode,
         `narrowing '.filter' with a hand-written type predicate (a written 'x is T' is an ` +
           `unchecked assertion nothing validates at runtime — ${annotateEscape})`,
@@ -1459,7 +1459,7 @@ function filterResultElem(
   if (valueT.kind !== "union" || lowerer.armTag(valueT.unionId, outElem) < 0) {
     const multiArm = outElem.kind === "union";
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       call,
       `'.filter' narrowing '${lowerer.fmt(elem)}' elements to ` +
         `${multiArm ? `the multi-arm '${lowerer.fmt(outElem)}'` : `'${lowerer.fmt(outElem)}'`} ` +
@@ -1470,7 +1470,7 @@ function filterResultElem(
     const arms = lowerer.unions.get(valueT.unionId)?.arms ?? [];
     if (arms.some((arm) => !typeEquals(arm, outElem) && !isUnitType(arm))) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `'.filter(Boolean)' narrowing '${lowerer.fmt(elem)}' to '${lowerer.fmt(outElem)}' ` +
           "when another truthy arm could survive",
@@ -1651,7 +1651,7 @@ function filterCond(call: IrExpr, fnRet: IrType, loc: SrcLoc): IrExpr {
       }
       if (snapshotElem.kind === "union") {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           call,
           "'.includes()' on heterogeneous tuples (union values have no stable identity — " +
             "loop and compare the narrowed values instead)",
@@ -1952,7 +1952,7 @@ export function tryLowerNumericIndexRead(lowerer: Lowerer, operand: IrExpr, loc:
     const loc = locOf(call);
     const arrT = arrayOf(elem);
     const argNode = call.arguments[0];
-    if (!argNode) lowerer.unsupported("SC1090", call, "this call form"); // tsc-guarded
+    if (!argNode) lowerer.unsupported("JSR1090", call, "this call form"); // tsc-guarded
     const { fnArg, arity } = hofCallbackArg(lowerer, argNode, [arrayValueType(lowerer, elem)], arrT);
     // JS takes the ToBoolean of the predicate's result — allowed wherever
     // that ToBoolean has a static answer (bool passes through; f64/string
@@ -1991,7 +1991,7 @@ export function tryLowerNumericIndexRead(lowerer: Lowerer, operand: IrExpr, loc:
     if (elem.kind === "union" && !typeEquals(elem, resultT)) {
       const present = (lowerer.unions.get(resultT.unionId)?.arms ?? []).filter((a) => a.kind !== "undefinedT");
       if (present.length !== 1 || lowerer.armTag(elem.unionId, present[0]!) < 0) {
-        lowerer.unsupported("SC1090", call, "'.find()' over a union-element array whose result is not one of its arms (narrow with a type-guard predicate, or loop)");
+        lowerer.unsupported("JSR1090", call, "'.find()' over a union-element array whose result is not one of its arms (narrow with a type-guard predicate, or loop)");
       }
     }
     const helper = findHelper(lowerer, elem, resultT, undefTag, fnRet, arity, last, loc);
@@ -2241,7 +2241,7 @@ export function tryLowerNumericIndexRead(lowerer: Lowerer, operand: IrExpr, loc:
     const receiver = receiverOverride ?? lowerer.lowerExpr(access.expression);
     const arrT = arrayOf(elem);
     const argNode = call.arguments[0];
-    if (!argNode) lowerer.unsupported("SC1090", call, "this call form"); // tsc-guarded
+    if (!argNode) lowerer.unsupported("JSR1090", call, "this call form"); // tsc-guarded
     // `.flatMap<U>(cb)` with an unannotated callback: the explicit U pins the
     // callback's ABI return to `U[]` (each returned literal builds as U[]).
     pinFlatMapCallbackReturn(lowerer, call, argNode);
@@ -2251,7 +2251,7 @@ export function tryLowerNumericIndexRead(lowerer: Lowerer, operand: IrExpr, loc:
       const def = lowerer.unions.get(fnRet.unionId);
       if (def?.arms.some((a) => a.kind === "array")) {
         lowerer.unsupported(
-          "SC1090",
+          "JSR1090",
           argNode,
           "'.flatMap' callbacks returning a union with an array arm (whether one value flattens " +
             "would be a per-element decision — return an array from every path instead)",
@@ -2392,7 +2392,7 @@ export function tryLowerNumericIndexRead(lowerer: Lowerer, operand: IrExpr, loc:
     const receiver = receiverOverride ?? lowerer.lowerExpr(access.expression);
     const arrT = arrayOf(elem);
     const argNode = call.arguments[0];
-    if (!argNode) lowerer.unsupported("SC1090", call, "this call form"); // tsc-guarded
+    if (!argNode) lowerer.unsupported("JSR1090", call, "this call form"); // tsc-guarded
     const hasInit = call.arguments.length === 2;
     const accT = lowerer.runtimeOptionalReduceTypes.get(call) ??
       (hasInit ? lowerer.irTypeOf(call) : arrayValueType(lowerer, elem));
@@ -2517,7 +2517,7 @@ export function tryLowerNumericIndexRead(lowerer: Lowerer, operand: IrExpr, loc:
    * comparators. The comparator-less form lowers for STRING elements only —
    * JS's default converts every element to string and compares UTF-16 units,
    * so the interned synthesized comparator selects the runtime's code-unit
-   * ordering rather than scriptc's documented code-point relational
+   * ordering rather than js-rust's documented code-point relational
    * operators. For numbers that default is the notorious string sort
    * ([10, 9, 1] → [1, 10, 9]), deliberately fenced toward an explicit
    * comparator. */
@@ -3037,7 +3037,7 @@ export { lowerArrayFromCall } from "./lower-array-from.js";
    * mapIntrinsic; `forEach` desugars to a direct call of a synthetic loop
    * function over the iteration primitives (lowerMapForEachCall). Null when
    * this isn't an ambient Map method call. tsc has already checked arity
-   * and argument types against ambient/scriptc.d.ts. */
+   * and argument types against ambient/js-rust.d.ts. */
   export function lowerMapMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     access: ts.PropertyAccessExpression,): IrExpr | null {
     if (lowerer.chainBlocked(access, call)) return null;
@@ -3248,7 +3248,7 @@ const MAP_ITER_METHODS = new Set(["keys", "values", "entries"]);
     mapT: IrType & { kind: "map" },): IrExpr {
     const loc = locOf(call);
     const argNode = call.arguments[0];
-    if (!argNode) lowerer.unsupported("SC1090", call, "this call form"); // tsc-guarded
+    if (!argNode) lowerer.unsupported("JSR1090", call, "this call form"); // tsc-guarded
     const fnArg = lowerer.lowerExpr(argNode);
     if (
       fnArg.type.kind !== "func" ||
@@ -3439,7 +3439,7 @@ const MAP_ITER_METHODS = new Set(["keys", "values", "entries"]);
     setT: IrType & { kind: "set" },): IrExpr {
     const loc = locOf(call);
     const argNode = call.arguments[0];
-    if (!argNode) lowerer.unsupported("SC1090", call, "this call form"); // tsc-guarded
+    if (!argNode) lowerer.unsupported("JSR1090", call, "this call form"); // tsc-guarded
     const fnArg = lowerer.lowerExpr(argNode);
     if (
       fnArg.type.kind !== "func" ||
@@ -4530,14 +4530,14 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
     const yieldsPair = proj === undefined || proj === "entries";
     if (!ts.isVariableDeclarationList(stmt.initializer)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-of over a pre-declared variable (declare the loop variable in the loop: for (const x of ...))",
       );
     }
     const list = stmt.initializer;
     if ((list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isVar = (list.flags & ts.NodeFlags.BlockScoped) === 0;
     const isLet = (list.flags & ts.NodeFlags.Let) !== 0 || isVar;
@@ -4682,14 +4682,14 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
     const yieldsPair = proj === "entries";
     if (!ts.isVariableDeclarationList(stmt.initializer)) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         stmt.initializer,
         "for-of over a pre-declared variable (declare the loop variable in the loop: for (const x of ...))",
       );
     }
     const list = stmt.initializer;
     if ((list.flags & ts.NodeFlags.Using) !== 0) {
-      lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+      lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
     }
     const isVar = (list.flags & ts.NodeFlags.BlockScoped) === 0;
     const isLet = (list.flags & ts.NodeFlags.Let) !== 0 || isVar;
@@ -4886,7 +4886,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
     if (!exprHead) {
       const list = stmt.initializer as ts.VariableDeclarationList;
       if ((list.flags & ts.NodeFlags.Using) !== 0) {
-        lowerer.unsupported("SC1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
+        lowerer.unsupported("JSR1090", list, "'using' declarations (dispose-at-scope-exit semantics)");
       }
       isVar = (list.flags & ts.NodeFlags.BlockScoped) === 0;
       isLet = (list.flags & ts.NodeFlags.Let) !== 0 || isVar;
@@ -4938,7 +4938,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
         } else if (ts.isObjectLiteralExpression(target) || ts.isArrayLiteralExpression(target)) {
           binds.push(lowerDestructuringAssign(lowerer, target, elemRef, target, loc));
         } else {
-          lowerer.unsupported("SC1090", exprHead, "for-of heads assigning member expressions (assign a variable, then write the member out)");
+          lowerer.unsupported("JSR1090", exprHead, "for-of heads assigning member expressions (assign a variable, then write the member out)");
         }
       } else {
       const isPlainIdent = (el: ts.ArrayBindingElement): el is ts.BindingElement & { name: ts.Identifier } =>
@@ -5226,7 +5226,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
   function fenceFunctionReplacement(lowerer: Lowerer, arg: ts.Expression | undefined): void {
     if (!arg) return;
     if (lowerer.checker.getCallSignatures(lowerer.typeOf(arg)).length === 0) return;
-    lowerer.unsupported("SC1120", arg, "function replacement values (replacements must be string templates)");
+    lowerer.unsupported("JSR1120", arg, "function replacement values (replacements must be string templates)");
   }
 
 /** Regex method calls, both directions: `re.test(s)` on a regex receiver,
@@ -5262,7 +5262,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
       if (!lowerer.statefulRegex && ts.isRegularExpressionLiteral(recv)) {
         const flags = recv.text.slice(recv.text.lastIndexOf("/") + 1);
         if (flags.includes("g") || flags.includes("y")) {
-          lowerer.unsupported("SC1121", call);
+          lowerer.unsupported("JSR1121", call);
         }
       }
       const receiver = lowerReceiver();
@@ -5277,7 +5277,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
       if (!lowerer.statefulRegex && ts.isRegularExpressionLiteral(recv)) {
         const flags = recv.text.slice(recv.text.lastIndexOf("/") + 1);
         if (flags.includes("g") || flags.includes("y")) {
-          lowerer.unsupported("SC1121", call, "'.exec()' on a regex with the 'g' or 'y' flag");
+          lowerer.unsupported("JSR1121", call, "'.exec()' on a regex with the 'g' or 'y' flag");
         }
       }
       const re = lowerReceiver();
@@ -5312,7 +5312,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
       })();
     if ((receiverKind === "string" || nullableStringRecv) && name === "match") {
       const arg0 = call.arguments[0];
-      if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern match: the SC2020 fence
+      if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern match: the JSR2020 fence
       if (call.arguments.length !== 1) return null;
       let reNode: ts.Expression = arg0;
       while (ts.isParenthesizedExpression(reNode)) reNode = reNode.expression;
@@ -5320,7 +5320,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
         const flags = reNode.text.slice(reNode.text.lastIndexOf("/") + 1);
         if (flags.includes("g") || flags.includes("y")) {
           lowerer.unsupported(
-            "SC1120",
+            "JSR1120",
             call,
             "'.match()' with the 'g' or 'y' flag (an every-match array is a different shape — use replaceAll/split, or test() per position)",
           );
@@ -5351,7 +5351,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
     // (replaceAll's stance).
     if (receiverKind === "string" && name === "matchAll") {
       const arg0 = call.arguments[0];
-      if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the SC2020 fence
+      if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the JSR2020 fence
       if (call.arguments.length !== 1) return null;
       const receiver = lowerReceiver();
       const re = lowerer.lowerExpr(arg0);
@@ -5370,7 +5370,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
     // 0, exactly Node. Never throws.
     if (receiverKind === "string" && name === "search") {
       const arg0 = call.arguments[0];
-      if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the SC2020 fence
+      if (!arg0 || lowerer.mapTypeOf(lowerer.typeOf(arg0))?.kind !== "regex") return null; // string-pattern form: the JSR2020 fence
       if (call.arguments.length !== 1) return null;
       const receiver = lowerReceiver();
       const re = lowerer.lowerExpr(arg0);
@@ -5395,7 +5395,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
         : call.arguments.map((a) => lowerer.lowerExpr(a));
       if (name !== "split" && args[1]?.type.kind !== "string") {
         lowerer.unsupported(
-          "SC1120",
+          "JSR1120",
           call.arguments[1] ?? call,
           "function replacement values (replacements must be string templates)",
         );
@@ -5417,7 +5417,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
    * optional arguments are omitted from `args` — the backend fills the
    * documented defaults; the IR never encodes them (Infinity isn't
    * JSON-safe). tsc has already checked arity and argument types against
-   * ambient/scriptc.d.ts. */
+   * ambient/js-rust.d.ts. */
   export function lowerStringMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     access: ts.PropertyAccessExpression,
     dynReceiver?: () => IrExpr,): IrExpr | null {
@@ -5482,7 +5482,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
     // `string | RegExp` union has no lowering as a VALUE.
     if (entry.method === "split" && args[0]!.type.kind !== "string") {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call.arguments[0]!,
         `'.split()' on a '${lowerer.fmt(args[0]!.type)}' separator (pass a string, or a regex literal)`,
       );
@@ -5492,7 +5492,7 @@ const ITER_TERMINALS = new Set(["toArray", "forEach", "reduce", "some", "every",
       (args[0]?.type.kind !== "string" || args[1]?.type.kind !== "string")
     ) {
       lowerer.unsupported(
-        "SC1120",
+        "JSR1120",
         call,
         "string-pattern replacement with string templates (regex patterns lower separately; function replacements are unsupported)",
       );
@@ -5607,7 +5607,7 @@ const BYTES_CTORS: Record<string, IrBytesElem | undefined> = {
    * the readFile chain's `new Uint8Array(await readFile(p))`), a number[]
    * literal (element-coerced; its contextual type is the lib's
    * ArrayLike/Iterable union, which cannot map — the Set-seed pattern), or
-   * a number[]-typed value. ArrayBuffer/view forms are fenced: scriptc
+   * a number[]-typed value. ArrayBuffer/view forms are fenced: js-rust
    * typed arrays own their storage. Null when this isn't a stdlib
    * typed-array construction. */
   export function lowerBytesNew(lowerer: Lowerer, expr: ts.NewExpression, symbol: ts.Symbol | null | undefined): IrExpr | null {
@@ -5636,7 +5636,7 @@ const BYTES_CTORS: Record<string, IrBytesElem | undefined> = {
       // Node's RangeError — rejected at compile time instead of
       // half-lowering), and the whole expression is a zero-filled typed
       // array of n/elemSize elements. Erasing the buffer is exact: nothing
-      // else can ever reference it, so neither sharing (scriptc has no
+      // else can ever reference it, so neither sharing (js-rust has no
       // threads) nor aliasing is observable — SEMANTICS.md documents the
       // stance. The RESIZABLE form (a maxByteLength options bag) fences by
       // name: resize needs the buffer to exist as a value, and none does.
@@ -5721,7 +5721,7 @@ const BYTES_CTORS: Record<string, IrBytesElem | undefined> = {
 
 /** `new DataView(x.buffer, byteOffset?, byteLength?)` (stdlib provenance).
    * The first argument must be the SYNTACTIC `.buffer` of a typed-array/
-   * Buffer value — `x.buffer` names x's own storage (scriptc typed arrays
+   * Buffer value — `x.buffer` names x's own storage (js-rust typed arrays
    * always own it whole, byteOffset 0), so the view construction takes x
    * itself as the receiver and no ArrayBuffer value ever exists.
    * byteOffset/byteLength are optional f64s (omitted args OMITTED, like
@@ -5802,7 +5802,7 @@ const BYTES_CTORS: Record<string, IrBytesElem | undefined> = {
    * whole numeric read/write family (fixed widths BE/LE and the
    * variable-width read/writeUIntLE quartet — BUF_NUM_METHODS). Everything
    * else the lib declares (fill, indexOf, reverse, ...) falls through to
-   * the SC2020 member fence. Null when this isn't a bytes method call. */
+   * the JSR2020 member fence. Null when this isn't a bytes method call. */
   export function lowerBytesMethodCall(lowerer: Lowerer, call: ts.CallExpression,
     access: ts.PropertyAccessExpression,): IrExpr | null {
     if (lowerer.chainBlocked(access, call)) return null;
@@ -6619,7 +6619,7 @@ const DV_SETTERS: Record<string, { method: IrBytesIntrinsicMethod; le: boolean }
         "one string-typed argument is the lowered form",
       );
     }
-    return null; // of, copyBytesFrom, ... → the SC2020 member fence
+    return null; // of, copyBytesFrom, ... → the JSR2020 member fence
   }
 
 export { objectIterOverIndexShape } from "./lower-object-index-iteration.js";
@@ -6633,7 +6633,7 @@ export { objectIterOverIndexShape } from "./lower-object-index-iteration.js";
    * value slot (dyn slots convert JSON-safe values, identity otherwise).
    * The `as ModelPricing` reshape AFTER it is the width-coercion capture
    * (lowerRecordOvfCaptureHelper). Null when the argument or result shape
-   * is outside this (richer iterables → the SC2020 fence). */
+   * is outside this (richer iterables → the JSR2020 fence). */
   export function lowerObjectFromEntriesCall(lowerer: Lowerer, call: ts.CallExpression,
     callee: ts.Expression,): IrExpr | null {
     if (!ts.isPropertyAccessExpression(callee)) return null;
@@ -6686,7 +6686,7 @@ export { objectIterOverIndexShape } from "./lower-object-index-iteration.js";
       typeEquals(valT, iv) ? v : { kind: "dynFrom", value: v, type: DYN, loc };
     if (!convertible) {
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `Object.fromEntries over '${lowerer.fmt(argIr)}' (the tuple's '${lowerer.fmt(valT)}' value cannot flow into the '${lowerer.fmt(iv)}' signature slot)`,
       );
@@ -7982,7 +7982,7 @@ function dynRecvThrows(dRef: IrExpr, mRef: IrExpr, fullRef: IrExpr, loc: SrcLoc)
         };
       }
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         call,
         `'.flatMap' on 'unknown' receivers whose callback returns '${lowerer.fmt(ret)}' ` +
           `(only callbacks returning a typed ARRAY compile — the results concatenate ` +

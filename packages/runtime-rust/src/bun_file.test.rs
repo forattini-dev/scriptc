@@ -31,7 +31,7 @@ fn bun_file_constructor_rejects_nul_before_a_promise_exists() {
 
 #[test]
 fn bun_file_async_reads_are_pending_and_settle_on_the_owning_loop() {
-    let root = std::env::temp_dir().join(format!("scriptc-bun-file-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("js-rust-bun-file-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let path = root.join("text");
     std::fs::write(&path, "\u{feff}ação").unwrap();

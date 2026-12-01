@@ -468,7 +468,7 @@ export function ambientUndefVarRootOf(lowerer: Lowerer, e: ts.Expression): ts.Id
  * The decline is exactly as wide as its rationale: it only buys anything
  * when ordinary storage COMPILES, so a written binding whose declared
  * type has no static mapping keeps the trap claim (registration would
- * only trade the compiling no-storage stance for a guaranteed SC2009 on
+ * only trade the compiling no-storage stance for a guaranteed JSR2009 on
  * a value that never exists — `var x = a(); x = y` over the recursive
  * interface pair, recursiveInheritance2). bindingEverWritten itself
  * skips the write forms the no-storage lowering already compiles (a
@@ -669,7 +669,7 @@ export function fenceEarlyAliasUse(lowerer: Lowerer, ident: ts.Identifier, refNo
   const aliasStart = aliasDecl.getStart();
   if (refNode.getStart() < aliasStart) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       refNode,
       `reading '${ident.text}' above its \`import ${ident.text} = ...\` alias (Node binds the alias at its statement — this read would observe an uninitialized binding; move it below the alias)`,
     );
@@ -681,7 +681,7 @@ export function fenceEarlyAliasUse(lowerer: Lowerer, ident: ts.Identifier, refNo
   const targetStart = earliestSameFileDeclStart(lowerer, target, sf);
   if (targetStart !== Infinity && aliasStart < targetStart) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       refNode,
       `the \`import ${ident.text} = ...\` alias above its target's declaration (Node binds the alias at its statement, when the target is still uninitialized; move the alias below the target)`,
     );
@@ -708,7 +708,7 @@ export function fenceEarlyNsMemberRef(
   const memberStart = earliestSameFileDeclStart(lowerer, memberSym, sf);
   if (memberStart !== Infinity && refStart < memberStart) {
     lowerer.unsupported(
-      "SC1090",
+      "JSR1090",
       access,
       `reading namespace member '${access.name.text}' above its declaration (Node evaluates namespace bodies in source order — this read would observe an uninitialized binding; move it below the declaring block)`,
     );
@@ -761,7 +761,7 @@ export function fenceCrossBlockNsRef(lowerer: Lowerer, ident: ts.Identifier, sym
         return m !== undefined && ts.isModuleDeclaration(m) && ts.isIdentifier(m.name) ? m.name.text : "N";
       })();
       lowerer.unsupported(
-        "SC1090",
+        "JSR1090",
         ident,
         `the bare reference to '${ident.text}' from a different block of the merged namespace (Node's TypeScript transform does not bind exported members across namespace blocks — it throws ReferenceError where tsc's emit would qualify; write ${nsName}.${ident.text})`,
       );
@@ -801,7 +801,7 @@ export function nsWritableTarget(lowerer: Lowerer, access: ts.PropertyAccessExpr
 export function lowerImportEquals(lowerer: Lowerer, stmt: ts.ImportEqualsDeclaration): IrStmt | null {
   if (stmt.isTypeOnly) return null;
   if (ts.isExternalModuleReference(stmt.moduleReference)) {
-    lowerer.unsupported("SC1013", stmt, "import = require(...) assignments");
+    lowerer.unsupported("JSR1013", stmt, "import = require(...) assignments");
   }
   // A BARE-identifier entity target (`import g = f` inside a block):
   // Node emits `var g = f` — the same cross-block bare-reference hole as
@@ -870,7 +870,7 @@ export function lowerImportEquals(lowerer: Lowerer, stmt: ts.ImportEqualsDeclara
  * so Object.keys/values/entries and structural flows agree with Node.
  * An export the static tier cannot hold as a record field — a mutable
  * `export let`, a class, an optional/rest-parameter function, an island
- * handle — keeps the SC1013 fence, now naming the member. */
+ * handle — keeps the JSR1013 fence, now naming the member. */
 export function moduleNamespaceRecord(
   lowerer: Lowerer,
   sf: ts.SourceFile,
@@ -878,13 +878,13 @@ export function moduleNamespaceRecord(
   visiting: Set<ts.SourceFile>,
 ): IrExpr {
   if (lowerer.nativeImportTargets.has(sf)) {
-    lowerer.unsupported("SC1013", site,
+    lowerer.unsupported("JSR1013", site,
       "static namespace values mixed with native import() require a shared namespace representation; use named exports or the import() namespace");
   }
   const loc = locOf(site);
   const refuse: (member: string, why: string) => never = (member, why) =>
     lowerer.unsupported(
-      "SC1013",
+      "JSR1013",
       site,
       `module namespace objects as first-class values (export '${member}' of '${site.text}' ${why}; access '${site.text}' members directly: ${site.text}.<member>)`,
     );
@@ -977,7 +977,7 @@ export function lowerNsIdentifierValue(lowerer: Lowerer, ident: ts.Identifier): 
   const nsSf = moduleNsSourceFileOf(lowerer, ident);
   if (nsSf !== null) return moduleNamespaceRecord(lowerer, nsSf, ident, new Set());
   lowerer.unsupported(
-    "SC1090",
+    "JSR1090",
     ident,
     `namespace objects as first-class values (access '${ident.text}' members directly: ${ident.text}.<member>)`,
   );

@@ -8,7 +8,7 @@ import { compile, NODE_COMPAT_MATRIX } from "../src/index.js";
 
 async function differentialProgram(file: string, stdout: string, optimization: "dev" | "release") {
   const entry = resolve("tests/corpus", file);
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-js-array-constructor-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-js-array-constructor-"));
   try {
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
     expect(node.code, node.stderr.toString()).toBe(0);
@@ -23,7 +23,7 @@ async function differentialProgram(file: string, stdout: string, optimization: "
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
     expect(result.runtimeFences).toEqual([]);
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code, native.stderr.toString()).toBe(node.code);
     expect(native.signal).toBe(node.signal);
     expect(native.stdout).toEqual(node.stdout);
@@ -75,7 +75,7 @@ test("Rust retains the named untyped bitwise-input refusal outside the Base85 by
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.diagnostics).toContainEqual(expect.objectContaining({
-    code: "SC3003", message: expect.stringContaining("[SC2011] the '<<' operator on 'any'-typed values"),
+    code: "JSR3003", message: expect.stringContaining("[JSR2011] the '<<' operator on 'any'-typed values"),
   }));
 });
 
@@ -91,7 +91,7 @@ test("Rust retains the explicit Array constructor spread refusal", async () => {
 });
 
 test.each(["dev", "release"] as const)("Rust %s explicitly refuses unqualified object coercion for array length", async optimization => {
-  const directory = await mkdtemp(join(tmpdir(), "scriptc-array-length-refusal-"));
+  const directory = await mkdtemp(join(tmpdir(), "js-rust-array-length-refusal-"));
   try {
     const entry = resolve("tests/fixtures/js-array-constructor/length-object-refusal.js");
     const node = await runFileStdio(primaryOracleExecutable(NODE_COMPAT_MATRIX), [entry]);
@@ -104,11 +104,11 @@ test.each(["dev", "release"] as const)("Rust %s explicitly refuses unqualified o
     expect(result.ok, result.ok ? undefined : JSON.stringify(result.diagnostics)).toBe(true);
     if (!result.ok) return;
     expect(result.execution).toEqual({ engine: "none", externalFfi: false });
-    const native = await runFileStdio(result.binaryPath, [], { ...process.env, SCRIPTC_RUST_HEAP_AUDIT: "1" });
+    const native = await runFileStdio(result.binaryPath, [], { ...process.env, JS_RUST_RUST_HEAP_AUDIT: "1" });
     expect(native.code).toBe(1);
     expect(native.signal).toBeNull();
     expect(native.stdout.toString()).toBe("");
-    expect(native.stderr.toString()).toBe("Uncaught Error: scriptc: native array length coercion from objects is not supported yet\n");
+    expect(native.stderr.toString()).toBe("Uncaught Error: js-rust: native array length coercion from objects is not supported yet\n");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

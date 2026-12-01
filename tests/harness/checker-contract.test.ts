@@ -25,7 +25,7 @@ test("a crashed reference or candidate cannot become parity through an empty ans
 });
 
 test("checker matrices pin client revisions and verify server bytes before execution", () => {
-  const root = mkdtempSync(join(tmpdir(), "scriptc-checker-matrix-"));
+  const root = mkdtempSync(join(tmpdir(), "js-rust-checker-matrix-"));
   try {
     const upstream = "a".repeat(40);
     mkdirSync(join(root, "client"));

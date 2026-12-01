@@ -1,5 +1,5 @@
 import * as tls from 'node:tls';
-const port = Number(process.env.SCRIPTC_TLS_PORT);
+const port = Number(process.env.JS_RUST_TLS_PORT);
 console.log('start');
 const socket = tls.connect({ host: '127.0.0.1', port, servername: 'localhost', rejectUnauthorized: false }, function (this: tls.TLSSocket) {
   console.log('secure callback', this === socket, socket.authorized, socket.encrypted);

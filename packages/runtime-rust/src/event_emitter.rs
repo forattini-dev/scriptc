@@ -92,7 +92,7 @@ pub fn emitter_on<L>(
         emitter.next_registration = emitter
             .next_registration
             .checked_add(1)
-            .expect("scriptc: EventEmitter registration id overflow");
+            .expect("js-rust: EventEmitter registration id overflow");
         let listener = EventListener {
             registration,
             callback,

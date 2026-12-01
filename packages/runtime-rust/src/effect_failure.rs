@@ -60,8 +60,8 @@ impl EffectFailure {
     }
 }
 
-fn scriptc_defect(payload: Box<dyn Any + Send>) -> EffectFailure {
-    if !is_scriptc_unwind(payload.as_ref()) {
+fn js_rust_defect(payload: Box<dyn Any + Send>) -> EffectFailure {
+    if !is_js_rust_unwind(payload.as_ref()) {
         std::panic::resume_unwind(payload);
     }
     EffectFailure::Die(caught_from_panic(payload).value)
@@ -70,7 +70,7 @@ fn scriptc_defect(payload: Box<dyn Any + Send>) -> EffectFailure {
 fn catch_effect_defect(operation: impl FnOnce() -> Outcome) -> Outcome {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(operation)) {
         Ok(outcome) => outcome,
-        Err(payload) => Err(scriptc_defect(payload)),
+        Err(payload) => Err(js_rust_defect(payload)),
     }
 }
 
@@ -81,7 +81,7 @@ fn fiber_drive(fiber: &FiberRef) {
     // The running fiber is observable (`Fiber.getCurrent()`, `Effect.withFiber`); nested drives stack.
     effect_fiber_enter(fiber);
     while let Err(payload) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fiber_drive_inner(fiber))) {
-        let failure = scriptc_defect(payload);
+        let failure = js_rust_defect(payload);
         let mut state = fiber.borrow_mut();
         state.current = None;
         state.resumed = Some(Err(failure));

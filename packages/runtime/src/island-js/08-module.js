@@ -30,7 +30,7 @@
       isBuiltin,
       syncBuiltinESMExports: () => {},
       register: () => {
-        throw new Error('module.register is not available in the scriptc island');
+        throw new Error('module.register is not available in the js-rust island');
       },
       findSourceMap: () => undefined,
     };

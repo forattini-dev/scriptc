@@ -1,6 +1,6 @@
 {
   "analysis": {
-    "file": "/home/cyber/Work/reddb.io/scriptc/.red/tmp/worktrees/manual/rust-effect-native/tests/coverage-fixtures/js-gap/gap.js",
+    "file": "/home/cyber/Work/reddb.io/js-rust/.red/tmp/worktrees/manual/rust-effect-native/tests/coverage-fixtures/js-gap/gap.js",
     "dynamic": true,
     "stats": {
       "statementsTotal": 5,
@@ -27,9 +27,9 @@
   },
   "build": {
     "ok": true,
-    "binaryPath": "/tmp/scriptc-coverage-correction-20260910g/native-gap/program",
-    "cPath": "/tmp/scriptc-coverage-correction-20260910g/native-gap/gap.rs",
-    "sourcePath": "/tmp/scriptc-coverage-correction-20260910g/native-gap/gap.rs",
+    "binaryPath": "/tmp/js-rust-coverage-correction-20260910g/native-gap/program",
+    "cPath": "/tmp/js-rust-coverage-correction-20260910g/native-gap/gap.rs",
+    "sourcePath": "/tmp/js-rust-coverage-correction-20260910g/native-gap/gap.rs",
     "backend": "rust",
     "safetyProfile": "rust-only",
     "execution": {

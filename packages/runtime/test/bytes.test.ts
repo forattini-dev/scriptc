@@ -49,7 +49,7 @@ beforeAll(async () => {
     "-lz",
     ...(process.platform === "linux" ? ["-D_GNU_SOURCE", "-lm"] : []),
   ]);
-  scratch = await mkdtemp(join(tmpdir(), "scriptc-bytes-"));
+  scratch = await mkdtemp(join(tmpdir(), "js-rust-bytes-"));
 });
 
 afterAll(async () => {
@@ -76,5 +76,5 @@ test.each([
     (e: Error & { signal?: string; stderr?: string }) => e,
   );
   expect(err.signal).toBe("SIGABRT");
-  expect(err.stderr).toContain(`scriptc: RangeError: ${message}`);
+  expect(err.stderr).toContain(`js-rust: RangeError: ${message}`);
 });

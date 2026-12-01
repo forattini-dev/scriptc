@@ -1,7 +1,7 @@
 // @rust-only
 // @target bun
 // @no-engine
-const executable = process.env.SCRIPTC_NODE_ORACLE ?? "node";
+const executable = process.env.JS_RUST_NODE_ORACLE ?? "node";
 const child = Bun.spawn([executable, "-e", 'process.stdout.write("  Hello 😀  ");process.stderr.write("  Warning  ");process.exitCode=7'], { stdout: "pipe", stderr: "pipe", stdin: "ignore" });
 const [out, err, code] = await Promise.all([
   new Response(child.stdout).text(),

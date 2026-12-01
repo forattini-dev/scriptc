@@ -3,7 +3,7 @@
 // (an inferred union return), plain value returns, and async callbacks
 // (func()=>promise). JS ignores a timer callback's return value; the
 // lowering adapts through a return-dropping wrapper. Every one of these
-// was an SC9001 ICE (libCall timers.setTimeout arg 0: expected
+// was an JSR9001 ICE (libCall timers.setTimeout arg 0: expected
 // func()=>void, got func()=>union / func()=>promise). Phases chain
 // explicitly so the printed order never races real timer cadences.
 const order: string[] = [];

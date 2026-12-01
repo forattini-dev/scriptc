@@ -89,7 +89,7 @@ impl<K: HeapValue, V: HeapValue> MapData<K, V> {
     fn entry_value(&self, index: usize) -> V {
         match &self.view {
             Some(view) => view.iter_value(index as f64),
-            None => self.entries[index].as_ref().expect("scriptc: map value read from tombstone").1.clone(),
+            None => self.entries[index].as_ref().expect("js-rust: map value read from tombstone").1.clone(),
         }
     }
 }

@@ -18,16 +18,16 @@ const pf = parseFloat;
 // would discard the mode argument and create files/directories with default
 // permissions instead of the requested restrictive permissions.
 function takeSyncWriter(writer: (path: string, data: string, options: { mode: number }) => void): void {
-  writer("/tmp/scriptc-secure-sync", "secret", { mode: 0o600 });
+  writer("/tmp/js-rust-secure-sync", "secret", { mode: 0o600 });
 }
 function takeAsyncWriter(writer: (path: string, data: string, options: { mode: number }) => Promise<void>): void {
-  void writer("/tmp/scriptc-secure-async", "secret", { mode: 0o600 });
+  void writer("/tmp/js-rust-secure-async", "secret", { mode: 0o600 });
 }
 function takeMkdir(mkdir: (path: string, options: { mode: number }) => void): void {
-  mkdir("/tmp/scriptc-secure-dir", { mode: 0o700 });
+  mkdir("/tmp/js-rust-secure-dir", { mode: 0o700 });
 }
 function takeOpen(open: (path: string, flags: string, mode: number) => number): void {
-  open("/tmp/scriptc-secure-open", "w", 0o600);
+  open("/tmp/js-rust-secure-open", "w", 0o600);
 }
 takeSyncWriter(writeFileSync);
 takeAsyncWriter(writeFile);

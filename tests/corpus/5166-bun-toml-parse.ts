@@ -26,7 +26,7 @@ type Parsed = {
   targets: Array<{ name: string }>;
 };
 
-const parsed = (process.env.SCRIPTC_NATIVE_TOML === "1"
+const parsed = (process.env.JS_RUST_NATIVE_TOML === "1"
   ? Bun.TOML.parse(source)
   : {
       title: "native",

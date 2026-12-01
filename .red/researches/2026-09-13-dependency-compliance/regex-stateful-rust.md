@@ -15,7 +15,7 @@ O Rust aceita leituras de `lastIndex` e atribuições numéricas simples em posi
 
 Os arrays de capturas de `exec`, `match` não global e `matchAll` carregam `index`/`input` no slot auxiliar existente. As views encaminham esses metadados ao array original. O handler novo inicialmente interceptou o índice auxiliar dos loops de `matchAll`, causando regressões nos programas 3094 e 3095; a precedência foi corrigida, e os três programas 3094/3095/3096 passaram novamente. O teste novo também cobre metadados de uma linha armazenada de `matchAll`.
 
-As recusas de regex com estado em C/LLVM foram preservadas. IR serializada que contenha as operações exclusivas do Rust recebe `SC3001` nesses backends. Este ciclo não implementa atribuições não numéricas a `lastIndex`, operadores compostos, despacho arbitrário de regex por `any`, nem todas as formas de RegExp do JavaScript.
+As recusas de regex com estado em C/LLVM foram preservadas. IR serializada que contenha as operações exclusivas do Rust recebe `JSR3001` nesses backends. Este ciclo não implementa atribuições não numéricas a `lastIndex`, operadores compostos, despacho arbitrário de regex por `any`, nem todas as formas de RegExp do JavaScript.
 
 ## Evidência reproduzível
 
@@ -29,9 +29,9 @@ As recusas de regex com estado em C/LLVM foram preservadas. IR serializada que c
 - Runtime no toolchain fixado 1.98.0: `cargo test`, 255 testes aprovados; `cargo clippy -- -D warnings` aprovado após a última alteração no runtime.
 - Diferenciais finais plain: as duas fixtures novas e os três programas existentes de capturas passaram, 5 testes. Na seleção anterior de 11 programas de regex, os outros 8 já haviam passado; os casos inicialmente vermelhos foram corrigidos e reexecutados.
 - Contratos do frontend e snapshots de regex: 5 testes passaram. O snapshot remove somente as duas recusas de `g`/`y` liberadas no Rust; o diagnóstico legado de `.exec()` agora identifica o método correto.
-- Seleção final na faixa sanitized: 4 testes passaram (duas fixtures diferenciais novas e dois contratos de backend). O harness `rust-differential` ignora essa faixa e seus três casos selecionados não foram reexecutados nela. Isso não representa instrumentação ASan do runtime Rust. Log: `/tmp/scriptc-regex-focused-sanitized.log`.
+- Seleção final na faixa sanitized: 4 testes passaram (duas fixtures diferenciais novas e dois contratos de backend). O harness `rust-differential` ignora essa faixa e seus três casos selecionados não foram reexecutados nela. Isso não representa instrumentação ASan do runtime Rust. Log: `/tmp/js-rust-regex-focused-sanitized.log`.
 - Build do compilador aprovada após corrigir a propagação da opção sob `exactOptionalPropertyTypes`. Lint aprovado com zero erros e 3140 avisos existentes. Limites de linhas reduzidos, sem aumento dos tetos congelados. Manifest regenerado; `pnpm node-compat` e `pnpm node-compat:check` aprovados, sem alterações nos artefatos da matriz de compatibilidade.
-- Gates completos plain e sanitized com `--bail=1` interrompidos na falha preexistente de `native-toolchain.test.ts:330`: ausência de `ccache.log`; cada um terminou com 6 testes aprovados e 1 falha. Logs: `/tmp/scriptc-regex-full-plain.log` e `/tmp/scriptc-regex-full-sanitized-bail.log`. Uma tentativa sanitized sem `--bail=1` foi interrompida e substituída por essa execução limitada à primeira falha. A sessão Sandbox estava expirada no preflight do ciclo anterior; usamos o fallback local. Os gates completos ainda não estão verdes.
+- Gates completos plain e sanitized com `--bail=1` interrompidos na falha preexistente de `native-toolchain.test.ts:330`: ausência de `ccache.log`; cada um terminou com 6 testes aprovados e 1 falha. Logs: `/tmp/js-rust-regex-full-plain.log` e `/tmp/js-rust-regex-full-sanitized-bail.log`. Uma tentativa sanitized sem `--bail=1` foi interrompida e substituída por essa execução limitada à primeira falha. A sessão Sandbox estava expirada no preflight do ciclo anterior; usamos o fallback local. Os gates completos ainda não estão verdes.
 
 ## Próximo bloqueio da missão
 

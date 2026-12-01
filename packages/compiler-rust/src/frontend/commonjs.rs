@@ -469,7 +469,7 @@ impl Lowerer<'_> {
             let json = if source_file_info(file).file_name.ends_with(".json") {
                 let path = source_file_info(file).file_name.to_string();
                 let bytes = std::fs::read(&path)
-                    .map_err(|e| format!("SCN0001: JSON module {path}: {e}"))?;
+                    .map_err(|e| format!("JSRN0001: JSON module {path}: {e}"))?;
                 Some(json_modules::parse(&bytes).map_err(|e| {
                     refusal(
                         &path,
@@ -1638,8 +1638,8 @@ impl Lowerer<'_> {
                 continue;
             }
             self.file = source_file_info(instance.file).file_name.to_string();
-            if std::env::var_os("SCRIPTC_TRACE_FUNCTIONS").is_some() {
-                eprintln!("scriptc: lowering CommonJS module {}", self.file);
+            if std::env::var_os("JS_RUST_TRACE_FUNCTIONS").is_some() {
+                eprintln!("js-rust: lowering CommonJS module {}", self.file);
             }
             self.locals.clear();
             self.bindings.clear();
@@ -1736,7 +1736,7 @@ impl Lowerer<'_> {
     /// Each resolves from the evaluating file exactly as `require` would:
     /// builtins yield their namespace, a loaded CommonJS module its exports,
     /// an unresolvable name Node's MODULE_NOT_FOUND. Any other runtime name
-    /// throws SC1031.
+    /// throws JSR1031.
     pub(super) fn disguised_require_call(&mut self, node: Node) -> Result<Option<Expr>, String> {
         if node.kind() != SyntaxKind::CallExpression || !parameter_abi::is_javascript(node) {
             return Ok(None);
@@ -1893,7 +1893,7 @@ impl Lowerer<'_> {
         // `require('typescript')`): each literal request in this file
         // resolves exactly as `require` would here. Builtins yield their
         // namespace, a compiled CommonJS module its exports, an oversized or
-        // uncompiled module throws SC1031, and an unresolvable name Node's
+        // uncompiled module throws JSR1031, and an unresolvable name Node's
         // MODULE_NOT_FOUND.
         if own_location_create_require(node) {
             let file = get_source_file_of_node(node);

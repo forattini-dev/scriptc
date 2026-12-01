@@ -23,14 +23,14 @@ pub trait NativeJsonValue: Clone {
     fn json_call(&self, holder: &Self, args: &[Self]) -> Self;
     fn json_primitive_string(&self) -> JsString;
     fn json_define(&self, _key: &JsString, _value: Self) {
-        throw_type_error("scriptc: JSON reviver property creation is not ported by this adapter".into())
+        throw_type_error("js-rust: JSON reviver property creation is not ported by this adapter".into())
     }
     fn json_delete(&self, _key: &JsString) {
-        throw_type_error("scriptc: JSON reviver property deletion is not ported by this adapter".into())
+        throw_type_error("js-rust: JSON reviver property deletion is not ported by this adapter".into())
     }
     fn json_raw_json(&self) -> Option<JsRawJson> { None }
     fn json_from_raw_json(_value: JsRawJson) -> Self {
-        throw_type_error("scriptc: raw JSON values are not ported by this adapter".into())
+        throw_type_error("js-rust: raw JSON values are not ported by this adapter".into())
     }
 }
 
@@ -47,7 +47,7 @@ fn native_json_prepare<V: NativeJsonValue>(
 ) -> NativeJsonSerialization<V> {
     let mut value = holder.json_get(key);
     if matches!(value.json_kind(), NativeJsonKind::Unsupported) {
-        throw_type_error("scriptc: JSON value object protocol is not ported".into());
+        throw_type_error("js-rust: JSON value object protocol is not ported".into());
     }
     if matches!(
         value.json_kind(),
@@ -112,7 +112,7 @@ impl<V: NativeJsonValue> JsonValue for NativeJsonSerialization<V> {
                 })
             }
             K::Unsupported => throw_type_error(
-                "scriptc: JSON serialization of this native value is not ported".into(),
+                "js-rust: JSON serialization of this native value is not ported".into(),
             ),
         }
     }
@@ -185,7 +185,7 @@ pub fn native_json_stringify<V: NativeJsonValue>(args: Vec<V>) -> V {
                     K::String(value) => Some(value),
                     K::Number(_) => Some(item.json_primitive_string()),
                     K::Unsupported => {
-                        throw_type_error("scriptc: boxed JSON replacer keys are not ported".into())
+                        throw_type_error("js-rust: boxed JSON replacer keys are not ported".into())
                     }
                     _ => None,
                 };
@@ -198,7 +198,7 @@ pub fn native_json_stringify<V: NativeJsonValue>(args: Vec<V>) -> V {
             (None, Some(Rc::new(keys)))
         }
         K::Unsupported => throw_type_error(
-            "scriptc: native object JSON replacer classification is not ported".into(),
+            "js-rust: native object JSON replacer classification is not ported".into(),
         ),
         _ => (None, None),
     };
@@ -213,7 +213,7 @@ pub fn native_json_stringify<V: NativeJsonValue>(args: Vec<V>) -> V {
             let units = value.utf16_units().take(10).collect::<Vec<_>>();
             JsString::from_utf16(&units)
         }
-        K::Unsupported => throw_type_error("scriptc: boxed JSON indentation is not ported".into()),
+        K::Unsupported => throw_type_error("js-rust: boxed JSON indentation is not ported".into()),
         _ => JsString::default(),
     };
     let root = V::json_root(value);
@@ -302,7 +302,7 @@ fn native_json_internalize<V: NativeJsonValue>(holder: &V, key: &JsString, reviv
                 replace(name, record);
             }
         }
-        NativeJsonKind::Unsupported => throw_type_error("scriptc: JSON reviver object protocol is not ported".into()),
+        NativeJsonKind::Unsupported => throw_type_error("js-rust: JSON reviver object protocol is not ported".into()),
         _ => {}
     }
     reviver.json_call(holder, &[V::json_from_node(JsonNode::String(key.clone())), value, context])

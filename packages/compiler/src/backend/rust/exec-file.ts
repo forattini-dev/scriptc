@@ -41,12 +41,12 @@ export function emitExecFileDefinitions(context: RustDynamicContext): void {
       "exitCode" => runtime::child_exit_code(child).map(${dyn}::Number).unwrap_or(${dyn}::Null),
       "killed" => ${dyn}::Boolean(runtime::child_killed(child)),
       "then" => ${dyn}::Undefined,
-      _ => runtime::throw_type_error("scriptc: ChildProcess member is not ported".into()) }
+      _ => runtime::throw_type_error("js-rust: ChildProcess member is not ported".into()) }
   }`);
 }
 
 export function emitExecFileCall(expr: RustLibCallExpr, context: RustLibCallContext): string | null {
-  if (expr.fn === "cp.promiseChild") return `runtime::promise_own_get::<_, runtime::JsChild>(&(${context.emitExpr(expr.args[0]!)}), "child").unwrap_or_else(|| runtime::throw_type_error("scriptc: required Promise child property is missing".into()))`;
+  if (expr.fn === "cp.promiseChild") return `runtime::promise_own_get::<_, runtime::JsChild>(&(${context.emitExpr(expr.args[0]!)}), "child").unwrap_or_else(|| runtime::throw_type_error("js-rust: required Promise child property is missing".into()))`;
   if (expr.fn !== "cp.execFileNative" && expr.fn !== "cp.execFilePromise") return null;
   const dyn = context.dynTypeName();
   const values = context.nextTemporary(), request = context.nextTemporary();

@@ -1,7 +1,7 @@
 import { deflateSync, inflateSync } from "node:zlib";
 import { Buffer } from "node:buffer";
 
-const data = Buffer.from("hello from scriptc", "utf8");
+const data = Buffer.from("hello from js-rust", "utf8");
 const normal = deflateSync(data);
 const strong = deflateSync(data, { level: 9 });
 const restored = inflateSync(strong);

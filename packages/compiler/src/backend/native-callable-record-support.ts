@@ -79,7 +79,7 @@ export function nativeCallableRecordBackendDiagnostics(mod: IrModule, backend: "
     Object.values(value).forEach(visit);
   };
   visit(mod);
-  return loc ? [{ code: "SC3001", loc,
+  return loc ? [{ code: "JSR3001", loc,
     message: `the ${backend} backend does not support shared ${sharedOperation ?? (indexedCast ? "indexed record casts" : byteRecordExit ? "record exits with byte fields" : "callable record exits")} yet; use --backend rust`,
   }] : [];
 }

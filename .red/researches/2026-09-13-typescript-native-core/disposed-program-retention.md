@@ -26,11 +26,11 @@ materializada antes do descarte do outro programa.
 ## Validação da mudança
 
 - Cinco testes de ciclo de vida/cache passaram na faixa plain e na faixa
-  SCRIPTC_SAN=1. Isso não instrumenta o runtime Rust com ASan.
+  JS_RUST_SAN=1. Isso não instrumenta o runtime Rust com ASan.
 - 29 testes de integração de declarações, aquisição de tipos e fachada TS7
   passaram.
 - Build TypeScript do pacote compiler passou, usando metadata incremental
-  isolada em /tmp/scriptc-core-retention.tsbuildinfo.
+  isolada em /tmp/js-rust-core-retention.tsbuildinfo.
 - ESLint dos arquivos modificados, limites de arquivos e git diff --check
   passaram. Nenhum arquivo do runtime Rust foi alterado.
 - O contrato diferencial Rust de process/path passou depois de liberar
@@ -38,7 +38,7 @@ materializada antes do descarte do outro programa.
 - Gates completos plain e sanitized continuam pendentes. A execução plain
   encerrada com SIGBUS usava o checkpoint anterior 7ee8ece5.
 
-Logs locais: /tmp/scriptc-core-retention-*.log.
+Logs locais: /tmp/js-rust-core-retention-*.log.
 
 ## Redcode original: tentativa f
 
@@ -57,7 +57,7 @@ servidas pelo cache e não contam exclusivamente RPCs ao servidor.
 Foram conferidos antes/depois os hashes de 484 fontes TS do compiler, 6.848
 arquivos versionados do consumidor e 4.223 arquivos do grafo anterior: nenhuma
 mudança encontrada. Isso não é um snapshot físico de todas as dependências
-instaladas. Artefatos: /tmp/scriptc-redcode-memory-20260913f/{execution.json,
+instaladas. Artefatos: /tmp/js-rust-redcode-memory-20260913f/{execution.json,
 hash-check.json,phases.jsonl,memory.jsonl,build.json}.
 
 A tentativa anterior e também terminou por timeout, com pico 7,34 GiB. Os

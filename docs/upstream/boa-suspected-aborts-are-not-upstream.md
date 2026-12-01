@@ -1,12 +1,12 @@
 # Two suspected boa aborts are NOT upstream — the heap corruption is ours
 
-A negative result about boa, and a positive one about scriptc. **No issue
+A negative result about boa, and a positive one about js-rust. **No issue
 should be filed for either suspected bug.** The one defect that DID reproduce
 in pure boa has its own draft in `boa-to-json-drops-typed-array-elements.md`.
 
 - **Version under test:** `boa_engine = "=0.22.0"` (default features)
 - **Toolchain:** `rustc 1.98.0 (88d9e12ae 2026-08-18)`, debug profile
-- **Method:** standalone crate, boa's public API only, no scriptc code linked
+- **Method:** standalone crate, boa's public API only, no js-rust code linked
 
 ## (a) `JsValue::to_json` over a `Uint8Array` — DOES NOT ABORT in boa
 
@@ -19,7 +19,7 @@ no panic, no `SIGABRT`/`SIGSEGV`, no glibc message.
 
 It returns `Ok(Some({}))`, silently dropping the elements. That is a real
 upstream defect, written up separately — but it is a correctness bug, not a
-crash. The same `{}` comes back through scriptc's own `island_json`, also
+crash. The same `{}` comes back through js-rust's own `island_json`, also
 without aborting.
 
 ## (b) `new Function` nested in an IIFE through `eval` — DOES NOT ABORT in boa
@@ -108,7 +108,7 @@ Unwinding out of a callback boa invoked is still not something to do — it
 abandons the VM's frame stack and whatever `GcRefCell` borrows it held —
 even though it is not what produced this abort. Every Rust→boa→Rust
 boundary now runs its body inside `island_boundary`
-(`packages/runtime-rust/src/island_boundary.rs`), which converts a scriptc
+(`packages/runtime-rust/src/island_boundary.rs`), which converts a js-rust
 `throw` into a catchable engine exception and a genuine panic into boa's
 uncatchable `PanicError`, parking the payload so `with_island_state` can
 re-raise it once the engine has unwound its own frames.
@@ -116,12 +116,12 @@ re-raise it once the engine has unwound its own frames.
 Note this was probed in pure boa and did NOT reproduce there: a Rust `panic!`
 raised from a `NativeFunction`, unwound through boa's VM and caught outside,
 then reusing the same `Context` five times plus a 500-iteration GC hammer,
-survived intact. So it is scriptc's teardown of an unwound island that is
+survived intact. So it is js-rust's teardown of an unwound island that is
 wrong, not boa's tolerance of an unwind.
 
 ## Untested permutation
 
-scriptc builds boa with `default-features = false`
+js-rust builds boa with `default-features = false`
 (`packages/runtime-rust/Cargo.toml`), dropping `float16`, `xsum` and `temporal`.
 A matching no-default-features crate could not be built (the scratch filesystem
 ran out of space). None of those features touch typed-array JSON or function

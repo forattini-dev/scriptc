@@ -16,7 +16,7 @@ function moduleWith(expr: IrExpr, records?: IrRecordShape[], unions?: IrUnionDef
 
 function expectRefusal(mod: IrModule): void {
   for (const backend of backends) {
-    const expected = [{ code: "SC3001", loc,
+    const expected = [{ code: "JSR3001", loc,
       message: `the ${backend} backend does not support native Proxy references or dynamic Symbol transport yet; use --backend rust`,
     }];
     expect(nativeProxyBackendDiagnostics(mod, backend)).toEqual(expected);

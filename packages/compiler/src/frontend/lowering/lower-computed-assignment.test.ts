@@ -7,7 +7,7 @@ import { loadProgram } from "../program.js";
 import { lowerToIr } from "./lowerer.js";
 
 test("computed assignment captures its reference and shares one dynamic result with the write", () => {
-  const directory = mkdtempSync(join(tmpdir(), "scriptc-computed-assignment-ir-"));
+  const directory = mkdtempSync(join(tmpdir(), "js-rust-computed-assignment-ir-"));
   try {
     const entry = join(directory, "main.mjs");
     writeFileSync(entry, 'function write(object, key, value) { return (object[key] = value); } console.log(write({}, "key", 1));');

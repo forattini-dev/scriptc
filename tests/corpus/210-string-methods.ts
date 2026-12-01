@@ -53,7 +53,7 @@ console.log((s + "!").endsWith("d!"), ("  " + s.slice(6) + "  ").trim().length);
 console.log(s.slice(s.indexOf("w"), s.length - 1).repeat(2));
 
 // methods on template-literal results
-const name: string = "scriptc";
+const name: string = "js-rust";
 console.log(`${name} v${1}`.slice(0, name.length).endsWith("ive"));
 console.log(`  ${name.charAt(0).repeat(3)}  `.trim());
 

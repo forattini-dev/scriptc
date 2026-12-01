@@ -1,6 +1,6 @@
 # Baldim e classes retornadas por factories
 
-Em 3 de outubro de 2026, scriptc passou a compilar uma família restrita de factories que retornam classes e capturam parâmetros, sem engine JavaScript nem FFI externa. Os 81 testes focados passaram tanto no Node 26.10.0 quanto no Node 24.15.0. O Baldim/S3 original ainda não gera binário: permanece com seis diagnósticos externos, e o SDK AWS isolado mantém 1.055 recusas, incluindo 113 de extends computado. Esta etapa resolve a base de captura e identidade, não o builder completo usado pelo Smithy.
+Em 3 de outubro de 2026, js-rust passou a compilar uma família restrita de factories que retornam classes e capturam parâmetros, sem engine JavaScript nem FFI externa. Os 81 testes focados passaram tanto no Node 26.10.0 quanto no Node 24.15.0. O Baldim/S3 original ainda não gera binário: permanece com seis diagnósticos externos, e o SDK AWS isolado mantém 1.055 recusas, incluindo 113 de extends computado. Esta etapa resolve a base de captura e identidade, não o builder completo usado pelo Smithy.
 
 Este checkpoint continua [a etapa de atribuições computadas](./2026-10-03-baldim-computed-assignment-checkpoint.md). As fontes npm foram preservadas e não houve instalação ou uso de nightly. O Rust executado continua sendo o stable 1.98.0.
 
@@ -22,7 +22,7 @@ Classes nomeadas retornadas por factories, bases selecionadas em runtime, classe
 
 ## Evidência executada
 
-Os sete programas novos são `3424-ts-class-factory-capture.ts`, `3425-ts-class-factory-order.ts`, `3426-js-class-factory-capture.mjs`, `3427-ts-class-factory-callbacks.ts`, `3428-ts-mixin-statics-distinct.ts`, `3429-ts-class-factory-constructor-errors.ts` e `3430-js-class-factory-modules/main.mjs`. O último usa uma factory exportada por outro módulo ESM. O primeiro reproduziu SC1090 de extends computado antes da implementação; o segundo revelou a colisão de campos estáticos depois da primeira implementação.
+Os sete programas novos são `3424-ts-class-factory-capture.ts`, `3425-ts-class-factory-order.ts`, `3426-js-class-factory-capture.mjs`, `3427-ts-class-factory-callbacks.ts`, `3428-ts-mixin-statics-distinct.ts`, `3429-ts-class-factory-constructor-errors.ts` e `3430-js-class-factory-modules/main.mjs`. O último usa uma factory exportada por outro módulo ESM. O primeiro reproduziu JSR1090 de extends computado antes da implementação; o segundo revelou a colisão de campos estáticos depois da primeira implementação.
 
 `packages/compiler/test/class-factory-capture.test.ts` contém 14 execuções positivas, dev e release para os sete programas, e cinco testes de recusas. Cada execução positiva compara stdout, stderr, status e sinal contra Node e exige engine none, externalFfi false, runtimeFences vazias e auditoria do heap Rust. `class-factory-captures.test.ts` valida a IR e os identificadores independentes das quatro células de captura e dos dois campos estáticos. Os dois arquivos foram adicionados às etapas CI de foco Node 26 e compatibilidade Node 24.
 
@@ -41,7 +41,7 @@ Os probes continuam sendo consumidores de construção e configuração com cred
 
 O AWS manteve suas 113 recusas de extends computado. O build de diagnóstico levou 36.592 ms e teve RSS máximo de 537.836 KiB. O Baldim levou 88.558 ms e teve RSS máximo de 662.476 KiB. Os SHA-256 das 30 fontes reportadas pelo AWS e das 706 reportadas pelo Baldim continuam iguais aos baselines anteriores. Os resultados não qualificam binário S3, inicialização e destruição nativas, operações de bucket ou CRUD. Redwall e redskilled não foram reconstruídos nesta etapa.
 
-O Baldim continua bloqueado pelos quatro SC2013 de imports pino/recker, um SC2011 do agregado unknown impresso pelo consumidor e um SC1090 de client.destroy. Reduzir o número desses diagnósticos externos sem executar as dependências originais não demonstraria a compilação completa do adapter.
+O Baldim continua bloqueado pelos quatro JSR2013 de imports pino/recker, um JSR2011 do agregado unknown impresso pelo consumidor e um JSR1090 de client.destroy. Reduzir o número desses diagnósticos externos sem executar as dependências originais não demonstraria a compilação completa do adapter.
 
 ## Validação e condições de entrega
 
@@ -49,7 +49,7 @@ O build dos pacotes do workspace passou, incluindo compiler, CLI e cargo check d
 
 O gate global de tamanho continua vermelho, com 33 arquivos acima de seus limites ou ceilings legados. Os ceilings não foram aumentados. O helper novo tem 132 linhas e o teste unitário tem 26; os arquivos legados receberam os pontos de integração e continuam exigindo uma redução revisada antes de shipping.
 
-As duas lanes completas foram tentadas novamente com um worker e bail no primeiro erro. Plain e SCRIPTC_SAN=1 pararam após quatro testes passarem no mesmo `native-toolchain.test.ts:228`, ao executar o binário C temporário com execFileSync: EPERM. As 417 suítes não foram completadas. Uma tentativa adicional de executar o corpus de ordem com sanitize true nos backends C e LLVM compilou os programas, mas ambos terminaram com a falha de ambiente `LeakSanitizer does not work under ptrace`. Não houve desativação do LeakSanitizer ou alteração desses contratos para declarar green. Os testes Rust dev e release usaram sua auditoria de heap; não foi tentada a lane ASan Rust que exige nightly.
+As duas lanes completas foram tentadas novamente com um worker e bail no primeiro erro. Plain e JS_RUST_SAN=1 pararam após quatro testes passarem no mesmo `native-toolchain.test.ts:228`, ao executar o binário C temporário com execFileSync: EPERM. As 417 suítes não foram completadas. Uma tentativa adicional de executar o corpus de ordem com sanitize true nos backends C e LLVM compilou os programas, mas ambos terminaram com a falha de ambiente `LeakSanitizer does not work under ptrace`. Não houve desativação do LeakSanitizer ou alteração desses contratos para declarar green. Os testes Rust dev e release usaram sua auditoria de heap; não foi tentada a lane ASan Rust que exige nightly.
 
 O limitador por cgroup continua sem acesso ao user bus. Foram usados um worker de teste, um job nativo, um Cargo job e heap Node de 1.536 MiB; isso não é um limite rígido de RAM. `/tmp` continua cheio, então os temporários ficaram em `.red/tmp/` no disco. Uma primeira invocação do gate completo com separador de argumentos inadequado foi cancelada; seu lock ficou opaco entre namespaces. Os gates finais usaram um diretório temporário próprio com o mecanismo de lock ativo, sem apagar locks ou matar processos de outras sessões.
 
@@ -57,7 +57,7 @@ O WIP anterior foi preservado. Não houve commit, push ou fetch: `.git` continua
 
 ## Próximo recorte do Smithy
 
-O próximo alvo está reproduzido em `.red/tmp/smithy-class-builder-repro-20261003.mjs`, com report em `.red/tmp/smithy-class-builder-red-20261003/probe.json`. O Node imprime `first second 7`, depois `true true` e `false true false`. O build Rust ainda dá cinco SC3003 que encapsulam as fronteiras originais, começando por SC1090 de extends computado. A redução não depende de npm e preserva o ponto relevante do SDK: ClassBuilder.build captura this em closure, atribui CommandRef a uma classe retornada e usa a mesma referência em métodos posteriores.
+O próximo alvo está reproduzido em `.red/tmp/smithy-class-builder-repro-20261003.mjs`, com report em `.red/tmp/smithy-class-builder-red-20261003/probe.json`. O Node imprime `first second 7`, depois `true true` e `false true false`. O build Rust ainda dá cinco JSR3003 que encapsulam as fronteiras originais, começando por JSR1090 de extends computado. A redução não depende de npm e preserva o ponto relevante do SDK: ClassBuilder.build captura this em closure, atribui CommandRef a uma classe retornada e usa a mesma referência em métodos posteriores.
 
 A sequência proposta é especializar esse ambiente de builder sem apagar seus efeitos, preservar a identidade do CommandRef separado da classe derivada, e admitir a chamada de método que devolve a classe. Depois, executar duas invocações independentes, mutação de configuração, construtor e método estático contra os dois Node. Só após esse recorte ficar green deve-se incorporar o encadeamento de makeBuilder e makeCommand do SDK e retestar suas fontes originais.
 

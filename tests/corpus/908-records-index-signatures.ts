@@ -3,7 +3,7 @@
 // literal construction with overflow keys, dynamic reads/writes hitting
 // BOTH declared fields and the overflow, typed (`Record<string, T>`) and
 // `unknown`-valued signatures, declared-only dynamic reads, and reference
-// semantics. JSON key order here is arranged so scriptc's documented
+// semantics. JSON key order here is arranged so js-rust's documented
 // declared-canonical-then-overflow order coincides with Node's insertion
 // order (the divergence is exercised in SEMANTICS.md's terms, not here).
 

@@ -32,7 +32,7 @@ preserve their creation effects. It runs as Rust without a JS engine.
   diagnostics.
 - Final sanitized C/LLVM: the same 6 differential tests passed.
 
-Evidence: `/tmp/scriptc-generic-inert-20260910/`. `llvm-red.log` and
+Evidence: `/tmp/js-rust-generic-inert-20260910/`. `llvm-red.log` and
 `analyze-red.log` reproduce the original failure and type change;
 `observability-red.log` records the assignment-result counterexample;
 `rust-observability-green.log` and `c-llvm-final.log` validate the final source.

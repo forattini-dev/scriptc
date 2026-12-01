@@ -243,42 +243,42 @@
   },
   "extendedEvidence": {
     "declared-dependency-edges.json": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/declared-dependency-edges.json",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/declared-dependency-edges.json",
       "sha256": "2614902e2c1268acd9f03655a4ee9929ab50f4121090798946d6f698b0ba909b",
       "bytes": 1101247
     },
     "package-surfaces.json": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/package-surfaces.json",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/package-surfaces.json",
       "sha256": "e4b2891b2550c3894db1af2c8b58847aeed7bd88d0bdde0dd4340cbaea433f4a",
       "bytes": 2697212
     },
     "packages.json": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/packages.json",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/packages.json",
       "sha256": "0a455ec0b168b052baf809f7605c95102730c44373b31aa2919d28bc560f1d72",
       "bytes": 810359
     },
     "npm-eligibility.log": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/npm-eligibility.log",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/npm-eligibility.log",
       "sha256": "a3eb0855fea10aace1642002bd3ad4e9fc7a9c8a61d467edee8ed50d9201223b",
       "bytes": 1935
     },
     "inventory.log": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/inventory.log",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/inventory.log",
       "sha256": "5e2a837362053856473bd332f2103e162e37459aa8cd7a19d1656b2ea0f8f561",
       "bytes": 1659
     },
     "assess-surfaces.log": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/assess-surfaces.log",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/assess-surfaces.log",
       "sha256": "03575242eb7e6c04812419a394cf4ef86604175c2034aecf9d15d51716103362",
       "bytes": 881
     },
     "reddev-probe.log": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/reddev-probe.log",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/reddev-probe.log",
       "sha256": "5191c487ea09fc1aeed8eb865bca11e627cf777daf37f888865ad676f9c921df",
       "bytes": 3845
     },
     "imports.json": {
-      "path": "/tmp/scriptc-dependency-compliance-20260913/imports.json",
+      "path": "/tmp/js-rust-dependency-compliance-20260913/imports.json",
       "sha256": "db990d36e64b2814e8266e8072b4be4c6edb600e3ccb9991ddb6e79d7614b00e",
       "bytes": 11541982
     }

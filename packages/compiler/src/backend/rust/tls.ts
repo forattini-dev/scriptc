@@ -284,7 +284,7 @@ export function emitRustTlsCall(
     const value = context.nextTemporary();
     const fence = context.nextTemporary();
     const dyn = context.dynTypeName();
-    return `{ let ${value} = ${context.emitExpr(arg)}; let ${fence} = ${context.emitExpr(expr.args[1])}; match &${value} { ${dyn}::String(sc_type) if matches!(sc_type.to_utf8_lossy(), "default" | "system" | "bundled" | "extra") => runtime::throw_error_code(${fence}.to_string(), "SC2020"), ${dyn}::String(..) => sc_dyn_arg_value_fail("type", "is invalid", &${value}), sc_type => sc_dyn_arg_type_fail("type", "of type string", sc_type), } }`;
+    return `{ let ${value} = ${context.emitExpr(arg)}; let ${fence} = ${context.emitExpr(expr.args[1])}; match &${value} { ${dyn}::String(sc_type) if matches!(sc_type.to_utf8_lossy(), "default" | "system" | "bundled" | "extra") => runtime::throw_error_code(${fence}.to_string(), "JSR2020"), ${dyn}::String(..) => sc_dyn_arg_value_fail("type", "is invalid", &${value}), sc_type => sc_dyn_arg_type_fail("type", "of type string", sc_type), } }`;
   }
   if ((expr.fn === "tls.connect" || expr.fn === "tls.connectCb") &&
       (expr.args.length === 3 || expr.args.length === 4)) {
