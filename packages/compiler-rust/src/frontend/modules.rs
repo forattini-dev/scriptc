@@ -1109,7 +1109,7 @@ const LAZY_COMMONJS_SOURCE_LIMIT: usize = 4 * 1024 * 1024;
 /// and a `require()` of it throws SC1031, when it runs. The rest of the
 /// program is unaffected.
 /// `SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT` (bytes) overrides the limit.
-fn oversized_lazy_commonjs(module: Node) -> bool {
+pub(super) fn oversized_lazy_commonjs(module: Node) -> bool {
     let limit = std::env::var("SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())

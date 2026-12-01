@@ -417,6 +417,17 @@ pub fn execution_view(mut options: ProgramOptions) -> &'static source_frontend::
                     }
                 }
             }
+            // `const require = createRequire(import.meta.url)`: load each
+            // literal request resolvable from this file.
+            for name in crate::frontend::commonjs::created_require_requests(file) {
+                if crate::builtins::module(&name).is_none()
+                    && let Some(runtime) =
+                        resolve_runtime_module(&source_file_info(file).file_name, &name, "")
+                    && Path::new(&runtime).is_file()
+                {
+                    roots.push(runtime);
+                }
+            }
             for (_, specifier) in crate::frontend::modules::dynamic_imports(file) {
                 let declaration =
                     program::get_resolved_module_from_module_specifier(file, specifier)

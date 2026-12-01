@@ -908,6 +908,26 @@ fn process_exit_listeners_run_on_explicit_exit_and_other_events_refuse() {
 }
 
 #[test]
+fn created_require_of_oversized_commonjs_refuses_when_it_runs() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = root().join("tests/corpus/rust-native-created-require-literals/main.mjs");
+    let target = binary(temp.path(), "created-require-oversized");
+    let built = Command::new(compiler())
+        .arg("build")
+        .arg(&input)
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .env("SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT", "64")
+        .output()
+        .unwrap();
+    success(&built);
+    let run = Command::new(&target).arg("transpile-only").output().unwrap();
+    success(&run);
+    assert_eq!(String::from_utf8_lossy(&run.stdout), "require failed SC1031
+");
+}
+
+#[test]
 fn fs_watch_refuses_when_it_runs() {
     let temp = tempfile::tempdir().unwrap();
     let input = root().join("tests/corpus/rust-native-fs-watch-refusal/main.ts");
@@ -3299,6 +3319,7 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
         "rust-native-fs-watch-refusal/main.ts",
         "rust-native-dictionary-parameter-pattern/main.ts",
         "rust-native-void-callback-reject-ternary/main.ts",
+        "rust-native-created-require-literals/main.mjs",
         "rust-native-iterable-option-from-collection/main.ts",
         "rust-native-js-map-subclass/main.cjs",
         "rust-native-erased-map-members/main.cjs",

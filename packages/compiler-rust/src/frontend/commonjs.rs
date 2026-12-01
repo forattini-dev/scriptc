@@ -81,6 +81,85 @@ pub(crate) fn disguised_require_source(eval_call: Node) -> bool {
 
 /// The module names an inquire-style loader can receive in this closed
 /// program: the string literals passed to `inquire(...)` / `x.inquire(...)`.
+/// Whether `call` is `createRequire(base)` / `module.createRequire(base)`
+/// with this module's own location as base (`import.meta.url` or
+/// `__filename`), so its requests resolve exactly like `require` here.
+pub(crate) fn own_location_create_require(call: Node) -> bool {
+    if call.is_nil() || call.kind() != SyntaxKind::CallExpression {
+        return false;
+    }
+    let callee = call.expression();
+    let create_require = (callee.kind() == SyntaxKind::Identifier
+        && callee.text() == "createRequire")
+        || (callee.kind() == SyntaxKind::PropertyAccessExpression
+            && callee.name().text() == "createRequire");
+    let arguments = call.arguments().into_iter().collect::<Vec<_>>();
+    let [base] = arguments.as_slice() else {
+        return false;
+    };
+    create_require
+        && ((base.kind() == SyntaxKind::PropertyAccessExpression
+            && base.expression().kind() == SyntaxKind::MetaProperty
+            && base.name().text() == "url")
+            || (base.kind() == SyntaxKind::Identifier && base.text() == "__filename"))
+}
+
+/// Whether `identifier` names a `const require = createRequire(import.meta.url)`
+/// binding: its calls are planned and lowered exactly like `require` here.
+pub(super) fn created_require_binding(checker: &mut Checker, identifier: Node) -> bool {
+    let symbol = checker.get_symbol_at_location(identifier, false);
+    if symbol.0 == 0 {
+        return false;
+    }
+    let declaration = checker.sym(symbol).value_declaration;
+    !declaration.is_nil()
+        && declaration.kind() == SyntaxKind::VariableDeclaration
+        && own_location_create_require(declaration.initializer())
+}
+
+/// The literal requests passed to a `require` created from this module's own
+/// location (`const require = createRequire(import.meta.url)` in raffel's
+/// docs UI): `require('typescript')` resolves from this file.
+pub(crate) fn created_require_requests(file: Node) -> Vec<String> {
+    fn bindings(node: Node, names: &mut Vec<String>) {
+        if node.kind() == SyntaxKind::VariableDeclaration
+            && node.name().kind() == SyntaxKind::Identifier
+            && own_location_create_require(node.initializer())
+        {
+            names.push(node.name().text().to_string());
+        }
+        node.for_each_child(&mut |child| {
+            bindings(child, names);
+            false
+        });
+    }
+    fn requests(node: Node, names: &[String], out: &mut Vec<String>) {
+        if node.kind() == SyntaxKind::CallExpression
+            && node.expression().kind() == SyntaxKind::Identifier
+            && names.iter().any(|name| name == node.expression().text())
+            && let [request] = node.arguments().into_iter().collect::<Vec<_>>().as_slice()
+            && matches!(
+                request.kind(),
+                SyntaxKind::StringLiteral | SyntaxKind::NoSubstitutionTemplateLiteral
+            )
+            && !out.iter().any(|name| name == request.text())
+        {
+            out.push(request.text().to_string());
+        }
+        node.for_each_child(&mut |child| {
+            requests(child, names, out);
+            false
+        });
+    }
+    let mut names = Vec::new();
+    bindings(file, &mut names);
+    let mut out = Vec::new();
+    if !names.is_empty() {
+        requests(file, &names, &mut out);
+    }
+    out
+}
+
 pub(crate) fn disguised_require_candidates(files: &[Node]) -> Vec<String> {
     fn collect(node: Node, names: &mut Vec<String>) {
         if node.kind() == SyntaxKind::CallExpression {
@@ -174,8 +253,8 @@ pub(super) fn require_calls(
         }
         if node.kind() == SyntaxKind::CallExpression
             && node.expression().kind() == SyntaxKind::Identifier
-            && node.expression().text() == "require"
-            && ambient(checker, node.expression())
+            && ((node.expression().text() == "require" && ambient(checker, node.expression()))
+                || created_require_binding(checker, node.expression()))
         {
             let args = node.arguments();
             if args.len() == 1
@@ -1810,6 +1889,87 @@ impl Lowerer<'_> {
             loc.clone(),
         );
         let specifier = helper.read(&helper.param(0));
+        // `const require = createRequire(import.meta.url)` (raffel's docs UI
+        // `require('typescript')`): each literal request in this file
+        // resolves exactly as `require` would here. Builtins yield their
+        // namespace, a compiled CommonJS module its exports, an oversized or
+        // uncompiled module throws SC1031, and an unresolvable name Node's
+        // MODULE_NOT_FOUND.
+        if own_location_create_require(node) {
+            let file = get_source_file_of_node(node);
+            let importer = source_file_info(file).file_name.to_string();
+            for candidate in created_require_requests(file) {
+                let refused = |reason: String| Expr::LibCall {
+                    r#fn: "dyn.unportedConstruct".into(),
+                    args: vec![Expr::DynFrom {
+                        value: Box::new(Expr::StrLit {
+                            value: reason,
+                            r#type: Type::String,
+                            loc: loc.clone(),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    }],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                };
+                let value = if let Some(module) = builtins::module(&candidate) {
+                    let namespace = self.native_module_namespace_value(node, module)?;
+                    self.coerce(namespace, Type::Dyn, node)?
+                } else if let Some(path) =
+                    crate::project::resolve_runtime_module(&importer, &candidate, "")
+                {
+                    let path = path.replace('\\', "/");
+                    match self.commonjs.files.get(&path).copied() {
+                        Some(index) => {
+                            let exports = self.commonjs_call(index, node);
+                            self.coerce(exports, Type::Dyn, node)?
+                        }
+                        None => {
+                            let oversized = program::source_files().into_iter().any(|file| {
+                                source_file_info(file).file_name.replace('\\', "/") == path
+                                    && modules::oversized_lazy_commonjs(file)
+                            });
+                            refused(if oversized {
+                                format!("require({candidate:?}) of an oversized CommonJS module")
+                            } else {
+                                format!("require of {candidate:?} outside the compiled program")
+                            })
+                        }
+                    }
+                } else {
+                    Expr::Intrinsic {
+                        name: "module.require.missing".into(),
+                        args: vec![Expr::StrLit {
+                            value: candidate.clone(),
+                            r#type: Type::String,
+                            loc: loc.clone(),
+                        }],
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    }
+                };
+                helper.function.body.push(Stmt::If {
+                    cond: Expr::StrEq {
+                        left: Box::new(specifier.clone()),
+                        right: Box::new(Expr::StrLit {
+                            value: candidate,
+                            r#type: Type::String,
+                            loc: loc.clone(),
+                        }),
+                        negated: false,
+                        r#type: Type::Bool,
+                        loc: loc.clone(),
+                    },
+                    then: vec![Stmt::Return {
+                        value: Some(value),
+                        loc: loc.clone(),
+                    }],
+                    else_: None,
+                    loc: loc.clone(),
+                });
+            }
+        }
         helper.function.body.push(Stmt::Return {
             value: Some(Expr::Intrinsic {
                 name: "module.require.missing".into(),
