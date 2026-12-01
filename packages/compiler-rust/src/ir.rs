@@ -2906,6 +2906,7 @@ fn validate_function(
                 r#fn.as_str(),
                 "map.constructorValue"
                     | "set.constructorValue"
+                    | "date.constructorValue"
                     | "promise.constructorValue"
                     | "weakRef.constructorValue"
                     | "finalizationRegistry.constructorValue"

@@ -142,6 +142,20 @@ impl Lowerer<'_> {
                         elem: Box::new(Type::Dyn),
                     });
                 }
+                // lib.es5's `DateConstructor` (`instanceOf: Date` in js-yaml's
+                // timestamp type) is the native Date constructor value.
+                if info.name.as_ref() == "DateConstructor"
+                    && !info.declarations.is_empty()
+                    && info.declarations.iter().all(|declaration| {
+                        !declaration.is_nil()
+                            && crate::project::standard_lib_name(
+                                &source_file_info(get_source_file_of_node(*declaration)).file_name,
+                            )
+                            .is_some()
+                    })
+                {
+                    return Some(Type::Dyn);
+                }
                 // lib.es2021's WeakRef / FinalizationRegistry instances are
                 // native weak values, never records of their method surface
                 // (thread-stream keeps `new FinalizationRegistry(...)` in a

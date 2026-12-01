@@ -228,6 +228,9 @@ fn native_construct_callable(constructor: NativeValue, args: Vec<NativeValue>) -
     if matches!(constructor, NativeValue::RegexConstructor) {
         return native_regex_construct(args, true);
     }
+    if matches!(constructor, NativeValue::DateConstructor) {
+        runtime::throw_error_code("scriptc: constructing through the Date constructor value is not ported".into(), "SC1031");
+    }
     if native_buffer_is_species(&constructor) {
         return native_fast_buffer_construct(args);
     }

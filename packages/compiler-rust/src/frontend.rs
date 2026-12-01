@@ -2165,6 +2165,15 @@ impl<'a> Lowerer<'a> {
         {
             return self.unported_call_when_run(node, &format!("{module}.{member}"));
         }
+        // File watching (raffel's mock-server `--watch`: `fs.watch(file, cb)`)
+        // needs OS change notifications whose event sequence differs by
+        // platform; the calls throw SC1031 when they run.
+        if module == "fs"
+            && matches!(member, "watch" | "watchFile" | "unwatchFile")
+            && builtins::source(module, member).is_none()
+        {
+            return self.unported_call_when_run(node, &format!("fs.{member}"));
+        }
         // `fs.createReadStream(path, options)` (ssh2-sftp-client): the native
         // read stream is only the one-argument chunk snapshot; Node's
         // Readable state machine (options, events, pipe) is not ported.
@@ -6766,6 +6775,16 @@ impl<'a> Lowerer<'a> {
                 if node.text() == "Map" && self.primitive_symbol(symbol, "Map", None) {
                     return Ok(Expr::LibCall {
                         r#fn: "map.constructorValue".into(),
+                        args: vec![],
+                        r#type: Type::Dyn,
+                        loc,
+                    });
+                }
+                // `instanceOf: Date` (js-yaml's timestamp type): the constructor
+                // as a value, observed by `instanceof` and `typeof`.
+                if node.text() == "Date" && self.primitive_symbol(symbol, "Date", None) {
+                    return Ok(Expr::LibCall {
+                        r#fn: "date.constructorValue".into(),
                         args: vec![],
                         r#type: Type::Dyn,
                         loc,
