@@ -230,6 +230,13 @@ Commits `b981cde1d1`, `b7da8c2310`, `b4ea2a1a8e` e `fe0ec56b7c`, todos em `origi
 - Decisões de política pendentes de confirmação do mantenedor: o limite de 4 MB para CommonJS lazy e a recusa em runtime de `fs.watch`.
 - Lacunas registradas: `createRequire(...)` devolve um `require` que sempre reporta MODULE_NOT_FOUND, mesmo para módulos existentes (divergência silenciosa anterior); handler de rejeição TypeScript anotado com tipo estrutural (`(error: { code?: string }) => ...`) lança TypeError nativo ao receber um Error; ler um membro fantasma de marca (`requestId.__type`) é recusado em compilação.
 - As duas lanes completas e a lista inteira de paridade não rodaram nesta etapa; só os fixtures novos e alguns relacionados.
+- Continuação (commits `4d4d8c9aa2`, `29b099876a`, `3acd59a3bb`, `cc8671e68d`):
+  - `const require = createRequire(import.meta.url)` (ou `__filename`): chamadas literais são planejadas e baixadas como `require` (builtin, CommonJS compilado, MODULE_NOT_FOUND, SC1031 para CommonJS grande demais); antes todo pedido dava MODULE_NOT_FOUND, divergência silenciosa (`rust-native-created-require-literals`, teste `created_require_of_oversized_commonjs_refuses_when_it_runs`). Nomes calculados em runtime para módulos existentes continuam com MODULE_NOT_FOUND.
+  - Handler de rejeição com anotação estrutural (`.catch((error: { code?: string }) => ...)`) mantém o motivo dinâmico (`rust-native-structural-rejection-handler`).
+  - Especialização de genéricos: parâmetro de tipo que o programa instancia de um só jeito, em função TypeScript só chamada diretamente, baixa com o tipo concreto; tipo sem representação mantém a forma apagada (`rust-native-generic-factory-containers`; destrava `createRegistrationService` em `server/builder.ts`). O cache de `call_target` passou a valer só dentro do ponto fixo de layouts.
+  - União recursiva alcançada por array de si mesma (`MatchNode` da DSL de políticas do raffel, via `Policy.match?`): array reentrado durante a resolução usa o layout reservado do elemento, e união ainda em resolução vira braço (`rust-native-recursive-dsl-union`; a ordem que falhava só ocorre no programa inteiro do raffel). `SCRIPTC_TRACE_UNIONS=1` mostra braços e layouts sem representação.
+  - Próximo passo: rodar de novo o probe completo do CLI do raffel (o último foi interrompido pelo sistema por falta de memória). Ele precisa de mais de 7 GB livres; com builds de outros projetos ou WSL/Codex abertos ele é interrompido.
+  - Falhas de paridade anteriores a esta etapa, vistas pelo script de paridade (podem ser lacunas do script com fixtures de vários arquivos): `rust-native-erased/generic-endpoint.ts` e `rust-native-recursive-values/contracts.ts`.
 
 ## Higiene do checkout
 
