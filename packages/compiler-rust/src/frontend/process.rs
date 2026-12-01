@@ -421,7 +421,7 @@ impl Lowerer<'_> {
             let file = source_file_info(source_frontend::prelude::get_source_file_of_node(
                 *declaration,
             ));
-            let bundled = source_frontend::frontend::bundled::bundled_lib_name(&file.file_name);
+            let bundled = crate::project::standard_lib_name(&file.file_name);
             bundled.is_some_and(|name| name.starts_with("lib.dom"))
                 || file.file_name.contains("/bun-types/")
                 || file.file_name.ends_with("/@types/node/stream/web.d.ts")
@@ -663,6 +663,36 @@ impl Lowerer<'_> {
                 args: vec![],
                 r#type: Type::Dyn,
                 loc: self.loc(node),
+            }));
+        }
+        // `process.versions.node` (pino's and sonic-boom's version gates).
+        if node.kind() == SyntaxKind::PropertyAccessExpression
+            && node.name().text() == "node"
+            && self.process_member(node.expression(), "versions")
+        {
+            return Ok(Some(Expr::LibCall {
+                r#fn: "process.versionsNode".into(),
+                args: vec![],
+                r#type: Type::String,
+                loc: self.loc(node),
+            }));
+        }
+        // Other component versions have no native equivalent.
+        if self.process_member(node, "versions") {
+            let loc = self.loc(node);
+            return Ok(Some(Expr::LibCall {
+                r#fn: "dyn.unportedConstruct".into(),
+                args: vec![Expr::DynFrom {
+                    value: Box::new(Expr::StrLit {
+                        value: "process.versions other than process.versions.node".into(),
+                        r#type: Type::String,
+                        loc: loc.clone(),
+                    }),
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }],
+                r#type: Type::Dyn,
+                loc,
             }));
         }
         for name in ["version", "arch", "platform", "execPath", "pid", "argv"] {

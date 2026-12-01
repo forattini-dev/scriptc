@@ -256,7 +256,8 @@ impl Lowerer<'_> {
                 r#type: Type::Undefined,
                 loc: loc.clone(),
             };
-            let promise = self.dynamic_import_promise(import_call, *specifier, capsule, Type::Undefined);
+            let promise =
+                self.dynamic_import_promise(import_call, *specifier, capsule, Type::Undefined);
             let awaited_import = Expr::Await {
                 value: Box::new(promise),
                 r#type: Type::Undefined,
@@ -462,6 +463,17 @@ impl Lowerer<'_> {
                     r#type: promise.clone(),
                     loc: self.loc(node),
                 }
+            } else if self.unported_lazy_imports.contains(&key) {
+                Expr::Intrinsic {
+                    name: "module.import.unported".into(),
+                    args: vec![Expr::StrLit {
+                        value: text.clone(),
+                        r#type: Type::String,
+                        loc: self.loc(node),
+                    }],
+                    r#type: promise.clone(),
+                    loc: self.loc(node),
+                }
             } else if self.missing_dynamic_imports.contains(&key) {
                 Expr::Intrinsic {
                     name: "module.import.missing".into(),
@@ -476,7 +488,8 @@ impl Lowerer<'_> {
             } else if let Some(index) = self.commonjs_dynamic_import_index(literal) {
                 let exports = self.commonjs_exports_value(index, node);
                 let exports = self.coerce(exports, Type::Dyn, node)?;
-                let target = modules::resolved_dynamic_target(get_source_file_of_node(node), literal);
+                let target =
+                    modules::resolved_dynamic_target(get_source_file_of_node(node), literal);
                 let mut namespace_args = vec![exports];
                 namespace_args.extend(
                     parameter_imports::commonjs_export_names(target)
@@ -504,7 +517,9 @@ impl Lowerer<'_> {
             } else {
                 return Err(self.refuse(
                     node,
-                    &format!("dynamic import of '{text}' through a specifier parameter was not planned"),
+                    &format!(
+                        "dynamic import of '{text}' through a specifier parameter was not planned"
+                    ),
                 ));
             };
             chain = Expr::Ternary {
@@ -542,6 +557,35 @@ impl Lowerer<'_> {
         let [specifier] = args.as_slice() else {
             return Err(self.refuse(node, "dynamic import requires one literal module specifier"));
         };
+        // A target outside the native lazy-evaluation subset (raffel's
+        // `import('tsx/esm/api')`) rejects with SC1031 when the import runs,
+        // in every import form (awaited, destructured, then-chained).
+        if self
+            .unported_lazy_imports
+            .contains(&declarations::Key::of(node))
+        {
+            let text = self
+                .static_builtin_import_specifier(*specifier)
+                .map(|literal| literal.text().to_string())
+                .unwrap_or_else(|| specifier.text().to_string());
+            // The namespace never arrives, so no export layout is read.
+            let inner = expected
+                .filter(|ty| !self.namespace_capsule(ty))
+                .cloned()
+                .unwrap_or(Type::Dyn);
+            return Ok(Some(Expr::Intrinsic {
+                name: "module.import.unported".into(),
+                args: vec![Expr::StrLit {
+                    value: text,
+                    r#type: Type::String,
+                    loc: self.loc(*specifier),
+                }],
+                r#type: Type::Promise {
+                    inner: Box::new(inner),
+                },
+                loc: self.loc(node),
+            }));
+        }
         if self.runtime_file_url_import(*specifier) {
             let inner = expected.cloned().unwrap_or(Type::Dyn);
             return Ok(Some(Expr::Intrinsic {
@@ -560,7 +604,9 @@ impl Lowerer<'_> {
         if specifier.kind() == SyntaxKind::Identifier
             && let Some(import) = parameter_imports::parameter_import(node)
         {
-            return self.parameter_dynamic_import(node, *specifier, import).map(Some);
+            return self
+                .parameter_dynamic_import(node, *specifier, import)
+                .map(Some);
         }
         if specifier.kind() == SyntaxKind::Identifier {
             let awaited = node.parent();
@@ -579,7 +625,12 @@ impl Lowerer<'_> {
                     && let Some(module) = builtins::module(resolved.text())
                 {
                     let capsule = self.native_module_namespace_value(node, module)?;
-                    return Ok(Some(self.dynamic_import_promise(node, resolved, capsule, Type::Dyn)));
+                    return Ok(Some(self.dynamic_import_promise(
+                        node,
+                        resolved,
+                        capsule,
+                        Type::Dyn,
+                    )));
                 }
                 return Err(self.refuse(
                     *specifier,
@@ -591,6 +642,24 @@ impl Lowerer<'_> {
             .static_builtin_import_specifier(*specifier)
             .ok_or_else(|| self.refuse(*specifier, "dynamic import specifier must be literal"))?;
         let specifier = &resolved_specifier;
+        if self
+            .unported_lazy_imports
+            .contains(&declarations::Key::of(node))
+        {
+            let inner = expected.cloned().unwrap_or(Type::Dyn);
+            return Ok(Some(Expr::Intrinsic {
+                name: "module.import.unported".into(),
+                args: vec![Expr::StrLit {
+                    value: specifier.text().to_string(),
+                    r#type: Type::String,
+                    loc: self.loc(*specifier),
+                }],
+                r#type: Type::Promise {
+                    inner: Box::new(inner),
+                },
+                loc: self.loc(node),
+            }));
+        }
         if self
             .missing_dynamic_imports
             .contains(&declarations::Key::of(node))
@@ -655,7 +724,9 @@ impl Lowerer<'_> {
             // `const [{ basename }, ...] = await Promise.all([import('node:path'), ...])`
             // (Recker's RequestPromise.write): the contextual record is the
             // observed export snapshot; fill it from the native builtin members.
-            let record = Type::Record { shape_id: *shape_id };
+            let record = Type::Record {
+                shape_id: *shape_id,
+            };
             let fields = self.records[*shape_id].fields.clone();
             let mut values = Vec::with_capacity(fields.len());
             for field in fields {
@@ -692,7 +763,9 @@ impl Lowerer<'_> {
                 r#type: record.clone(),
                 loc: self.loc(node),
             };
-            return Ok(Some(self.dynamic_import_promise(node, *specifier, capsule, record)));
+            return Ok(Some(
+                self.dynamic_import_promise(node, *specifier, capsule, record),
+            ));
         }
         if !direct_destructuring && builtins::module(specifier.text()).is_some() {
             // A whole builtin namespace is compile-time routing information:
@@ -1052,7 +1125,10 @@ impl Lowerer<'_> {
                     loc: self.loc(element),
                 }
             } else if let Some(module) = native_module
-                && !matches!(element.name().kind(), SyntaxKind::ObjectBindingPattern | SyntaxKind::ArrayBindingPattern)
+                && !matches!(
+                    element.name().kind(),
+                    SyntaxKind::ObjectBindingPattern | SyntaxKind::ArrayBindingPattern
+                )
             {
                 // `const { Readable } = await import('stream')` (Recker's
                 // client): a builtin member with no native value form rejects
@@ -2142,11 +2218,13 @@ impl Lowerer<'_> {
                         loc: self.loc(node),
                     };
                     let target = expected.unwrap_or(self.ty(node)?);
-                    return Ok(Some(if matches!(target, Type::Promise { ref inner } if **inner == Type::Dyn) {
-                        raced
-                    } else {
-                        self.coerce(raced, target, node)?
-                    }));
+                    return Ok(Some(
+                        if matches!(target, Type::Promise { ref inner } if **inner == Type::Dyn) {
+                            raced
+                        } else {
+                            self.coerce(raced, target, node)?
+                        },
+                    ));
                 }
                 let inferred = expected.unwrap_or(self.ty(node)?);
                 let result = if matches!(inferred, Type::Promise { .. }) {
@@ -2368,7 +2446,9 @@ impl Lowerer<'_> {
                             let expected = Type::Promise {
                                 inner: elem.clone(),
                             };
-                            if let Some(resolved) = self.promise_all_either_entry(element, &expected)? {
+                            if let Some(resolved) =
+                                self.promise_all_either_entry(element, &expected)?
+                            {
                                 return Ok(resolved);
                             }
                             self.expected_expression(element, expected)
@@ -2484,11 +2564,12 @@ impl Lowerer<'_> {
                 };
                 let source = primitives::primitive_source(*iterable);
                 let values = if source.kind() == SyntaxKind::ArrayLiteralExpression
-                    && source
-                        .elements()
-                        .into_iter()
-                        .all(|element| !matches!(element.kind(), SyntaxKind::SpreadElement | SyntaxKind::OmittedExpression))
-                {
+                    && source.elements().into_iter().all(|element| {
+                        !matches!(
+                            element.kind(),
+                            SyntaxKind::SpreadElement | SyntaxKind::OmittedExpression
+                        )
+                    }) {
                     let mut elems = Vec::new();
                     for element in source.elements() {
                         let value = self.expression(element)?;
@@ -2514,7 +2595,9 @@ impl Lowerer<'_> {
                     loc: self.loc(node),
                 };
                 return Ok(Some(match expected {
-                    Some(target) if target != result => self.coerce(settled, target.clone(), node)?,
+                    Some(target) if target != result => {
+                        self.coerce(settled, target.clone(), node)?
+                    }
                     _ => settled,
                 }));
             }

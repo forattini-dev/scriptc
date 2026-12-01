@@ -308,6 +308,47 @@ pub fn fs_write_file_promise(
     })
 }
 
+/// `fs/promises.writeFile(path, bytes, options)`.
+pub fn fs_write_file_bytes_promise(
+    path: &JsString,
+    data: &JsBytes<u8>,
+    mode: f64,
+    exclusive: bool,
+    flush: bool,
+) -> JsPromise<()> {
+    let path = path.clone();
+    let data = data.clone();
+    promise_from_sync(move || {
+        if flush {
+            use std::io::Write;
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true);
+            if exclusive {
+                options.create_new(true);
+            } else {
+                options.create(true).truncate(true);
+            }
+            fs_set_creation_mode(
+                &mut options,
+                if mode >= 0.0 { fs_creation_mode(mode) } else { 0o666 },
+            );
+            let mut file = options
+                .open(path.to_utf8_lossy())
+                .unwrap_or_else(|error| throw_fs_error("open", &path, error));
+            file.write_all(&bytes_u8_values(&data))
+                .unwrap_or_else(|error| throw_fs_error("write", &path, error));
+            file.sync_all()
+                .unwrap_or_else(|error| throw_fs_error("fsync", &path, error));
+        } else if exclusive {
+            fs_write_file_bytes_exclusive_mode(&path, &data, mode);
+        } else if mode >= 0.0 {
+            fs_write_file_bytes_mode(&path, &data, mode);
+        } else {
+            fs_write_file_bytes(&path, &data);
+        }
+    })
+}
+
 fn fs_write_file_flushed(path: &JsString, data: &JsString, mode: f64, exclusive: bool) {
     use std::io::Write;
     let creation_mode = if mode >= 0.0 {

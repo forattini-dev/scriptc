@@ -293,7 +293,11 @@ impl Lowerer<'_> {
         })
     }
 
-    pub(super) fn compound_numeric_operand(&mut self, value: Expr, node: Node) -> Result<Expr, String> {
+    pub(super) fn compound_numeric_operand(
+        &mut self,
+        value: Expr,
+        node: Node,
+    ) -> Result<Expr, String> {
         let Type::Union { union_id } = value.ty() else {
             return Ok(value);
         };
@@ -798,7 +802,10 @@ impl Lowerer<'_> {
             // erased handle, which shares the array storage.
             Type::Union { union_id }
                 if self.unions[union_id].arms.iter().all(|arm| {
-                    matches!(arm, Type::Array { .. } | Type::Undefined | Type::Null | Type::Dyn)
+                    matches!(
+                        arm,
+                        Type::Array { .. } | Type::Undefined | Type::Null | Type::Dyn
+                    )
                 }) =>
             {
                 self.coerce(receiver, Type::Dyn, member.expression())?
@@ -965,14 +972,25 @@ impl Lowerer<'_> {
         // `(__.prototype = b.prototype, new __())` in TypeScript's ES5
         // `__extends`: a JavaScript function object's own property store,
         // `prototype` included, is written through the function value.
-        let receiver = if matches!(receiver.ty(), Type::Func { .. })
-            && parameter_abi::is_javascript(node)
-        {
-            self.coerce(receiver, Type::Dyn, member.expression())?
+        let receiver =
+            if matches!(receiver.ty(), Type::Func { .. }) && parameter_abi::is_javascript(node) {
+                self.coerce(receiver, Type::Dyn, member.expression())?
+            } else {
+                receiver
+            };
+        let mut stmts = Vec::new();
+        // `(_a = result.schema).default ?? (_a.default = ...)` (zod's compiled
+        // to-json-schema): a JavaScript receiver held in a union slot is written
+        // as the live object it holds; nullish values throw Node's TypeError.
+        let receiver = if parameter_abi::is_javascript(node)
+            && !matches!(
+                receiver.ty(),
+                Type::Record { .. } | Type::Object { .. } | Type::Dyn | Type::Regex
+            ) {
+            self.coerce(receiver, Type::Dyn, member)?
         } else {
             receiver
         };
-        let mut stmts = Vec::new();
         let receiver = self.update_temp(receiver, &mut stmts, member);
         if receiver.ty() == Type::Regex && name == "lastIndex" {
             // `last = pattern.lastIndex = n` (Recker's HTML parser): store
@@ -1305,7 +1323,9 @@ impl Lowerer<'_> {
                 loc: self.loc(member.name()),
             };
             let receiver = self.coerce(receiver, Type::Dyn, member.expression())?;
-            return self.dynamic_compound_update(node, op, member, receiver, key).map(Some);
+            return self
+                .dynamic_compound_update(node, op, member, receiver, key)
+                .map(Some);
         }
         if member.kind() != SyntaxKind::ElementAccessExpression
             || !member.question_dot_token().is_nil()
@@ -1318,7 +1338,9 @@ impl Lowerer<'_> {
             // `var g = new Uint16Array(10)`: the binding's planned storage hid
             // the typed array from bytes_assignment; the lowered value is one.
             Type::Bytes { .. } => {
-                return self.bytes_assignment_value(node, receiver, Some(op)).map(Some);
+                return self
+                    .bytes_assignment_value(node, receiver, Some(op))
+                    .map(Some);
             }
             Type::Dyn => receiver,
             Type::Record { shape_id }
@@ -1338,7 +1360,8 @@ impl Lowerer<'_> {
         };
         let key = self.expression(member.argument_expression())?;
         let key = self.coerce(key, Type::Dyn, member.argument_expression())?;
-        self.dynamic_compound_update(node, op, member, receiver, key).map(Some)
+        self.dynamic_compound_update(node, op, member, receiver, key)
+            .map(Some)
     }
 
     /// Receiver and key evaluated once, then read, RHS, operator and write.
@@ -1527,7 +1550,12 @@ impl Lowerer<'_> {
         let old = self.primitive_number(old, node)?;
         let old = self.update_temp(old, &mut stmts, operand);
         let new = Expr::Bin {
-            op: if node.operator() == SyntaxKind::PlusPlusToken { "+" } else { "-" }.into(),
+            op: if node.operator() == SyntaxKind::PlusPlusToken {
+                "+"
+            } else {
+                "-"
+            }
+            .into(),
             left: Box::new(old.clone()),
             right: Box::new(Expr::NumLit {
                 value: 1.0,
@@ -1776,7 +1804,8 @@ impl Lowerer<'_> {
                             },
                             None => {
                                 let key = self.expression(operand.argument_expression())?;
-                                let key = self.coerce(key, Type::Dyn, operand.argument_expression())?;
+                                let key =
+                                    self.coerce(key, Type::Dyn, operand.argument_expression())?;
                                 self.update_temp(key, &mut stmts, operand.argument_expression())
                             }
                         };
@@ -2017,7 +2046,12 @@ impl Lowerer<'_> {
         let old = self.primitive_number(value, node)?;
         let old = self.update_temp(old, &mut stmts, node);
         let new = Expr::Bin {
-            op: if node.operator() == SyntaxKind::PlusPlusToken { "+" } else { "-" }.into(),
+            op: if node.operator() == SyntaxKind::PlusPlusToken {
+                "+"
+            } else {
+                "-"
+            }
+            .into(),
             left: Box::new(old.clone()),
             right: Box::new(Expr::NumLit {
                 value: 1.0,

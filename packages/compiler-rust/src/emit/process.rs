@@ -13,7 +13,10 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
     output.push_str(
         "fn native_process_env_object() -> NativeValue { let object = runtime::Gc::new(NativeMap { null_prototype: false, symbol_properties: None, entries: Vec::new(), hash_index: NativeHashIndex::default() }); let pairs = runtime::process_env_pairs(); let length = runtime::array_len(&pairs) as usize; object.with_mut(|data| { for index in (0..length).step_by(2) { let key = runtime::array_get(&pairs, index as f64); let value = runtime::array_get(&pairs, (index + 1) as f64); data.entries.push((key, NativeValue::String(value))); } }); NativeValue::Object(object) }\n",
     );
-    output.push_str("thread_local! { static NATIVE_PROCESS_STREAMS: std::cell::RefCell<[Option<runtime::Gc<NativeMap<runtime::JsString, NativeValue>>>; 2]> = const { std::cell::RefCell::new([None, None]) }; }\nfn native_process_stream_value(fd: u8) -> NativeValue { let index = usize::from(fd - 1); NativeValue::Object(NATIVE_PROCESS_STREAMS.with(|streams| { let mut streams = streams.borrow_mut(); streams[index].get_or_insert_with(|| { let mut entries = vec![(runtime::string(\"write\"), NativeValue::ProcessWrite(fd))]; if runtime::process_is_tty(f64::from(fd)) { entries.push((runtime::string(\"isTTY\"), NativeValue::Boolean(true))); } runtime::Gc::new(NativeMap { null_prototype: false, symbol_properties: None, entries, hash_index: NativeHashIndex::default() }) }).clone() })) }\nfn native_process_stdout_value() -> NativeValue { native_process_stream_value(1) }\nfn native_process_stderr_value() -> NativeValue { native_process_stream_value(2) }\n");
+    // `stream.constructor.prototype.write` (pino's hasBeenTampered): the
+    // stream's class prototype carries the native write, so an untampered
+    // stream compares equal and a replaced `write` does not.
+    output.push_str("thread_local! { static NATIVE_PROCESS_STREAMS: std::cell::RefCell<[Option<runtime::Gc<NativeMap<runtime::JsString, NativeValue>>>; 2]> = const { std::cell::RefCell::new([None, None]) }; }\nfn native_process_stream_value(fd: u8) -> NativeValue { let index = usize::from(fd - 1); NativeValue::Object(NATIVE_PROCESS_STREAMS.with(|streams| { let mut streams = streams.borrow_mut(); streams[index].get_or_insert_with(|| { let mut entries = vec![(runtime::string(\"write\"), NativeValue::ProcessWrite(fd))]; if runtime::process_is_tty(f64::from(fd)) { entries.push((runtime::string(\"isTTY\"), NativeValue::Boolean(true))); } let stream = runtime::Gc::new(NativeMap { null_prototype: false, symbol_properties: None, entries, hash_index: NativeHashIndex::default() }); native_process_stream_constructor(&stream, fd); stream }).clone() })) }\nfn native_process_stream_constructor(stream: &runtime::Gc<NativeMap<runtime::JsString, NativeValue>>, fd: u8) { let prototype = NativeValue::Object(runtime::Gc::new(NativeMap { null_prototype: false, symbol_properties: None, entries: vec![(runtime::string(\"write\"), NativeValue::ProcessWrite(fd))], hash_index: NativeHashIndex::default() })); let constructor = NativeValue::Object(runtime::Gc::new(NativeMap { null_prototype: false, symbol_properties: None, entries: vec![(runtime::string(\"prototype\"), prototype)], hash_index: NativeHashIndex::default() })); native_define_ordinary_data_descriptor(&NativeValue::Object(stream.clone()), &runtime::string(\"constructor\"), runtime::DataDescriptor { value: Some(constructor), writable: Some(true), enumerable: Some(false), configurable: Some(true) }); }\nfn native_process_stdout_value() -> NativeValue { native_process_stream_value(1) }\nfn native_process_stderr_value() -> NativeValue { native_process_stream_value(2) }\n");
     let chunk = if module.value_types().contains(&Type::bytes()) {
         values::box_value(&Type::bytes(), "chunk", module)
     } else {
@@ -100,14 +103,29 @@ pub(super) fn expression(
         let callback = expr(&args[1], function, module);
         let boxed = values::box_value(&callback_type, "callback.clone()", module);
         let signal = expr(&args[0], function, module);
-        let signal = if matches!(
+        let named = matches!(
             r#fn.as_str(),
             "process.onNamedSignal" | "process.offNamedSignal"
-        ) {
-            format!("runtime::process_signal_number(&({signal}))")
-        } else {
-            signal
-        };
+        );
+        if named {
+            let removing = r#fn == "process.offNamedSignal";
+            let register = if removing {
+                "native_process_off_exit(target)".to_string()
+            } else {
+                "native_process_on_exit(target)".to_string()
+            };
+            let signal_call = if removing {
+                "let signal = runtime::process_signal_number(&name); let identity = native_function_properties(&target).expect(\"validated signal listener\").identity(); runtime::process_signal_off(signal, identity);".to_string()
+            } else {
+                format!(
+                    "let signal = runtime::process_signal_number(&name); let identity = native_function_properties(&target).expect(\"validated signal listener\").identity(); let once = {}; let listener = target.clone(); runtime::process_signal_on(signal, identity, std::rc::Rc::new(move || {{ let _ = native_value_call(listener.clone(), Vec::new(), \"process signal listener\"); }}), once);",
+                    expr(&args[2], function, module)
+                )
+            };
+            return Some(format!(
+                "{{ let name = {signal}; let callback = {callback}; let target = {boxed}; if name == \"exit\" {{ {register}; }} else if name.to_utf8_lossy().starts_with(\"SIG\") {{ {signal_call} }} else {{ let _ = callback; runtime::throw_error_code(format!(\"scriptc: process.on({{:?}}) listeners are not ported\", name.to_utf8_lossy()), \"SC1031\"); }} }}"
+            ));
+        }
         if matches!(
             r#fn.as_str(),
             "process.offSignal" | "process.offNamedSignal"

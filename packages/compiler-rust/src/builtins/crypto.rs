@@ -40,6 +40,20 @@ pub(super) fn apis() -> Vec<Api> {
             "randomFillSync(buffer[, offset[, size]]) over Buffer/Uint8Array views from the OS entropy source, returning the same view",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
         ),
+        // `crypto.getRandomValues(new Uint8Array(n))` (jose's generateCek).
+        Api::native(
+            "crypto",
+            "getRandomValues",
+            Lowering::Direct,
+            vec![Builtin {
+                ir: "crypto.getRandomValues",
+                args: vec![Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_crypto_get_random_values"),
+            }],
+            "getRandomValues(Uint8Array | Buffer) up to 65536 bytes from the OS entropy source, returning the same view; other typed arrays and larger views throw SC1031",
+            &["tests/corpus/rust-native-crypto-get-random-values/main.mjs"],
+        ),
         Api::native(
             "crypto",
             "getCiphers",
@@ -152,7 +166,9 @@ pub(super) fn apis() -> Vec<Api> {
                 ir: "crypto.createDiffieHellmanGroupRefused",
                 args: vec![Type::Dyn],
                 result: Type::Dyn,
-                implementation: Implementation::NativeHelper("native_crypto_create_diffie_hellman_group"),
+                implementation: Implementation::NativeHelper(
+                    "native_crypto_create_diffie_hellman_group",
+                ),
             }],
             "Explicit refusal: createDiffieHellmanGroup throws SC1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],
@@ -178,7 +194,9 @@ pub(super) fn apis() -> Vec<Api> {
                 ir: "crypto.generateKeyPairSyncRefused",
                 args: vec![Type::Dyn, Type::Dyn],
                 result: Type::Dyn,
-                implementation: Implementation::NativeHelper("native_crypto_generate_key_pair_sync"),
+                implementation: Implementation::NativeHelper(
+                    "native_crypto_generate_key_pair_sync",
+                ),
             }],
             "Explicit refusal: generateKeyPairSync throws SC1031",
             &["tests/corpus/rust-native-crypto-load-time/main.cjs"],

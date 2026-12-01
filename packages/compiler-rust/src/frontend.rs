@@ -71,7 +71,6 @@ mod loops;
 mod module_graph;
 mod module_metadata;
 pub(crate) mod modules;
-pub(crate) mod parameter_imports;
 mod namespace_values;
 mod native_fetch;
 mod native_net;
@@ -84,6 +83,7 @@ mod object_methods;
 mod object_presence;
 mod optional_access;
 mod parameter_abi;
+pub(crate) mod parameter_imports;
 mod parameter_patterns;
 mod parameters;
 mod pipeline;
@@ -328,6 +328,7 @@ struct Lowerer<'a> {
     asset_initializers: Vec<Stmt>,
     lazy_modules: HashMap<String, String>,
     missing_dynamic_imports: HashSet<declarations::Key>,
+    unported_lazy_imports: HashSet<declarations::Key>,
 }
 
 /// Lifted closure bodies are append-only during lowering. Share each body so
@@ -448,6 +449,7 @@ impl<'a> Lowerer<'a> {
             asset_initializers,
             lazy_modules,
             missing_dynamic_imports,
+            unported_lazy_imports,
         )
     }
 
@@ -532,6 +534,7 @@ impl<'a> Lowerer<'a> {
             asset_initializers,
             lazy_modules,
             missing_dynamic_imports,
+            unported_lazy_imports,
         )
     }
 
@@ -613,6 +616,7 @@ impl<'a> Lowerer<'a> {
             asset_initializers: Vec::new(),
             lazy_modules: HashMap::new(),
             missing_dynamic_imports: HashSet::new(),
+            unported_lazy_imports: HashSet::new(),
         }
     }
     /// An unported native call shape: evaluate the arguments in order, then
@@ -750,7 +754,12 @@ impl<'a> Lowerer<'a> {
         let arguments = Type::Array {
             elem: Box::new(Type::Dyn),
         };
-        let mut helper = helpers::Helper::new(helper_name, vec![arguments.clone()], Type::Dyn, self.loc(node));
+        let mut helper = helpers::Helper::new(
+            helper_name,
+            vec![arguments.clone()],
+            Type::Dyn,
+            self.loc(node),
+        );
         helper.function.rest = true;
         helper.function.body.push(Stmt::Return {
             value: Some(Expr::LibCall {
@@ -810,13 +819,7 @@ impl<'a> Lowerer<'a> {
                 // The destructured name is a per-file local symbol; the module
                 // export it aliases (`http.Agent` elsewhere) names the same class.
                 let local = self.checker.get_symbol_at_location(pattern, false);
-                if local.0 != 0
-                    && self
-                        .checker
-                        .sym(local)
-                        .flags
-                        .intersects(SymbolFlags::ALIAS)
-                {
+                if local.0 != 0 && self.checker.sym(local).flags.intersects(SymbolFlags::ALIAS) {
                     let target = self.checker.get_aliased_symbol(local).0;
                     if target != 0 {
                         self.classes.register_symbol(target, class);
@@ -832,7 +835,9 @@ impl<'a> Lowerer<'a> {
             // native call sites are unaffected, `typeof` sees a function, and
             // a dynamic call through the value throws SC1031.
             if let (Some((module, member)), Expr::VarRef { local_id, .. }) = (&binding, &value)
-                && self.binding(pattern).is_ok_and(|local| local.id == *local_id)
+                && self
+                    .binding(pattern)
+                    .is_ok_and(|local| local.id == *local_id)
             {
                 // `zlib.constants` is a plain object, the same one the
                 // namespace read and a nested `constants: { ... }` pattern see.
@@ -845,7 +850,11 @@ impl<'a> Lowerer<'a> {
                     });
                 }
                 let closure = self.unported_function_value(
-                    &format!("native_{}_{}_unported_value", module.replace('/', "_"), member),
+                    &format!(
+                        "native_{}_{}_unported_value",
+                        module.replace('/', "_"),
+                        member
+                    ),
                     &format!("{module}.{member}"),
                     pattern,
                 );
@@ -1022,7 +1031,7 @@ impl<'a> Lowerer<'a> {
                                 source_frontend::ast::get_source_file_of_node(*declaration),
                             )
                             .file_name;
-                            source_frontend::frontend::bundled::bundled_lib_name(path).is_some()
+                            crate::project::standard_lib_name(path).is_some()
                                 || path.contains("bun-types")
                         });
                 let lexical = symbol.0 != 0
@@ -1093,6 +1102,25 @@ impl<'a> Lowerer<'a> {
 
     fn native_dynamic_result_call(&mut self, node: Node) -> bool {
         self.native_dynamic_result_binding(node).is_some() || self.object_descriptor_result(node)
+    }
+
+    /// `const entries = stack.slice(2)` after `Array.isArray(stack)` (pino's
+    /// getCallers) in JavaScript: the checker's `string & any[]` receiver
+    /// cannot decide which method runs, so the binding holds the live result.
+    pub(super) fn intersection_receiver_call(&mut self, node: Node) -> bool {
+        let node = primitives::primitive_source(node);
+        if node.is_nil()
+            || node.kind() != SyntaxKind::CallExpression
+            || node.expression().kind() != SyntaxKind::PropertyAccessExpression
+            || !parameter_abi::is_javascript(node)
+        {
+            return false;
+        }
+        let receiver = self.checker.get_type_at_location(node.expression().expression());
+        self.checker
+            .ty(receiver)
+            .flags
+            .intersects(TypeFlags::INTERSECTION)
     }
 
     fn owning_function_result_call(&mut self, node: Node) -> bool {
@@ -1189,6 +1217,13 @@ impl<'a> Lowerer<'a> {
             {
                 return false;
             }
+            // `const { isMainThread } = require('worker_threads')`: a registered
+            // data property is not a function.
+            if let Some((module, member)) = self.native_functions.get(&symbol)
+                && builtins::property(module, member).is_some()
+            {
+                return false;
+            }
             return self.native_functions.contains_key(&symbol);
         }
         if cfg!(windows)
@@ -1250,15 +1285,23 @@ impl<'a> Lowerer<'a> {
                 && primitives::primitive_source(declaration.initializer()) == node
                 && {
                     let native = self.native_symbol(declaration.name());
-                    self.native_functions.get(&native).is_some_and(|(module, member)| {
-                        matches!(
-                            (*module, member.as_str()),
-                            ("stream", "Transform" | "PassThrough" | "Duplex" | "Readable" | "Writable")
-                                | ("console", "Console")
-                                | ("http" | "https", "Agent")
-                                | ("events", "EventEmitter")
-                        )
-                    })
+                    self.native_functions
+                        .get(&native)
+                        .is_some_and(|(module, member)| {
+                            matches!(
+                                (*module, member.as_str()),
+                                (
+                                    "stream",
+                                    "Transform"
+                                        | "PassThrough"
+                                        | "Duplex"
+                                        | "Readable"
+                                        | "Writable"
+                                ) | ("console", "Console")
+                                    | ("http" | "https", "Agent")
+                                    | ("events", "EventEmitter")
+                            )
+                        })
                 }
             {
                 // `const Readable = require('stream').Readable`: the same
@@ -1284,6 +1327,16 @@ impl<'a> Lowerer<'a> {
             // 'node:tls'`, `import { Resolver } from 'node:dns'`) is a
             // function value whose call or construction throws SC1031,
             // matching the runtime-refusal rule for its calls.
+            if module == "http2" && member == "constants" {
+                // Data, not an unported call: grpc-js destructures header
+                // names from it when its transport module loads.
+                return Ok(Some(Expr::LibCall {
+                    r#fn: "http2.constants".into(),
+                    args: vec![],
+                    r#type: Type::Dyn,
+                    loc: self.loc(node),
+                }));
+            }
             if matches!(module, "tls" | "http2" | "dns" | "dns/promises") {
                 return Ok(Some(self.unported_function_value(
                     &format!("native_{module}_{member}_unported"),
@@ -1515,13 +1568,18 @@ impl<'a> Lowerer<'a> {
             }
             // Members with a specialised value form (path's variadic `join`
             // and optional-suffix `basename`) stay callable on the object.
-            let value = if let Some(value) = self.native_function_binding_value(node, module, member)? {
-                value
-            } else {
-                let name = format!("{module}.{member}");
-                let helper_name = format!("native_{}_{}_unported_value", module.replace(['/', ':'], "_"), member);
-                self.unported_function_value(&helper_name, &name, node)
-            };
+            let value =
+                if let Some(value) = self.native_function_binding_value(node, module, member)? {
+                    value
+                } else {
+                    let name = format!("{module}.{member}");
+                    let helper_name = format!(
+                        "native_{}_{}_unported_value",
+                        module.replace(['/', ':'], "_"),
+                        member
+                    );
+                    self.unported_function_value(&helper_name, &name, node)
+                };
             fields.push(ir::DynamicField {
                 key: Expr::StrLit {
                     value: member.to_owned(),
@@ -1531,8 +1589,50 @@ impl<'a> Lowerer<'a> {
                 value: self.coerce(value, Type::Dyn, node)?,
             });
         }
-        Ok(Expr::DynObjLit {
-            fields,
+        // `require('events').EventEmitter` and `inherits(X, require('events'))`
+        // (sonic-boom): the module object carries the native EventEmitter class.
+        if module == "events" && !named.contains(&"EventEmitter") {
+            let index = self.event_emitter_class(node);
+            let class = self.class_ref(index, node, None)?;
+            fields.push(ir::DynamicField {
+                key: Expr::StrLit {
+                    value: "EventEmitter".to_owned(),
+                    r#type: Type::String,
+                    loc: self.loc(node),
+                },
+                value: self.coerce(class, Type::Dyn, node)?,
+            });
+        }
+        // `const { constants } = http2` (grpc-js): the data table is a
+        // namespace member even though no http2 call is ported.
+        if module == "http2"
+            && let Some(value) = self.native_function_binding_value(node, module, "constants")?
+        {
+            fields.push(ir::DynamicField {
+                key: Expr::StrLit {
+                    value: "constants".to_owned(),
+                    r#type: Type::String,
+                    loc: self.loc(node),
+                },
+                value,
+            });
+        }
+        // `require('events')` is one object per module in Node, so every
+        // reference (`SonicBoom.super_ === EventEmitter`) shares it.
+        Ok(Expr::LibCall {
+            r#fn: "dyn.cachedNamespace".into(),
+            args: vec![
+                Expr::StrLit {
+                    value: module.to_owned(),
+                    r#type: Type::String,
+                    loc: self.loc(node),
+                },
+                Expr::DynObjLit {
+                    fields,
+                    r#type: Type::Dyn,
+                    loc: self.loc(node),
+                },
+            ],
             r#type: Type::Dyn,
             loc: self.loc(node),
         })
@@ -1799,15 +1899,22 @@ impl<'a> Lowerer<'a> {
     /// Node descriptor operations whose JavaScript arguments stay erased:
     /// callback forms of `open/write/close/fsync/mkdir`, plus `writeSync`
     /// with string or dynamic data and `fsyncSync`.
-    fn fs_descriptor_transport(&mut self, node: Node, member: &str) -> Result<Option<Expr>, String> {
+    fn fs_descriptor_transport(
+        &mut self,
+        node: Node,
+        member: &str,
+    ) -> Result<Option<Expr>, String> {
         let arguments = node.arguments().into_iter().collect::<Vec<_>>();
         let ir = match member {
-            "open" | "write" | "close" | "fsync" | "mkdir" | "readFile"
+            "open" | "write" | "close" | "fsync" | "mkdir" | "readFile" | "stat" | "lstat"
                 if builtins::source("fs", member).is_none() =>
             {
                 match member {
                     "open" => "fs.callbackOpen",
                     "readFile" => "fs.callbackReadFile",
+                    // `fs.stat(path, (er, stat) => ...)` (isexe on Windows).
+                    "stat" => "fs.callbackStat",
+                    "lstat" => "fs.callbackLstat",
                     "write" => "fs.callbackWrite",
                     "close" => "fs.callbackClose",
                     "fsync" => "fs.callbackFsync",
@@ -1844,8 +1951,7 @@ impl<'a> Lowerer<'a> {
                 )
                 && source.parameters().into_iter().all(|parameter| {
                     parameter.dot_dot_dot_token().is_nil() && parameter.initializer().is_nil()
-                })
-            {
+                }) {
                 // Node calls `readFile(path, (err, data) => ...)` with only the
                 // error on failure, although @types/node declares `data:
                 // Buffer`. An inline JavaScript callback receives the
@@ -1884,8 +1990,9 @@ impl<'a> Lowerer<'a> {
             .iter()
             .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
             && let Some(module) = builtins::module(module)
-            && builtins::source(module, member)
-                .is_some_and(|api| api.lowering == builtins::Lowering::Direct && api.operations.len() == 1)
+            && builtins::source(module, member).is_some_and(|api| {
+                api.lowering == builtins::Lowering::Direct && api.operations.len() == 1
+            })
             && let Some(callee) = self.native_function_binding_value(node, module, member)?
         {
             // `generateKeyPair_(...args, callback)`: a direct builtin called
@@ -1942,7 +2049,10 @@ impl<'a> Lowerer<'a> {
             // process.nextTick(callback, ...args): arguments evaluate now,
             // the callback runs on the next-tick queue with exactly them.
             let arguments = node.arguments().into_iter().collect::<Vec<_>>();
-            if arguments.iter().any(|argument| argument.kind() == SyntaxKind::SpreadElement) {
+            if arguments
+                .iter()
+                .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
+            {
                 return Err(self.refuse(node, "process.nextTick argument spreads are not ported"));
             }
             let mut values = Vec::new();
@@ -2326,7 +2436,10 @@ impl<'a> Lowerer<'a> {
         if module == "net"
             && matches!(member, "connect" | "createConnection")
             && node.arguments().len() == 2
-            && node.arguments().iter().all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+            && node
+                .arguments()
+                .iter()
+                .all(|argument| argument.kind() != SyntaxKind::SpreadElement)
             && let Some(builtin) = api.operations.first()
             && builtin.ir == "net.connectOptions"
         {
@@ -2373,31 +2486,30 @@ impl<'a> Lowerer<'a> {
                 loc,
             });
         }
-        let selected =
-            if (matches!(module, "net" | "http")
-                && member == "createServer"
-                && node.arguments().len() == 1)
-                || (module == "fs" && member == "createWriteStream" && node.arguments().len() == 1)
-                || (module == "dns/promises"
-                    && matches!(member, "resolve4" | "resolve6")
-                    && node.arguments().len() == 2)
-                || (module == "dns" && member == "lookup" && node.arguments().len() == 2)
-                || (module == "dns/promises" && member == "lookup" && node.arguments().len() == 1)
-                || (module == "net"
-                    && member == "createConnection"
-                    && node.arguments().len() == 1
-                    && !matches!(self.ty(node.arguments().get(0)), Ok(Type::String)))
-                || (module == "dgram"
-                    && member == "createSocket"
-                    && node.arguments().len() == 1
-                    && !matches!(self.ty(node.arguments().get(0)), Ok(Type::String)))
-                || (module == "stream" && member == "finished" && node.arguments().len() == 3)
-                || (module == "util" && member == "deprecate" && node.arguments().len() == 3)
-            {
-                api.operations.get(1)
-            } else {
-                api.operations.first()
-            };
+        let selected = if (matches!(module, "net" | "http")
+            && member == "createServer"
+            && node.arguments().len() == 1)
+            || (module == "fs" && member == "createWriteStream" && node.arguments().len() == 1)
+            || (module == "dns/promises"
+                && matches!(member, "resolve4" | "resolve6")
+                && node.arguments().len() == 2)
+            || (module == "dns" && member == "lookup" && node.arguments().len() == 2)
+            || (module == "dns/promises" && member == "lookup" && node.arguments().len() == 1)
+            || (module == "net"
+                && member == "createConnection"
+                && node.arguments().len() == 1
+                && !matches!(self.ty(node.arguments().get(0)), Ok(Type::String)))
+            || (module == "dgram"
+                && member == "createSocket"
+                && node.arguments().len() == 1
+                && !matches!(self.ty(node.arguments().get(0)), Ok(Type::String)))
+            || (module == "stream" && member == "finished" && node.arguments().len() == 3)
+            || (module == "util" && member == "deprecate" && node.arguments().len() == 3)
+        {
+            api.operations.get(1)
+        } else {
+            api.operations.first()
+        };
         let Some(builtin) = selected else {
             return Err(self.refuse(
                 node,
@@ -2407,7 +2519,47 @@ impl<'a> Lowerer<'a> {
             ));
         };
         let argument_nodes = node.arguments().into_iter().collect::<Vec<_>>();
-        let mut args = if api.lowering == builtins::Lowering::PathVariadic {
+        // `join(stagingDir, "node_modules", ...NPM_PACKAGE.split("/"))`
+        // (redskilled's npm fetch): a computed string list spreads into the
+        // parts array at run time.
+        let mut prebuilt_parts = None;
+        if api.lowering == builtins::Lowering::PathVariadic
+            && argument_nodes.iter().any(|argument| {
+                argument.kind() == SyntaxKind::SpreadElement
+                    && matches!(
+                        self.ty(argument.expression()),
+                        Ok(Type::Array { ref elem }) if **elem == Type::String
+                    )
+                    && {
+                        let source = primitives::primitive_source(argument.expression());
+                        let literal_tuple = source.kind() == SyntaxKind::ArrayLiteralExpression
+                            || (source.kind() == SyntaxKind::Identifier && {
+                                let symbol = self.symbol(source);
+                                let declaration = if symbol == 0 {
+                                    Node::NIL
+                                } else {
+                                    self.checker
+                                        .sym(source_frontend::prelude::SymbolId(symbol))
+                                        .value_declaration
+                                };
+                                !declaration.is_nil()
+                                    && declaration.kind() == SyntaxKind::VariableDeclaration
+                                    && declaration.parent().flags().intersects(NodeFlags::CONST)
+                                    && const_asserted_array(declaration.initializer())
+                            });
+                        !literal_tuple
+                    }
+            })
+        {
+            prebuilt_parts = Some(self.array_spread_elements(
+                node,
+                argument_nodes.clone(),
+                builtins::strings(),
+            )?);
+        }
+        let mut args = if prebuilt_parts.is_some() {
+            Vec::new()
+        } else if api.lowering == builtins::Lowering::PathVariadic {
             let mut flattened = Vec::new();
             for argument in &argument_nodes {
                 if argument.kind() != SyntaxKind::SpreadElement {
@@ -2426,17 +2578,27 @@ impl<'a> Lowerer<'a> {
                     if declaration.is_nil()
                         || declaration.kind() != SyntaxKind::VariableDeclaration
                         || !declaration.parent().flags().intersects(NodeFlags::CONST)
+                        // A `const` binding still holds a mutable array; only an
+                        // `as const` tuple has fixed elements to inline.
+                        || !const_asserted_array(declaration.initializer())
                     {
                         return Err(self.refuse(
                             *argument,
                             "path argument spread requires an immutable string tuple",
                         ));
                     }
-                    primitives::primitive_source(declaration.initializer())
+                    let initializer = declaration.initializer();
+                    if initializer.is_nil() {
+                        Node::NIL
+                    } else {
+                        primitives::primitive_source(initializer)
+                    }
                 } else {
                     Node::NIL
                 };
-                if literal.kind() != SyntaxKind::ArrayLiteralExpression
+                // A nil node has no kind (reading it panics in the checker's AST).
+                if literal.is_nil()
+                    || literal.kind() != SyntaxKind::ArrayLiteralExpression
                     || literal.elements().into_iter().any(|element| {
                         !matches!(
                             element.kind(),
@@ -2471,7 +2633,9 @@ impl<'a> Lowerer<'a> {
                 })
                 .collect::<Result<Vec<_>, _>>()?
         };
-        if api.lowering == builtins::Lowering::PathVariadic {
+        if let Some(parts) = prebuilt_parts {
+            args = vec![parts];
+        } else if api.lowering == builtins::Lowering::PathVariadic {
             if args.iter().any(|arg| arg.ty() != Type::String) {
                 return Err(self.refuse(
                     node,
@@ -2847,16 +3011,14 @@ impl<'a> Lowerer<'a> {
                                 self.synchronous_iterable_argument(planned, &published)
                             })
                             .unwrap_or(published),
+                        // A slot the declarations leave unrepresented (or
+                        // disagree on, zod v3's `addIssueToContext(ctx, …)`)
+                        // is the JavaScript function's own dynamic slot.
                         None => self
                             .js_parameter_types
                             .get(&symbol)
                             .cloned()
-                            .ok_or_else(|| {
-                                self.refuse(
-                                    param,
-                                    "public JavaScript parameter type has no native representation",
-                                )
-                            })?,
+                            .unwrap_or(Type::Dyn),
                     }
                 }
             } else if matches!(
@@ -2942,7 +3104,10 @@ impl<'a> Lowerer<'a> {
                 ty
             };
             if !param.dot_dot_dot_token().is_nil() && !matches!(ty, Type::Array { .. }) {
-                return Err(self.refuse(param, &format!("rest parameter needs a native array ABI (got {ty:?})")));
+                return Err(self.refuse(
+                    param,
+                    &format!("rest parameter needs a native array ABI (got {ty:?})"),
+                ));
             }
             params.push(Param {
                 local_id: format!("p{index}"),
@@ -3006,46 +3171,46 @@ impl<'a> Lowerer<'a> {
         } else {
             false
         };
-        let mut return_type =
-            if method_void {
-                Type::Void
-            } else if erase_private_result {
-                Type::Dyn
-            } else if unpack_rest && let Some(Type::Func { ret, .. }) = public_type {
-                *ret
-            } else if let Some(hint) = declared {
-                let public = hint.ret.ok_or_else(|| {
-                    self.refuse(
-                        node,
-                        "public JavaScript return type has no native representation",
-                    )
-                })?;
-                let function_constructor = self.function_constructor_method_return(node);
-                let public = if let Some(function_constructor) = function_constructor {
-                    function_constructor
-                } else if public == Type::Dyn {
-                    self.planned_javascript_method_return(node, ordinal)
-                        .unwrap_or(public)
-                } else {
-                    public
-                };
-                self.concrete_array_iterable_return(node, &public)
+        let mut return_type = if method_void {
+            Type::Void
+        } else if erase_private_result {
+            Type::Dyn
+        } else if unpack_rest && let Some(Type::Func { ret, .. }) = public_type {
+            *ret
+        } else if let Some(hint) = declared {
+            let public = hint.ret.ok_or_else(|| {
+                self.refuse(
+                    node,
+                    "public JavaScript return type has no native representation",
+                )
+            })?;
+            let function_constructor = self.function_constructor_method_return(node);
+            let public = if let Some(function_constructor) = function_constructor {
+                function_constructor
+            } else if public == Type::Dyn {
+                self.planned_javascript_method_return(node, ordinal)
                     .unwrap_or(public)
             } else {
-                let sig = self.checker.get_signature_from_declaration(node);
-                let ret = self.checker.get_return_type_of_signature(sig);
-                let flags = self.checker.ty(ret).flags;
-                // A JavaScript body that returns a value is not `void` even
-                // when inference says so (tuiuiu's `readTerminalFocus()`
-                // returns a signal getter typed through a reduced array).
-                self.type_id(ret)
+                public
+            };
+            self.concrete_array_iterable_return(node, &public)
+                .unwrap_or(public)
+        } else {
+            let sig = self.checker.get_signature_from_declaration(node);
+            let ret = self.checker.get_return_type_of_signature(sig);
+            let flags = self.checker.ty(ret).flags;
+            // A JavaScript body that returns a value is not `void` even
+            // when inference says so (tuiuiu's `readTerminalFocus()`
+            // returns a signal getter typed through a reduced array).
+            self.type_id(ret)
                 .filter(|ty| !matches!(ty, Type::Null | Type::Undefined))
-                .filter(|ty| !(*ty == Type::Void && has_value_return && parameter_abi::is_javascript(node)))
+                .filter(|ty| {
+                    !(*ty == Type::Void && has_value_return && parameter_abi::is_javascript(node))
+                })
                 .or_else(|| self.precise_stats_return(node))
                 .or_else(|| self.planned_javascript_method_return(node, ordinal))
                 .or_else(|| {
-                    (!has_value_return
-                        && flags.intersects(TypeFlags::VOID | TypeFlags::NEVER))
+                    (!has_value_return && flags.intersects(TypeFlags::VOID | TypeFlags::NEVER))
                         .then_some(Type::Void)
                 })
                 .or_else(|| {
@@ -3053,20 +3218,35 @@ impl<'a> Lowerer<'a> {
                         return None;
                     }
                     let arms = self.checker.ty(ret).types();
-                    let class_arms = arms.iter().filter(|arm| {
-                        let symbol = self.checker.ty(**arm).symbol();
-                        symbol.0 != 0
-                            && self.checker.sym(symbol).flags.intersects(SymbolFlags::CLASS)
-                    }).count();
-                    (class_arms == 1 && arms.iter().all(|arm| {
-                        let checked = self.checker.ty(*arm);
-                        checked.flags.intersects(TypeFlags::NULL | TypeFlags::UNDEFINED)
-                            || {
-                                let symbol = checked.symbol();
-                                symbol.0 != 0
-                                    && self.checker.sym(symbol).flags.intersects(SymbolFlags::CLASS)
-                            }
-                    })).then_some(Type::Dyn)
+                    let class_arms = arms
+                        .iter()
+                        .filter(|arm| {
+                            let symbol = self.checker.ty(**arm).symbol();
+                            symbol.0 != 0
+                                && self
+                                    .checker
+                                    .sym(symbol)
+                                    .flags
+                                    .intersects(SymbolFlags::CLASS)
+                        })
+                        .count();
+                    (class_arms == 1
+                        && arms.iter().all(|arm| {
+                            let checked = self.checker.ty(*arm);
+                            checked
+                                .flags
+                                .intersects(TypeFlags::NULL | TypeFlags::UNDEFINED)
+                                || {
+                                    let symbol = checked.symbol();
+                                    symbol.0 != 0
+                                        && self
+                                            .checker
+                                            .sym(symbol)
+                                            .flags
+                                            .intersects(SymbolFlags::CLASS)
+                                }
+                        }))
+                    .then_some(Type::Dyn)
                 })
                 // Generic TypeScript bodies have one runtime implementation
                 // for every instantiation. When their mapped/conditional
@@ -3088,7 +3268,11 @@ impl<'a> Lowerer<'a> {
                             .filter(|arm| {
                                 let symbol = self.checker.ty(**arm).symbol();
                                 symbol.0 != 0
-                                    && self.checker.sym(symbol).flags.intersects(SymbolFlags::CLASS)
+                                    && self
+                                        .checker
+                                        .sym(symbol)
+                                        .flags
+                                        .intersects(SymbolFlags::CLASS)
                             })
                             .count()
                             > 1;
@@ -3099,7 +3283,7 @@ impl<'a> Lowerer<'a> {
                     };
                     self.refuse(node, reason)
                 })?
-            };
+        };
         if parameter_abi::is_javascript(node) && node.asterisk_token().is_nil() {
             // Make the published ABI agree with the implementation at the
             // point where the signature is created. Pre-planning can see a
@@ -3170,7 +3354,8 @@ impl<'a> Lowerer<'a> {
         let returns_owning_json = dynamic_json_returns
             .into_iter()
             .any(|value| !value.is_nil() && self.json_stringify_result(value));
-        let return_type = if self.nominal_return_functions.contains(&symbol) || returns_owning_json {
+        let return_type = if self.nominal_return_functions.contains(&symbol) || returns_owning_json
+        {
             match return_type {
                 Type::Promise { .. } => Type::Promise {
                     inner: Box::new(Type::Dyn),
@@ -3420,7 +3605,10 @@ impl<'a> Lowerer<'a> {
             let Type::Promise { inner } = &signature.return_type else {
                 return Err(self.refuse(
                     signature.node,
-                    "async function requires a native Promise result",
+                    &format!(
+                        "async function requires a native Promise result (signature {} returns {:?})",
+                        signature.name, signature.return_type
+                    ),
                 ));
             };
             (**inner).clone()
@@ -4034,8 +4222,13 @@ impl<'a> Lowerer<'a> {
                                     ));
                                 }
                                 let key = element.property_name_or_name().text().to_owned();
-                                let member_object = (element.name().kind() == SyntaxKind::ObjectBindingPattern)
-                                    .then(|| module.filter(|module| Self::native_member_namespace(module, &key).is_none()))
+                                let member_object = (element.name().kind()
+                                    == SyntaxKind::ObjectBindingPattern)
+                                    .then(|| {
+                                        module.filter(|module| {
+                                            Self::native_member_namespace(module, &key).is_none()
+                                        })
+                                    })
                                     .flatten();
                                 let value = if let Some(module) = member_object {
                                     // A nested pattern over a plain object member
@@ -4246,6 +4439,11 @@ impl<'a> Lowerer<'a> {
                     } else {
                         storage
                     };
+                    // The checker's view of `stack.slice(2)` on `string & any[]`
+                    // is not the live value; reads keep the owning value.
+                    if !initializer.is_nil() && self.intersection_receiver_call(initializer) {
+                        self.native_dynamic_values.insert(symbol);
+                    }
                     // Type assertions and non-null assertions disappear at
                     // runtime. Inspect the underlying indexed source so an
                     // inferred local retains an actual undefined result.
@@ -4305,7 +4503,10 @@ impl<'a> Lowerer<'a> {
                     } else if parameter_abi::is_javascript(declaration)
                         && source_initializer.kind() == SyntaxKind::NullKeyword
                         && storage.as_ref().is_ok_and(|ty| {
-                            matches!(ty, Type::Record { .. } | Type::Object { .. } | Type::Func { .. })
+                            matches!(
+                                ty,
+                                Type::Record { .. } | Type::Object { .. } | Type::Func { .. }
+                            )
                         })
                     {
                         // `/** @type {ClientHttp2Stream} */ let stream = null`
@@ -4748,7 +4949,11 @@ impl<'a> Lowerer<'a> {
             {
                 let awaited = node.expression();
                 let awaited_type = self.checker.get_type_at_location(awaited);
-                let never = self.checker.ty(awaited_type).flags.intersects(TypeFlags::NEVER);
+                let never = self
+                    .checker
+                    .ty(awaited_type)
+                    .flags
+                    .intersects(TypeFlags::NEVER);
                 let result = match self.ty(awaited) {
                     Ok(result) => result,
                     // `await rejectOnly()` has type `never`; resume with the
@@ -4964,7 +5169,13 @@ impl<'a> Lowerer<'a> {
             ) && node.kind() == SyntaxKind::CallExpression
                 && node.expression().kind() == SyntaxKind::PropertyAccessExpression
                 && self.net_socket_type(node.expression().expression());
+            // `stack.slice(2)` on a `string & any[]` receiver: no checker view
+            // selects the member that runs.
+            let owning_intersection_call = node.kind() == SyntaxKind::CallExpression
+                && value.ty() == Type::Dyn
+                && self.intersection_receiver_call(node);
             if value.ty() == Type::Dyn
+                && !owning_intersection_call
                 && !self.bytes_named_key_value(node, &mut HashSet::new())
                 && !live_dynamic_callee
                 && !ambient_fetch_call
@@ -5059,7 +5270,8 @@ impl<'a> Lowerer<'a> {
             let direct = self.standard_function_constructor_origin(callee, &mut HashSet::new());
             let applied = callee.kind() == SyntaxKind::PropertyAccessExpression
                 && matches!(callee.name().text(), "apply" | "call")
-                && self.standard_function_constructor_origin(callee.expression(), &mut HashSet::new());
+                && self
+                    .standard_function_constructor_origin(callee.expression(), &mut HashSet::new());
             if direct || applied {
                 return self.unsupported_function_constructor(node);
             }
@@ -5151,6 +5363,27 @@ impl<'a> Lowerer<'a> {
                             }
                             _ => delegate,
                         };
+                    }
+                    if delegate.ty() == Type::Dyn && self.dynamic_erasure_reason(&Type::Dyn).is_none() {
+                        // `yield* generator` over an erased iterable (graphql's
+                        // Queue batches): the checked generator view drives the
+                        // value's own iterator protocol, forwarding next, return
+                        // and throw.
+                        let next_type = if channels.next_type == Type::Dyn {
+                            Type::Dyn
+                        } else {
+                            Type::Undefined
+                        };
+                        delegate = self.coerce(
+                            delegate,
+                            Type::Generator {
+                                r#async: false,
+                                yield_type: Box::new(Type::Dyn),
+                                return_type: Box::new(Type::Dyn),
+                                next_type: Box::new(next_type),
+                            },
+                            source,
+                        )?;
                     }
                     if let Type::Array { elem } = delegate.ty() {
                         delegate = Expr::LibCall {
@@ -5279,16 +5512,25 @@ impl<'a> Lowerer<'a> {
                 // ported; construction throws SC1031 when it runs.
                 let callee = node.expression();
                 if callee.kind() == SyntaxKind::Identifier
-                    && matches!(callee.text().as_ref(), "CompressionStream" | "DecompressionStream")
+                    && matches!(
+                        callee.text().as_ref(),
+                        "CompressionStream" | "DecompressionStream"
+                    )
                 {
                     let symbol = self.checker.get_symbol_at_location(callee, false);
                     let ambient = symbol.0 != 0
-                        && self.checker.sym(symbol).declarations.iter().all(|declaration| {
-                            !declaration.is_nil()
-                                && is_declaration(
-                                    &source_file_info(get_source_file_of_node(*declaration)).file_name,
-                                )
-                        });
+                        && self
+                            .checker
+                            .sym(symbol)
+                            .declarations
+                            .iter()
+                            .all(|declaration| {
+                                !declaration.is_nil()
+                                    && is_declaration(
+                                        &source_file_info(get_source_file_of_node(*declaration))
+                                            .file_name,
+                                    )
+                            });
                     if ambient {
                         let name = callee.text().to_string();
                         return self.unported_call_when_run(node, &name);
@@ -5534,7 +5776,9 @@ impl<'a> Lowerer<'a> {
                 {
                     return self.unsupported_function_constructor(node);
                 }
-                if parameter_abi::is_javascript(node) && self.standard_buffer_value(node.expression()) {
+                if parameter_abi::is_javascript(node)
+                    && self.standard_buffer_value(node.expression())
+                {
                     // The deprecated `new Buffer(value)` (buffer-from's legacy
                     // branch, unreachable when Buffer.from exists): arguments
                     // are evaluated, then construction throws SC1031.
@@ -5601,6 +5845,18 @@ impl<'a> Lowerer<'a> {
             SyntaxKind::ElementAccessExpression => {
                 if let Some(value) = self.enum_get(node)? {
                     return Ok(value);
+                }
+                // `core.regexes[format]` (zod's hash formats): a computed read
+                // from a module namespace observes the namespace object, so it
+                // reads from its memoized export snapshot.
+                if let Some(namespace) = {
+                    let id = self.checker.get_type_at_location(node.expression());
+                    self.namespace_value_type(id)
+                } && let Some(snapshot) =
+                    self.namespace_erased_value(namespace, node.expression())?
+                {
+                    let key = self.dynamic_read_key_expression(node.argument_expression())?;
+                    return Ok(self.dynamic_get(node, snapshot, key));
                 }
                 let source = primitives::primitive_source(node.expression());
                 let string_source = self.ty(source).is_ok_and(|ty| self.string_view(&ty));
@@ -5981,17 +6237,88 @@ impl<'a> Lowerer<'a> {
                 self.expression(node.name())
             }
             SyntaxKind::PropertyAccessExpression => {
+                // `require.main === undefined` (pino's transport preload check):
+                // a compiled binary is its own main module. `require.main` is one
+                // stable object; reading Module fields from it throws SC1031.
+                if node.expression().kind() == SyntaxKind::Identifier
+                    && node.expression().text() == "require"
+                    && node.name().text() == "main"
+                    && commonjs::is_module(get_source_file_of_node(node))
+                    && commonjs::ambient(self.checker, node.expression())
+                {
+                    let mut helper = helpers::Helper::new(
+                        "native_require_main_get",
+                        vec![Type::Array {
+                            elem: Box::new(Type::Dyn),
+                        }],
+                        Type::Dyn,
+                        self.loc(node),
+                    );
+                    helper.function.rest = true;
+                    helper.function.body.push(Stmt::Return {
+                        value: Some(Expr::LibCall {
+                            r#fn: "dyn.unportedConstruct".into(),
+                            args: vec![Expr::DynFrom {
+                                value: Box::new(Expr::StrLit {
+                                    value: "reading require.main properties".into(),
+                                    r#type: Type::String,
+                                    loc: helper.loc(),
+                                }),
+                                r#type: Type::Dyn,
+                                loc: helper.loc(),
+                            }],
+                            r#type: Type::Dyn,
+                            loc: helper.loc(),
+                        }),
+                        loc: helper.loc(),
+                    });
+                    let trap = Expr::Closure {
+                        fn_name: self.install_helper(helper.function),
+                        captures: vec![],
+                        r#type: Type::Func {
+                            rest: true,
+                            params: vec![Type::Array {
+                                elem: Box::new(Type::Dyn),
+                            }],
+                            ret: Box::new(Type::Dyn),
+                        },
+                        loc: self.loc(node),
+                    };
+                    let trap = self.coerce(trap, Type::Dyn, node)?;
+                    return Ok(Expr::LibCall {
+                        r#fn: "module.requireMain".into(),
+                        args: vec![trap],
+                        r#type: Type::Dyn,
+                        loc: self.loc(node),
+                    });
+                }
                 if node.expression().kind() == SyntaxKind::Identifier
                     && self.standard_object(node.expression())
                     && matches!(
                         node.name().text(),
-                        "keys" | "values" | "entries" | "assign" | "create" | "freeze"
-                            | "isFrozen" | "seal" | "isSealed" | "preventExtensions"
-                            | "isExtensible" | "getPrototypeOf" | "setPrototypeOf"
-                            | "defineProperty" | "defineProperties"
-                            | "getOwnPropertyDescriptor" | "getOwnPropertyDescriptors"
-                            | "getOwnPropertyNames" | "getOwnPropertySymbols"
-                            | "fromEntries" | "is" | "hasOwn" | "groupBy"
+                        "keys"
+                            | "values"
+                            | "entries"
+                            | "assign"
+                            | "create"
+                            | "freeze"
+                            | "isFrozen"
+                            | "seal"
+                            | "isSealed"
+                            | "preventExtensions"
+                            | "isExtensible"
+                            | "getPrototypeOf"
+                            | "setPrototypeOf"
+                            | "defineProperty"
+                            | "defineProperties"
+                            | "getOwnPropertyDescriptor"
+                            | "getOwnPropertyDescriptors"
+                            | "getOwnPropertyNames"
+                            | "getOwnPropertySymbols"
+                            | "fromEntries"
+                            | "is"
+                            | "hasOwn"
+                            | "groupBy"
                     )
                     && !(node.parent().kind() == SyntaxKind::CallExpression
                         && node.parent().expression() == node)
@@ -6286,8 +6613,14 @@ impl<'a> Lowerer<'a> {
                 // WHATWG compression streams (Recker's compression plugin
                 // feature-tests `typeof CompressionStream`): the globals are
                 // functions whose construction throws SC1031 natively.
+                // `key instanceof CryptoKey` (jose's isCryptoKey): CryptoKey's
+                // constructor is illegal in Node too; no native value carries
+                // its prototype, so the check is false.
                 if ambient_global
-                    && matches!(node.text().as_ref(), "CompressionStream" | "DecompressionStream")
+                    && matches!(
+                        node.text().as_ref(),
+                        "CompressionStream" | "DecompressionStream" | "CryptoKey"
+                    )
                 {
                     let name = node.text().to_string();
                     return Ok(self.unported_function_value(
@@ -6371,6 +6704,16 @@ impl<'a> Lowerer<'a> {
                 if node.text() == "Map" && self.primitive_symbol(symbol, "Map", None) {
                     return Ok(Expr::LibCall {
                         r#fn: "map.constructorValue".into(),
+                        args: vec![],
+                        r#type: Type::Dyn,
+                        loc,
+                    });
+                }
+                // `super.toJSON(_, ctx, Set)` (yaml's YAMLSet): the constructor
+                // passed as a value and constructed with `new Type()`.
+                if node.text() == "Set" && self.primitive_symbol(symbol, "Set", None) {
+                    return Ok(Expr::LibCall {
+                        r#fn: "set.constructorValue".into(),
                         args: vec![],
                         r#type: Type::Dyn,
                         loc,
@@ -6904,13 +7247,15 @@ impl<'a> Lowerer<'a> {
                 if let Some(value) = self.child_event_call(node)? {
                     return Ok(value);
                 }
+                // A `Bun.spawn` child's stdin is a FileSink (`proc.stdin.write(text)`
+                // in red-dev's bounded commands); try it before Node's stream ABI.
+                if let Some(value) = self.bun_child_call(node)? {
+                    return Ok(value);
+                }
                 if let Some(value) = self.child_stdin_call(node, false)? {
                     return Ok(value);
                 }
                 if let Some(value) = self.bun_shell_call(node)? {
-                    return Ok(value);
-                }
-                if let Some(value) = self.bun_child_call(node)? {
                     return Ok(value);
                 }
                 if let Some(value) = self.bun_file_call(node)? {
@@ -6996,6 +7341,27 @@ impl<'a> Lowerer<'a> {
                 }
                 if let Some(value) = self.object_freeze_call(node)? {
                     return Ok(value);
+                }
+                if let Some(value) = self.map_subclass_call(node)? {
+                    return Ok(value);
+                }
+                // `process.hrtime.bigint()` (pino's lib/time.js).
+                if node.arguments().is_empty()
+                    && node.expression().kind() == SyntaxKind::PropertyAccessExpression
+                    && node.expression().question_dot_token().is_nil()
+                    && node.expression().name().text() == "bigint"
+                    && node.expression().expression().kind()
+                        == SyntaxKind::PropertyAccessExpression
+                    && node.expression().expression().name().text() == "hrtime"
+                    && self.native_namespace(node.expression().expression().expression())
+                        == Some("process")
+                {
+                    return Ok(Expr::LibCall {
+                        r#fn: "process.hrtimeBigint".into(),
+                        args: vec![],
+                        r#type: Type::Bigint,
+                        loc: self.loc(node),
+                    });
                 }
                 if let Some(value) = self.event_emitter_call(node)? {
                     return Ok(value);
@@ -7167,7 +7533,9 @@ impl<'a> Lowerer<'a> {
                         && self
                             .bindings
                             .get(&symbol)
-                            .or_else(|| self.outer.iter().rev().find_map(|scope| scope.get(&symbol)))
+                            .or_else(|| {
+                                self.outer.iter().rev().find_map(|scope| scope.get(&symbol))
+                            })
                             .is_some_and(|local| local.r#type == Type::Dyn);
                     if !erased_local
                         && checked_receiver
@@ -7176,7 +7544,9 @@ impl<'a> Lowerer<'a> {
                     {
                         receiver_type = checked_receiver;
                     }
-                    if !erased_local && matches!(receiver_type, Some(Type::Dyn | Type::Union { .. })) {
+                    if !erased_local
+                        && matches!(receiver_type, Some(Type::Dyn | Type::Union { .. }))
+                    {
                         let checked = self.ty(member.expression()).ok();
                         // Flow guards such as Array.isArray can refine an
                         // erased binding to an owning array. Conversely, a JS
@@ -7218,12 +7588,15 @@ impl<'a> Lowerer<'a> {
                             // `records.every(...)` on a settled-results tuple
                             // (grpc-js): an erased tuple is a live array for the
                             // standard callback methods.
-                            "every" | "some" | "map" | "filter" | "forEach" | "reduce"
-                            | "find" | "findIndex" | "indexOf" | "slice" | "concat"
-                                if node.arguments().iter().all(|argument| argument.kind() != SyntaxKind::SpreadElement) =>
+                            "every" | "some" | "map" | "filter" | "forEach" | "reduce" | "find"
+                            | "findIndex" | "indexOf" | "slice" | "concat"
+                                if node.arguments().iter().all(|argument| {
+                                    argument.kind() != SyntaxKind::SpreadElement
+                                }) =>
                             {
                                 let receiver = self.expression(member.expression())?;
-                                let receiver = self.coerce(receiver, Type::Dyn, member.expression())?;
+                                let receiver =
+                                    self.coerce(receiver, Type::Dyn, member.expression())?;
                                 let mut args = Vec::new();
                                 for argument in node.arguments() {
                                     let value = self.expression(argument)?;
@@ -7370,7 +7743,9 @@ impl<'a> Lowerer<'a> {
                                 let symbol = self.symbol(receiver);
                                 self.bindings
                                     .get(&symbol)
-                                    .or_else(|| self.outer.iter().rev().find_map(|scope| scope.get(&symbol)))
+                                    .or_else(|| {
+                                        self.outer.iter().rev().find_map(|scope| scope.get(&symbol))
+                                    })
                                     .is_some_and(|local| local.r#type == Type::Dyn)
                             };
                         let recv = if erased_binding {
@@ -7400,9 +7775,21 @@ impl<'a> Lowerer<'a> {
                                 r#type: Type::Dyn,
                                 loc: loc.clone(),
                             };
+                            // `Array.isArray(stack) && stack.slice(2)` (pino's
+                            // getCallers): the checker's `string & any[]` view
+                            // cannot select which member runs, so the live
+                            // result stays dynamic.
+                            let receiver_type =
+                                self.checker.get_type_at_location(member.expression());
+                            let intersection = self
+                                .checker
+                                .ty(receiver_type)
+                                .flags
+                                .intersects(TypeFlags::INTERSECTION);
                             return match self.ty(node) {
                                 Ok(Type::Dyn | Type::Void | Type::Undefined | Type::Null)
                                 | Err(_) => Ok(value),
+                                Ok(_) if intersection => Ok(value),
                                 Ok(view) => self.coerce(value, view, node),
                             };
                         }
@@ -7411,8 +7798,10 @@ impl<'a> Lowerer<'a> {
                     // `dispatcher.close().then(...)` where JavaScript infers
                     // `Promise | undefined` for the override: invoke the
                     // method on the receiver rather than extracting `then`.
-                    let promise_union = matches!(member.name().text(), "then" | "catch" | "finally")
-                        && matches!(&checked_receiver, Ok(Type::Union { union_id })
+                    let promise_union = matches!(
+                        member.name().text(),
+                        "then" | "catch" | "finally"
+                    ) && matches!(&checked_receiver, Ok(Type::Union { union_id })
                             if self.unions[*union_id].arms.iter().any(|arm| matches!(arm, Type::Promise { .. })));
                     if owned
                         && (promise_union
@@ -7477,7 +7866,10 @@ impl<'a> Lowerer<'a> {
                                 .map(|a| self.expected_expression(a, Type::Dyn))
                                 .collect::<Result<Vec<_>, _>>()?;
                             let display_receiver = receivers::reference_node(receiver);
-                            let callee_name = if matches!(display_receiver.kind(), SyntaxKind::Identifier | SyntaxKind::ThisKeyword) {
+                            let callee_name = if matches!(
+                                display_receiver.kind(),
+                                SyntaxKind::Identifier | SyntaxKind::ThisKeyword
+                            ) {
                                 format!("{}.{}", display_receiver.text(), member.name().text())
                             } else {
                                 member.name().text().into()
@@ -7642,7 +8034,57 @@ impl<'a> Lowerer<'a> {
                                 }
                             }
                         }
-                        if changed && !self.functions.replace_queued(symbol, signature.clone()) {
+                        // `await writeShellEnvAt(other, vars)` after an earlier call in the
+                        // same body already lowered its arguments against the queued ABI
+                        // (red-dev's recordShellEnv): widening that queued ABI would leave
+                        // the earlier call passing the old slot types. When the queued ABI
+                        // already accepts this call's arguments through checked conversions,
+                        // keep it.
+                        if changed
+                            && !parameter_abi::is_javascript(node)
+                            && let Some(queued) = self.functions.signature(symbol).cloned()
+                            && !queued.rest
+                            && queued.params.len() == signature.params.len()
+                            && {
+                                // Only where the checker proves each differing argument is
+                                // the queued slot type (or one of its arms): a JavaScript
+                                // argument of another kind still widens the ABI.
+                                let arguments = node.arguments().into_iter().collect::<Vec<_>>();
+                                queued.params.iter().zip(&signature.params).enumerate().all(
+                                    |(index, (slot, requested))| {
+                                        slot.r#type == requested.r#type
+                                            // Iterable slots specialize per argument
+                                            // generator; those still go through the
+                                            // ordinary ABI replacement.
+                                            || !matches!(
+                                                (&slot.r#type, &requested.r#type),
+                                                (Type::Generator { .. }, _) | (_, Type::Generator { .. })
+                                            ) && arguments.get(index).is_some_and(|argument| {
+                                                argument.kind() != SyntaxKind::SpreadElement
+                                                    && self.ty(*argument).ok().is_some_and(|checked| {
+                                                        checked != Type::Dyn
+                                                            && (checked == slot.r#type
+                                                                || matches!(&slot.r#type, Type::Union { union_id }
+                                                                    if self.unions[*union_id].arms.contains(&checked)))
+                                                    })
+                                            })
+                                    },
+                                )
+                            }
+                            && {
+                                let types = queued
+                                    .params
+                                    .iter()
+                                    .map(|param| param.r#type.clone())
+                                    .collect::<Vec<_>>();
+                                let mut probe = self.diagnostic_fork();
+                                probe.rest_call_arguments(node, &types, queued.rest).is_ok()
+                            }
+                        {
+                            signature = queued;
+                        } else if changed
+                            && !self.functions.replace_queued(symbol, signature.clone())
+                        {
                             let existing = self.functions.signature(symbol).unwrap().clone();
                             let arguments = node.arguments().into_iter().collect::<Vec<_>>();
                             let guarded = signature
@@ -7679,6 +8121,21 @@ impl<'a> Lowerer<'a> {
                                                 self.ty(*argument).ok().as_ref() == Some(&fixed.r#type)
                                             }))
                                 });
+                            // `localPath(current, p.env)` and `releaseAgeExcludes(entries,
+                            // AGENTS)` in red-dev: another call already fixed the ABI and
+                            // this call's erased arguments convert to it through the
+                            // ordinary checked argument path, so the call uses that ABI.
+                            let guarded = guarded || {
+                                let fixed_types = existing
+                                    .params
+                                    .iter()
+                                    .map(|param| param.r#type.clone())
+                                    .collect::<Vec<_>>();
+                                let mut probe = self.diagnostic_fork();
+                                probe
+                                    .rest_call_arguments(node, &fixed_types, existing.rest)
+                                    .is_ok()
+                            };
                             if !guarded {
                                 if std::env::var_os("SCRIPTC_TRACE_ABI").is_some() {
                                     let types = existing
@@ -7780,6 +8237,30 @@ impl<'a> Lowerer<'a> {
                             );
                         }
                         let args = self.rest_call_arguments(node, &types, signature.rest)?;
+                        // An adopted ABI (`writeShellEnvAt(home, vars)` in red-dev, where
+                        // `home` is still the `string | undefined` binding and the fixed
+                        // slot is dynamic) receives each argument in its slot type.
+                        let fixed = if signature.rest {
+                            types.len().saturating_sub(1)
+                        } else {
+                            types.len()
+                        };
+                        let args = args
+                            .into_iter()
+                            .enumerate()
+                            .map(|(index, arg)| match types.get(index) {
+                                // Only dynamic and union slots: a synchronous iterable slot
+                                // keeps the specialized generator argument the call path chose.
+                                Some(slot)
+                                    if index < fixed
+                                        && arg.ty() != *slot
+                                        && matches!(slot, Type::Dyn | Type::Union { .. }) =>
+                                {
+                                    self.coerce(arg, slot.clone(), node)
+                                }
+                                _ => Ok(arg),
+                            })
+                            .collect::<Result<Vec<_>, _>>()?;
                         return Ok(Expr::Call {
                             callee: signature.name,
                             args,
@@ -7818,7 +8299,10 @@ impl<'a> Lowerer<'a> {
                     let source = primitives::primitive_source(member);
                     if source.kind() == SyntaxKind::NewExpression
                         && source.expression().kind() == SyntaxKind::Identifier
-                        && self.standard_function_constructor_origin(source.expression(), &mut HashSet::new())
+                        && self.standard_function_constructor_origin(
+                            source.expression(),
+                            &mut HashSet::new(),
+                        )
                     {
                         return self.call_value(node);
                     }
@@ -7835,7 +8319,8 @@ impl<'a> Lowerer<'a> {
                         }
                         root.kind() == SyntaxKind::Identifier
                             && root.text() != "File"
-                            && (self.unavailable_ambient_typeof(root) || self.webassembly_global(root))
+                            && (self.unavailable_ambient_typeof(root)
+                                || self.webassembly_global(root))
                     }
                 {
                     // `WebAssembly.instantiate(bytes, imports)` with the host
@@ -7875,9 +8360,18 @@ impl<'a> Lowerer<'a> {
                     // erases to the live string or array for dispatch.
                     let erasable = |lowerer: &Self, ty: &Type| match ty {
                         Type::Dyn => true,
-                        Type::Union { union_id } => lowerer.unions[*union_id].arms.iter().all(|arm| {
-                            matches!(arm, Type::String | Type::Array { .. } | Type::Undefined | Type::Null)
-                        }),
+                        Type::Union { union_id } => {
+                            let arms = &lowerer.unions[*union_id].arms;
+                            arms.iter().all(|arm| {
+                                matches!(arm, Type::String | Type::Array { .. } | Type::Undefined | Type::Null)
+                            })
+                                // `registry.register(stream, worker)` where thread-stream
+                                // picks `global.FinalizationRegistry || FakeFinalizationRegistry`:
+                                // each heap arm answers the method on its own value.
+                                || arms.iter().all(|arm| {
+                                    matches!(arm, Type::Object { .. } | Type::Record { .. })
+                                })
+                        }
                         _ => false,
                     };
                     if probe
@@ -7953,4 +8447,17 @@ mod tests {
             "//server/share/entry.ts"
         );
     }
+}
+
+/// `["x", "y"] as const`: an array literal whose elements cannot change.
+fn const_asserted_array(initializer: Node) -> bool {
+    let mut node = initializer;
+    while !node.is_nil() && node.kind() == SyntaxKind::ParenthesizedExpression {
+        node = node.expression();
+    }
+    !node.is_nil()
+        && node.kind() == SyntaxKind::AsExpression
+        && node.type_().text() == "const"
+        && primitives::primitive_source(node.expression()).kind()
+            == SyntaxKind::ArrayLiteralExpression
 }

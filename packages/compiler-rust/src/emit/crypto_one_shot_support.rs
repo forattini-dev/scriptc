@@ -84,6 +84,23 @@ fn native_crypto_random_fill_sync(buffer: NativeValue, offset: NativeValue, size
     buffer
 }
 
+fn native_crypto_get_random_values(view: NativeValue) -> NativeValue {
+    let Some(bytes) = native_value_bytes(&view) else {
+        runtime::throw_error_code(
+            "scriptc: crypto.getRandomValues over views other than Uint8Array is not ported".into(),
+            "SC1031",
+        )
+    };
+    if runtime::bytes_len(&bytes) > 65536.0 {
+        runtime::throw_error_code(
+            "scriptc: crypto.getRandomValues quota errors are not ported".into(),
+            "SC1031",
+        );
+    }
+    runtime::crypto_random_fill_rest(&bytes, 0.0);
+    view
+}
+
 fn native_crypto_list(names: &[&str]) -> NativeValue {
     NativeValue::Array(runtime::array_new(
         names.iter().map(|name| NativeValue::String(runtime::string(name))).collect(),

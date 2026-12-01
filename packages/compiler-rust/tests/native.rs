@@ -267,7 +267,9 @@ fn erased_namespace_with_function_written_export_stays_refused() {
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stderr.contains("computed module namespace snapshot requires stable exports; \"count\" is mutable"),
+        stderr.contains(
+            "computed module namespace snapshot requires stable exports; \"count\" is mutable"
+        ),
         "{stderr}"
     );
 }
@@ -313,9 +315,10 @@ fn unassigned_error_stack_refuses_until_capture_is_ported() {
     let run = Command::new(&target).arg("capture").output().unwrap();
     assert_eq!(run.status.code(), Some(0));
     assert!(
-        String::from_utf8_lossy(&run.stdout)
-            .ends_with("SC1031 scriptc: Error stack capture is not ported
-"),
+        String::from_utf8_lossy(&run.stdout).ends_with(
+            "SC1031 scriptc: Error stack capture is not ported
+"
+        ),
         "{}",
         String::from_utf8_lossy(&run.stdout)
     );
@@ -387,12 +390,15 @@ fn function_constructor_calls_refuse_without_an_engine() {
     success(&build);
     let run = Command::new(&target).arg("codegen").output().unwrap();
     assert_eq!(run.status.code(), Some(0));
-    let refusal = "TypeError Dynamic Function construction is unavailable without a JavaScript engine
+    let refusal =
+        "TypeError Dynamic Function construction is unavailable without a JavaScript engine
 ";
     assert_eq!(
         String::from_utf8_lossy(&run.stdout),
-        format!("function ready
-{refusal}{refusal}")
+        format!(
+            "function ready
+{refusal}{refusal}"
+        )
     );
 }
 
@@ -412,9 +418,11 @@ fn util_deprecate_matches_node_modulo_process_id() {
         .unwrap();
     success(&build);
     let normalize = |bytes: &[u8]| {
-        let text = String::from_utf8_lossy(bytes).replace("
+        let text = String::from_utf8_lossy(bytes).replace(
+            "
 ", "
-");
+",
+        );
         let mut out = String::new();
         let mut rest = text.as_str();
         while let Some(start) = rest.find("(node:") {
@@ -497,17 +505,28 @@ fn server_side_tls_refuses_when_it_runs() {
         .unwrap();
     success(&build);
     for (branch, expected) in [
-        ("intercept", "context SC1031 scriptc: tls.createSecureContext is not ported"),
-        ("socket", "socket SC1031 scriptc: tls.TLSSocket used as a function value is not ported"),
-        ("upgrade", "upgrade SC1031 scriptc: tls.connect option 'socket' is not ported"),
+        (
+            "intercept",
+            "context SC1031 scriptc: tls.createSecureContext is not ported",
+        ),
+        (
+            "socket",
+            "socket SC1031 scriptc: tls.TLSSocket used as a function value is not ported",
+        ),
+        (
+            "upgrade",
+            "upgrade SC1031 scriptc: tls.connect option 'socket' is not ported",
+        ),
     ] {
         let run = Command::new(&target).arg(branch).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{branch}");
         assert_eq!(
             String::from_utf8_lossy(&run.stdout),
-            format!("loaded function function
+            format!(
+                "loaded function function
 {expected}
-"),
+"
+            ),
             "{branch}"
         );
     }
@@ -530,9 +549,10 @@ fn dns_promises_lookup_all_refuses_when_it_runs() {
     let run = Command::new(&target).arg("all").output().unwrap();
     assert_eq!(run.status.code(), Some(0));
     assert!(
-        String::from_utf8_lossy(&run.stdout)
-            .ends_with("all SC1031 scriptc: dns/promises.lookup with all: true is not ported
-"),
+        String::from_utf8_lossy(&run.stdout).ends_with(
+            "all SC1031 scriptc: dns/promises.lookup with all: true is not ported
+"
+        ),
         "{}",
         String::from_utf8_lossy(&run.stdout)
     );
@@ -601,9 +621,10 @@ fn positional_tls_connect_unported_option_refuses_when_it_runs() {
     let run = Command::new(&target).arg("alpn").output().unwrap();
     assert_eq!(run.status.code(), Some(0));
     assert!(
-        String::from_utf8_lossy(&run.stdout)
-            .ends_with("alpn SC1031 scriptc: tls.connect option 'ALPNProtocols' is not ported
-"),
+        String::from_utf8_lossy(&run.stdout).ends_with(
+            "alpn SC1031 scriptc: tls.connect option 'ALPNProtocols' is not ported
+"
+        ),
         "{}",
         String::from_utf8_lossy(&run.stdout)
     );
@@ -693,9 +714,10 @@ fn any_cast_type_lie_fails_explicitly_at_the_typed_boundary() {
     let run = Command::new(&target).arg("numbers").output().unwrap();
     assert_eq!(run.status.code(), Some(0));
     assert!(
-        String::from_utf8_lossy(&run.stdout)
-            .ends_with("numbers TypeError scriptc: native value does not match the required type
-"),
+        String::from_utf8_lossy(&run.stdout).ends_with(
+            "numbers TypeError scriptc: native value does not match the required type
+"
+        ),
         "{}",
         String::from_utf8_lossy(&run.stdout)
     );
@@ -722,6 +744,167 @@ convert SC1031 scriptc: stream.Readable.fromWeb is not ported
 pipeline SC1031 scriptc: stream/promises.pipeline is not ported
 "
     );
+}
+
+#[test]
+fn unported_lazy_dynamic_import_rejects_when_it_runs() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "unported-lazy-import");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-unported-lazy-import/main.ts"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    let run = Command::new(&target).arg("inspect").output().unwrap();
+    assert_eq!(run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "start\ninspect SC1031 scriptc: dynamic import of 'heavy-loader' needs lazy module evaluation, which is not ported\n"
+    );
+}
+
+#[test]
+fn ordinary_emitter_and_tracing_refusals_throw_when_they_run() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = binary(temp.path(), "ordinary-emitter-refusals");
+    let build = Command::new(compiler())
+        .arg("build")
+        .arg(root().join("tests/corpus/rust-native-ordinary-emitter-refusals/main.cjs"))
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&build);
+    for (mode, expected) in [
+        (
+            "remove-all",
+            "remove-all SC1031 scriptc: EventEmitter.prototype.removeAllListeners on an ordinary object is not ported",
+        ),
+        (
+            "symbol-write",
+            "symbol-write SC1031 scriptc: writes through symbol-keyed accessors are not ported",
+        ),
+        (
+            "trace-promise",
+            "trace-promise SC1031 scriptc: TracingChannel#tracePromise is not ported",
+        ),
+        (
+            "spawn-option",
+            "spawn-option SC1031 scriptc: child_process.spawn option \"argv0\" is not ported",
+        ),
+        (
+            "subtle-digest",
+            "subtle-digest SC1031 scriptc: crypto.subtle.digest is not ported",
+        ),
+        (
+            "atomics-wait",
+            "atomics-wait SC1031 scriptc: Atomics.wait on memory shared with another thread is not ported",
+        ),
+        (
+            "require-main",
+            "require-main SC1031 scriptc: reading require.main properties is not ported",
+        ),
+        (
+            "proxy-own-keys",
+            "proxy-own-keys SC1031 scriptc: Proxy ownKeys traps are not ported for own-key reflection",
+        ),
+    ] {
+        let run = Command::new(&target).arg(mode).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{mode}");
+        assert_eq!(
+            String::from_utf8_lossy(&run.stdout),
+            format!("start [object Pino] 1\n{expected}\n"),
+            "{mode}"
+        );
+    }
+}
+
+#[test]
+fn map_subclass_seeded_from_entries_is_refused() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = root().join("tests/corpus/rust-native-js-map-subclass/seeded.cjs");
+    let rejected = Command::new(compiler())
+        .arg("build")
+        .arg(&input)
+        .args(["--no-engine", "--emit", "ir", "--out"])
+        .arg(temp.path().join("seeded.ir.json"))
+        .output()
+        .unwrap();
+    assert!(!rejected.status.success());
+    assert!(
+        String::from_utf8_lossy(&rejected.stderr)
+            .contains("Map subclass construction from entries is not ported")
+    );
+}
+
+#[test]
+fn class_mixins_refuse_when_applied() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = root().join("tests/corpus/rust-native-js-class-mixin-refusal/main.cjs");
+    let target = binary(temp.path(), "class-mixin");
+    let built = Command::new(compiler())
+        .arg("build")
+        .arg(&input)
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&built);
+    let applied = Command::new(&target).arg("apply").output().unwrap();
+    assert!(!applied.status.success());
+    let stderr = String::from_utf8_lossy(&applied.stderr);
+    assert!(
+        stderr.contains("a class extending a parameter value (class mixin) is not ported"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn process_versions_beyond_node_refuse() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = root().join("tests/corpus/rust-native-process-versions/main.cjs");
+    let target = binary(temp.path(), "process-versions");
+    let built = Command::new(compiler())
+        .arg("build")
+        .arg(&input)
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&built);
+    let refused = Command::new(&target).arg("v8").output().unwrap();
+    assert!(!refused.status.success());
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(
+        stderr.contains("process.versions other than process.versions.node is not ported"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn process_exit_listeners_run_on_explicit_exit_and_other_events_refuse() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = root().join("tests/corpus/rust-native-process-exit-events/main.cjs");
+    let target = binary(temp.path(), "process-exit-events");
+    let built = Command::new(compiler())
+        .arg("build")
+        .arg(&input)
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    success(&built);
+    let explicit = Command::new(&target).arg("explicit").output().unwrap();
+    let expected = Command::new(oracle()).arg(&input).arg("explicit").output().unwrap();
+    assert_eq!(explicit.status.code(), expected.status.code());
+    assert_eq!(explicit.stdout, expected.stdout);
+    let refused = Command::new(&target).arg("before").output().unwrap();
+    assert!(!refused.status.success());
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(stderr.contains("process.on(\"beforeExit\") listeners are not ported"), "{stderr}");
 }
 
 #[test]
@@ -765,16 +948,30 @@ fn better_sqlite3_native_port_matches_recorded_addon() {
             .output()
             .unwrap();
         success(&output);
-        let run = Command::new(&target).current_dir(temp.path()).output().unwrap();
-        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
-        assert!(run.stderr.is_empty(), "{}", String::from_utf8_lossy(&run.stderr));
+        let run = Command::new(&target)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+        assert_eq!(
+            run.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert!(
+            run.stderr.is_empty(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
         String::from_utf8(run.stdout).unwrap()
     };
     let expected = fs::read_to_string(fixture.join("expected.stdout"))
         .unwrap()
-        .replace("
+        .replace(
+            "
 ", "
-");
+",
+        );
     assert_eq!(build("main"), expected);
     // Unported documented members refuse explicitly; closed handles throw the
     // addon's own TypeError.
@@ -2777,6 +2974,7 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
         "rust-native-computed-getter/main.cjs",
         "rust-native-js-dynamic-sum/main.cjs",
         "rust-native-hrtime/main.cjs",
+        "rust-native-hrtime/bigint.cjs",
         "rust-native-js-closure-slot/main.cjs",
         "rust-native-js-constructor-narrowing/main.cjs",
         "rust-native-js-class-slot/main.cjs",
@@ -2955,6 +3153,80 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
         "rust-native-overloaded-logger-methods/main.ts",
         "rust-native-generic-indexed-event-handler/main.ts",
         "rust-native-match-all-iterator-local/main.ts",
+        "rust-native-unported-lazy-import/main.ts",
+        "rust-native-diagnostics-tracing-channel/main.cjs",
+        "rust-native-pino-prototype-literal/main.cjs",
+        "rust-native-ordinary-event-emitter-prototype/main.cjs",
+        "rust-native-ordinary-emitter-refusals/main.cjs",
+        "rust-native-js-default-typeof-parameter/main.cjs",
+        "rust-native-property-key-record-proxy/main.ts",
+        "rust-native-proxy-symbol-trap/main.ts",
+        "rust-native-fs-open-dynamic-arguments/main.cjs",
+        "rust-native-registry-fallback-union/main.cjs",
+        "rust-native-require-main/main.cjs",
+        "rust-native-object-has-own-property-inherited/main.cjs",
+        "rust-native-http2-constants/main.cjs",
+        "rust-native-js-instance-computed-methods/main.cjs",
+        "rust-native-js-map-field-clone/main.cjs",
+        "rust-native-class-well-known-symbol-field/main.js",
+        "rust-native-crypto-key-instanceof/main.mjs",
+        "rust-native-crypto-get-random-values/main.mjs",
+        "rust-native-set-prototype-bind/main.mjs",
+        "rust-native-namespace-arrow-export/main.mjs",
+        "rust-native-js-typeof-parameter-widening/main.mjs",
+        "rust-native-js-declared-contracts/main.ts",
+        "rust-native-js-collection-constructor-values/main.cjs",
+        "rust-native-js-override-closed-result/main.cjs",
+        "rust-native-non-null-local-guard/main.ts",
+        "rust-native-conditional-namespace-import/main.ts",
+        "rust-native-fixed-abi-erased-call/main.ts",
+        "rust-native-fixed-abi-erased-call/await.ts",
+        "rust-native-js-generator-field-delegation/main.cjs",
+        "rust-native-path-join-dynamic-spread/main.ts",
+        "rust-native-fs-promises-write-bytes/main.ts",
+        "rust-native-class-dispose-method/main.mjs",
+        "rust-native-empty-record-params/main.ts",
+        "rust-native-set-values-spread/main.mjs",
+        "rust-native-js-union-receiver-assignment/main.mjs",
+        "rust-native-namespace-computed-read/main.mjs",
+        "rust-native-class-instance-template/main.ts",
+        "rust-native-global-escape/main.cjs",
+        "rust-native-fs-stat-callback/main.cjs",
+        "rust-native-child-spawn-computed-options/main.cjs",
+        "rust-native-child-spawn-computed-options/sync.cjs",
+        "rust-native-child-spawn-computed-options/verbatim.cjs",
+        "rust-native-buffer-string-concat/main.cjs",
+        "rust-native-child-spawn-computed-options/widened.cjs",
+        "rust-native-process-versions/main.cjs",
+        "rust-native-util-inherits-event-emitter/main.cjs",
+        "rust-native-js-symbol-keyed-prototype/main.cjs",
+        "rust-native-js-symbol-keyed-prototype/accessors.cjs",
+        "rust-native-js-symbol-string-conversions/main.cjs",
+        "rust-native-js-object-assign-symbols/main.cjs",
+        "rust-native-js-object-prototype-has-own/main.cjs",
+        "rust-native-js-typed-array-prototype-tag/main.cjs",
+        "rust-native-js-prepare-stack-trace/main.cjs",
+        "rust-native-js-prepare-stack-trace/callers.cjs",
+        "rust-native-process-stream-tampered/main.cjs",
+        "rust-native-worker-threads-main/main.cjs",
+        "rust-native-process-exit-events/main.cjs",
+        "rust-native-weak-ref-own-properties/main.cjs",
+        "rust-native-returned-record-uninitialized-local/main.ts",
+        "rust-native-iterable-option-from-collection/main.ts",
+        "rust-native-js-map-subclass/main.cjs",
+        "rust-native-erased-map-members/main.cjs",
+        "rust-native-js-callable-union-results/main.cjs",
+        "rust-native-js-optional-call-result/main.cjs",
+        "rust-native-js-array-from-dynamic/main.cjs",
+        "rust-native-class-instance-parameter-pattern/main.cjs",
+        "rust-native-js-forward-dynamic-function/main.cjs",
+        "rust-native-js-yield-star-dynamic/main.cjs",
+        "rust-native-generator-capture-after-delegation/main.ts",
+        "rust-native-yield-star-throw-forwarding/main.ts",
+        "rust-native-js-async-work-tracker/main.cjs",
+        "rust-native-js-class-mixin-refusal/main.cjs",
+        "rust-native-regex-to-string/main.ts",
+        "rust-native-data-view-instanceof/main.ts",
         "rust-native-platform/date-now-value.ts",
         "rust-native-platform/date-parse-value.ts",
         "rust-native-platform/filesystem-function-values.ts",
@@ -17171,10 +17443,18 @@ fn async_overrides_preserve_promise_results_and_reject_unrepresented_instanceof(
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "async-override");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17182,13 +17462,20 @@ fn async_overrides_preserve_promise_results_and_reject_unrepresented_instanceof(
     assert_eq!(native.stderr, node.stderr);
 
     let refused = Command::new(compiler())
-        .arg("build").arg(fixture.join("promise-instanceof.ts"))
-        .args(["--out"]).arg(binary(temp.path(), "promise-instanceof"))
-        .args(["--no-engine"]).output().unwrap();
+        .arg("build")
+        .arg(fixture.join("promise-instanceof.ts"))
+        .args(["--out"])
+        .arg(binary(temp.path(), "promise-instanceof"))
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
     assert!(!refused.status.success());
-    assert!(String::from_utf8_lossy(&refused.stderr)
-        .contains("Promise instanceof requires a represented constructor and prototype"),
-        "{}", String::from_utf8_lossy(&refused.stderr));
+    assert!(
+        String::from_utf8_lossy(&refused.stderr)
+            .contains("Promise instanceof requires a represented constructor and prototype"),
+        "{}",
+        String::from_utf8_lossy(&refused.stderr)
+    );
 }
 
 #[test]
@@ -17197,10 +17484,18 @@ fn declared_recursive_json_union_preserves_closed_object_arguments() {
     let input = root().join("tests/fixtures/json-indexed-abi/main.mts");
     let target = binary(temp.path(), "json-indexed-abi");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17215,11 +17510,20 @@ fn contextual_async_generator_calls_return_generators_not_promises() {
     let input = fixture.join("main.mts");
     let target = binary(temp.path(), "async-generator-context");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17234,11 +17538,20 @@ fn asserted_array_return_values_keep_missing_slots_visible() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "asserted-array-return");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17252,10 +17565,18 @@ fn typescript_json_union_keeps_record_identity_and_mixed_arguments() {
     let input = root().join("tests/fixtures/ts-indexed-json/main.ts");
     let target = binary(temp.path(), "ts-indexed-json");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17270,11 +17591,20 @@ fn json_results_keep_undefined_across_typescript_javascript_wrappers() {
     let input = fixture.join("main.mts");
     let target = binary(temp.path(), "rsp-json-bridge");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17289,11 +17619,20 @@ fn asserted_split_results_preserve_undefined_through_wrappers() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "split-asserted-return");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17308,11 +17647,20 @@ fn filtered_optional_fields_preserve_live_values_in_objects_and_tuples() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "filtered-optional-field");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
     assert_eq!(native.status.code(), node.status.code());
@@ -17327,14 +17675,28 @@ fn asserted_map_get_results_preserve_missing_values() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "map-get-asserted-result");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
-    assert_eq!(native.status.code(), node.status.code(), "{}", String::from_utf8_lossy(&native.stderr));
+    assert_eq!(
+        native.status.code(),
+        node.status.code(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
     assert_eq!(native.stdout, node.stdout);
     assert_eq!(native.stderr, node.stderr);
 }
@@ -17346,14 +17708,28 @@ fn asserted_destructured_numbers_preserve_missing_values_in_records() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "nonnull-binding-record");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
-    assert_eq!(native.status.code(), node.status.code(), "{}", String::from_utf8_lossy(&native.stderr));
+    assert_eq!(
+        native.status.code(),
+        node.status.code(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
     assert_eq!(native.stdout, node.stdout);
     assert_eq!(native.stderr, node.stderr);
 }
@@ -17365,14 +17741,28 @@ fn async_array_map_keeps_captured_body_results() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "async-map-capture");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
-    assert_eq!(native.status.code(), node.status.code(), "{}", String::from_utf8_lossy(&native.stderr));
+    assert_eq!(
+        native.status.code(),
+        node.status.code(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
     assert_eq!(native.stdout, node.stdout);
     assert_eq!(native.stderr, node.stderr);
 }
@@ -17384,14 +17774,28 @@ fn asserted_array_bindings_cross_async_calls_without_losing_undefined() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "asserted-array-binding-call");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
-    assert_eq!(native.status.code(), node.status.code(), "{}", String::from_utf8_lossy(&native.stderr));
+    assert_eq!(
+        native.status.code(),
+        node.status.code(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
     assert_eq!(native.stdout, node.stdout);
     assert_eq!(native.stderr, node.stderr);
 }
@@ -17403,14 +17807,28 @@ fn union_array_element_widening_preserves_both_runtime_arms() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "recker-batch-input");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
-    assert_eq!(native.status.code(), node.status.code(), "{}", String::from_utf8_lossy(&native.stderr));
+    assert_eq!(
+        native.status.code(),
+        node.status.code(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
     assert_eq!(native.stdout, node.stdout);
     assert_eq!(native.stderr, node.stderr);
 }
@@ -17422,15 +17840,28 @@ fn dynamic_method_errors_name_receiver_and_evaluate_arguments() {
     let input = fixture.join("main.ts");
     let target = binary(temp.path(), "dynamic-method-error");
     let built = Command::new(compiler())
-        .arg("build").arg(&input)
-        .args(["--project"]).arg(fixture.join("tsconfig.json"))
-        .args(["--out"]).arg(&target)
-        .args(["--no-engine"]).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        .arg("build")
+        .arg(&input)
+        .args(["--project"])
+        .arg(fixture.join("tsconfig.json"))
+        .args(["--out"])
+        .arg(&target)
+        .args(["--no-engine"])
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let node = Command::new(oracle()).arg(&input).output().unwrap();
     let native = Command::new(&target).output().unwrap();
-    assert_eq!(native.status.code(), node.status.code(), "{}", String::from_utf8_lossy(&native.stderr));
+    assert_eq!(
+        native.status.code(),
+        node.status.code(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
     assert_eq!(native.stdout, node.stdout);
     assert_eq!(native.stderr, node.stderr);
 }
-

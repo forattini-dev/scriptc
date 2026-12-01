@@ -160,6 +160,7 @@ fn child_command(
     detached: bool,
     cwd: &JsString,
     shell: bool,
+    verbatim: bool,
 ) -> std::io::Result<std::process::Command> {
     use std::process::Command;
 
@@ -170,21 +171,23 @@ fn child_command(
             throw_type_error("scriptc: shell spawn with argv is not ported".into());
         }
         #[cfg(windows)]
-        let mut child_command = {
+        {
+            use std::os::windows::process::CommandExt;
             let mut shell = Command::new(
                 std::env::var_os("ComSpec").unwrap_or_else(|| "cmd.exe".into()),
             );
-            shell.args(["/d", "/s", "/c"]);
-            shell
-        };
+            shell.raw_arg(format!("/d /s /c \"{}\"", command.to_utf8_lossy()));
+            let _ = verbatim;
+            return Ok(shell);
+        }
         #[cfg(not(windows))]
-        let mut child_command = {
+        {
             let mut shell = Command::new("/bin/sh");
             shell.arg("-c");
-            shell
-        };
-        child_command.arg(command.to_utf8_lossy());
-        return Ok(child_command);
+            shell.arg(command.to_utf8_lossy());
+            let _ = verbatim;
+            return Ok(shell);
+        }
     }
 
     #[cfg(unix)]
@@ -215,6 +218,21 @@ fn child_command(
     if is_self_reexec(command, arguments) {
         child_command.arg(SELF_REEXEC_MARKER);
     }
+    // `windowsVerbatimArguments` (cross-spawn's `.cmd` shims): Windows
+    // receives the arguments without quoting or escaping. Other platforms
+    // ignore the option, as Node does.
+    #[cfg(windows)]
+    if verbatim {
+        use std::os::windows::process::CommandExt;
+        arguments.with(|arguments| {
+            for value in arguments.elements().iter() {
+                child_command.raw_arg(value.to_utf8_lossy());
+            }
+        });
+        return Ok(child_command);
+    }
+    #[cfg(not(windows))]
+    let _ = verbatim;
     arguments.with(|arguments| {
         child_command.args(
             arguments
@@ -370,6 +388,7 @@ pub fn child_spawn_options(
         cwd,
         false,
         false,
+        false,
     )
 }
 
@@ -386,6 +405,7 @@ pub fn child_spawn_node_options(
     cwd: &JsString,
     windows_hide: bool,
     shell: bool,
+    windows_verbatim: bool,
 ) -> JsChild {
     child_spawn_configured(
         command,
@@ -401,6 +421,7 @@ pub fn child_spawn_node_options(
         cwd,
         windows_hide,
         shell,
+        windows_verbatim,
     )
 }
 
@@ -419,6 +440,7 @@ fn child_spawn_configured(
     cwd: &JsString,
     windows_hide: bool,
     shell: bool,
+    verbatim: bool,
 ) -> JsChild {
     use std::io::Write;
     use std::process::Stdio;
@@ -430,7 +452,7 @@ fn child_spawn_configured(
         let _ = std::io::stdout().flush();
         let _ = std::io::stderr().flush();
     }
-    let mut child_command = match child_command(command, arguments, detached, cwd, shell) {
+    let mut child_command = match child_command(command, arguments, detached, cwd, shell, verbatim) {
         Ok(child_command) => child_command,
         Err(error) => {
             return child_register(

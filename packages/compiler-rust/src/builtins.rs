@@ -184,6 +184,7 @@ mod string_decoder;
 #[cfg(test)]
 mod tests;
 mod util;
+mod worker_threads;
 mod zlib;
 
 pub fn apis() -> &'static [Api] {
@@ -205,6 +206,7 @@ pub fn apis() -> &'static [Api] {
             filesystem::apis(),
             http::apis(),
             process::apis(),
+            worker_threads::apis(),
             module::apis(),
             querystring::apis(),
             readline::apis(),

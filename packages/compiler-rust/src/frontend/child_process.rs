@@ -43,7 +43,7 @@ impl Lowerer<'_> {
         })
     }
 
-    fn child_spawn_origin(&mut self, node: Node) -> bool {
+    pub(super) fn child_spawn_origin(&mut self, node: Node) -> bool {
         let callee = receivers::reference_node(node);
         if callee.kind() == SyntaxKind::Identifier {
             let symbol = self.native_symbol(callee);
@@ -79,10 +79,12 @@ impl Lowerer<'_> {
             None
         };
         let options_node = options_index.map(|index| receivers::reference_node(args[index]));
-        if let Some(options) = options_node {
-            if options.kind() != SyntaxKind::ObjectLiteralExpression {
-                return Err(self.refuse(options, "child_process.spawn options must be literal"));
-            }
+        // `cp.spawn(parsed.command, parsed.args, parsed.options)` (cross-spawn):
+        // computed options cross as a dynamic object; the runtime reads the
+        // represented fields and refuses any other key with SC1031.
+        let computed_options =
+            options_node.filter(|options| options.kind() != SyntaxKind::ObjectLiteralExpression);
+        if let Some(options) = options_node.filter(|_| computed_options.is_none()) {
             for property in options.properties() {
                 if property.kind() == SyntaxKind::SpreadAssignment {
                     return Err(self.refuse(
@@ -112,7 +114,10 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             }
         };
-        let options = if let Some(options) = options_node {
+        let options = if let Some(options) = computed_options {
+            let value = self.expression(options)?;
+            self.coerce(value, Type::Dyn, options)?
+        } else if let Some(options) = options_node {
             self.dynamic_literal(options)?
         } else {
             self.coerce(
@@ -383,6 +388,22 @@ impl Lowerer<'_> {
         // evaluation and the IR ABI stay deterministic.
         let options_index = if !exec_file && args.len() == 2 { 1 } else { 2 };
         let options = receivers::reference_node(args[options_index]);
+        // `cp.spawnSync(parsed.command, parsed.args, parsed.options)` (cross-spawn):
+        // computed options produce the dynamic result object, whose stdout and
+        // stderr follow the run-time encoding as in Node.
+        if options.kind() != SyntaxKind::ObjectLiteralExpression && !exec_file && args.len() == 3 {
+            let command = self.expected_expression(args[0], Type::String)?;
+            let arguments = self.expected_expression(args[1], builtins::strings())?;
+            let options = self.expression(args[2])?;
+            let options = self.coerce(options, Type::Dyn, args[2])?;
+            self.ensure_exception_classes(node)?;
+            return Ok(Some(Expr::LibCall {
+                r#fn: "cp.spawnSyncUtf8".into(),
+                args: vec![command, arguments, options],
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            }));
+        }
         if options.kind() != SyntaxKind::ObjectLiteralExpression {
             return Err(self.refuse(
                 options,

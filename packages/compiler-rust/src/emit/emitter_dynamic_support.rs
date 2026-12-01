@@ -79,11 +79,28 @@ fn native_emitter_invoke(recv: &NativeValue, method: &str, args: &[NativeValue])
     if let Some(value) = native_weak_map_invoke(recv, method, args) {
         return Some(value);
     }
-    if native_emitter_owner(recv).is_none() || !native_emitter_method(recv, method) {
+    let emitter = if let Some(owner) = native_emitter_owner(recv) {
+        if !native_emitter_method(recv, method) {
+            return None;
+        }
+        owner.with(|object| object.emitter.clone().expect("checked EventEmitter owner"))
+    } else if let Some(object) = native_ordinary_emitter_object(recv) {
+        if NATIVE_EMITTER_UNPORTED.contains(&method) {
+            runtime::throw_error_code(
+                format!("scriptc: EventEmitter.prototype.{method} on an ordinary object is not ported"),
+                "SC1031",
+            );
+        }
+        let create = matches!(
+            method,
+            "on" | "addListener" | "once" | "prependListener" | "prependOnceListener"
+        );
+        // No registry yet: nothing is listening, so `emit`, `off` and
+        // `listenerCount` see an empty one without creating own state.
+        native_ordinary_emitter_registry(&object, create).unwrap_or_else(runtime::emitter_new::<NativeValue>)
+    } else {
         return None;
-    }
-    let owner = native_emitter_owner(recv)?;
-    let emitter = owner.with(|object| object.emitter.clone().expect("checked EventEmitter owner"));
+    };
     let event = match args.first() {
         Some(NativeValue::String(event)) => event.clone(),
         Some(other) => native_value_string(other.clone()),
@@ -146,11 +163,26 @@ const NATIVE_EMITTER_METHODS: [&str; 9] = [
     "listenerCount",
 ];
 fn native_emitter_method_name(index: u8) -> &'static str {
-    NATIVE_EMITTER_METHODS[index as usize]
+    let index = index as usize;
+    if index < NATIVE_EMITTER_METHODS.len() {
+        NATIVE_EMITTER_METHODS[index]
+    } else {
+        NATIVE_EMITTER_UNPORTED[index - NATIVE_EMITTER_METHODS.len()]
+    }
 }
 /// `this.emit` read as a value on an EventEmitter instance: a callable bound
 /// to the instance's native emitter (so `.bind`, `.call` and storing work).
 fn native_emitter_property(value: &NativeValue, key: &runtime::JsString) -> Option<NativeValue> {
+    if key == "prototype"
+        && native_value_class(value).is_some_and(native_class_is_event_emitter)
+    {
+        return Some(NativeValue::Object(native_event_emitter_prototype_store()));
+    }
+    if let Some(name) = key.well_formed_utf8()
+        && let Some(method) = native_ordinary_emitter_property(value, name)
+    {
+        return Some(method);
+    }
     let owner = native_emitter_owner(value)?;
     let name = key.well_formed_utf8()?;
     if native_class_has_method(owner.with(|object| object.class), name) {
@@ -158,4 +190,118 @@ fn native_emitter_property(value: &NativeValue, key: &runtime::JsString) -> Opti
     }
     let index = NATIVE_EMITTER_METHODS.iter().position(|method| *method == name)?;
     Some(NativeValue::EmitterMethod(Box::new(value.clone()), index as u8))
+}
+
+// Ordinary objects that inherit `EventEmitter.prototype` without running the
+// constructor (pino: `Object.setPrototypeOf(prototype, EventEmitter.prototype)`
+// then `Object.create(prototype)`). Node keeps listeners in `this._events`,
+// created by the first `on` and otherwise inherited through the prototype
+// chain; the registry below follows the same lookup.
+thread_local! {
+    static NATIVE_EVENT_EMITTER_PROTOTYPE: std::cell::RefCell<Option<runtime::Gc<NativeRecordData>>> =
+        const { std::cell::RefCell::new(None) };
+}
+#[derive(Clone)]
+struct NativeObjectEmitter(runtime::JsEventEmitter<NativeValue>);
+impl runtime::HeapValue for NativeObjectEmitter {
+    fn trace_value(&self, tracer: &mut runtime::Tracer<'_>) {
+        tracer.edge(&self.0);
+    }
+}
+const NATIVE_EMITTER_UNPORTED: [&str; 6] = [
+    "setMaxListeners",
+    "getMaxListeners",
+    "removeAllListeners",
+    "listeners",
+    "rawListeners",
+    "eventNames",
+];
+fn native_event_emitter_prototype_store() -> runtime::Gc<NativeRecordData> {
+    NATIVE_EVENT_EMITTER_PROTOTYPE.with(|slot| {
+        slot.borrow_mut()
+            .get_or_insert_with(|| {
+                runtime::Gc::new(NativeRecordData {
+                    null_prototype: false,
+                    symbol_properties: None,
+                    entries: Vec::new(),
+                    hash_index: NativeHashIndex::default(),
+                })
+            })
+            .clone()
+    })
+}
+fn native_is_event_emitter_prototype(object: &runtime::Gc<NativeRecordData>) -> bool {
+    NATIVE_EVENT_EMITTER_PROTOTYPE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|prototype| prototype.ptr_eq(object))
+    })
+}
+/// The ordinary object behind `value` when its prototype chain reaches
+/// `EventEmitter.prototype`.
+fn native_ordinary_emitter_object(value: &NativeValue) -> Option<runtime::Gc<NativeRecordData>> {
+    let (NativeValue::Object(object) | NativeValue::Record(_, object)) = value else {
+        return None;
+    };
+    let mut current = object.clone();
+    loop {
+        if native_is_event_emitter_prototype(&current) {
+            return Some(object.clone());
+        }
+        match native_instance_prototype(&current) {
+            Some(NativeValue::Object(next) | NativeValue::Record(_, next)) => current = next,
+            _ => return None,
+        }
+    }
+}
+/// `on`/`emit`/... read from such an object, unless an own or nearer
+/// prototype property shadows the inherited method.
+fn native_ordinary_emitter_property(value: &NativeValue, name: &str) -> Option<NativeValue> {
+    let (NativeValue::Object(object) | NativeValue::Record(_, object)) = value else {
+        return None;
+    };
+    let key = runtime::string(name);
+    let mut current = object.clone();
+    loop {
+        if native_is_event_emitter_prototype(&current) {
+            let index = NATIVE_EMITTER_METHODS
+                .iter()
+                .chain(NATIVE_EMITTER_UNPORTED.iter())
+                .position(|method| *method == name)?;
+            return Some(NativeValue::EmitterMethod(Box::new(value.clone()), index as u8));
+        }
+        let level = NativeValue::Object(current.clone());
+        if current.with(|data| data.entries.iter().any(|(entry, _)| entry == &key))
+            || native_getter_lookup(&level, &key).is_some()
+        {
+            return None;
+        }
+        match native_instance_prototype(&current) {
+            Some(NativeValue::Object(next) | NativeValue::Record(_, next)) => current = next,
+            _ => return None,
+        }
+    }
+}
+fn native_ordinary_emitter_registry(
+    object: &runtime::Gc<NativeRecordData>,
+    create: bool,
+) -> Option<runtime::JsEventEmitter<NativeValue>> {
+    let mut current = object.clone();
+    loop {
+        let key = runtime::WeakKey::new(&current);
+        if let Some(NativeObjectEmitter(emitter)) = runtime::weak_map_get::<NativeObjectEmitter>(&key, &key) {
+            return Some(emitter);
+        }
+        match native_instance_prototype(&current) {
+            Some(NativeValue::Object(next) | NativeValue::Record(_, next)) => current = next,
+            _ => break,
+        }
+    }
+    if !create {
+        return None;
+    }
+    let emitter = runtime::emitter_new::<NativeValue>();
+    let key = runtime::WeakKey::new(object);
+    runtime::weak_map_set(&key, &key, NativeObjectEmitter(emitter.clone()));
+    Some(emitter)
 }

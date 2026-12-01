@@ -36,6 +36,11 @@ pub(super) struct ModulePlan {
     pub esm_requires: HashMap<declarations::Key, (Node, Node)>,
     pub dynamic_commonjs: HashMap<declarations::Key, Node>,
     pub missing_dynamic_imports: HashSet<declarations::Key>,
+    /// `import('tsx/esm/api')` (raffel's inspect loader): targets outside the
+    /// native lazy-evaluation subset reject with SC1031 when the import runs.
+    pub unported_lazy_imports: HashSet<declarations::Key>,
+    /// Source paths of those targets; they are never lowered or evaluated.
+    pub unported_lazy_targets: HashSet<String>,
     pub missing_requires: HashMap<declarations::Key, Node>,
     /// Indices in this graph refer to `graph_files`, not execution order.
     pub graph: super::module_graph::ModuleGraph,
@@ -430,6 +435,8 @@ impl ModulePlan {
             esm_requires: HashMap::new(),
             dynamic_commonjs: HashMap::new(),
             missing_dynamic_imports: HashSet::new(),
+            unported_lazy_imports: HashSet::new(),
+            unported_lazy_targets: HashSet::new(),
             missing_requires: HashMap::new(),
             graph: super::module_graph::ModuleGraph::default(),
             graph_files: Vec::new(),
@@ -473,6 +480,52 @@ impl ModulePlan {
         let mut lazy_indices = HashSet::new();
         for target in dynamic_targets {
             let dynamic_root = source_file_info(plan.graph_files[target]).file_name.clone();
+            if plan
+                .unported_lazy_targets
+                .contains(dynamic_root.as_ref() as &str)
+            {
+                continue;
+            }
+            // A dynamic root whose evaluation needs modules outside the lazy
+            // subset (tsx's internal `import('./lexer-*.mjs')` in raffel's
+            // graph): every import() of that root rejects with SC1031 when it
+            // runs, and the root is never lowered or evaluated.
+            if !allow_unsupported_lazy
+                && plan
+                    .graph
+                    .evaluation_order(target)
+                    .into_iter()
+                    .any(|index| {
+                        let module = plan.graph_files[index];
+                        !plan.execution_order.contains(&module)
+                            && !inert_dynamic_module(module)
+                            && !commonjs::is_module(module)
+                            && !simple_lazy_module(module, index != target)
+                    })
+            {
+                let owners = plan
+                    .graph
+                    .dynamic_edges
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, dependencies)| dependencies.contains(&target))
+                    .map(|(owner, _)| plan.graph_files[owner])
+                    .collect::<Vec<_>>();
+                let root_path = dynamic_root.replace('\\', "/");
+                for owner in owners {
+                    for (call, specifier) in dynamic_imports(owner) {
+                        let resolved = resolved_dynamic_target(owner, specifier);
+                        if !resolved.is_nil()
+                            && source_file_info(resolved).file_name.replace('\\', "/") == root_path
+                        {
+                            plan.unported_lazy_imports
+                                .insert(declarations::Key::of(call));
+                        }
+                    }
+                }
+                plan.unported_lazy_targets.insert(dynamic_root.to_string());
+                continue;
+            }
             for index in plan.graph.evaluation_order(target) {
                 let module = plan.graph_files[index];
                 if plan.execution_order.contains(&module) || inert_dynamic_module(module) {
@@ -740,11 +793,12 @@ impl ModulePlan {
                 && !inert_dynamic_module(target)
                 && !simple_lazy_module(target, false)
             {
-                return Err(refusal(
-                    &path,
-                    call,
-                    "dynamic import target requires lazy native module evaluation",
-                ));
+                // The program compiles; this import() rejects with SC1031.
+                self.unported_lazy_imports
+                    .insert(declarations::Key::of(call));
+                self.unported_lazy_targets
+                    .insert(source_file_info(target).file_name.to_string());
+                continue;
             }
             self.visit(checker, target, active, visited, allow_unsupported_lazy)?;
         }
@@ -757,15 +811,14 @@ impl ModulePlan {
                 if builtins::module(&name).is_some() {
                     continue;
                 }
-                let Some(path) = crate::project::resolve_runtime_module(&importer, &name, "") else {
+                let Some(path) = crate::project::resolve_runtime_module(&importer, &name, "")
+                else {
                     continue;
                 };
                 let path = path.replace('\\', "/");
-                if let Some(target) = files
-                    .iter()
-                    .copied()
-                    .find(|candidate| source_file_info(*candidate).file_name.replace('\\', "/") == path)
-                    && commonjs::is_module(target)
+                if let Some(target) = files.iter().copied().find(|candidate| {
+                    source_file_info(*candidate).file_name.replace('\\', "/") == path
+                }) && commonjs::is_module(target)
                 {
                     self.visit(checker, target, active, visited, allow_unsupported_lazy)?;
                 }
@@ -778,17 +831,18 @@ impl ModulePlan {
         if !imports.is_empty() {
             let files = program::source_files().into_iter().collect::<Vec<_>>();
             for import in imports {
-                let literals = match super::parameter_imports::checked_literals(checker, &files, &import) {
-                    Ok(literals) => literals,
-                    Err(reason) => {
-                        let error = refusal(&path, import.call, &reason);
-                        if allow_unsupported_lazy {
-                            self.planning_diagnostics.push(error);
-                            continue;
+                let literals =
+                    match super::parameter_imports::checked_literals(checker, &files, &import) {
+                        Ok(literals) => literals,
+                        Err(reason) => {
+                            let error = refusal(&path, import.call, &reason);
+                            if allow_unsupported_lazy {
+                                self.planning_diagnostics.push(error);
+                                continue;
+                            }
+                            return Err(error);
                         }
-                        return Err(error);
-                    }
-                };
+                    };
                 for literal in literals {
                     if builtins::module(literal.text()).is_some() {
                         continue;

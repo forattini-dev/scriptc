@@ -175,7 +175,7 @@ impl Lowerer<'_> {
         if info.name.as_ref() != "ReadonlyArray"
             || !info.declarations.iter().any(|declaration| {
                 !declaration.is_nil()
-                    && source_frontend::frontend::bundled::bundled_lib_name(
+                    && crate::project::standard_lib_name(
                         &source_file_info(source_frontend::prelude::get_source_file_of_node(
                             *declaration,
                         ))
@@ -354,7 +354,7 @@ impl Lowerer<'_> {
             if info.name.as_ref() == "Function"
                 && info.declarations.iter().any(|declaration| {
                     !declaration.is_nil()
-                        && source_frontend::frontend::bundled::bundled_lib_name(
+                        && crate::project::standard_lib_name(
                             &source_file_info(source_frontend::prelude::get_source_file_of_node(
                                 *declaration,
                             ))
@@ -638,6 +638,21 @@ impl Lowerer<'_> {
         {
             return Some(Type::Dyn);
         }
+        if properties.is_empty()
+            && !indexes.is_empty()
+            && indexes.iter().any(|index| {
+                let info = self.checker.index_info(*index);
+                self.checker.ty(info.key_type).flags.intersects(TypeFlags::ES_SYMBOL_LIKE)
+                    // `Record<string, never>` (redskilled's EmptyParams): an
+                    // object that can hold no property values.
+                    || self.checker.ty(info.value_type).flags.intersects(TypeFlags::NEVER)
+            })
+        {
+            // `(target as unknown as Record<PropertyKey, unknown>)[prop]`
+            // (raffel's logger Proxy): a dictionary that also takes symbol
+            // keys is one owning dynamic object; reads keep its identity.
+            return Some(Type::Dyn);
+        }
         self.resolving_layout(id, type_graph::LayoutKind::Record);
         let index_value = if indexes.is_empty() {
             None
@@ -781,16 +796,21 @@ impl Lowerer<'_> {
             // that assignment runs; the same object type also flows from
             // literals without it (`return {}`), so the slot admits absence.
             let expando = !property_info_declarations_empty(self, property)
-                && self.checker.sym(property).declarations.iter().all(|declaration| {
-                    !declaration.is_nil()
-                        && parameter_abi::is_javascript(*declaration)
-                        && matches!(
-                            declaration.kind(),
-                            SyntaxKind::BinaryExpression
-                                | SyntaxKind::PropertyAccessExpression
-                                | SyntaxKind::ElementAccessExpression
-                        )
-                });
+                && self
+                    .checker
+                    .sym(property)
+                    .declarations
+                    .iter()
+                    .all(|declaration| {
+                        !declaration.is_nil()
+                            && parameter_abi::is_javascript(*declaration)
+                            && matches!(
+                                declaration.kind(),
+                                SyntaxKind::BinaryExpression
+                                    | SyntaxKind::PropertyAccessExpression
+                                    | SyntaxKind::ElementAccessExpression
+                            )
+                    });
             if ty != Type::Dyn
                 && (self
                     .checker
@@ -903,6 +923,28 @@ impl Lowerer<'_> {
         if arms.contains(&Type::Dyn) {
             return Some(vec![Type::Dyn]);
         }
+        arms.sort_by_key(|a| format!("{a:?}"));
+        arms.dedup();
+        // `[RuleA, RuleB, ...]` (graphql's specifiedRules): callables with the
+        // same parameters that differ only in their result share one runtime
+        // function brand, so no check could select an arm. They are one
+        // callable whose result is dynamic.
+        let mut merged = Vec::with_capacity(arms.len());
+        for arm in arms {
+            if let Type::Func { rest, params, ret } = &arm
+                && let Some(Type::Func { ret: kept, .. }) = merged.iter_mut().find(|kept| {
+                    matches!(kept, Type::Func { rest: other_rest, params: other_params, .. }
+                        if other_rest == rest && other_params == params)
+                })
+            {
+                if **kept != **ret {
+                    *kept = Box::new(Type::Dyn);
+                }
+                continue;
+            }
+            merged.push(arm);
+        }
+        let mut arms = merged;
         arms.sort_by_key(|a| format!("{a:?}"));
         arms.dedup();
         // `Derived | Base` denotes the base class: its nominal handle already
@@ -1219,9 +1261,15 @@ impl Lowerer<'_> {
     /// Scalar checker projections do not change the owning runtime value.
     pub(super) fn raw_primitive_projection(&self, value: &Expr) -> Option<Expr> {
         match value {
-            Expr::DynCheck { value: source, r#type, .. }
-                if source.ty() == Type::Dyn
-                    && matches!(r#type, Type::F64 | Type::String | Type::Bool | Type::Bigint | Type::Symbol) =>
+            Expr::DynCheck {
+                value: source,
+                r#type,
+                ..
+            } if source.ty() == Type::Dyn
+                && matches!(
+                    r#type,
+                    Type::F64 | Type::String | Type::Bool | Type::Bigint | Type::Symbol
+                ) =>
             {
                 Some(source.as_ref().clone())
             }
@@ -1247,6 +1295,26 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn coerce(&self, value: Expr, target: Type, node: Node) -> Result<Expr, String> {
+        // `const absent = keys()[9]` in JavaScript: the read is dynamic and the
+        // checker's element view (string) excludes the absent value the slot
+        // (`string | undefined`) admits. Check the live value against the slot
+        // itself instead of against the narrower view.
+        if let Expr::DynCheck {
+            value: source,
+            r#type: view,
+            ..
+        } = &value
+            && source.ty() == Type::Dyn
+            && matches!(source.as_ref(), Expr::DynKeyGet { .. })
+            && let Type::Union { union_id } = &target
+            && self.unions[*union_id].arms.contains(&Type::Undefined)
+            && self.unions[*union_id].arms.contains(view)
+        {
+            let Expr::DynCheck { value: source, .. } = value else {
+                unreachable!()
+            };
+            return self.coerce(*source, target, node);
+        }
         let value = ir::normalize::scalar_round_trip(value, &target);
         if value.ty() == target {
             return Ok(value);
@@ -1808,7 +1876,8 @@ impl Lowerer<'_> {
                 if self.unions[*destination].arms.contains(arm) {
                     return true;
                 }
-                let (Type::Array { elem }, [target_elem]) = (arm, destination_arrays.as_slice()) else {
+                let (Type::Array { elem }, [target_elem]) = (arm, destination_arrays.as_slice())
+                else {
                     return false;
                 };
                 let Type::Union { union_id } = target_elem else {
@@ -2214,7 +2283,10 @@ impl Lowerer<'_> {
                         .all(|arm| self.unions[*target_union].arms.contains(arm))
                         && self.unions[union_id].arms.iter()
                             .any(|arm| matches!(arm, Type::Null | Type::Undefined)));
-            if target_keeps_nullish && candidates.len() == 1 && self.dynamic_erasure_reason(&value.ty()).is_none() {
+            if target_keeps_nullish
+                && candidates.len() == 1
+                && self.dynamic_erasure_reason(&value.ty()).is_none()
+            {
                 let dynamic = self.coerce(value, Type::Dyn, node)?;
                 return self.coerce(dynamic, target, node);
             }
@@ -2584,7 +2656,9 @@ impl Lowerer<'_> {
         // arm declares every source field and every other arm field accepts
         // undefined, that arm is the only representable shape. Convert through
         // the owning dynamic value, which checks each declared field.
-        if let Type::Record { shape_id: source_id } = value.ty()
+        if let Type::Record {
+            shape_id: source_id,
+        } = value.ty()
             && !self.records[source_id].tuple
             && !self.callables.contains_key(&source_id)
             && let Type::Union { union_id } = &target
@@ -2626,7 +2700,9 @@ impl Lowerer<'_> {
             // admits undefined in the most fields represents every value the
             // others do. A tie stays ambiguous.
             let field_names = |ty: &Type| {
-                let Type::Record { shape_id } = ty else { unreachable!() };
+                let Type::Record { shape_id } = ty else {
+                    unreachable!()
+                };
                 let mut names = self.records[*shape_id]
                     .fields
                     .iter()
@@ -2636,7 +2712,9 @@ impl Lowerer<'_> {
                 names
             };
             let strict_fields = |ty: &Type| {
-                let Type::Record { shape_id } = ty else { unreachable!() };
+                let Type::Record { shape_id } = ty else {
+                    unreachable!()
+                };
                 self.records[*shape_id]
                     .fields
                     .iter()
@@ -2646,9 +2724,15 @@ impl Lowerer<'_> {
             let chosen = match candidates.as_slice() {
                 [only] => Some(only.clone()),
                 [first, rest @ ..]
-                    if rest.iter().all(|(_, arm)| field_names(arm) == field_names(&first.1)) =>
+                    if rest
+                        .iter()
+                        .all(|(_, arm)| field_names(arm) == field_names(&first.1)) =>
                 {
-                    let least = candidates.iter().map(|(_, arm)| strict_fields(arm)).min().unwrap_or(0);
+                    let least = candidates
+                        .iter()
+                        .map(|(_, arm)| strict_fields(arm))
+                        .min()
+                        .unwrap_or(0);
                     let best = candidates
                         .iter()
                         .filter(|(_, arm)| strict_fields(arm) == least)
@@ -2750,8 +2834,12 @@ impl Lowerer<'_> {
         // `let i = map.begin()` (`OrderedMapIterator | undefined` in grpc-js's
         // channelz) used where its base class `ContainerIterator` is expected:
         // the live value is checked as that class (an absent one throws).
-        if let (Type::Union { union_id }, Type::Object { class_name: parent }) = (value.ty(), &target)
-            && self.unions[union_id].arms.iter().any(|arm| matches!(arm, Type::Object { .. }))
+        if let (Type::Union { union_id }, Type::Object { class_name: parent }) =
+            (value.ty(), &target)
+            && self.unions[union_id]
+                .arms
+                .iter()
+                .any(|arm| matches!(arm, Type::Object { .. }))
             && self.unions[union_id].arms.iter().all(|arm| match arm {
                 Type::Object { class_name } => {
                     class_name == parent || self.classes.subclass(class_name, parent)
@@ -2759,6 +2847,42 @@ impl Lowerer<'_> {
                 Type::Undefined | Type::Null => true,
                 _ => false,
             })
+        {
+            let erased = self.coerce(value, Type::Dyn, node)?;
+            return self.coerce(erased, target, node);
+        }
+        // `liveWorkerIds: workers.keys()` into an `Iterable<string>` slot
+        // (redskilled's worker launch): the collection crosses as its live
+        // value and the slot iterates it through the iteration protocol.
+        let sync_generator_slot = |ty: &Type| match ty {
+            Type::Generator { r#async: false, .. } => true,
+            Type::Union { union_id } => {
+                let arms = &self.unions[*union_id].arms;
+                arms.iter()
+                    .filter(|arm| matches!(arm, Type::Generator { r#async: false, .. }))
+                    .count()
+                    == 1
+                    && arms.iter().all(|arm| {
+                        matches!(
+                            arm,
+                            Type::Generator { r#async: false, .. } | Type::Undefined | Type::Null
+                        )
+                    })
+            }
+            _ => false,
+        };
+        if matches!(value.ty(), Type::Array { .. } | Type::Set { .. })
+            && sync_generator_slot(&target)
+        {
+            let erased = self.coerce(value, Type::Dyn, node)?;
+            return self.coerce(erased, target, node);
+        }
+        // `consume(lines())` where a JavaScript generator yields erased items
+        // into an `Iterable<string>` slot: the checked generator view drives
+        // the live generator and checks each item it yields.
+        if matches!(value.ty(), Type::Generator { r#async: false, .. })
+            && sync_generator_slot(&target)
+            && self.dynamic_erasure_reason(&value.ty()).is_none()
         {
             let erased = self.coerce(value, Type::Dyn, node)?;
             return self.coerce(erased, target, node);
@@ -3464,29 +3588,35 @@ impl Lowerer<'_> {
                 };
                 let mut kept = Vec::<usize>::new();
                 let mapped = target_arms.iter().all(|target_arm| {
-                    let index = source_arms.iter().position(|arm| arm == target_arm).or_else(|| {
-                        let Type::Record { shape_id: target_shape } = target_arm else {
-                            return None;
-                        };
-                        if self.records[*target_shape].tuple {
-                            return None;
-                        }
-                        let names = field_names(*target_shape);
-                        let candidates = source_arms
-                            .iter()
-                            .enumerate()
-                            .filter(|(_, arm)| {
-                                matches!(arm, Type::Record { shape_id }
+                    let index = source_arms
+                        .iter()
+                        .position(|arm| arm == target_arm)
+                        .or_else(|| {
+                            let Type::Record {
+                                shape_id: target_shape,
+                            } = target_arm
+                            else {
+                                return None;
+                            };
+                            if self.records[*target_shape].tuple {
+                                return None;
+                            }
+                            let names = field_names(*target_shape);
+                            let candidates = source_arms
+                                .iter()
+                                .enumerate()
+                                .filter(|(_, arm)| {
+                                    matches!(arm, Type::Record { shape_id }
                                     if !self.records[*shape_id].tuple
                                         && field_names(*shape_id) == names)
-                            })
-                            .map(|(index, _)| index)
-                            .collect::<Vec<_>>();
-                        match candidates.as_slice() {
-                            [index] => Some(*index),
-                            _ => None,
-                        }
-                    });
+                                })
+                                .map(|(index, _)| index)
+                                .collect::<Vec<_>>();
+                            match candidates.as_slice() {
+                                [index] => Some(*index),
+                                _ => None,
+                            }
+                        });
                     match index {
                         Some(index) if !kept.contains(&index) => {
                             kept.push(index);
@@ -3760,7 +3890,10 @@ impl Lowerer<'_> {
         // the boundary (a TypeError if the type lie actually occurs).
         if target != Type::Dyn
             && node.kind() == SyntaxKind::AsExpression
-            && matches!(node.type_().kind(), SyntaxKind::AnyKeyword | SyntaxKind::UnknownKeyword)
+            && matches!(
+                node.type_().kind(),
+                SyntaxKind::AnyKeyword | SyntaxKind::UnknownKeyword
+            )
         {
             let checkpoint = self.diagnostic_checkpoint();
             let direct = self
@@ -3776,8 +3909,14 @@ impl Lowerer<'_> {
             }
         }
         if target == Type::Dyn
-            && matches!(node.kind(), SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression)
-            && matches!(node.expression().kind(), SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression)
+            && matches!(
+                node.kind(),
+                SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression
+            )
+            && matches!(
+                node.expression().kind(),
+                SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression
+            )
             && self.ty(node.expression())? == Type::Dyn
         {
             // `value as unknown as T` does not perform a runtime cast. When
@@ -3785,6 +3924,19 @@ impl Lowerer<'_> {
             // and then erase it again: that would reject real values such as
             // undefined before the callee observes them.
             return self.expected_expression(node.expression().expression(), Type::Dyn);
+        }
+        if target == Type::Dyn
+            && matches!(
+                node.kind(),
+                SyntaxKind::AsExpression | SyntaxKind::TypeAssertionExpression
+            )
+            && node.type_().text() != "const"
+            && self.ty(node.expression())? == Type::Dyn
+        {
+            // `new Proxy(Object.create(null) as pino.Logger, handler)` (raffel's
+            // component logger): one assertion is no runtime check either; an
+            // already dynamic operand crosses into the dynamic slot unchanged.
+            return self.expected_expression(node.expression(), Type::Dyn);
         }
         if (target == Type::Dyn || matches!(target, Type::Generator { r#async: false, .. }))
             && let Some(Expr::MapIntrinsic {
@@ -4148,16 +4300,18 @@ impl Lowerer<'_> {
                 };
                 if matches!(target, Type::Array { .. })
                     && **elem != Type::Dyn
-                    && (node.elements().iter().any(|element| {
-                        self.array_asserted_live_element(element)
-                    }) || (!node
+                    && (node
                         .elements()
                         .iter()
-                        .any(|element| element.kind() == SyntaxKind::SpreadElement)
-                        && node
+                        .any(|element| self.array_asserted_live_element(element))
+                        || (!node
                             .elements()
                             .iter()
-                            .any(|element| self.array_guarded_live_property(element))))
+                            .any(|element| element.kind() == SyntaxKind::SpreadElement)
+                            && node
+                                .elements()
+                                .iter()
+                                .any(|element| self.array_guarded_live_property(element))))
                 {
                     // Keep live properties and asserted array slots in an
                     // owning dynamic array. TypeScript's non-null assertion
@@ -4558,27 +4712,31 @@ impl Lowerer<'_> {
                     // `text.split("sep")[0]` with a non-empty literal
                     // separator and no limit always has a first element:
                     // String.prototype.split returns at least one substring.
-                    let split_head = operand.kind() == SyntaxKind::ElementAccessExpression && {
-                        let index = primitives::primitive_source(operand.argument_expression());
-                        let call = primitives::primitive_source(operand.expression());
-                        index.kind() == SyntaxKind::NumericLiteral
-                            && index.text() == "0"
-                            && call.kind() == SyntaxKind::CallExpression
-                            && call.expression().kind() == SyntaxKind::PropertyAccessExpression
-                            && call.expression().name().text() == "split"
-                            && {
-                                let args = call.arguments().into_iter().collect::<Vec<_>>();
-                                matches!(args.as_slice(), [separator]
+                    let split_head = operand.kind() == SyntaxKind::ElementAccessExpression
+                        && {
+                            let index = primitives::primitive_source(operand.argument_expression());
+                            let call = primitives::primitive_source(operand.expression());
+                            index.kind() == SyntaxKind::NumericLiteral
+                                && index.text() == "0"
+                                && call.kind() == SyntaxKind::CallExpression
+                                && call.expression().kind() == SyntaxKind::PropertyAccessExpression
+                                && call.expression().name().text() == "split"
+                                && {
+                                    let args = call.arguments().into_iter().collect::<Vec<_>>();
+                                    matches!(args.as_slice(), [separator]
                                     if matches!(separator.kind(), SyntaxKind::StringLiteral | SyntaxKind::NoSubstitutionTemplateLiteral)
                                         && !separator.text().is_empty())
-                            }
-                            && {
-                                let receiver = self
-                                    .checker
-                                    .get_type_at_location(call.expression().expression());
-                                self.checker.ty(receiver).flags.intersects(TypeFlags::STRING_LIKE)
-                            }
-                    };
+                                }
+                                && {
+                                    let receiver = self
+                                        .checker
+                                        .get_type_at_location(call.expression().expression());
+                                    self.checker
+                                        .ty(receiver)
+                                        .flags
+                                        .intersects(TypeFlags::STRING_LIKE)
+                                }
+                        };
                     let proven = split_head
                         || operand.kind() == SyntaxKind::Identifier && {
                             let symbol = self.symbol(operand);
@@ -4588,7 +4746,9 @@ impl Lowerer<'_> {
                         .arms
                         .iter()
                         .enumerate()
-                        .filter(|(_, arm)| !matches!(arm, Type::Null | Type::Undefined | Type::Void))
+                        .filter(|(_, arm)| {
+                            !matches!(arm, Type::Null | Type::Undefined | Type::Void)
+                        })
                         .map(|(tag, arm)| (tag, arm.clone()))
                         .collect::<Vec<_>>();
                     if proven && let [(tag, arm)] = present.as_slice() {
@@ -4604,11 +4764,15 @@ impl Lowerer<'_> {
                         };
                         return self.coerce(narrowed, target, node);
                     }
+                    // `join(home!, ...)` after a guard the checker cannot
+                    // connect to `home` (red-dev's config path) is the same
+                    // assertion on a local binding.
                     if matches!(
                         operand.kind(),
                         SyntaxKind::ElementAccessExpression
                             | SyntaxKind::CallExpression
                             | SyntaxKind::PropertyAccessExpression
+                            | SyntaxKind::Identifier
                     ) && present.len() == 1
                     {
                         // `items[i]!` / `map.get(key)!` / `doc.firstChild!`
@@ -4653,7 +4817,10 @@ impl Lowerer<'_> {
             let simple = matches!(
                 property.kind(),
                 SyntaxKind::PropertyAssignment | SyntaxKind::ShorthandPropertyAssignment
-            ) && matches!(name.kind(), SyntaxKind::Identifier | SyntaxKind::StringLiteral);
+            ) && matches!(
+                name.kind(),
+                SyntaxKind::Identifier | SyntaxKind::StringLiteral
+            );
             if !simple {
                 return Ok(None);
             }
@@ -4670,7 +4837,8 @@ impl Lowerer<'_> {
                 continue;
             };
             let record = &self.records[*shape_id];
-            if record.tuple || record.index_value.is_some() || self.callables.contains_key(shape_id) {
+            if record.tuple || record.index_value.is_some() || self.callables.contains_key(shape_id)
+            {
                 continue;
             }
             let required_present = record
@@ -5438,7 +5606,9 @@ impl Lowerer<'_> {
                             SyntaxKind::AmpersandAmpersandToken | SyntaxKind::BarBarToken
                         )
                 }
-                SyntaxKind::PrefixUnaryExpression => parent.operator() == SyntaxKind::ExclamationToken,
+                SyntaxKind::PrefixUnaryExpression => {
+                    parent.operator() == SyntaxKind::ExclamationToken
+                }
                 SyntaxKind::IfStatement | SyntaxKind::WhileStatement => parent.expression() == node,
                 SyntaxKind::ConditionalExpression => parent.condition() == node,
                 _ => false,
@@ -5662,6 +5832,10 @@ impl Lowerer<'_> {
         }
         if matches!(obj.ty(), Type::Map { .. }) && node.name().text() == "size" {
             return self.map_intrinsic(node, obj, "size", vec![]);
+        }
+        if node.name().text() == "size" && self.map_subclass_member(&obj.ty(), "size") {
+            let storage = self.map_subclass_storage(obj, node.expression())?;
+            return self.map_intrinsic(node, storage, "size", vec![]);
         }
         if matches!(obj.ty(), Type::Set { .. }) && node.name().text() == "size" {
             return self.set_intrinsic(node, obj, "size", vec![]);
@@ -6048,6 +6222,18 @@ impl Lowerer<'_> {
             };
             return self.dynamic_property_set(node, obj, key);
         }
+        if matches!(obj.ty(), Type::Union { .. }) && parameter_abi::is_javascript(node) {
+            // A JavaScript binding whose slot is a union (`let holder = c ?
+            // 'text' : { count: 0 }; holder.count = 5`): write the live value;
+            // nullish values throw Node's TypeError.
+            let obj = self.coerce(obj, Type::Dyn, member.expression())?;
+            let key = Expr::StrLit {
+                value: member.name().text().into(),
+                r#type: Type::String,
+                loc: self.loc(member),
+            };
+            return self.dynamic_property_set(node, obj, key);
+        }
         let actual = obj.ty();
         let Type::Record { shape_id } = actual else {
             let detail = if let Type::Union { union_id } = actual {
@@ -6296,39 +6482,52 @@ impl Lowerer<'_> {
         // Loose equality between operands of one non-union representation is
         // strict equality (IsLooselyEqual step 1). Mixed or union operands
         // take the runtime algorithm with its ToPrimitive/ToNumber steps.
-        let op = match op {
-            "==" | "!=" if left.ty() == right.ty() && !matches!(left.ty(), Type::Union { .. }) => {
-                if op == "==" { "===" } else { "!==" }
-            }
-            "==" | "!=" => {
-                return Ok(Expr::DynLooseEq {
-                    left: Box::new(self.coerce(left, Type::Dyn, node.left())?),
-                    right: Box::new(self.coerce(right, Type::Dyn, node.right())?),
-                    negated: op == "!=",
-                    r#type: Type::Bool,
-                    loc: self.loc(node),
-                });
-            }
-            op => op,
-        };
+        let op =
+            match op {
+                "==" | "!="
+                    if left.ty() == right.ty() && !matches!(left.ty(), Type::Union { .. }) =>
+                {
+                    if op == "==" { "===" } else { "!==" }
+                }
+                "==" | "!=" => {
+                    return Ok(Expr::DynLooseEq {
+                        left: Box::new(self.coerce(left, Type::Dyn, node.left())?),
+                        right: Box::new(self.coerce(right, Type::Dyn, node.right())?),
+                        negated: op == "!=",
+                        r#type: Type::Bool,
+                        loc: self.loc(node),
+                    });
+                }
+                op => op,
+            };
         if op == "+" && (left.ty() == Type::String || right.ty() == Type::String) {
             return self.string_addition(left, right, node);
         }
-        if matches!(op, "+" | "-" | "*" | "/" | "%" | "**" | "&" | "|" | "^" | "<<" | ">>" | ">>>")
-            && left.ty() == Type::F64 && right.ty() == Type::F64
+        if matches!(
+            op,
+            "+" | "-" | "*" | "/" | "%" | "**" | "&" | "|" | "^" | "<<" | ">>" | ">>>"
+        ) && left.ty() == Type::F64
+            && right.ty() == Type::F64
         {
             // Typed views can hold values outside the checker projection,
             // including an asserted destructuring result that is undefined.
             // JS numeric operators convert the owning value rather than first
             // requiring the static numeric payload.
-            let raw_left = self.raw_record_field(&left, node.left())
+            let raw_left = self
+                .raw_record_field(&left, node.left())
                 .or_else(|| self.raw_array_element(&left, node.left()))
                 .or_else(|| self.raw_primitive_projection(&left));
-            let raw_right = self.raw_record_field(&right, node.right())
+            let raw_right = self
+                .raw_record_field(&right, node.right())
                 .or_else(|| self.raw_array_element(&right, node.right()))
                 .or_else(|| self.raw_primitive_projection(&right));
             if raw_left.is_some() || raw_right.is_some() {
-                return self.numeric_binary(raw_left.unwrap_or(left), raw_right.unwrap_or(right), op, node);
+                return self.numeric_binary(
+                    raw_left.unwrap_or(left),
+                    raw_right.unwrap_or(right),
+                    op,
+                    node,
+                );
             }
         }
         if matches!(op, "===" | "!==")
@@ -6787,6 +6986,9 @@ impl Lowerer<'_> {
     }
 }
 
-fn property_info_declarations_empty(lowerer: &Lowerer<'_>, property: source_frontend::prelude::SymbolId) -> bool {
+fn property_info_declarations_empty(
+    lowerer: &Lowerer<'_>,
+    property: source_frontend::prelude::SymbolId,
+) -> bool {
     lowerer.checker.sym(property).declarations.is_empty()
 }

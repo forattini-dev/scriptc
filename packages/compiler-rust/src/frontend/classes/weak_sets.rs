@@ -34,7 +34,7 @@ impl Lowerer<'_> {
         symbol.name.as_ref() == "WeakSet"
             && symbol.declarations.iter().any(|decl| {
                 let file = source_file_info(get_source_file_of_node(*decl));
-                source_frontend::frontend::bundled::bundled_lib_name(&file.file_name)
+                crate::project::standard_lib_name(&file.file_name)
                     == Some("lib.es2015.collection.d.ts")
             })
     }

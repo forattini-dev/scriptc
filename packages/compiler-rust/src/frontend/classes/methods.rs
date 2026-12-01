@@ -80,6 +80,14 @@ impl Lowerer<'_> {
             return false;
         }
         let receiver = node.expression();
+        // `MapLike.prototype.add` borrows the method from the class itself;
+        // the static borrowed-method lowering owns it.
+        if receiver.kind() == SyntaxKind::PropertyAccessExpression
+            && receiver.name().text() == "prototype"
+            && self.class_symbol(receiver.expression()).is_some()
+        {
+            return false;
+        }
         let symbol = if receiver.kind() == SyntaxKind::Identifier {
             self.symbol(receiver)
         } else {
@@ -483,9 +491,16 @@ impl Lowerer<'_> {
                 ),
             ));
         }
+        // `return this.waitForPendingAsyncWork()` from a method whose result
+        // is `Promise | undefined` (graphql's AsyncWorkTracker): an async
+        // method's result is always its Promise, and a generator's its
+        // generator object, so only a Promise context can specialize them.
+        let async_method = node.modifier_flags().intersects(ModifierFlags::ASYNC);
         if let Some(result) = expected_result
             && result != Type::Dyn
             && !matches!(result, Type::Void | Type::Undefined)
+            && node.asterisk_token().is_nil()
+            && (!async_method || matches!(result, Type::Promise { .. }))
             && (parameter_abi::is_javascript(node) && node.type_().is_nil()
                 || !node.type_parameters().is_empty())
             && self.declared(node).is_none()
@@ -625,7 +640,10 @@ impl Lowerer<'_> {
             && let Some(base) = self.classes.definitions[owner].base
             && let Some((base_owner, base_node)) = self.classes.method(base, name)
             && base_owner != owner
-            && self.request_method(base_owner, name, base_node)?.return_type == Type::Dyn
+            && self
+                .request_method(base_owner, name, base_node)?
+                .return_type
+                == Type::Dyn
         {
             signature.return_type = Type::Dyn;
         }
@@ -634,8 +652,14 @@ impl Lowerer<'_> {
         // overrides return other values (SnapshotAgent's Promise or
         // undefined): callers through the base receive whatever the override
         // returns, so the shared dispatch result is the dynamic value.
+        // The same holds for any other closed result (yaml's `YAMLSeq.toJSON`
+        // array overridden by `YAMLOMap.toJSON`'s Map); class-instance results
+        // keep the covariant rule below.
         if parameter_abi::is_javascript(node)
-            && matches!(signature.return_type, Type::Bool | Type::F64 | Type::String)
+            && !matches!(
+                signature.return_type,
+                Type::Dyn | Type::Void | Type::Object { .. }
+            )
             && !signature.is_async
             && signature.generator.is_none()
         {
@@ -671,15 +695,21 @@ impl Lowerer<'_> {
         // A covariant override (`clone(): HTMLElement` over `clone(): Node`
         // in Recker's parser) returns a subclass instance, which the base's
         // object result represents: share the base dispatch result ABI.
-        if let Type::Object { class_name: result_class } = signature.return_type.clone()
+        if let Type::Object {
+            class_name: result_class,
+        } = signature.return_type.clone()
             && !signature.is_async
             && signature.generator.is_none()
             && let Some(base) = self.classes.definitions[owner].base
             && let Some((base_owner, base_node)) = self.classes.method(base, name)
             && base_owner != owner
         {
-            let base_result = self.request_method(base_owner, name, base_node)?.return_type;
-            if let Type::Object { class_name: base_class } = &base_result
+            let base_result = self
+                .request_method(base_owner, name, base_node)?
+                .return_type;
+            if let Type::Object {
+                class_name: base_class,
+            } = &base_result
                 && *base_class != result_class
                 && self.classes.subclass(&result_class, base_class)
             {
@@ -1257,7 +1287,9 @@ impl Lowerer<'_> {
                     .definitions
                     .iter()
                     .position(|definition| definition.name == stream)
-                    .ok_or_else(|| self.refuse(receiver, "native stream receiver has no class identity"))?;
+                    .ok_or_else(|| {
+                        self.refuse(receiver, "native stream receiver has no class identity")
+                    })?;
                 self.coerce(object, self.classes.object(index), receiver)?
             } else {
                 object
@@ -1347,7 +1379,9 @@ impl Lowerer<'_> {
                     .definitions
                     .iter()
                     .position(|definition| definition.name == stream)
-                    .ok_or_else(|| self.refuse(receiver, "native stream receiver has no class identity"))?;
+                    .ok_or_else(|| {
+                        self.refuse(receiver, "native stream receiver has no class identity")
+                    })?;
                 self.coerce(object, self.classes.object(index), receiver)?
             } else {
                 object
@@ -1535,10 +1569,11 @@ impl Lowerer<'_> {
                     // same Promise have the same caller-visible ABI. Each
                     // implementation still executes with its own throw and
                     // scheduling semantics in the virtual dispatch arm.
-                    let matching_promise_results = matches!(signature.return_type, Type::Promise { .. })
-                        && other.return_type == signature.return_type
-                        && other.generator.is_none()
-                        && signature.generator.is_none();
+                    let matching_promise_results =
+                        matches!(signature.return_type, Type::Promise { .. })
+                            && other.return_type == signature.return_type
+                            && other.generator.is_none()
+                            && signature.generator.is_none();
                     let callable_kind_differs = (other.is_async != signature.is_async
                         && !matching_promise_results)
                         || other.generator.is_some() != signature.generator.is_some();

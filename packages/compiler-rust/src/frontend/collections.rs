@@ -467,7 +467,9 @@ impl Lowerer<'_> {
         if args.len() != 2 {
             return None;
         }
-        let key = self.type_id(args[0])?;
+        // `Map<Key["_output"], Value["_output"]>` (zod v3's ZodMap): a key with
+        // no closed layout is held as an owning dynamic value, as any key is.
+        let key = self.type_id(args[0]).unwrap_or(Type::Dyn);
         // The portable Map key ABI stores BigInt and Symbol as owning values.
         // This keeps exact numeric comparison and Symbol identity intact.
         let primitive_key_union = matches!(
@@ -483,24 +485,26 @@ impl Lowerer<'_> {
         } else {
             key
         };
-        let mut value = self.type_id(args[1]).or_else(|| {
-            // Function-like interfaces can carry signatures whose parameter
-            // or return shapes have no closed native callable ABI. A Map owns
-            // the live JavaScript value rather than projecting its signature,
-            // so retain callable identity in the dynamic slot. Calls after a
-            // get still validate through NativeValue's callable dispatch.
-            (!self
-                .checker
-                .get_signatures_of_type(args[1], source_frontend::prelude::SignatureKind::CALL)
-                .is_empty())
-            .then_some(Type::Dyn)
-        })
-        // A value type with no closed layout at this point (Recker's
-        // `Map<AIProvider, BaseAIProvider>` field, typed while the abstract
-        // provider hierarchy is still being laid out) is still a native Map:
-        // the Map owns live values and consumers check them after `get`.
-        // Falling back to the structural Map interface would never hold one.
-        .unwrap_or(Type::Dyn);
+        let mut value = self
+            .type_id(args[1])
+            .or_else(|| {
+                // Function-like interfaces can carry signatures whose parameter
+                // or return shapes have no closed native callable ABI. A Map owns
+                // the live JavaScript value rather than projecting its signature,
+                // so retain callable identity in the dynamic slot. Calls after a
+                // get still validate through NativeValue's callable dispatch.
+                (!self
+                    .checker
+                    .get_signatures_of_type(args[1], source_frontend::prelude::SignatureKind::CALL)
+                    .is_empty())
+                .then_some(Type::Dyn)
+            })
+            // A value type with no closed layout at this point (Recker's
+            // `Map<AIProvider, BaseAIProvider>` field, typed while the abstract
+            // provider hierarchy is still being laid out) is still a native Map:
+            // the Map owns live values and consumers check them after `get`.
+            // Falling back to the structural Map interface would never hold one.
+            .unwrap_or(Type::Dyn);
         if matches!(value, Type::Func { .. }) {
             value = Type::Dyn;
         }
@@ -602,15 +606,38 @@ impl Lowerer<'_> {
                 // constructor's contextual `Iterable<[K, V]>` type for an
                 // identifier argument.  The lowered binding retains its real
                 // Map storage ABI, which is the authoritative source here.
-                let mut lowered_identifier = if argument.kind() == SyntaxKind::Identifier {
-                    Some(self.expression(*argument)?)
-                } else {
+                // `new Map(this._internalState)` (OpenTelemetry's
+                // TraceStateImpl._clone) reads a JavaScript field whose storage
+                // is erased; the lowered value, converted back to the checker's
+                // Map view, is the source.
+                let checked_type = if argument.kind() == SyntaxKind::Identifier {
                     None
+                } else {
+                    Some(self.ty(*argument)?)
                 };
+                let checked_map = matches!(checked_type, Some(Type::Map { .. }));
+                let mut lowered_identifier =
+                    if argument.kind() == SyntaxKind::Identifier || checked_map {
+                        Some(self.expression(*argument)?)
+                    } else {
+                        None
+                    };
+                if checked_map
+                    && let Some(source) = lowered_identifier.take()
+                    && let Some(view) = checked_type.clone()
+                {
+                    lowered_identifier = Some(if source.ty() == Type::Dyn {
+                        self.coerce(source, view, *argument)?
+                    } else {
+                        source
+                    });
+                }
                 let argument_type = if let Some(source) = lowered_identifier.as_ref() {
                     source.ty()
                 } else {
-                    self.ty(*argument)?
+                    checked_type
+                        .clone()
+                        .expect("non-identifier Map source has a checked type")
                 };
                 if let Type::Map {
                     key: source_key,
@@ -1114,7 +1141,10 @@ impl Lowerer<'_> {
             && parameter_abi::is_javascript(node)
             && primitives::primitive_source(member.expression()).kind()
                 == SyntaxKind::PropertyAccessExpression
-            && primitives::primitive_source(member.expression()).name().text() == "prototype"
+            && primitives::primitive_source(member.expression())
+                .name()
+                .text()
+                == "prototype"
         {
             let loc = self.loc(node);
             // The prototype object has no native instance view; evaluate the
@@ -1148,6 +1178,14 @@ impl Lowerer<'_> {
                     .collect(),
                 loc,
             });
+        }
+        if matches!(obj.ty(), Type::Object { .. }) && parameter_abi::is_javascript(node) {
+            // `this[consoleMap[i].n] = _consoleFunc(...)` (OpenTelemetry's
+            // DiagConsoleLogger constructor): a JavaScript instance gains own
+            // properties under computed names.
+            let obj = self.coerce(obj, Type::Dyn, member)?;
+            let key = self.dynamic_property_key_expression(member.argument_expression())?;
+            return self.dynamic_property_set(node, obj, key);
         }
         let Type::Record { shape_id } = obj.ty() else {
             return Err(self.refuse(

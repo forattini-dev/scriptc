@@ -5,14 +5,31 @@ fn reconcile_dynamic_call_arguments(
     functions: &mut [Function],
     can_erase: impl Fn(&Type) -> bool,
 ) -> usize {
-    let final_parameters = functions.iter().map(|function| {
-        (function.name.clone(), function.params.iter().map(|parameter| parameter.r#type.clone()).collect::<Vec<_>>())
-    }).collect::<HashMap<_, _>>();
+    let final_parameters = functions
+        .iter()
+        .map(|function| {
+            (
+                function.name.clone(),
+                function
+                    .params
+                    .iter()
+                    .map(|parameter| parameter.r#type.clone())
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect::<HashMap<_, _>>();
     let mut reconciled = 0;
     for function in functions {
         ir::walk_mut::function(function, &mut |expression| {
-            let Expr::Call { callee, args, loc, .. } = expression else { return; };
-            let Some(parameters) = final_parameters.get(callee.as_str()) else { return; };
+            let Expr::Call {
+                callee, args, loc, ..
+            } = expression
+            else {
+                return;
+            };
+            let Some(parameters) = final_parameters.get(callee.as_str()) else {
+                return;
+            };
             for (argument, parameter) in args.iter_mut().zip(parameters) {
                 let actual = argument.ty();
                 if *parameter == Type::Dyn
@@ -58,7 +75,13 @@ fn reconcile_closure_signatures(
     let mut reconciled = 0;
     for function in functions.iter_mut() {
         ir::walk_mut::function(function, &mut |expression| {
-            let Expr::Closure { fn_name, captures, r#type, loc } = expression else {
+            let Expr::Closure {
+                fn_name,
+                captures,
+                r#type,
+                loc,
+            } = expression
+            else {
                 return;
             };
             let Some(target) = finals.get(fn_name.as_str()) else {
@@ -67,19 +90,27 @@ fn reconcile_closure_signatures(
             let Type::Func { params, ret, rest } = r#type.clone() else {
                 return;
             };
-            let final_params = target.params.iter().map(|p| p.r#type.clone()).collect::<Vec<_>>();
+            let final_params = target
+                .params
+                .iter()
+                .map(|p| p.r#type.clone())
+                .collect::<Vec<_>>();
             if params == final_params && *ret == target.call_result() && rest == target.rest {
                 return;
             }
             let compatible = captures.is_empty()
-                && target.captures.as_ref().is_none_or(|captures| captures.is_empty())
+                && target
+                    .captures
+                    .as_ref()
+                    .is_none_or(|captures| captures.is_empty())
                 && !rest
                 && !target.rest
                 && *ret == target.call_result()
                 && params.len() == final_params.len()
-                && params.iter().zip(&final_params).all(|(old, new)| {
-                    old == new || (*new == Type::Dyn && can_erase(old))
-                });
+                && params
+                    .iter()
+                    .zip(&final_params)
+                    .all(|(old, new)| old == new || (*new == Type::Dyn && can_erase(old)));
             if !compatible {
                 return;
             }
@@ -127,11 +158,20 @@ fn reconcile_closure_signatures(
                 };
                 let body = if target.call_result() == Type::Void {
                     vec![
-                        Stmt::Expression { expr: call, loc: loc.clone() },
-                        Stmt::Return { value: None, loc: loc.clone() },
+                        Stmt::Expression {
+                            expr: call,
+                            loc: loc.clone(),
+                        },
+                        Stmt::Return {
+                            value: None,
+                            loc: loc.clone(),
+                        },
                     ]
                 } else {
-                    vec![Stmt::Return { value: Some(call), loc: loc.clone() }]
+                    vec![Stmt::Return {
+                        value: Some(call),
+                        loc: loc.clone(),
+                    }]
                 };
                 created.push(Function {
                     is_async: false,
@@ -377,6 +417,7 @@ fn lower_internal(
         })?;
         let mut planning_diagnostics = plan.planning_diagnostics.clone();
         lowerer.missing_dynamic_imports = plan.missing_dynamic_imports.clone();
+        lowerer.unported_lazy_imports = plan.unported_lazy_imports.clone();
         for (index, module) in plan.lazy_modules.iter().enumerate() {
             lowerer.lazy_modules.insert(
                 source_file_info(*module).file_name.to_string(),
@@ -1085,15 +1126,21 @@ fn lower_internal(
                 }
                 let mut requested = false;
                 for (source, method) in erased_receivers {
-                    for declaration in
-                        lowerer.classes.dynamic_method_candidates_for_type(&source, &method, &lowerer.unions)
-                    {
-                        let Some(owner) = lowerer.classes.definition_index_for_node(declaration.parent())
+                    for declaration in lowerer.classes.dynamic_method_candidates_for_type(
+                        &source,
+                        &method,
+                        &lowerer.unions,
+                    ) {
+                        let Some(owner) = lowerer
+                            .classes
+                            .definition_index_for_node(declaration.parent())
                         else {
                             continue;
                         };
                         if demanded_dynamic_methods.insert((owner, method.clone()))
-                            && lowerer.request_dynamic_method(owner, &method, declaration).is_ok()
+                            && lowerer
+                                .request_dynamic_method(owner, &method, declaration)
+                                .is_ok()
                         {
                             requested = true;
                         }
@@ -1119,7 +1166,9 @@ fn lower_internal(
                     .classes
                     .missing_dynamic_method_specializations()
                     .into_iter()
-                    .filter(|(owner, name, _)| !skipped_dynamic_methods.contains(&(*owner, name.clone())))
+                    .filter(|(owner, name, _)| {
+                        !skipped_dynamic_methods.contains(&(*owner, name.clone()))
+                    })
                     .collect::<Vec<_>>();
                 if pending.is_empty() {
                     break;
@@ -1147,7 +1196,9 @@ fn lower_internal(
                 );
             }
             if let Some(js_name) = super::function_properties::js_function_name(signature.node) {
-                lowerer.function_names.insert(signature.name.clone(), js_name);
+                lowerer
+                    .function_names
+                    .insert(signature.name.clone(), js_name);
             }
             let function = lowerer
                 .lower_function(signature)
@@ -1210,7 +1261,11 @@ fn lower_internal(
                     }
                 }
             }
-            for global in lowerer.globals.iter_mut().filter(|global| demoted.contains(&global.id)) {
+            for global in lowerer
+                .globals
+                .iter_mut()
+                .filter(|global| demoted.contains(&global.id))
+            {
                 global.mutable = true;
             }
         }
@@ -1331,60 +1386,129 @@ mod dynamic_call_reconciliation_tests {
     use super::*;
 
     fn loc() -> Loc {
-        Loc { file: "late-abi.ts".into(), start: 0, end: 1 }
+        Loc {
+            file: "late-abi.ts".into(),
+            start: 0,
+            end: 1,
+        }
     }
 
     fn function(name: &str, params: Vec<Param>, body: Vec<Stmt>) -> Function {
         Function {
-            is_async: false, generator: None, rest: false, name: name.into(), params,
-            captures: None, return_type: Type::Void, locals: vec![], body, loc: loc(),
+            is_async: false,
+            generator: None,
+            rest: false,
+            name: name.into(),
+            params,
+            captures: None,
+            return_type: Type::Void,
+            locals: vec![],
+            body,
+            loc: loc(),
         }
     }
 
     fn call(callee: &str, value: Expr) -> Expr {
-        Expr::Call { callee: callee.into(), args: vec![value], r#type: Type::Void, loc: loc() }
+        Expr::Call {
+            callee: callee.into(),
+            args: vec![value],
+            r#type: Type::Void,
+            loc: loc(),
+        }
     }
 
     fn variable(name: &str, ty: Type) -> Expr {
-        Expr::VarRef { local_id: name.into(), r#type: ty, loc: loc() }
+        Expr::VarRef {
+            local_id: name.into(),
+            r#type: ty,
+            loc: loc(),
+        }
     }
 
     #[test]
     fn reconciles_nested_calls_once_and_keeps_erasure_fences() {
         let bytes = Type::Bytes { elem: "u8".into() };
-        let array = Type::Array { elem: Box::new(Type::String) };
+        let array = Type::Array {
+            elem: Box::new(Type::String),
+        };
         let record = Type::Record { shape_id: 1 };
         let blocked = Type::Record { shape_id: 7 };
-        let param = |ty| Param { local_id: "p".into(), name: "p".into(), r#type: ty };
+        let param = |ty| Param {
+            local_id: "p".into(),
+            name: "p".into(),
+            r#type: ty,
+        };
         let nested = Expr::Sequence {
-            stmts: vec![Stmt::Expression { expr: call("dynamic", variable("array", array.clone())), loc: loc() }],
+            stmts: vec![Stmt::Expression {
+                expr: call("dynamic", variable("array", array.clone())),
+                loc: loc(),
+            }],
             result: Box::new(call("dynamic", variable("record", record))),
             r#type: Type::Void,
             loc: loc(),
         };
-        let caller = function("caller", vec![], vec![Stmt::If {
-            cond: Expr::BoolLit { value: true, r#type: Type::Bool, loc: loc() },
-            then: vec![
-                Stmt::Expression { expr: call("dynamic", variable("bytes", bytes)), loc: loc() },
-                Stmt::Expression { expr: nested, loc: loc() },
-            ],
-            else_: Some(vec![
-                Stmt::Expression { expr: call("dynamic", variable("blocked", blocked)), loc: loc() },
-                Stmt::Expression { expr: call("fixed", variable("array", array.clone())), loc: loc() },
-            ]),
-            loc: loc(),
-        }]);
-        let mut functions = vec![function("dynamic", vec![param(Type::Dyn)], vec![]), function("fixed", vec![param(array)], vec![]), caller];
+        let caller = function(
+            "caller",
+            vec![],
+            vec![Stmt::If {
+                cond: Expr::BoolLit {
+                    value: true,
+                    r#type: Type::Bool,
+                    loc: loc(),
+                },
+                then: vec![
+                    Stmt::Expression {
+                        expr: call("dynamic", variable("bytes", bytes)),
+                        loc: loc(),
+                    },
+                    Stmt::Expression {
+                        expr: nested,
+                        loc: loc(),
+                    },
+                ],
+                else_: Some(vec![
+                    Stmt::Expression {
+                        expr: call("dynamic", variable("blocked", blocked)),
+                        loc: loc(),
+                    },
+                    Stmt::Expression {
+                        expr: call("fixed", variable("array", array.clone())),
+                        loc: loc(),
+                    },
+                ]),
+                loc: loc(),
+            }],
+        );
+        let mut functions = vec![
+            function("dynamic", vec![param(Type::Dyn)], vec![]),
+            function("fixed", vec![param(array)], vec![]),
+            caller,
+        ];
         let can_erase = |ty: &Type| !matches!(ty, Type::Record { shape_id: 7 });
-        assert_eq!(reconcile_dynamic_call_arguments(&mut functions, can_erase), 3);
-        assert_eq!(reconcile_dynamic_call_arguments(&mut functions, can_erase), 0);
+        assert_eq!(
+            reconcile_dynamic_call_arguments(&mut functions, can_erase),
+            3
+        );
+        assert_eq!(
+            reconcile_dynamic_call_arguments(&mut functions, can_erase),
+            0
+        );
         let mut boxed = 0;
         let mut blocked_or_fixed = 0;
         functions[2].visit_expressions(&mut |expression| {
             if let Expr::Call { callee, args, .. } = expression {
-                if matches!(args.first(), Some(Expr::DynFrom { .. })) { boxed += 1; }
-                if (callee == "fixed" || matches!(args.first().map(Expr::ty), Some(Type::Record { shape_id: 7 })))
-                    && !matches!(args.first(), Some(Expr::DynFrom { .. })) { blocked_or_fixed += 1; }
+                if matches!(args.first(), Some(Expr::DynFrom { .. })) {
+                    boxed += 1;
+                }
+                if (callee == "fixed"
+                    || matches!(
+                        args.first().map(Expr::ty),
+                        Some(Type::Record { shape_id: 7 })
+                    ))
+                    && !matches!(args.first(), Some(Expr::DynFrom { .. }))
+                {
+                    blocked_or_fixed += 1;
+                }
             }
         });
         assert_eq!(boxed, 3);
@@ -1393,22 +1517,65 @@ mod dynamic_call_reconciliation_tests {
 
     #[test]
     fn widened_closure_targets_keep_their_published_abi_through_an_adapter() {
-        let param = |ty| Param { local_id: "p".into(), name: "p".into(), r#type: ty };
-        let published = Type::Func { params: vec![Type::String], ret: Box::new(Type::Void), rest: false };
-        let closure = Expr::Closure { fn_name: "late".into(), captures: vec![], r#type: published.clone(), loc: loc() };
-        let user = function("user", vec![], vec![Stmt::Expression { expr: closure.clone(), loc: loc() }, Stmt::Expression { expr: closure, loc: loc() }]);
+        let param = |ty| Param {
+            local_id: "p".into(),
+            name: "p".into(),
+            r#type: ty,
+        };
+        let published = Type::Func {
+            params: vec![Type::String],
+            ret: Box::new(Type::Void),
+            rest: false,
+        };
+        let closure = Expr::Closure {
+            fn_name: "late".into(),
+            captures: vec![],
+            r#type: published.clone(),
+            loc: loc(),
+        };
+        let user = function(
+            "user",
+            vec![],
+            vec![
+                Stmt::Expression {
+                    expr: closure.clone(),
+                    loc: loc(),
+                },
+                Stmt::Expression {
+                    expr: closure,
+                    loc: loc(),
+                },
+            ],
+        );
         let mut functions = vec![function("late", vec![param(Type::Dyn)], vec![]), user];
         assert_eq!(reconcile_closure_signatures(&mut functions, |_| true), 2);
-        assert_eq!(functions.len(), 3, "one adapter per target and published ABI");
+        assert_eq!(
+            functions.len(),
+            3,
+            "one adapter per target and published ABI"
+        );
         let adapter = &functions[2];
         assert_eq!(adapter.params[0].r#type, Type::String);
-        assert!(matches!(&adapter.body[0], Stmt::Expression { expr: Expr::Call { callee, args, .. }, .. }
-            if callee == "late" && matches!(args.as_slice(), [Expr::DynFrom { .. }])));
+        assert!(
+            matches!(&adapter.body[0], Stmt::Expression { expr: Expr::Call { callee, args, .. }, .. }
+            if callee == "late" && matches!(args.as_slice(), [Expr::DynFrom { .. }]))
+        );
         let mut targets = Vec::new();
         functions[1].visit_expressions(&mut |expression| {
-            if let Expr::Closure { fn_name, r#type, .. } = expression { targets.push((fn_name.clone(), r#type.clone())); }
+            if let Expr::Closure {
+                fn_name, r#type, ..
+            } = expression
+            {
+                targets.push((fn_name.clone(), r#type.clone()));
+            }
         });
-        assert_eq!(targets, vec![(adapter.name.clone(), published.clone()), (adapter.name.clone(), published)]);
+        assert_eq!(
+            targets,
+            vec![
+                (adapter.name.clone(), published.clone()),
+                (adapter.name.clone(), published)
+            ]
+        );
         assert_eq!(reconcile_closure_signatures(&mut functions, |_| true), 0);
     }
 }

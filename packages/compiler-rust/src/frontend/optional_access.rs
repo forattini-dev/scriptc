@@ -115,6 +115,14 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn optional_access(&mut self, node: Node) -> Result<Expr, String> {
+        // `Error.captureStackTrace?.(this, this.constructor)` (jose's
+        // JOSEError): the capability always exists natively, so the optional
+        // call is the ordinary call.
+        if node.kind() == SyntaxKind::CallExpression
+            && let Some(value) = self.error_capture_stack_trace_call(node)?
+        {
+            return Ok(value);
+        }
         if node.kind() == SyntaxKind::CallExpression
             && let Some(value) = self.bun_child_call(node)?
         {
@@ -150,9 +158,12 @@ impl Lowerer<'_> {
                 && base.flags().intersects(NodeFlags::OPTIONAL_CHAIN)
             {
                 let member = base.expression();
+                // `this._waiters.shift()?.()` (graphql's Queue): a call result
+                // is a receiver-free callee like an identifier.
                 if !matches!(
                     member.kind(),
                     SyntaxKind::Identifier
+                        | SyntaxKind::CallExpression
                         | SyntaxKind::PropertyAccessExpression
                         | SyntaxKind::ElementAccessExpression
                 ) {
@@ -162,7 +173,10 @@ impl Lowerer<'_> {
                     ));
                 }
                 steps.push(base);
-                base = if member.kind() == SyntaxKind::Identifier {
+                base = if matches!(
+                    member.kind(),
+                    SyntaxKind::Identifier | SyntaxKind::CallExpression
+                ) {
                     member
                 } else {
                     member.expression()
@@ -326,7 +340,10 @@ impl Lowerer<'_> {
         nullable: bool,
     ) -> Result<Expr, String> {
         let member = node.expression();
-        if member.kind() == SyntaxKind::Identifier {
+        if matches!(
+            member.kind(),
+            SyntaxKind::Identifier | SyntaxKind::CallExpression
+        ) {
             if !optional_call {
                 return Err(self.refuse(node, "direct optional call lost its optional-call marker"));
             }
@@ -398,7 +415,11 @@ impl Lowerer<'_> {
                 // `this[kResume]?.()` (undici): read the method through the
                 // computed key, skip a nullish one, and call it with the
                 // receiver as `this`.
-                let receiver = if nullable && !optional { original } else { present };
+                let receiver = if nullable && !optional {
+                    original
+                } else {
+                    present
+                };
                 let receiver = self.coerce(receiver, Type::Dyn, node)?;
                 let mut statements = Vec::new();
                 let receiver = self.update_temp(receiver, &mut statements, member.expression());

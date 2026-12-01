@@ -65,9 +65,11 @@ pub(super) fn definitions(module: &Emission<'_>, output: &mut String) {
         output.push_str("fn native_value_error_string(_: &NativeValue) -> Option<runtime::JsString> { None }\nfn native_value_is_instance(_: &NativeValue) -> bool { false }
 fn native_value_is_stream(_: &NativeValue) -> bool { false }\nfn native_value_stream_destroy(_: &NativeValue, _: &[NativeValue]) -> Option<NativeValue> { None }\n");
         output.push_str("fn native_emitter_method(_: &NativeValue, _: &str) -> bool { false }\nfn native_emitter_invoke(_: &NativeValue, _: &str, _: &[NativeValue]) -> Option<NativeValue> { None }\nfn native_emitter_property(_: &NativeValue, _: &runtime::JsString) -> Option<NativeValue> { None }\nfn native_emitter_method_name(_: u8) -> &'static str { \"emit\" }\n");
+        output.push_str("fn native_is_event_emitter_prototype_value(_: &runtime::Gc<NativeRecordData>) -> bool { false }\n");
         return;
     }
     output.push_str(include_str!("emitter_dynamic_support.rs"));
+    output.push_str("fn native_is_event_emitter_prototype_value(object: &runtime::Gc<NativeRecordData>) -> bool { native_is_event_emitter_prototype(object) }\n");
     output.push_str(include_str!("dom_event_support.rs"));
     output.push_str(include_str!("node_stream_support.rs"));
     // Supported definitions execute once at module scope; aliases retain the
@@ -89,8 +91,10 @@ fn native_value_is_stream(_: &NativeValue) -> bool { false }\nfn native_value_st
     output.push_str("_ => None } }\nfn native_class_get(class: NativeClass, key: &runtime::JsString) -> Option<NativeValue> { let mut current = Some(class); while let Some(class) = current { let properties = native_class_properties(class); if let Some(value) = properties.with(|data| data.entries.iter().find(|(name, _)| name == key).map(|(_, value)| value.clone())) { return Some(value); } current = native_class_parent(class); } None }\nfn native_class_symbol_define(class: NativeClass, key: runtime::JsSymbol, value: NativeValue) { let properties = native_class_properties(class); properties.with_mut(|data| { let table = data.symbol_properties.get_or_insert_with(runtime::DataPropertyTable::new); table.define(runtime::PropertyKey::Symbol(key), &runtime::DataDescriptor { value: Some(value), writable: Some(true), enumerable: Some(false), configurable: Some(true) }, true, NativeValue::Undefined, native_value_eq).unwrap_or_else(|_| runtime::throw_type_error(\"Cannot redefine class symbol method\".into())); }); }\nfn native_class_symbol_get(class: NativeClass, key: &runtime::JsSymbol) -> Option<NativeValue> { let mut current = Some(class); while let Some(class) = current { let properties = native_class_properties(class); if let Some(value) = properties.with(|data| data.symbol_properties.as_ref().and_then(|table| table.get(&runtime::PropertyKey::Symbol(key.clone()))).map(|property| property.value.clone())) { return Some(value); } current = native_class_parent(class); } None }\n");
     // Source-declared instance methods per class layout, so EventEmitter
     // fast paths yield to a subclass's own `on`/`emit` override.
-    output.push_str("fn native_class_own_methods(layout: usize) -> &'static [&'static str] { match layout {
-");
+    output.push_str(
+        "fn native_class_own_methods(layout: usize) -> &'static [&'static str] { match layout {
+",
+    );
     for (index, class) in module.classes.iter().enumerate() {
         if class.method_names.is_empty() {
             continue;
@@ -116,34 +120,54 @@ fn native_class_has_method(class: NativeClass, name: &str) -> bool { let mut cur
         while let Some(candidate) = current {
             if matches!(
                 candidate.name.as_str(),
-                "native_builtin_Transform" | "native_builtin_Duplex" | "native_builtin_Readable" | "native_builtin_Writable"
+                "native_builtin_Transform"
+                    | "native_builtin_Duplex"
+                    | "native_builtin_Readable"
+                    | "native_builtin_Writable"
             ) {
                 stream = true;
                 break;
             }
-            current = candidate.base.as_deref().and_then(|base| module.class(base));
+            current = candidate
+                .base
+                .as_deref()
+                .and_then(|base| module.class(base));
         }
         if stream {
             write!(output, " | {index}").unwrap();
         }
     }
     output.push_str(") }\nfn native_value_error_string(value: &NativeValue) -> Option<runtime::JsString> { match value { NativeValue::Instance(object) if object.with(|o| o.error.is_some()) => Some(error_string(object.clone())), _ => None } }\nfn native_value_is_instance(value: &NativeValue) -> bool { matches!(value, NativeValue::Instance(_)) }\nfn native_value_is_stream(value: &NativeValue) -> bool { matches!(value, NativeValue::Instance(object) if native_class_is_stream(object.with(|object| object.class))) }\nfn native_value_stream_destroy(value: &NativeValue, args: &[NativeValue]) -> Option<NativeValue> { let NativeValue::Instance(object) = value else { return None; }; if !native_class_is_stream(object.with(|object| object.class)) { return None; } let _ = native_node_stream_destroy(object.clone(), args.first().cloned().unwrap_or(NativeValue::Undefined)); Some(value.clone()) }\n");
+    output.push_str("fn native_class_is_event_emitter(class: NativeClass) -> bool { matches!(native_class_layout(class), usize::MAX");
+    for (index, class) in module.classes.iter().enumerate() {
+        if class.name == "native_builtin_EventEmitter" {
+            write!(output, " | {index}").unwrap();
+        }
+    }
+    output.push_str(
+        ") }
+",
+    );
     output.push_str("fn native_class_is_weak_map(class: NativeClass) -> bool { matches!(native_class_layout(class), usize::MAX");
     for (index, class) in module.classes.iter().enumerate() {
         if class.name == "native_builtin_WeakMap" {
             write!(output, " | {index}").unwrap();
         }
     }
-    output.push_str(") }
-");
+    output.push_str(
+        ") }
+",
+    );
     // `Klass.name` / `instance.constructor.name`: the JavaScript class name.
     output.push_str("fn native_class_js_name(class: NativeClass) -> &'static str { match native_class_layout(class) {
 ");
     for (index, class) in module.classes.iter().enumerate() {
         writeln!(output, "{index} => {:?},", class.js_name).unwrap();
     }
-    output.push_str("_ => \"\" } }
-");
+    output.push_str(
+        "_ => \"\" } }
+",
+    );
     output.push_str("fn native_instance_method_class(mut class: NativeClass, owner: usize) -> usize { loop { if native_class_layout(class) == owner { return class.0; } match native_class_parent(class) { Some(parent) => class = parent, None => return class.0 } } }\n");
     output.push_str("fn native_class_brand_get(class: NativeClass, key: &runtime::JsSymbol) -> bool { let mut current = Some(class); while let Some(class) = current { match native_class_layout(class) {\n");
     for (index, class) in module.classes.iter().enumerate() {
@@ -151,7 +175,7 @@ fn native_class_has_method(class: NativeClass, name: &str) -> bool { let mut cur
             writeln!(output, "{index} if runtime::symbol_ptr_eq(key, &runtime::symbol_for(&runtime::string({brand:?}))) => return true,").unwrap();
         }
     }
-    output.push_str("_ => {} } current = native_class_parent(class); } false }\nfn native_class_instanceof(value: NativeValue, class: NativeClass) -> bool { let mut current = Some(class); while let Some(candidate) = current { match native_class_layout(candidate) {\n");
+    output.push_str("_ => {} } current = native_class_parent(class); } false }\nfn native_class_instanceof(value: NativeValue, class: NativeClass) -> bool { if native_class_is_event_emitter(class) && native_ordinary_emitter_object(&value).is_some() { return true; } let mut current = Some(class); while let Some(candidate) = current { match native_class_layout(candidate) {\n");
     for (index, class) in module.classes.iter().enumerate() {
         if let Some(brand) = &class.symbol_brand {
             writeln!(output, "{index} => return match value {{ NativeValue::Instance(_) | NativeValue::Object(_) | NativeValue::Record(..) | NativeValue::Callable(_) => matches!(native_value_symbol_get(value, runtime::symbol_for(&runtime::string({brand:?}))), NativeValue::Boolean(true)), _ => false }},").unwrap();
@@ -250,7 +274,12 @@ fn native_class_has_method(class: NativeClass, name: &str) -> bool { let mut cur
 ");
     for (index, class) in module.classes.iter().enumerate() {
         if class.runtime {
-            writeln!(output, "{index} => return NativeValue::String(runtime::JsString::from({:?})),", class.js_name).unwrap();
+            writeln!(
+                output,
+                "{index} => return NativeValue::String(runtime::JsString::from({:?})),",
+                class.js_name
+            )
+            .unwrap();
         }
     }
     output.push_str("_ => {} } current = native_class_parent(candidate); } NativeValue::String(runtime::string(\"Error\")) }
@@ -633,7 +662,10 @@ pub(super) fn expression(
                 }
                 "events.instanceEmit" | "events.instanceEmitSpread" => {
                     let payloads = if r#fn == "events.instanceEmitSpread" {
-                        format!("runtime::array_values(&{})", expr(&args[2], function, module))
+                        format!(
+                            "runtime::array_values(&{})",
+                            expr(&args[2], function, module)
+                        )
                     } else {
                         format!(
                             "vec![{}]",
@@ -716,6 +748,14 @@ pub(super) fn expression(
             if has_registry_brand(module, value) {
                 format!(
                     "native_class_instanceof({}, NativeClass({}))",
+                    expr(&args[0], function, module),
+                    class_index(value)
+                )
+            } else if value == "native_builtin_EventEmitter" {
+                // pino's logger: an ordinary object inheriting
+                // `EventEmitter.prototype` is an EventEmitter for instanceof.
+                format!(
+                    "match {} {{ NativeValue::Instance(object) => instance_is_{}(object), other => native_ordinary_emitter_object(&other).is_some() }}",
                     expr(&args[0], function, module),
                     class_index(value)
                 )

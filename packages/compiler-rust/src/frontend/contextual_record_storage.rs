@@ -513,11 +513,14 @@ impl Lowerer<'_> {
                         if !matches!(&field.r#type, Type::Record { .. }) {
                             continue;
                         }
+                        // `let state;` has no initializer node (raffel's CLI).
                         if declaration.is_nil()
                             || declaration.kind() != SyntaxKind::VariableDeclaration
                             || !declaration.type_().is_nil()
+                            || declaration.initializer().is_nil()
                             || declaration.initializer().kind()
                                 != SyntaxKind::ObjectLiteralExpression
+                            || function.body().is_nil()
                             || declaration.pos() < function.body().pos()
                             || declaration.end() > function.body().end()
                         {

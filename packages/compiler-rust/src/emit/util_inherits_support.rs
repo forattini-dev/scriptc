@@ -75,15 +75,38 @@ fn native_util_inherits(ctor: NativeValue, super_ctor: NativeValue) -> NativeVal
             );
         }
     }
-    if native_value_is_builtin_class(&super_ctor)
-        || (native_function_properties(&super_ctor).is_none() && native_value_is_function(&super_ctor))
+    // `inherits(SonicBoom, require('events'))` (sonic-boom): the events module
+    // object stands for EventEmitter (`require('events') === EventEmitter` in
+    // Node). EventEmitter's prototype is the shared ordinary-emitter prototype,
+    // so objects linked to it behave as emitters.
+    let emitter_prototype = {
+        let direct = native_value_get(super_ctor.clone(), runtime::string("prototype"));
+        let candidate = if matches!(direct, NativeValue::Undefined)
+            && matches!(super_ctor, NativeValue::Object(_))
+        {
+            let class = native_value_get(super_ctor.clone(), runtime::string("EventEmitter"));
+            if matches!(class, NativeValue::Undefined) {
+                direct
+            } else {
+                native_value_get(class, runtime::string("prototype"))
+            }
+        } else {
+            direct
+        };
+        matches!(&candidate, NativeValue::Object(object) if native_is_event_emitter_prototype_value(object))
+            .then_some(candidate)
+    };
+    if emitter_prototype.is_none()
+        && (native_value_is_builtin_class(&super_ctor)
+            || (native_function_properties(&super_ctor).is_none() && native_value_is_function(&super_ctor)))
     {
         runtime::throw_error_code(
             "scriptc: util.inherits from a native class is not ported".into(),
             "SC1031",
         );
     }
-    let super_prototype = native_value_get(super_ctor.clone(), runtime::string("prototype"));
+    let super_prototype = emitter_prototype
+        .unwrap_or_else(|| native_value_get(super_ctor.clone(), runtime::string("prototype")));
     let NativeValue::Object(_) = super_prototype else {
         if matches!(super_prototype, NativeValue::Undefined) {
             runtime::throw_type_error_code(

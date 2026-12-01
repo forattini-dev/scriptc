@@ -72,6 +72,15 @@ fn native_fs_operation(operation: &str, args: &[NativeValue]) -> Vec<NativeValue
             let written = native_fs_write_value(fd, data.clone(), args.get(2));
             vec![NativeValue::Number(written), data]
         }
+        "stat" | "lstat" => {
+            let path = native_fs_path(args.first());
+            let stats = if operation == "stat" {
+                runtime::fs_stat_sync(&path)
+            } else {
+                runtime::fs_lstat_sync(&path)
+            };
+            vec![native_box_stats_value(stats)]
+        }
         "mkdir" => {
             let path = native_fs_path(args.first());
             let recursive = match args.get(1) {
@@ -165,6 +174,14 @@ fn native_fs_callback_fsync(args: &runtime::JsArray<NativeValue>) -> NativeValue
 }
 fn native_fs_callback_mkdir(args: &runtime::JsArray<NativeValue>) -> NativeValue {
     native_fs_node_call("mkdir", runtime::array_values(args))
+}
+#[allow(dead_code)]
+fn native_fs_callback_stat(args: &runtime::JsArray<NativeValue>) -> NativeValue {
+    native_fs_node_call("stat", runtime::array_values(args))
+}
+#[allow(dead_code)]
+fn native_fs_callback_lstat(args: &runtime::JsArray<NativeValue>) -> NativeValue {
+    native_fs_node_call("lstat", runtime::array_values(args))
 }
 #[allow(dead_code)]
 fn native_fs_callback_read_file(args: &runtime::JsArray<NativeValue>) -> NativeValue {

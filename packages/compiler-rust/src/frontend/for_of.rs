@@ -331,7 +331,10 @@ impl Lowerer<'_> {
                     primitives::primitive_source(node.left())
                 }
                 SyntaxKind::PrefixUnaryExpression | SyntaxKind::PostfixUnaryExpression
-                    if matches!(node.operator(), SyntaxKind::PlusPlusToken | SyntaxKind::MinusMinusToken) =>
+                    if matches!(
+                        node.operator(),
+                        SyntaxKind::PlusPlusToken | SyntaxKind::MinusMinusToken
+                    ) =>
                 {
                     primitives::primitive_source(node.operand())
                 }
@@ -706,6 +709,11 @@ impl Lowerer<'_> {
                 let dynamic = self.coerce(value, Type::Dyn, node.expression())?;
                 value = self.coerce(dynamic, collection.clone(), node.expression())?;
             }
+        }
+        if self.map_subclass_instance(&value.ty()) {
+            // `for (const [k, v] of accumulator)`: a Map subclass iterates
+            // its backing Map.
+            value = self.map_subclass_storage(value, node.expression())?;
         }
         if matches!(value.ty(), Type::Map { .. }) {
             // The typed Map backend owns insertion-ordered entries. Materialize
@@ -1761,7 +1769,9 @@ impl Lowerer<'_> {
                     local_id: step_local.id.clone(),
                     init: Expr::GeneratorNext {
                         generator: Box::new(read(&iterator_local, &loc)),
-                        value: Box::new(self.generator_next_undefined(&iterator_local.r#type, node)?),
+                        value: Box::new(
+                            self.generator_next_undefined(&iterator_local.r#type, node)?,
+                        ),
                         r#type: Type::Dyn,
                         loc: loc.clone(),
                     },
@@ -1926,7 +1936,10 @@ impl Lowerer<'_> {
 /// Whether a loop body can leave the loop through `break` or `return`
 /// (excluding nested functions, which own their completions).
 fn loop_body_exits_early(node: Node) -> bool {
-    if matches!(node.kind(), SyntaxKind::BreakStatement | SyntaxKind::ReturnStatement) {
+    if matches!(
+        node.kind(),
+        SyntaxKind::BreakStatement | SyntaxKind::ReturnStatement
+    ) {
         return true;
     }
     let mut found = false;
@@ -1967,7 +1980,12 @@ fn close_before_exits(body: Vec<Stmt>, close: &Stmt, breaks: usize, continues: u
                 out.push(close.clone());
                 out.push(stmt);
             }
-            Stmt::If { cond, then, else_, loc } => out.push(Stmt::If {
+            Stmt::If {
+                cond,
+                then,
+                else_,
+                loc,
+            } => out.push(Stmt::If {
                 cond,
                 then: close_before_exits(then, close, breaks, continues),
                 else_: else_.map(|body| close_before_exits(body, close, breaks, continues)),
@@ -1985,9 +2003,11 @@ fn close_before_exits(body: Vec<Stmt>, close: &Stmt, breaks: usize, continues: u
                 loc,
             } => out.push(Stmt::TryCatch {
                 try_body: close_before_exits(try_body, close, breaks, continues),
-                catch_body: catch_body.map(|body| close_before_exits(body, close, breaks, continues)),
+                catch_body: catch_body
+                    .map(|body| close_before_exits(body, close, breaks, continues)),
                 catch_local_id,
-                finally_body: finally_body.map(|body| close_before_exits(body, close, breaks, continues)),
+                finally_body: finally_body
+                    .map(|body| close_before_exits(body, close, breaks, continues)),
                 loc,
             }),
             Stmt::While { cond, body, loc } => out.push(Stmt::While {
@@ -2011,7 +2031,12 @@ fn close_before_exits(body: Vec<Stmt>, close: &Stmt, breaks: usize, continues: u
                 cases: cases
                     .into_iter()
                     .map(|mut case| {
-                        case.body = close_before_exits(std::mem::take(&mut case.body), close, breaks + 1, continues);
+                        case.body = close_before_exits(
+                            std::mem::take(&mut case.body),
+                            close,
+                            breaks + 1,
+                            continues,
+                        );
                         case
                     })
                     .collect(),

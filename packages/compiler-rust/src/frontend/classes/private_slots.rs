@@ -201,8 +201,13 @@ impl Lowerer<'_> {
             }
             self.private_table_constructor(site)?;
             let slot = self.private_slot(field.name())?;
-            if !self.deferred_private_slots.iter().any(|(id, _)| *id == slot.global.id) {
-                self.deferred_private_slots.push((slot.global.id, slot.global.r#type));
+            if !self
+                .deferred_private_slots
+                .iter()
+                .any(|(id, _)| *id == slot.global.id)
+            {
+                self.deferred_private_slots
+                    .push((slot.global.id, slot.global.r#type));
             }
         }
         Ok(Vec::new())
@@ -453,7 +458,11 @@ impl Lowerer<'_> {
 
     /// `this.#count++` / `--this.#count`: one brand-checked receiver, ToNumber
     /// of the slot, the +/-1 write, and the postfix (old) or prefix (new) value.
-    pub(in crate::frontend) fn private_update(&mut self, node: Node, member: Node) -> Result<Expr, String> {
+    pub(in crate::frontend) fn private_update(
+        &mut self,
+        node: Node,
+        member: Node,
+    ) -> Result<Expr, String> {
         let slot = self.private_slot(member.name())?;
         if matches!(
             slot.declaration.kind(),
@@ -470,7 +479,12 @@ impl Lowerer<'_> {
         let old = self.primitive_number(old, node)?;
         let old = self.update_temp(old, &mut stmts, node);
         let new = Expr::Bin {
-            op: if node.operator() == SyntaxKind::PlusPlusToken { "+" } else { "-" }.into(),
+            op: if node.operator() == SyntaxKind::PlusPlusToken {
+                "+"
+            } else {
+                "-"
+            }
+            .into(),
             left: Box::new(old.clone()),
             right: Box::new(Expr::NumLit {
                 value: 1.0,

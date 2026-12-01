@@ -3,7 +3,7 @@ use super::*;
 use std::fmt::Write;
 
 pub(super) fn definitions(module: &Emission<'_>, out: &mut String) {
-    out.push_str("struct NativeMapValuesIterator { owner: Option<NativeValue>, cursor: Option<NativeMapCursor> }\nimpl runtime::Trace for NativeMapValuesIterator { fn trace(&self, tracer: &mut runtime::Tracer<'_>) { if let Some(owner) = &self.owner { owner.trace_native(tracer); } } }\nimpl runtime::ClearEdges for NativeMapValuesIterator { fn clear_edges(&mut self) { self.owner = None; self.cursor = None; } }\n");
+    out.push_str("struct NativeMapValuesIterator { owner: Option<NativeValue>, cursor: Option<NativeMapCursor>, kind: u8 }\nimpl runtime::Trace for NativeMapValuesIterator { fn trace(&self, tracer: &mut runtime::Tracer<'_>) { if let Some(owner) = &self.owner { owner.trace_native(tracer); } } }\nimpl runtime::ClearEdges for NativeMapValuesIterator { fn clear_edges(&mut self) { self.owner = None; self.cursor = None; } }\n");
     let mut needed = Vec::new();
     let mut objects = Vec::new();
     module.visit_expressions(&mut |value| {
@@ -25,19 +25,29 @@ pub(super) fn definitions(module: &Emission<'_>, out: &mut String) {
         }
     });
     let types = values::types(module);
-    out.push_str("fn native_map_values_next(iterator: runtime::Gc<NativeMapValuesIterator>) -> NativeValue { let value = iterator.with_mut(|iterator| { let Some(owner) = &iterator.owner else { return None }; let cursor = iterator.cursor.as_ref().expect(\"live Map iterator cursor\"); let index = cursor.index.get(); let value: Option<NativeValue> = match owner {\n");
-    for ty in &objects {
-        let index = types
-            .iter()
-            .position(|candidate| candidate == ty)
-            .expect("represented Map type");
-        if dynamic_map(ty) {
-            out.push_str("NativeValue::Map(map) => map.with(|data| data.entries.get(index).map(|(_, value)| value.clone())),\n");
-        } else {
-            writeln!(out, "NativeValue::V{index}(map) => map.storage.with(|data| data.entries.get(index).map(|(_, value)| value.clone())),").unwrap();
+    // Erased `map.keys()` / `map.entries()` / `map.forEach` (graphql's
+    // accumulators reached through untyped parameters) read any Map
+    // representation's live entries by insertion index.
+    let _ = &objects;
+    out.push_str("fn native_map_entry_at(owner: &NativeValue, index: usize) -> Option<(NativeValue, NativeValue)> { match owner { NativeValue::Map(map) => map.with(|data| data.entries.get(index).cloned()),\n");
+    let mut cursors =
+        String::from("NativeValue::Map(map) => Some(NativeMapCursor::new(map.identity())),\n");
+    for (index, ty) in types.iter().enumerate() {
+        let Type::Map { key, .. } = ty else { continue };
+        if dynamic_map(ty) || !values::specialized(ty, module) {
+            continue;
         }
+        let boxed_key = values::boxed(key, "key.clone()", module);
+        writeln!(out, "NativeValue::V{index}(map) => map.storage.with(|data| data.entries.get(index).map(|(key, value)| ({boxed_key}, value.clone()))),").unwrap();
+        writeln!(
+            cursors,
+            "NativeValue::V{index}(map) => Some(NativeMapCursor::new(map.storage.identity())),"
+        )
+        .unwrap();
     }
-    out.push_str("_ => unreachable!(\"validated Map iterator owner\"), }; if value.is_some() { cursor.index.set(index + 1); } else { iterator.owner = None; iterator.cursor = None; } value }); match value { Some(value) => native_iterator_result(value, false), None => native_iterator_result(NativeValue::Undefined, true) } }\n");
+    out.push_str("_ => None } }\n");
+    write!(out, "fn native_map_cursor(owner: &NativeValue) -> Option<NativeMapCursor> {{ match owner {{ {cursors} _ => None }} }}\n").unwrap();
+    out.push_str("fn native_map_values_next(iterator: runtime::Gc<NativeMapValuesIterator>) -> NativeValue { let value = iterator.with_mut(|iterator| { let Some(owner) = &iterator.owner else { return None }; let cursor = iterator.cursor.as_ref().expect(\"live Map iterator cursor\"); let index = cursor.index.get(); let kind = iterator.kind; let value = native_map_entry_at(owner, index).map(|(key, value)| match kind { 1 => key, 2 => NativeValue::Array(runtime::array_new(vec![key, value])), _ => value }); if value.is_some() { cursor.index.set(index + 1); } else { iterator.owner = None; iterator.cursor = None; } value }); match value { Some(value) => native_iterator_result(value, false), None => native_iterator_result(NativeValue::Undefined, true) } }\n");
     for ty in needed {
         let Type::Map { key, .. } = &ty else {
             unreachable!("validated Map iterator")
@@ -295,7 +305,7 @@ pub(super) fn expression(
                     let ty = receiver.ty();
                     let owner = values::boxed(&ty, "map.clone()", module);
                     format!(
-                        "NativeValue::MapValuesIterator(runtime::Gc::new(NativeMapValuesIterator {{ cursor: Some(NativeMapCursor::new({storage}.identity())), owner: Some({owner}) }}))"
+                        "NativeValue::MapValuesIterator(runtime::Gc::new(NativeMapValuesIterator {{ cursor: Some(NativeMapCursor::new({storage}.identity())), owner: Some({owner}), kind: 0 }}))"
                     )
                 }
                 "valuesToArray" => {

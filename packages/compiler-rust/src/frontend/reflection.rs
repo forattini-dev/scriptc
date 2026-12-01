@@ -792,7 +792,10 @@ impl Lowerer<'_> {
             let key = self.expression(args[1])?;
             // ToPropertyKey of a primitive non-symbol key is its string
             // (`Symbol.metadata`, absent in Node 24, keys "undefined").
-            let key = if matches!(key.ty(), Type::Undefined | Type::Null | Type::F64 | Type::Bool) {
+            let key = if matches!(
+                key.ty(),
+                Type::Undefined | Type::Null | Type::F64 | Type::Bool
+            ) {
                 let loc = self.loc(args[1]);
                 let key = self.coerce(key, Type::Dyn, args[1])?;
                 Expr::ToString {
@@ -1390,18 +1393,28 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let prototype = method.expression();
-        if prototype.kind() != SyntaxKind::PropertyAccessExpression
-            || prototype.name().text() != "prototype"
-            || prototype.expression().kind() != SyntaxKind::Identifier
+        // `Object.hasOwnProperty.call(obj, prop)` (protobufjs util.isSet): the
+        // constructor inherits the same Object.prototype.hasOwnProperty.
+        let inherited = prototype.kind() == SyntaxKind::Identifier && {
+            let object = self.symbol(prototype);
+            self.primitive_symbol(object, "Object", None)
+        };
+        if !inherited
+            && (prototype.kind() != SyntaxKind::PropertyAccessExpression
+                || prototype.name().text() != "prototype"
+                || prototype.expression().kind() != SyntaxKind::Identifier)
         {
             return Ok(None);
         }
-        let object = self.symbol(prototype.expression());
-        let prototype_symbol = self.symbol(prototype.name());
         let method_symbol = self.symbol(method.name());
         let call_symbol = self.symbol(call.name());
-        if !self.primitive_symbol(object, "Object", None)
-            || !self.primitive_symbol(prototype_symbol, "prototype", Some("ObjectConstructor"))
+        let named_prototype = inherited || {
+            let object = self.symbol(prototype.expression());
+            let prototype_symbol = self.symbol(prototype.name());
+            self.primitive_symbol(object, "Object", None)
+                && self.primitive_symbol(prototype_symbol, "prototype", Some("ObjectConstructor"))
+        };
+        if !named_prototype
             || !self.primitive_symbol(method_symbol, "hasOwnProperty", Some("Object"))
             || !(self.primitive_symbol(call_symbol, "call", Some("Function"))
                 || self.primitive_symbol(call_symbol, "call", Some("CallableFunction")))
@@ -1458,7 +1471,7 @@ impl Lowerer<'_> {
             || symbol.declarations.is_empty()
             || !symbol.declarations.iter().all(|decl| {
                 let file = source_file_info(get_source_file_of_node(*decl));
-                source_frontend::frontend::bundled::bundled_lib_name(&file.file_name)
+                crate::project::standard_lib_name(&file.file_name)
                     == Some("lib.es5.d.ts")
             })
         {

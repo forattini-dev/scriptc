@@ -43,6 +43,40 @@ pub(super) struct Hint {
 }
 
 impl Hint {
+    /// Two declaration views of one JavaScript export (zod v3 ships ESM and
+    /// CJS declarations for `addIssueToContext`) agree on its shape but not
+    /// every slot: keep the agreed slots and leave the others unhinted.
+    fn merge(&mut self, other: &Hint) -> bool {
+        if self.rest != other.rest
+            || self.params.len() != other.params.len()
+            || self.optional != other.optional
+            || self.class != other.class
+            || self.reason.is_some()
+            || other.reason.is_some()
+        {
+            return false;
+        }
+        for (slot, theirs) in self.params.iter_mut().zip(&other.params) {
+            if slot != theirs {
+                *slot = None;
+            }
+        }
+        for (flag, theirs) in self
+            .parametric_callback_results
+            .iter_mut()
+            .zip(&other.parametric_callback_results)
+        {
+            *flag |= *theirs;
+        }
+        if self.ret != other.ret {
+            self.ret = None;
+        }
+        if self.value_type != other.value_type {
+            self.value_type = None;
+        }
+        true
+    }
+
     pub(super) fn function_type(&self) -> Option<Type> {
         if self.reason.is_some() {
             return None;
@@ -441,7 +475,7 @@ pub(super) fn snapshot(
                             info.flags.intersects(SymbolFlags::INTERFACE)
                                 && info.flags.intersects(SymbolFlags::VALUE)
                                 && is_declaration(&file.file_name)
-                                && source_frontend::frontend::bundled::bundled_lib_name(
+                                && crate::project::standard_lib_name(
                                     &file.file_name,
                                 )
                                 .is_none()
@@ -658,6 +692,24 @@ pub(super) fn snapshot(
                                         .into(),
                                 );
                             }
+                        }
+                    }
+                    // `addIssueToContext(ctx, issueData: IssueData)` (zod v3):
+                    // a declared union of differently shaped records is several
+                    // views of one object the JavaScript body reads dynamically;
+                    // callers build arms chosen at run time (`code: tooBig ?
+                    // too_big : too_small`), so the implementation's slot is
+                    // dynamic.
+                    for slot in hint.params.iter_mut() {
+                        if let Some(Type::Union { union_id }) = slot
+                            && lowerer.unions[*union_id]
+                                .arms
+                                .iter()
+                                .filter(|arm| matches!(arm, Type::Record { .. }))
+                                .count()
+                                > 1
+                        {
+                            *slot = Some(Type::Dyn);
                         }
                     }
                 } else {
@@ -965,7 +1017,7 @@ impl Catalog {
             for (_, runtime) in pairs.iter().filter(|(checked, _)| *checked == export.file) {
                 if let Some(key) = targets.get(&(runtime.clone(), export.name.clone())) {
                     if let Some(previous) = hints.get_mut(key) {
-                        if *previous != export.hint {
+                        if *previous != export.hint && !previous.merge(&export.hint) {
                             previous.reason = Some(
                                 "conflicting public JavaScript contracts are not ported".into(),
                             );

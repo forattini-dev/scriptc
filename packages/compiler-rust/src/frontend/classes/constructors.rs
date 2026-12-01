@@ -65,6 +65,7 @@ impl Lowerer<'_> {
             || definition.name == weak_maps::CLASS
             || definition.name == weak_sets::CLASS
             || definition.name == event_emitters::CLASS
+            || definition.name == map_bases::CLASS
             || definition.name == async_resources::CLASS
             || definition.name == dom_events::CLASS
             || definition.name == dom_events::TARGET_CLASS
@@ -202,6 +203,7 @@ impl Lowerer<'_> {
         } else if let Some(base) = definition.base {
             if self.classes.definitions[base].node.is_nil()
                 && self.classes.definitions[base].name != event_emitters::CLASS
+                && self.classes.definitions[base].name != map_bases::CLASS
                 && self.classes.definitions[base].name != async_resources::CLASS
                 && self.classes.definitions[base].name != dom_events::CLASS
                 && self.classes.definitions[base].name != dom_events::TARGET_CLASS
@@ -287,9 +289,15 @@ impl Lowerer<'_> {
             loc: self.loc(site),
         };
         let obj = self.coerce(obj, self.classes.object(base), site)?;
+        // `super(entries)` would seed the Map from an iterable; only the empty
+        // base construction is ported.
+        if self.classes.definitions[base].name == map_bases::CLASS && !args.is_empty() {
+            return Err(self.refuse(site, "Map subclass construction from entries is not ported"));
+        }
         let expr = if matches!(
             self.classes.definitions[base].name.as_str(),
             event_emitters::CLASS
+                | map_bases::CLASS
                 | async_resources::CLASS
                 | dom_events::CLASS
                 | dom_events::TARGET_CLASS
@@ -411,7 +419,10 @@ impl Lowerer<'_> {
             }
             Expr::Call {
                 callee: format!("%{}.constructor", self.classes.definitions[base].name),
-                args: std::iter::once(obj).chain(args).chain(base_captures).collect(),
+                args: std::iter::once(obj)
+                    .chain(args)
+                    .chain(base_captures)
+                    .collect(),
                 r#type: Type::Void,
                 loc: self.loc(site),
             }
@@ -567,6 +578,7 @@ impl Lowerer<'_> {
             || definition.name == async_context::CLASS
             || definition.name == weak_maps::CLASS
             || definition.name == event_emitters::CLASS
+            || definition.name == map_bases::CLASS
             || definition.name == async_resources::CLASS
             || definition.name == dom_events::CLASS
             || definition.name == dom_events::TARGET_CLASS
@@ -643,6 +655,27 @@ impl Lowerer<'_> {
                             r#fn: "text.decoderNew".into(),
                             args: vec![],
                             r#type: Type::F64,
+                            loc: function.loc.clone(),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: function.loc.clone(),
+                    },
+                    loc: function.loc.clone(),
+                });
+            }
+            if definition.name == map_bases::CLASS {
+                function.body.push(Stmt::FieldSet {
+                    obj: Expr::VarRef {
+                        local_id: "p0".into(),
+                        r#type: self.classes.object(index),
+                        loc: function.loc.clone(),
+                    },
+                    class_name: definition.name.clone(),
+                    field: map_bases::STORAGE.into(),
+                    value: Expr::DynFrom {
+                        value: Box::new(Expr::MapNew {
+                            seed: vec![],
+                            r#type: map_bases::storage_type(),
                             loc: function.loc.clone(),
                         }),
                         r#type: Type::Dyn,

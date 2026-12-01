@@ -3,6 +3,71 @@ use super::*;
 use source_frontend::prelude::get_source_file_of_node;
 
 impl Lowerer<'_> {
+    /// `Set.prototype.has.bind(new Set(audPayload))` (jose's audience check):
+    /// the borrowed method as a function with an explicit Set receiver slot,
+    /// so the ordinary bind lowering captures the set.
+    pub(super) fn set_prototype_method_value(
+        &mut self,
+        node: Node,
+        bound_receiver: Option<Type>,
+    ) -> Result<Option<Expr>, String> {
+        if node.kind() != SyntaxKind::PropertyAccessExpression
+            || !matches!(node.name().text(), "has" | "delete")
+        {
+            return Ok(None);
+        }
+        let prototype = node.expression();
+        if prototype.kind() != SyntaxKind::PropertyAccessExpression
+            || prototype.name().text() != "prototype"
+            || prototype.expression().kind() != SyntaxKind::Identifier
+            || !{
+                let symbol = self.symbol(prototype.expression());
+                self.primitive_symbol(symbol, "Set", None)
+            }
+        {
+            return Ok(None);
+        }
+        let Some(receiver @ Type::Set { .. }) = bound_receiver else {
+            return Ok(None);
+        };
+        let method = node.name().text();
+        let mut helper = helpers::Helper::new(
+            if method == "has" {
+                "set_has_method_value"
+            } else {
+                "set_delete_method_value"
+            },
+            vec![receiver.clone(), Type::Dyn],
+            Type::Bool,
+            self.loc(node),
+        );
+        helper.function.body.push(Stmt::Return {
+            value: Some(Expr::SetIntrinsic {
+                method: if method == "has" {
+                    "hasValue"
+                } else {
+                    "deleteValue"
+                }
+                .into(),
+                receiver: Box::new(helper.read(&helper.param(0))),
+                args: vec![helper.read(&helper.param(1))],
+                r#type: Type::Bool,
+                loc: helper.loc(),
+            }),
+            loc: helper.loc(),
+        });
+        Ok(Some(Expr::Closure {
+            fn_name: self.install_helper(helper.function),
+            captures: vec![],
+            r#type: Type::Func {
+                rest: false,
+                params: vec![receiver, Type::Dyn],
+                ret: Box::new(Type::Bool),
+            },
+            loc: self.loc(node),
+        }))
+    }
+
     /// Recover the owner of a direct standard Set keys/values iterator call.
     pub(super) fn set_iterator_source(&mut self, node: Node) -> Result<Option<Expr>, String> {
         if node.kind() != SyntaxKind::CallExpression
@@ -197,7 +262,10 @@ impl Lowerer<'_> {
         let elem = if matches!(elem, Type::Bigint | Type::Union { .. }) {
             Type::Dyn
         } else if !elem.set_element()
-            && matches!(elem, Type::Object { .. } | Type::Array { .. } | Type::Bytes { .. })
+            && matches!(
+                elem,
+                Type::Object { .. } | Type::Array { .. } | Type::Bytes { .. }
+            )
             && self.dynamic_erasure_reason(&elem).is_none()
         {
             // Object identities (class instances, arrays, byte views) keep
@@ -416,7 +484,9 @@ impl Lowerer<'_> {
         }
         if method == "forEach"
             && (1..=2).contains(&arguments.len())
-            && arguments.iter().all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+            && arguments
+                .iter()
+                .all(|argument| argument.kind() != SyntaxKind::SpreadElement)
         {
             // `this.dataWatchers.forEach(watcher => ...)` (grpc-js's ORCA
             // client): the live typed Set is iterated through its erased view.

@@ -89,6 +89,15 @@ impl Lowerer<'_> {
                 // symbol dispatch. A checked string cast would reject numeric
                 // loop indices carried by JavaScript/any local storage.
                 Ok(value)
+            } else if context != KeyContext::StringOnly
+                && matches!(value.ty(), Type::Union { .. })
+                && self.native_type_contains(&value.ty(), |ty| matches!(ty, Type::Symbol))
+            {
+                // A Proxy trap's `prop: string | symbol` (raffel's component
+                // logger reads `target[prop]`): the key crosses as a dynamic
+                // value so DynKeyGet dispatches symbols instead of
+                // demanding a string.
+                self.coerce(value, Type::Dyn, node)
             } else if value.ty() == Type::Dyn {
                 // ToPropertyKey of an erased primitive (`x[i] = v` with a
                 // numeric JavaScript index): stringify instead of demanding

@@ -56,6 +56,13 @@ fn native_child_stdio_mode(value: NativeValue, default: f64) -> f64 {
 }
 fn native_child_spawn(command: runtime::JsString, args: runtime::JsArray<runtime::JsString>, options: NativeValue) -> runtime::JsChild {
     let option = |name: &str| if matches!(options, NativeValue::Undefined) { NativeValue::Undefined } else { native_value_get(options.clone(), runtime::string(name)) };
+    if matches!(options, NativeValue::Object(_) | NativeValue::Record(..)) {
+        for key in native_value_own_keys(&options) {
+            if matches!(key.well_formed_utf8(), Some("cwd" | "env" | "detached" | "stdio" | "windowsHide" | "shell" | "windowsVerbatimArguments")) { continue; }
+            if matches!(native_value_get(options.clone(), key.clone()), NativeValue::Undefined) { continue; }
+            runtime::throw_error_code(format!("scriptc: child_process.spawn option {:?} is not ported", key.to_utf8_lossy()), "SC1031");
+        }
+    }
     let cwd = match option("cwd") {
         NativeValue::Undefined => runtime::string(""),
         NativeValue::String(value) => value,
@@ -104,6 +111,7 @@ fn native_child_spawn(command: runtime::JsString, args: runtime::JsArray<runtime
         &cwd,
         boolean("windowsHide"),
         boolean("shell"),
+        boolean("windowsVerbatimArguments"),
     )
 }
 "#);
@@ -174,9 +182,19 @@ fn native_sync_stdio_mode(value: NativeValue, default: f64) -> f64 {
     }
 }
 fn native_spawn_sync_utf8(command: runtime::JsString, args: runtime::JsArray<runtime::JsString>, options: NativeValue) -> NativeValue {
+    if matches!(options, NativeValue::Object(_) | NativeValue::Record(..)) {
+        for key in native_value_own_keys(&options) {
+            if matches!(key.well_formed_utf8(), Some("encoding" | "input" | "cwd" | "env" | "timeout" | "killSignal" | "maxBuffer" | "stdio" | "shell" | "windowsHide")) { continue; }
+            if matches!(native_value_get(options.clone(), key.clone()), NativeValue::Undefined) { continue; }
+            runtime::throw_error_code(format!("scriptc: child_process.spawnSync option {:?} is not ported", key.to_utf8_lossy()), "SC1031");
+        }
+    }
+    // Node returns Buffers unless an encoding is given.
     let buffer_output = match native_value_get(options.clone(), runtime::string("encoding")) {
+        NativeValue::Undefined | NativeValue::Null => true,
         NativeValue::String(value) if value == "buffer" => true,
-        _ => false,
+        NativeValue::String(value) if value == "utf8" || value == "utf-8" => false,
+        other => runtime::throw_error_code(format!("scriptc: child_process.spawnSync encoding {:?} is not ported", native_value_string(other).to_utf8_lossy()), "SC1031"),
     };
     let input = match native_value_get(options.clone(), runtime::string("input")) {
         NativeValue::Undefined | NativeValue::Null => None,

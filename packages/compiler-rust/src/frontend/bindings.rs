@@ -282,7 +282,21 @@ impl Lowerer<'_> {
         } else {
             self.expression(initializer)?
         };
-        let init = if self.namespace_capsule(&init.ty()) {
+        // `const { tsImport } = await import('tsx/esm/api')` (raffel) of a target
+        // outside the lazy-evaluation subset: the import rejects with SC1031,
+        // so the binding reads from the dynamic value instead of exports.
+        let unported_import = {
+            let awaited = receivers::reference_node(initializer);
+            awaited.kind() == SyntaxKind::AwaitExpression
+                && awaited.expression().kind() == SyntaxKind::CallExpression
+                && awaited.expression().expression().kind() == SyntaxKind::ImportKeyword
+                && self
+                    .unported_lazy_imports
+                    .contains(&declarations::Key::of(awaited.expression()))
+        };
+        let init = if unported_import {
+            self.expected_expression(initializer, Type::Dyn)?
+        } else if self.namespace_capsule(&init.ty()) {
             self.namespace_binding_snapshot(declaration.name(), initializer, init)?
         } else {
             init
@@ -539,7 +553,8 @@ impl Lowerer<'_> {
                 }
             } else {
                 let key = if computed_key && has_rest {
-                    let key = self.dynamic_read_key_expression(element.property_name().expression())?;
+                    let key =
+                        self.dynamic_read_key_expression(element.property_name().expression())?;
                     let key = self.coerce(key, Type::Dyn, element)?;
                     let local = self.construction_local(Type::Dyn, false);
                     body.push(Stmt::VarDecl {
@@ -666,7 +681,11 @@ impl Lowerer<'_> {
                 if let Some(global) = self.globals.iter_mut().find(|global| global.id == local.id) {
                     global.mutable = true;
                 }
-                if let Some(binding) = self.module_bindings.values_mut().find(|binding| binding.id == local.id) {
+                if let Some(binding) = self
+                    .module_bindings
+                    .values_mut()
+                    .find(|binding| binding.id == local.id)
+                {
                     binding.mutable = true;
                 }
             }

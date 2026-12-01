@@ -274,7 +274,11 @@ impl Lowerer<'_> {
                     return false;
                 }
                 let file = source_file_info(get_source_file_of_node(*declaration));
-                if file.file_name.replace('\\', "/").contains("/@types/node/dgram.d.ts") {
+                if file
+                    .file_name
+                    .replace('\\', "/")
+                    .contains("/@types/node/dgram.d.ts")
+                {
                     return true;
                 }
                 let mut current = *declaration;
@@ -296,7 +300,9 @@ impl Lowerer<'_> {
         // inspector): Node normalizes the positional form into an options
         // object whose port and host come from the leading arguments.
         if (2..=4).contains(&args.len())
-            && args.iter().all(|arg| arg.kind() != SyntaxKind::SpreadElement)
+            && args
+                .iter()
+                .all(|arg| arg.kind() != SyntaxKind::SpreadElement)
             && matches!(self.ty(args[0]), Ok(Type::F64))
         {
             return self.tls_connect_positional(node, args);
@@ -384,7 +390,10 @@ impl Lowerer<'_> {
         };
         let port = self.expected_expression(args[0], Type::Dyn)?;
         let mut index = 1;
-        let host = if args.get(index).is_some_and(|arg| matches!(self.ty(*arg), Ok(Type::String))) {
+        let host = if args
+            .get(index)
+            .is_some_and(|arg| matches!(self.ty(*arg), Ok(Type::String)))
+        {
             index += 1;
             Some(self.expected_expression(args[index - 1], Type::Dyn)?)
         } else {
@@ -413,7 +422,10 @@ impl Lowerer<'_> {
             )?
         };
         if index != args.len() {
-            return Err(self.refuse(node, "tls.connect positional arguments are not ported in this order"));
+            return Err(self.refuse(
+                node,
+                "tls.connect positional arguments are not ported in this order",
+            ));
         }
         let target = Expr::DynObjLit {
             fields: vec![],
@@ -435,7 +447,12 @@ impl Lowerer<'_> {
         };
         stmts.push(self.checked_dynamic_property_set(node, target.clone(), key("port"), port)?);
         if let Some(host) = host {
-            stmts.push(self.checked_dynamic_property_set(node, target.clone(), key("host"), host)?);
+            stmts.push(self.checked_dynamic_property_set(
+                node,
+                target.clone(),
+                key("host"),
+                host,
+            )?);
         }
         self.ensure_exception_classes(node)?;
         Ok(Expr::Sequence {

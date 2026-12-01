@@ -4,6 +4,7 @@ thread_local! {
     static NATIVE_UNCAUGHT_LISTENERS: std::cell::RefCell<Vec<NativeValue>> = const { std::cell::RefCell::new(Vec::new()) };
     static NATIVE_UNCAUGHT_MONITORS: std::cell::RefCell<Vec<NativeValue>> = const { std::cell::RefCell::new(Vec::new()) };
     static NATIVE_EXIT_LISTENERS: std::cell::RefCell<Vec<NativeValue>> = const { std::cell::RefCell::new(Vec::new()) };
+    static NATIVE_EXIT_DISPATCHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static NATIVE_UNCAUGHT_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
@@ -48,9 +49,13 @@ fn native_process_off_uncaught_monitor(listener: NativeValue) {
 }
 
 fn native_process_dispatch_exit() {
+    if NATIVE_EXIT_DISPATCHED.with(|dispatched| dispatched.replace(true)) {
+        return;
+    }
+    let code = NativeValue::Number(f64::from(runtime::process_exit_code()));
     let listeners = NATIVE_EXIT_LISTENERS.with(|listeners| listeners.borrow().clone());
     for listener in listeners {
-        native_value_call(listener, Vec::new(), "exit listener");
+        native_value_call(listener, vec![code.clone()], "exit listener");
     }
 }
 

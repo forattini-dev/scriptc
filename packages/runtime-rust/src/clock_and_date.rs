@@ -75,6 +75,11 @@ pub fn process_hrtime_pair() -> (f64, f64) {
     (elapsed.as_secs() as f64, f64::from(elapsed.subsec_nanos()))
 }
 
+/// `process.hrtime.bigint()`: nanoseconds since native process creation.
+pub fn process_hrtime_bigint() -> JsBigInt {
+    bigint_from_i64(i64::try_from(process_elapsed().as_nanos()).unwrap_or(i64::MAX))
+}
+
 pub fn performance_now() -> f64 {
     process_elapsed().as_secs_f64() * 1000.0
 }

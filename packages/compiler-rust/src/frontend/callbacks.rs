@@ -50,16 +50,14 @@ impl Lowerer<'_> {
         // it cannot alias (and later mutate) an erased parameter record.
         fn primitive_read(lowerer: &mut Lowerer<'_>, node: Node) -> bool {
             let checked = lowerer.checker.get_type_at_location(node);
-            primitive_type(lowerer, checked)
-                || {
-                    // An erased read stored into a primitive slot is converted
-                    // and copied there, so it cannot alias the parameter.
-                    let context = lowerer.checker.get_contextual_type(
-                        node,
-                        source_frontend::flags::ContextFlags::NONE,
-                    );
-                    context.0 != 0 && primitive_type(lowerer, context)
-                }
+            primitive_type(lowerer, checked) || {
+                // An erased read stored into a primitive slot is converted
+                // and copied there, so it cannot alias the parameter.
+                let context = lowerer
+                    .checker
+                    .get_contextual_type(node, source_frontend::flags::ContextFlags::NONE);
+                context.0 != 0 && primitive_type(lowerer, context)
+            }
         }
         fn primitive_type(lowerer: &mut Lowerer<'_>, checked: TypeId) -> bool {
             let flags = lowerer.checker.ty(checked).flags;
@@ -131,7 +129,8 @@ impl Lowerer<'_> {
                             | SyntaxKind::CommaToken
                     ) =>
                 {
-                    escapes(lowerer, node.left(), symbols) || escapes(lowerer, node.right(), symbols)
+                    escapes(lowerer, node.left(), symbols)
+                        || escapes(lowerer, node.right(), symbols)
                 }
                 SyntaxKind::PropertyAssignment => escapes(lowerer, node.initializer(), symbols),
                 SyntaxKind::ShorthandPropertyAssignment => {
@@ -252,15 +251,20 @@ impl Lowerer<'_> {
             let local_alias = node.kind() == SyntaxKind::BinaryExpression
                 && node.left().kind() == SyntaxKind::Identifier
                 && {
-                let symbol = lowerer.symbol(node.left());
-                let declaration = (symbol != 0)
-                    .then(|| lowerer.checker.sym(source_frontend::prelude::SymbolId(symbol)).value_declaration)
-                    .filter(|declaration| !declaration.is_nil());
-                symbols.contains(&symbol)
-                    && declaration.is_some_and(|declaration| {
-                        declaration.pos() >= scope.pos() && declaration.end() <= scope.end()
-                    })
-            };
+                    let symbol = lowerer.symbol(node.left());
+                    let declaration = (symbol != 0)
+                        .then(|| {
+                            lowerer
+                                .checker
+                                .sym(source_frontend::prelude::SymbolId(symbol))
+                                .value_declaration
+                        })
+                        .filter(|declaration| !declaration.is_nil());
+                    symbols.contains(&symbol)
+                        && declaration.is_some_and(|declaration| {
+                            declaration.pos() >= scope.pos() && declaration.end() <= scope.end()
+                        })
+                };
             if node.kind() == SyntaxKind::BinaryExpression
                 && node.operator_token().kind() == SyntaxKind::EqualsToken
                 && !local_alias
@@ -591,7 +595,10 @@ impl Lowerer<'_> {
                 let checked = self.checker.ty(id);
                 if !generic
                     && checked.flags.intersects(TypeFlags::UNION)
-                    && checked.types().iter().all(|arm| self.checker.is_tuple_type(*arm))
+                    && checked
+                        .types()
+                        .iter()
+                        .all(|arm| self.checker.is_tuple_type(*arm))
                 {
                     params.push(Type::Array {
                         elem: Box::new(Type::Dyn),
@@ -843,8 +850,15 @@ impl Lowerer<'_> {
         if source.is_none() && std::env::var_os("SCRIPTC_TRACE_BINDINGS").is_some() {
             let info = self.checker.sym(source_frontend::prelude::SymbolId(symbol));
             eprintln!(
-                "scriptc: unlowered binding symbol={symbol} name={} flags={:?} declarations={:?} module={:?}",
+                "scriptc: unlowered binding symbol={symbol} name={} value_file={:?} flags={:?} declarations={:?} module={:?}",
                 info.name,
+                (!info.value_declaration.is_nil()).then(|| {
+                    source_file_info(source_frontend::prelude::get_source_file_of_node(
+                        info.value_declaration,
+                    ))
+                    .file_name
+                    .to_string()
+                }),
                 info.flags,
                 info.declarations
                     .iter()
@@ -1325,7 +1339,7 @@ impl Lowerer<'_> {
                 if is_async && matches!(**ret, Type::Dyn | Type::Void) =>
             {
                 Type::Func {
-                params: params.clone(),
+                    params: params.clone(),
                     ret: Box::new(Type::Promise {
                         inner: Box::new(Type::Dyn),
                     }),
@@ -2033,13 +2047,21 @@ impl Lowerer<'_> {
         if target.kind() == SyntaxKind::PropertyAccessExpression
             && target.question_dot_token().is_nil()
             && target.name().kind() == SyntaxKind::Identifier
-            && node.arguments().iter().all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+            && node
+                .arguments()
+                .iter()
+                .all(|argument| argument.kind() != SyntaxKind::SpreadElement)
             && match self.ty(target.expression()) {
                 Ok(Type::Union { union_id }) => {
                     let arms = &self.unions[union_id].arms;
-                    let primitive_methods = arms.iter().any(|arm| matches!(arm, Type::Array { .. }))
+                    let primitive_methods = arms
+                        .iter()
+                        .any(|arm| matches!(arm, Type::Array { .. }))
                         && arms.iter().all(|arm| {
-                            matches!(arm, Type::String | Type::Array { .. } | Type::Undefined | Type::Null)
+                            matches!(
+                                arm,
+                                Type::String | Type::Array { .. } | Type::Undefined | Type::Null
+                            )
                         });
                     // `string | object` in JavaScript (protobufjs's Field rule).
                     let mixed_string = parameter_abi::is_javascript(node)
@@ -2275,7 +2297,12 @@ impl Lowerer<'_> {
             // never reads `this` observes nothing of the namespace receiver.
             let receiver_free_export = symbol != 0 && {
                 let mut target = source_frontend::prelude::SymbolId(symbol);
-                if self.checker.sym(target).flags.intersects(SymbolFlags::ALIAS) {
+                if self
+                    .checker
+                    .sym(target)
+                    .flags
+                    .intersects(SymbolFlags::ALIAS)
+                {
                     target = self.checker.get_aliased_symbol(target);
                 }
                 let declaration = if target.0 == 0 {
@@ -2284,8 +2311,14 @@ impl Lowerer<'_> {
                     self.checker.sym(target).value_declaration
                 };
                 !declaration.is_nil()
-                    && declaration.kind() == SyntaxKind::FunctionDeclaration
-                    && !receivers::reads_this(declaration)
+                    && ((declaration.kind() == SyntaxKind::FunctionDeclaration
+                        && !receivers::reads_this(declaration))
+                        // `export const isJWK = (key) => ...` called as
+                        // `jwk.isJWK(key)` (jose): an arrow's `this` is
+                        // lexical, never the namespace receiver.
+                        || (declaration.kind() == SyntaxKind::VariableDeclaration
+                            && receivers::reference_node(declaration.initializer()).kind()
+                                == SyntaxKind::ArrowFunction))
             };
             let boundary = if (self.module_namespace(member.expression())
                 || self.namespace_value_type(source).is_some())
@@ -2353,7 +2386,10 @@ impl Lowerer<'_> {
         };
         if let Type::Union { union_id } = callee.ty()
             && checker_callable
-            && self.unions[union_id].arms.iter().any(|arm| matches!(arm, Type::Func { .. }))
+            && self.unions[union_id]
+                .arms
+                .iter()
+                .any(|arm| matches!(arm, Type::Func { .. }))
         {
             let functions = self.unions[union_id]
                 .arms
@@ -2648,9 +2684,12 @@ mod tests {
                         .unwrap();
                     let module = crate::frontend::lower(&input, work.path(), Some(&project), false)
                         .unwrap_or_else(|error| panic!("{entry}: {error}"));
-                    let rust = crate::emit::rust(&module).unwrap_or_else(|error| panic!("{entry}: {error}"));
+                    let rust = crate::emit::rust(&module)
+                        .unwrap_or_else(|error| panic!("{entry}: {error}"));
                     assert!(
-                        !rust.contains("erasing WeakMap requires a native property descriptor contract"),
+                        !rust.contains(
+                            "erasing WeakMap requires a native property descriptor contract"
+                        ),
                         "{entry}: dynamic WeakMap reads dispatch on the native handle"
                     );
                 }
@@ -2666,6 +2705,8 @@ impl Lowerer<'_> {
     /// without committing any lowering state).
     fn expression_type_is_dyn_receiver(&mut self, receiver: Node) -> bool {
         let mut probe = self.diagnostic_fork();
-        probe.expression(receiver).is_ok_and(|value| value.ty() == Type::Dyn)
+        probe
+            .expression(receiver)
+            .is_ok_and(|value| value.ty() == Type::Dyn)
     }
 }

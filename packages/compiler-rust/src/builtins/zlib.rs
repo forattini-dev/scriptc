@@ -122,13 +122,41 @@ pub(super) fn apis() -> Vec<Api> {
     // the constructor throws SC1031 when reached.
     entries.extend(
         [
-            ("createGzip", "zlib.createGzipRefused", "native_zlib_gzip_refused"),
-            ("createGunzip", "zlib.createGunzipRefused", "native_zlib_gunzip_refused"),
-            ("createUnzip", "zlib.createUnzipRefused", "native_zlib_unzip_refused"),
-            ("createBrotliCompress", "zlib.createBrotliCompressRefused", "native_zlib_brotli_compress_refused"),
-            ("createBrotliDecompress", "zlib.createBrotliDecompressRefused", "native_zlib_brotli_decompress_refused"),
-            ("createZstdCompress", "zlib.createZstdCompressRefused", "native_zlib_zstd_compress_refused"),
-            ("createZstdDecompress", "zlib.createZstdDecompressRefused", "native_zlib_zstd_decompress_refused"),
+            (
+                "createGzip",
+                "zlib.createGzipRefused",
+                "native_zlib_gzip_refused",
+            ),
+            (
+                "createGunzip",
+                "zlib.createGunzipRefused",
+                "native_zlib_gunzip_refused",
+            ),
+            (
+                "createUnzip",
+                "zlib.createUnzipRefused",
+                "native_zlib_unzip_refused",
+            ),
+            (
+                "createBrotliCompress",
+                "zlib.createBrotliCompressRefused",
+                "native_zlib_brotli_compress_refused",
+            ),
+            (
+                "createBrotliDecompress",
+                "zlib.createBrotliDecompressRefused",
+                "native_zlib_brotli_decompress_refused",
+            ),
+            (
+                "createZstdCompress",
+                "zlib.createZstdCompressRefused",
+                "native_zlib_zstd_compress_refused",
+            ),
+            (
+                "createZstdDecompress",
+                "zlib.createZstdDecompressRefused",
+                "native_zlib_zstd_decompress_refused",
+            ),
         ]
         .into_iter()
         .map(|(member, ir, helper)| {

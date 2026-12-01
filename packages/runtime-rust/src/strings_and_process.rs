@@ -31,6 +31,24 @@ pub fn string_concat(left: &JsString, right: &JsString) -> JsString {
     result.finish()
 }
 
+/// ECMAScript's legacy global `escape` (Annex B): `A-Z a-z 0-9 @*_+-./` stay,
+/// other UTF-16 units below 256 become `%XX`, the rest `%uXXXX` (uppercase hex).
+pub fn string_escape(value: &JsString) -> JsString {
+    let mut output = String::new();
+    for unit in value.encode_utf16() {
+        let keep = matches!(unit, 0x41..=0x5a | 0x61..=0x7a | 0x30..=0x39)
+            || matches!(unit, 0x40 | 0x2a | 0x5f | 0x2b | 0x2d | 0x2e | 0x2f);
+        if keep {
+            output.push(unit as u8 as char);
+        } else if unit < 256 {
+            output.push_str(&format!("%{unit:02X}"));
+        } else {
+            output.push_str(&format!("%u{unit:04X}"));
+        }
+    }
+    JsString::from(output.as_str())
+}
+
 /// ECMAScript's legacy global `unescape` decodes individual UTF-16 units;
 /// unlike decodeURIComponent it neither decodes UTF-8 nor rejects bad escapes.
 pub fn string_unescape(value: &JsString) -> JsString {
@@ -331,6 +349,20 @@ pub fn string_code_point_at_string(value: &JsString, index: f64) -> JsString {
     let start = index as usize;
     let end = advance_string_index(&units, start, true).min(units.len());
     string_from_utf16(&units[start..end])
+}
+
+/// The string's iteration elements (`[...value]`, `Array.from(value)`): one
+/// string per code point, with lone surrogates kept as single units.
+pub fn string_code_point_strings(value: &JsString) -> Vec<JsString> {
+    let units: Vec<u16> = value.encode_utf16().collect();
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    while start < units.len() {
+        let end = advance_string_index(&units, start, true).min(units.len());
+        pieces.push(string_from_utf16(&units[start..end]));
+        start = end;
+    }
+    pieces
 }
 
 pub fn string_char_at(value: &JsString, index: f64) -> JsString {
@@ -891,8 +923,20 @@ pub fn process_exit(code: f64) -> ! {
     process_exit_default()
 }
 
+thread_local! {
+    static PROCESS_EXIT_HOOK: std::cell::Cell<Option<fn()>> = const { std::cell::Cell::new(None) };
+}
+
+/// The generated `exit` event dispatcher, run by `process.exit()`.
+pub fn process_set_exit_hook(hook: fn()) {
+    PROCESS_EXIT_HOOK.with(|slot| slot.set(Some(hook)));
+}
+
 pub fn process_exit_default() -> ! {
     use std::io::Write;
+    if let Some(hook) = PROCESS_EXIT_HOOK.with(|slot| slot.take()) {
+        hook();
+    }
     process_exit_begin();
     #[cfg(feature = "island-v8")]
     {
@@ -1113,6 +1157,16 @@ const NODE_COMPAT_USER_AGENT: &str = "Node.js/24";
 
 pub fn process_versions_node() -> JsString {
     string(target_node_version())
+}
+
+/// `require('worker_threads').isMainThread`: native binaries run on their main thread.
+pub fn worker_is_main_thread() -> bool {
+    true
+}
+
+/// `require('worker_threads').threadId` on the main thread.
+pub fn worker_thread_id() -> f64 {
+    0.0
 }
 
 pub fn process_version() -> JsString {

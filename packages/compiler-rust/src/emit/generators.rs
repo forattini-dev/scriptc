@@ -411,6 +411,44 @@ fn normalize_body(
                 _ => {}
             }
         }
+        // `this.indentValue = yield* this.pushSpaces(false)` through an erased
+        // receiver (yaml's Lexer `$dynamic` methods) is a property-write call
+        // whose last operand suspends; earlier operands are plain reads, so
+        // hoisting the suspension keeps evaluation order.
+        if let Stmt::Expression {
+            expr:
+                Expr::Call { args, loc, .. }
+                | Expr::Intrinsic { args, loc, .. }
+                | Expr::LibCall { args, loc, .. },
+            ..
+        } = &mut stmt
+        {
+            fn plain(expr: &Expr) -> bool {
+                match expr {
+                    Expr::VarRef { .. }
+                    | Expr::StrLit { .. }
+                    | Expr::NumLit { .. }
+                    | Expr::BoolLit { .. }
+                    | Expr::UnitLit { .. } => true,
+                    Expr::DynFrom { value, .. } => plain(value),
+                    _ => false,
+                }
+            }
+            let loc = loc.clone();
+            if let Some(position) = args
+                .iter()
+                .position(|arg| projected_yield_star(arg).is_some())
+                && args[..position].iter().all(plain)
+                && !args[position + 1..].iter().any(contains_yield_expr)
+            {
+                prefix.extend(extract_suspension(
+                    &mut args[position],
+                    &loc,
+                    locals,
+                    next_local,
+                ));
+            }
+        }
         match &mut stmt {
             Stmt::FieldSet { value, loc, .. }
             | Stmt::RecordSet { value, loc, .. }
@@ -879,8 +917,22 @@ fn helper_parameters(active: &[String], function: &Function, module: &Emission<'
         .reads_receiver()
         .then_some(", native_this: NativeValue")
         .unwrap_or_default();
+    // Continuation helpers are `fn` items: a generator closure's captured
+    // cells (`log.push(...)` after `yield*`) are threaded through explicitly.
+    let captures = function
+        .captures
+        .iter()
+        .flatten()
+        .map(|capture| {
+            format!(
+                ", {}: runtime::Gc<NativeCell<{}>>",
+                capture.local_id,
+                rust_type(capture.r#type.clone(), module)
+            )
+        })
+        .collect::<String>();
     format!(
-        "{receiver}{}",
+        "{receiver}{captures}{}",
         active
             .iter()
             .map(|id| {
@@ -905,8 +957,14 @@ fn helper_arguments(active: &[String], function: &Function) -> String {
         .reads_receiver()
         .then_some(", native_this.clone()")
         .unwrap_or_default();
+    let captures = function
+        .captures
+        .iter()
+        .flatten()
+        .map(|capture| format!(", {}.clone()", capture.local_id))
+        .collect::<String>();
     format!(
-        "{receiver}{}",
+        "{receiver}{captures}{}",
         active
             .iter()
             .map(|id| format!(", {id}.clone()"))
@@ -1007,7 +1065,10 @@ fn yield_star_sequence(
     output.push_str(&format!(
         "let sc_step = runtime::generator_next(&sc_delegate, {resume_input});\nreturn {helper}(sc_generator, sc_delegate, sc_step{args});\n"
     ));
-    output.push_str("}\nruntime::GeneratorCommand::Return(value) => { let _ = runtime::generator_return(&sc_delegate, None); runtime::GeneratorStep::Returned(value) },\nruntime::GeneratorCommand::Throw(reason) => { let _ = runtime::generator_return(&sc_delegate, None); runtime::rethrow_caught(reason) },\n}\n});\n");
+    output.push_str("}\nruntime::GeneratorCommand::Return(value) => { let _ = runtime::generator_return(&sc_delegate, None); runtime::GeneratorStep::Returned(value) },\n");
+    output.push_str(&format!(
+        "runtime::GeneratorCommand::Throw(reason) => {{\nlet sc_step = runtime::generator_throw(&sc_delegate, reason);\nreturn {helper}(sc_generator, sc_delegate, sc_step{args});\n}}\n}}\n}});\n"
+    ));
     if function.is_async {
         output.push_str(&format!(
             "runtime::GeneratorStep::Yielded(runtime::AsyncGeneratorYield::Value({outer_yielded}))\n"
@@ -1182,7 +1243,9 @@ fn yield_star_push_sequence(
     } else {
         output.push_str("return runtime::GeneratorStep::Returned(value);");
     }
-    output.push_str("}\nruntime::GeneratorCommand::Throw(reason) => { let _ = runtime::generator_return(&sc_delegate, None); runtime::rethrow_caught(reason) },\n}\n});\n");
+    output.push_str(&format!(
+        "}}\nruntime::GeneratorCommand::Throw(reason) => {{\nlet sc_step = runtime::generator_throw(&sc_delegate, reason);\nreturn {helper}(sc_generator, sc_delegate, sc_step{args});\n}}\n}}\n}});\n"
+    ));
     if function.is_async {
         output.push_str(&format!("runtime::GeneratorStep::Yielded(runtime::AsyncGeneratorYield::Value({outer_yielded}))\n"));
     } else {
@@ -1325,7 +1388,9 @@ fn yield_star_if_sequence(
     } else {
         output.push_str("return runtime::GeneratorStep::Returned(value);");
     }
-    output.push_str("}\nruntime::GeneratorCommand::Throw(reason) => { let _ = runtime::generator_return(&sc_delegate, None); runtime::rethrow_caught(reason) },\n}\n});\n");
+    output.push_str(&format!(
+        "}}\nruntime::GeneratorCommand::Throw(reason) => {{\nlet sc_step = runtime::generator_throw(&sc_delegate, reason);\nreturn {helper}(sc_generator, sc_delegate, sc_step{args});\n}}\n}}\n}});\n"
+    ));
     if function.is_async {
         output.push_str(&format!("runtime::GeneratorStep::Yielded(runtime::AsyncGeneratorYield::Value({outer_yielded}))\n"));
     } else {

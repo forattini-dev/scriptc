@@ -159,8 +159,10 @@ impl ClassGraph {
             let class = self.definitions[index].node;
             !class.is_nil()
                 && class.members().into_iter().any(|member| {
-                    matches!(member.kind(), SyntaxKind::GetAccessor | SyntaxKind::SetAccessor)
-                        && member.name().text() == name
+                    matches!(
+                        member.kind(),
+                        SyntaxKind::GetAccessor | SyntaxKind::SetAccessor
+                    ) && member.name().text() == name
                 })
         })
     }
@@ -577,6 +579,12 @@ impl Lowerer<'_> {
             }
             visit(*file, &mut definitions);
             for (node, binding) in definitions {
+                // Class mixins evaluate to an SC1031 refusal; they own no layout.
+                if node.kind() == SyntaxKind::ClassExpression
+                    && self.parameter_heritage(node).is_some()
+                {
+                    continue;
+                }
                 let symbol = (node.kind() == SyntaxKind::ClassDeclaration
                     && !binding.is_nil()
                     && binding.kind() == SyntaxKind::Identifier)
@@ -1479,7 +1487,8 @@ impl Lowerer<'_> {
             // A loop variable over listed classes lays out on their common
             // ancestor; the iteration's class becomes the runtime parent.
             let heritage = self
-                .loop_class_heritage(expression)
+                .map_base_heritage(expression)
+                .or_else(|| self.loop_class_heritage(expression))
                 .or_else(|| self.class_symbol(expression))
                 .or_else(|| self.commonjs_wrapped_default_class(expression))
                 .or_else(|| self.effectful_heritage_class(expression))
@@ -1717,15 +1726,23 @@ impl Lowerer<'_> {
                             })
                     })
                     .flatten();
-                if key.kind() != SyntaxKind::Identifier
-                    || symbol_method.is_none()
-                    || !declaration.is_some_and(|declaration| {
-                        matches!(
-                            declaration.kind(),
-                            SyntaxKind::VariableDeclaration | SyntaxKind::BindingElement
-                        ) && declaration.end() <= node.pos()
-                            && get_source_file_of_node(declaration) == get_source_file_of_node(node)
-                    })
+                // `[Symbol.asyncIterator];` (jose's JWKSMultipleMatchingKeys):
+                // a well-known symbol is a stable key without a local const.
+                let well_known = key.kind() == SyntaxKind::PropertyAccessExpression
+                    && key.expression().kind() == SyntaxKind::Identifier
+                    && key.expression().text() == "Symbol"
+                    && symbol_method.is_some();
+                if !well_known
+                    && (key.kind() != SyntaxKind::Identifier
+                        || symbol_method.is_none()
+                        || !declaration.is_some_and(|declaration| {
+                            matches!(
+                                declaration.kind(),
+                                SyntaxKind::VariableDeclaration | SyntaxKind::BindingElement
+                            ) && declaration.end() <= node.pos()
+                                && get_source_file_of_node(declaration)
+                                    == get_source_file_of_node(node)
+                        }))
                 {
                     return Err(self.refuse(
                         member,
@@ -2554,7 +2571,11 @@ impl Lowerer<'_> {
                 }
                 // `this.field = new Class()` into an interface-typed field can
                 // happen in any instance member (lazy getters included).
-                fn assigned_class_instance(lowerer: &mut Lowerer<'_>, node: Node, name: &str) -> bool {
+                fn assigned_class_instance(
+                    lowerer: &mut Lowerer<'_>,
+                    node: Node,
+                    name: &str,
+                ) -> bool {
                     if node.is_nil()
                         || matches!(
                             node.kind(),
@@ -2950,64 +2971,63 @@ impl Lowerer<'_> {
     pub(super) fn codec_class(&mut self, name: &str) -> usize {
         let name = name.to_string();
         let ir_name = format!("native_builtin_{name}");
-        self
-                .classes
-                .definitions
-                .iter()
-                .position(|d| d.name == ir_name)
-                .unwrap_or_else(|| {
-                    let index = self.classes.definitions.len();
-                    self.classes.definitions.push(Definition {
-                        node: Node::NIL,
-                        name: ir_name.clone(),
+        self.classes
+            .definitions
+            .iter()
+            .position(|d| d.name == ir_name)
+            .unwrap_or_else(|| {
+                let index = self.classes.definitions.len();
+                self.classes.definitions.push(Definition {
+                    node: Node::NIL,
+                    name: ir_name.clone(),
+                    file: "<builtin>".into(),
+                    base: None,
+                    resolved: true,
+                    resolving: false,
+                    signature: None,
+                    token: None,
+                    captures: Vec::new(),
+                });
+                self.classes.layouts.push(Some(ir::Class {
+                    name: ir_name,
+                    js_name: name.clone(),
+                    runtime: false,
+                    base: None,
+                    fields: if name == "TextDecoder" {
+                        vec![
+                            ir::Field {
+                                name: codecs::TEXT_DECODER_FATAL.into(),
+                                r#type: Type::Dyn,
+                            },
+                            ir::Field {
+                                name: codecs::TEXT_DECODER_HANDLE.into(),
+                                r#type: Type::Dyn,
+                            },
+                            ir::Field {
+                                name: codecs::TEXT_DECODER_ENCODING.into(),
+                                r#type: Type::Dyn,
+                            },
+                        ]
+                    } else {
+                        vec![]
+                    },
+                    captures: vec![],
+                    methods: vec![],
+                    symbol_methods: vec![],
+                    symbol_brand: None,
+                    method_names: if name == "TextEncoder" {
+                        vec!["encode".into(), "encodeInto".into()]
+                    } else {
+                        vec!["decode".into()]
+                    },
+                    loc: Loc {
                         file: "<builtin>".into(),
-                        base: None,
-                        resolved: true,
-                        resolving: false,
-                        signature: None,
-                        token: None,
-                        captures: Vec::new(),
-                    });
-                    self.classes.layouts.push(Some(ir::Class {
-                        name: ir_name,
-                        js_name: name.clone(),
-                        runtime: false,
-                        base: None,
-                        fields: if name == "TextDecoder" {
-                            vec![
-                                ir::Field {
-                                    name: codecs::TEXT_DECODER_FATAL.into(),
-                                    r#type: Type::Dyn,
-                                },
-                                ir::Field {
-                                    name: codecs::TEXT_DECODER_HANDLE.into(),
-                                    r#type: Type::Dyn,
-                                },
-                                ir::Field {
-                                    name: codecs::TEXT_DECODER_ENCODING.into(),
-                                    r#type: Type::Dyn,
-                                },
-                            ]
-                        } else {
-                            vec![]
-                        },
-                        captures: vec![],
-                        methods: vec![],
-                        symbol_methods: vec![],
-                        symbol_brand: None,
-                        method_names: if name == "TextEncoder" {
-                            vec!["encode".into(), "encodeInto".into()]
-                        } else {
-                            vec!["decode".into()]
-                        },
-                        loc: Loc {
-                            file: "<builtin>".into(),
-                            start: 0,
-                            end: 0,
-                        },
-                    }));
-                    index
-                })
+                        start: 0,
+                        end: 0,
+                    },
+                }));
+                index
+            })
     }
 
     /// An interface that a class `implements` can hold that class's
@@ -3057,8 +3077,9 @@ impl Lowerer<'_> {
                         && data.declarations.iter().all(|declaration| {
                             !declaration.is_nil()
                                 && declaration.kind() == SyntaxKind::InterfaceDeclaration
-                                && source_frontend::frontend::bundled::bundled_lib_name(
-                                    &source_file_info(get_source_file_of_node(*declaration)).file_name,
+                                && crate::project::standard_lib_name(
+                                    &source_file_info(get_source_file_of_node(*declaration))
+                                        .file_name,
                                 )
                                 .is_none()
                         });
@@ -3123,7 +3144,11 @@ impl Lowerer<'_> {
             .records
             .iter()
             .flat_map(|record| record.fields.iter().map(|field| field.r#type.clone()))
-            .chain(self.unions.iter().flat_map(|union| union.arms.iter().cloned()))
+            .chain(
+                self.unions
+                    .iter()
+                    .flat_map(|union| union.arms.iter().cloned()),
+            )
             .collect::<Vec<_>>();
         let mut seen = HashSet::new();
         while let Some(ty) = stack.pop() {
@@ -3226,6 +3251,7 @@ mod brand;
 mod constructors;
 mod dom_events;
 mod event_emitters;
+mod map_bases;
 mod methods;
 mod node_console;
 mod node_http_agents;

@@ -143,7 +143,7 @@ impl Lowerer<'_> {
             && !symbol.declarations.is_empty()
             && symbol.declarations.iter().all(|decl| {
                 decl.kind() == SyntaxKind::InterfaceDeclaration
-                    && source_frontend::frontend::bundled::bundled_lib_name(
+                    && crate::project::standard_lib_name(
                         &source_file_info(source_frontend::prelude::get_source_file_of_node(*decl))
                             .file_name,
                     )

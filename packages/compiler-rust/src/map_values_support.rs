@@ -120,6 +120,9 @@ fn native_readable_stream_new(source: NativeValue) -> NativeValue {
     NativeValue::WebBytesStream(stream)
 }
 fn native_value_method(recv: NativeValue, method: &str) -> NativeValue {
+    if native_map_subclass_storage(&recv, method).is_some() {
+        return recv;
+    }
     if native_dom_event_method(&recv, method) || native_emitter_method(&recv, method) {
         return recv;
     }
@@ -152,7 +155,7 @@ fn native_value_method(recv: NativeValue, method: &str) -> NativeValue {
     if method == "destroy" && native_value_is_stream(&recv) {
         return recv;
     }
-    if native_value_is_typed_map(&recv) && matches!(method, "get" | "set" | "has" | "delete" | "clear") {
+    if native_value_is_typed_map(&recv) && matches!(method, "get" | "set" | "has" | "delete" | "clear" | "keys" | "values" | "entries" | "forEach") {
         return recv;
     }
     if native_object_prototype_query(&recv, method) {
@@ -246,7 +249,7 @@ fn native_value_method(recv: NativeValue, method: &str) -> NativeValue {
         return recv;
     }
     if matches!(&recv, NativeValue::Map(_))
-        && matches!(method, "get" | "set" | "has" | "delete" | "clear")
+        && matches!(method, "get" | "set" | "has" | "delete" | "clear" | "keys" | "values" | "entries" | "forEach")
     {
         recv
     } else {
@@ -260,6 +263,30 @@ fn native_value_invoke(
     args: Vec<NativeValue>,
     name: &str,
 ) -> NativeValue {
+    // `groups.get(key)` on an erased Map subclass instance: the Map member
+    // runs on the backing Map; `set` still returns the instance.
+    if let Some(map) = native_map_subclass_storage(&recv, method) {
+        if method == "forEach" {
+            return native_map_for_each(&NativeValue::Map(map), recv, args);
+        }
+        let inner = NativeValue::Map(map);
+        let inner_holder = native_value_method(inner.clone(), method);
+        let result = native_value_invoke(inner_holder, inner, method, args, name);
+        return if method == "set" { recv } else { result };
+    }
+    // keys/values/entries/forEach on any erased Map representation.
+    if matches!(method, "keys" | "values" | "entries" | "forEach")
+        && let Some(cursor) = native_map_cursor(&recv)
+    {
+        if method == "forEach" {
+            return native_map_for_each(&recv, recv.clone(), args);
+        }
+        return NativeValue::MapValuesIterator(runtime::Gc::new(NativeMapValuesIterator {
+            cursor: Some(cursor),
+            owner: Some(recv),
+            kind: match method { "keys" => 1, "entries" => 2, _ => 0 },
+        }));
+    }
     if let Some(value) = native_dom_event_invoke(&recv, method) {
         return value;
     }
@@ -584,6 +611,7 @@ fn native_value_invoke(
                 js_map_clear(&map);
                 NativeValue::Undefined
             }
+
             _ => runtime::throw_type_error(format!(
                 "scriptc: native Map method {} is not supported yet",
                 method
@@ -609,4 +637,26 @@ fn native_object_prototype_target(recv: &NativeValue) -> NativeValue {
         NativeValue::BufferConstructor(store) => NativeValue::Object(store.clone()),
         other => other.clone(),
     }
+}
+
+/// `Map.prototype.forEach` over a live dynamic Map: entries added during the
+/// walk are visited and the owner (a Map subclass instance when delegated) is
+/// the third callback argument.
+fn native_map_for_each(map: &NativeValue, owner: NativeValue, args: Vec<NativeValue>) -> NativeValue {
+    let mut args = args.into_iter();
+    let callback = args.next().unwrap_or(NativeValue::Undefined);
+    let this_arg = args.next().unwrap_or(NativeValue::Undefined);
+    if !native_value_is_function(&callback) {
+        runtime::throw_type_error(format!("{} is not a function", native_value_inspect(callback)));
+    }
+    let cursor = native_map_cursor(map).expect("Map.forEach receiver is a Map");
+    loop {
+        let index = cursor.index.get();
+        let Some((key, value)) = native_map_entry_at(map, index) else {
+            break;
+        };
+        cursor.index.set(index + 1);
+        native_value_call_with_this(callback.clone(), this_arg.clone(), vec![value, key, owner.clone()], "Map.forEach");
+    }
+    NativeValue::Undefined
 }

@@ -427,8 +427,8 @@ impl Lowerer<'_> {
                 "Uint16Array" => "u16",
                 "Uint32Array" => "u32",
                 "Int32Array" => "i32",
-                    "Int8Array" => "i8",
-                    "Int16Array" => "i16",
+                "Int8Array" => "i8",
+                "Int16Array" => "i16",
                 _ => "u8",
             }
             .into(),
@@ -777,6 +777,13 @@ impl Lowerer<'_> {
                 });
             }
         }
+        if index.ty() == Type::Symbol {
+            // `bytes[Symbol.toStringTag]`: a symbol key names a TypedArray
+            // prototype property, not an element.
+            let receiver = self.coerce(receiver, Type::Dyn, node)?;
+            let key = self.coerce(index, Type::Dyn, node.argument_expression())?;
+            return Ok(self.dynamic_get(node, receiver, key));
+        }
         let index = self.bytes_numeric_index(node, index)?;
         let result = self.intern_union(vec![Type::F64, Type::Undefined]).unwrap();
         let mut helper = helpers::Helper::new(
@@ -1057,9 +1064,11 @@ impl Lowerer<'_> {
         !declarations.is_empty()
             && declarations.iter().all(|declaration| {
                 !declaration.is_nil()
-                    && source_file_info(source_frontend::prelude::get_source_file_of_node(*declaration))
-                        .file_name
-                        .ends_with(".d.ts")
+                    && source_file_info(source_frontend::prelude::get_source_file_of_node(
+                        *declaration,
+                    ))
+                    .file_name
+                    .ends_with(".d.ts")
             })
     }
     pub(super) fn codec_get(&mut self, node: Node) -> Result<Option<Expr>, String> {
@@ -1498,33 +1507,35 @@ impl Lowerer<'_> {
                 "readUInt8" | "readUint8" | "readUInt16BE" | "readUint16BE" | "readUInt32BE"
                 | "readUint32BE"
                     if args.len() <= 1 =>
-                (
-                    "readUIntBE",
-                    Type::F64,
-                    vec![
-                        match args.first() {
-                            Some(offset) => self.expected_expression(*offset, Type::F64)?,
-                            None => Expr::NumLit {
-                                value: 0.0,
+                {
+                    (
+                        "readUIntBE",
+                        Type::F64,
+                        vec![
+                            match args.first() {
+                                Some(offset) => self.expected_expression(*offset, Type::F64)?,
+                                None => Expr::NumLit {
+                                    value: 0.0,
+                                    spelling: None,
+                                    r#type: Type::F64,
+                                    loc: self.loc(node),
+                                },
+                            },
+                            Expr::NumLit {
+                                value: if method.contains("32") {
+                                    4.0
+                                } else if method.contains("16") {
+                                    2.0
+                                } else {
+                                    1.0
+                                },
                                 spelling: None,
                                 r#type: Type::F64,
                                 loc: self.loc(node),
                             },
-                        },
-                        Expr::NumLit {
-                            value: if method.contains("32") {
-                                4.0
-                            } else if method.contains("16") {
-                                2.0
-                            } else {
-                                1.0
-                            },
-                            spelling: None,
-                            r#type: Type::F64,
-                            loc: self.loc(node),
-                        },
-                    ],
-                ),
+                        ],
+                    )
+                }
                 "readUIntBE" if args.len() == 2 => (
                     "readUIntBE",
                     Type::F64,
@@ -1553,34 +1564,36 @@ impl Lowerer<'_> {
                 "writeUInt8" | "writeUint8" | "writeUInt16BE" | "writeUint16BE"
                 | "writeUInt32BE" | "writeUint32BE"
                     if (1..=2).contains(&args.len()) =>
-                (
-                    "writeUIntBE",
-                    Type::F64,
-                    vec![
-                        self.expected_expression(args[0], Type::F64)?,
-                        match args.get(1) {
-                            Some(offset) => self.expected_expression(*offset, Type::F64)?,
-                            None => Expr::NumLit {
-                                value: 0.0,
+                {
+                    (
+                        "writeUIntBE",
+                        Type::F64,
+                        vec![
+                            self.expected_expression(args[0], Type::F64)?,
+                            match args.get(1) {
+                                Some(offset) => self.expected_expression(*offset, Type::F64)?,
+                                None => Expr::NumLit {
+                                    value: 0.0,
+                                    spelling: None,
+                                    r#type: Type::F64,
+                                    loc: self.loc(node),
+                                },
+                            },
+                            Expr::NumLit {
+                                value: if method.contains("32") {
+                                    4.0
+                                } else if method.contains("16") {
+                                    2.0
+                                } else {
+                                    1.0
+                                },
                                 spelling: None,
                                 r#type: Type::F64,
                                 loc: self.loc(node),
                             },
-                        },
-                        Expr::NumLit {
-                            value: if method.contains("32") {
-                                4.0
-                            } else if method.contains("16") {
-                                2.0
-                            } else {
-                                1.0
-                            },
-                            spelling: None,
-                            r#type: Type::F64,
-                            loc: self.loc(node),
-                        },
-                    ],
-                ),
+                        ],
+                    )
+                }
                 // `iv.writeBigUInt64BE(BigInt(mediaSequence), 8)` (Recker's HLS
                 // AES-128 IV): BigInt 64-bit writes and reads; an omitted
                 // offset is 0.
@@ -1648,7 +1661,9 @@ impl Lowerer<'_> {
                 | "base64Write" | "base64urlWrite"
                     if ty == Type::bytes()
                         && (1..=3).contains(&args.len())
-                        && args.iter().all(|arg| arg.kind() != SyntaxKind::SpreadElement) =>
+                        && args
+                            .iter()
+                            .all(|arg| arg.kind() != SyntaxKind::SpreadElement) =>
                 {
                     let mut values = args
                         .iter()

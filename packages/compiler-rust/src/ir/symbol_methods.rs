@@ -6,6 +6,9 @@ pub enum SymbolMethodKey {
     Iterator,
     AsyncIterator,
     ToStringTag,
+    /// `[Symbol.dispose]()` (the ACP SDK's disposable registrations).
+    Dispose,
+    AsyncDispose,
     InspectCustom,
     /// A unique, immutable source binding. The frontend evaluates the binding
     /// at class definition and never erases this prototype surface.
@@ -24,6 +27,8 @@ impl SymbolMethodKey {
             "iterator" => Some(Self::Iterator),
             "asyncIterator" => Some(Self::AsyncIterator),
             "toStringTag" => Some(Self::ToStringTag),
+            "dispose" => Some(Self::Dispose),
+            "asyncDispose" => Some(Self::AsyncDispose),
             _ => None,
         }
     }
@@ -32,6 +37,8 @@ impl SymbolMethodKey {
             Self::Iterator => "iterator".into(),
             Self::AsyncIterator => "asyncIterator".into(),
             Self::ToStringTag => "toStringTag".into(),
+            Self::Dispose => "dispose".into(),
+            Self::AsyncDispose => "asyncDispose".into(),
             Self::InspectCustom => "inspectCustom".into(),
             Self::Unique(id) => format!("unique:{id}"),
         }

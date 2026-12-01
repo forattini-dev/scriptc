@@ -284,6 +284,15 @@ pub fn throw_type_error_code(message: String, code: &str) -> ! {
 }
 
 pub fn throw_type_error(message: String) -> ! {
+    // Diagnostic aid: `SCRIPTC_TRACE_THROW=1` prints where a native TypeError
+    // was raised (generated function names identify the source construct).
+    if std::env::var_os("SCRIPTC_TRACE_THROW").is_some() {
+        eprintln!(
+            "scriptc: TypeError {message}
+{}",
+            std::backtrace::Backtrace::force_capture()
+        );
+    }
     throw_value(JsError {
         identity: Rc::new(()),
         name: "TypeError".to_owned(),

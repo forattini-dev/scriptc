@@ -26,7 +26,10 @@ mod tests {
                         Ok(module) if expected == "erasing WeakMap" => {
                             let rust = crate::emit::rust(&module)
                                 .unwrap_or_else(|error| panic!("{name}: {error}"));
-                            assert!(!rust.contains(expected), "{name}: WeakMap reads dispatch natively");
+                            assert!(
+                                !rust.contains(expected),
+                                "{name}: WeakMap reads dispatch natively"
+                            );
                         }
                         Ok(_) => panic!("{name}: unsupported dynamic payload was accepted"),
                         Err(error) => assert!(error.contains(expected), "{name}: {error}"),
@@ -131,7 +134,12 @@ impl Lowerer<'_> {
     /// after dependency evaluation; mutable exports remain live and therefore
     /// cannot be represented by this snapshot.
     pub(super) fn namespace_index_snapshot(&mut self, node: Node) -> Result<Option<Expr>, String> {
-        if node.kind() != SyntaxKind::Identifier {
+        // `core.regexes` (zod's `export * as regexes` re-export) reaches a
+        // nested namespace through a property access.
+        if !matches!(
+            node.kind(),
+            SyntaxKind::Identifier | SyntaxKind::PropertyAccessExpression
+        ) {
             return Ok(None);
         }
         let source_type = self.checker.get_type_at_location(node);
@@ -217,7 +225,11 @@ impl Lowerer<'_> {
     /// compiled TypeScript enum pattern `export var E; (function (E) {..})(E
     /// || (E = {}))`) holds its final value once that module has evaluated,
     /// which is when importers observe the namespace.
-    fn module_evaluation_binding(&mut self, declaration: Node, symbol: source_frontend::prelude::SymbolId) -> bool {
+    fn module_evaluation_binding(
+        &mut self,
+        declaration: Node,
+        symbol: source_frontend::prelude::SymbolId,
+    ) -> bool {
         let name = declaration.name();
         if name.is_nil() || name.kind() != SyntaxKind::Identifier {
             return false;
@@ -251,7 +263,11 @@ impl Lowerer<'_> {
                 if written {
                     let mut target = self.checker.get_symbol_at_location(node, false);
                     if target.0 != 0
-                        && self.checker.sym(target).flags.intersects(SymbolFlags::ALIAS)
+                        && self
+                            .checker
+                            .sym(target)
+                            .flags
+                            .intersects(SymbolFlags::ALIAS)
                     {
                         target = self.checker.get_aliased_symbol(target);
                     }
@@ -924,7 +940,10 @@ impl Lowerer<'_> {
             Some((_, global)) => global.clone(),
             None => {
                 let global = ir::Global {
-                    id: format!("%g.namespace.erased.{}", self.namespace_values.snapshots.len()),
+                    id: format!(
+                        "%g.namespace.erased.{}",
+                        self.namespace_values.snapshots.len()
+                    ),
                     name: "namespace snapshot".into(),
                     r#type: Type::Dyn,
                     mutable: true,
@@ -968,24 +987,26 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn namespace_prelude(&self) -> Vec<Stmt> {
-        let erased = self.namespace_values.snapshots.iter().map(|(_, global)| Stmt::Assign {
-            local_id: global.id.clone(),
-            initializes_global: true,
-            value: Expr::DynFrom {
-                value: Box::new(Expr::UnitLit {
-                    unit: "undefined",
-                    r#type: Type::Undefined,
-                    loc: global.loc.clone(),
-                }),
-                r#type: Type::Dyn,
-                loc: global.loc.clone(),
-            },
-            loc: global.loc.clone(),
-        });
-        erased.chain(self.namespace_values
-            .slots
+        let erased = self
+            .namespace_values
+            .snapshots
             .iter()
-            .map(|slot| {
+            .map(|(_, global)| Stmt::Assign {
+                local_id: global.id.clone(),
+                initializes_global: true,
+                value: Expr::DynFrom {
+                    value: Box::new(Expr::UnitLit {
+                        unit: "undefined",
+                        r#type: Type::Undefined,
+                        loc: global.loc.clone(),
+                    }),
+                    r#type: Type::Dyn,
+                    loc: global.loc.clone(),
+                },
+                loc: global.loc.clone(),
+            });
+        erased
+            .chain(self.namespace_values.slots.iter().map(|slot| {
                 let Type::Object { class_name } = &slot.r#type else {
                     unreachable!()
                 };

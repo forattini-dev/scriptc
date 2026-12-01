@@ -63,7 +63,7 @@ impl Lowerer<'_> {
             match symbol.name.as_ref() {
                 "globalThis" => true,
                 "Window" => symbol.declarations.iter().any(|declaration| {
-                    source_frontend::frontend::bundled::bundled_lib_name(
+                    crate::project::standard_lib_name(
                         &source_file_info(source_frontend::prelude::get_source_file_of_node(
                             *declaration,
                         ))
@@ -75,7 +75,11 @@ impl Lowerer<'_> {
             }
         };
         global(id)
-            || (self.checker.ty(id).flags.intersects(TypeFlags::INTERSECTION)
+            || (self
+                .checker
+                .ty(id)
+                .flags
+                .intersects(TypeFlags::INTERSECTION)
                 && self.checker.ty(id).types().iter().copied().any(global))
     }
 
@@ -96,7 +100,7 @@ impl Lowerer<'_> {
         symbol.name.as_ref() == "Object"
             && symbol.declarations.iter().any(|decl| {
                 decl.kind() == SyntaxKind::InterfaceDeclaration
-                    && source_frontend::frontend::bundled::bundled_lib_name(
+                    && crate::project::standard_lib_name(
                         &source_file_info(source_frontend::prelude::get_source_file_of_node(*decl))
                             .file_name,
                     ) == Some("lib.es5.d.ts")
@@ -128,7 +132,7 @@ impl Lowerer<'_> {
                 if info.name.as_ref() == "IArguments"
                     && info.declarations.iter().all(|declaration| {
                         !declaration.is_nil()
-                            && source_frontend::frontend::bundled::bundled_lib_name(
+                            && crate::project::standard_lib_name(
                                 &source_file_info(get_source_file_of_node(*declaration)).file_name,
                             )
                             .is_some()
@@ -137,6 +141,22 @@ impl Lowerer<'_> {
                     return Some(Type::Array {
                         elem: Box::new(Type::Dyn),
                     });
+                }
+                // lib.es2021's WeakRef / FinalizationRegistry instances are
+                // native weak values, never records of their method surface
+                // (thread-stream keeps `new FinalizationRegistry(...)` in a
+                // slot shared with its FakeFinalizationRegistry fallback).
+                if matches!(info.name.as_ref(), "WeakRef" | "FinalizationRegistry")
+                    && !info.declarations.is_empty()
+                    && info.declarations.iter().all(|declaration| {
+                        !declaration.is_nil()
+                            && crate::project::standard_lib_name(
+                                &source_file_info(get_source_file_of_node(*declaration)).file_name,
+                            )
+                            .is_some()
+                    })
+                {
+                    return Some(Type::Dyn);
                 }
             }
         }
@@ -213,7 +233,11 @@ impl Lowerer<'_> {
         {
             let symbol = self.checker.ty(id).symbol();
             if symbol.0 != 0
-                && self.checker.sym(symbol).flags.intersects(SymbolFlags::INTERFACE)
+                && self
+                    .checker
+                    .sym(symbol)
+                    .flags
+                    .intersects(SymbolFlags::INTERFACE)
                 && !self.data_types.is_empty()
             {
                 let declared = self.checker.get_declared_type_of_symbol(symbol);
@@ -477,7 +501,10 @@ impl Lowerer<'_> {
     fn ambient_class_constructor_type(&mut self, id: TypeId) -> bool {
         let (object, symbol) = {
             let checked = self.checker.ty(id);
-            (checked.flags.intersects(TypeFlags::OBJECT), checked.symbol())
+            (
+                checked.flags.intersects(TypeFlags::OBJECT),
+                checked.symbol(),
+            )
         };
         if !object
             || self
@@ -504,7 +531,7 @@ impl Lowerer<'_> {
             }
             let file = source_file_info(get_source_file_of_node(*declaration));
             is_declaration(&file.file_name)
-                && source_frontend::frontend::bundled::bundled_lib_name(&file.file_name).is_none()
+                && crate::project::standard_lib_name(&file.file_name).is_none()
         })
     }
     fn owning_rest_call(&mut self, node: Node) -> bool {
@@ -751,7 +778,8 @@ impl Lowerer<'_> {
         if owner.kind() != SyntaxKind::VariableDeclaration
             || !owner.type_().is_nil()
             || owner.name().kind() != SyntaxKind::Identifier
-            || primitives::primitive_source(owner.initializer()) != primitives::primitive_source(assertion)
+            || primitives::primitive_source(owner.initializer())
+                != primitives::primitive_source(assertion)
         {
             return false;
         }
@@ -759,7 +787,11 @@ impl Lowerer<'_> {
             return false;
         }
         let asserted = self.checker.get_type_at_location(assertion);
-        if !self.checker.ty(asserted).flags.intersects(TypeFlags::OBJECT)
+        if !self
+            .checker
+            .ty(asserted)
+            .flags
+            .intersects(TypeFlags::OBJECT)
             || self.checker.is_array_type(asserted)
             || self.checker.is_tuple_type(asserted)
             || !self
@@ -771,9 +803,12 @@ impl Lowerer<'_> {
         }
         let properties = self.checker.get_properties_of_type(asserted).to_vec();
         !properties.is_empty()
-            && properties
-                .iter()
-                .all(|property| self.checker.sym(*property).flags.intersects(SymbolFlags::OPTIONAL))
+            && properties.iter().all(|property| {
+                self.checker
+                    .sym(*property)
+                    .flags
+                    .intersects(SymbolFlags::OPTIONAL)
+            })
     }
 
     /// `Set`, `Map`, `Uint8Array`...: an identifier bound only by declaration
@@ -791,7 +826,9 @@ impl Lowerer<'_> {
         !declarations.is_empty()
             && declarations.iter().all(|declaration| {
                 !declaration.is_nil()
-                    && is_declaration(&source_file_info(get_source_file_of_node(*declaration)).file_name)
+                    && is_declaration(
+                        &source_file_info(get_source_file_of_node(*declaration)).file_name,
+                    )
             })
     }
 
@@ -887,7 +924,12 @@ impl Lowerer<'_> {
                 _ => None,
             }
         }
-        fn visit(lowerer: &mut Lowerer<'_>, node: Node, symbol: u32, classes: &mut HashSet<String>) {
+        fn visit(
+            lowerer: &mut Lowerer<'_>,
+            node: Node,
+            symbol: u32,
+            classes: &mut HashSet<String>,
+        ) {
             if node.is_nil() {
                 return;
             }
@@ -921,6 +963,26 @@ impl Lowerer<'_> {
     pub(super) fn storage_type(&mut self, node: Node) -> Result<Type, String> {
         if node.parent().kind() == SyntaxKind::VariableDeclaration
             && self.empty_object_dictionary(node.parent())
+        {
+            return Ok(Type::Dyn);
+        }
+        // `const child = spawn(cmd, args, opts)` where JavaScript widened
+        // `opts.stdio` to `string[]` and no declared overload matches: the
+        // call still produces the native child process.
+        if node.parent().kind() == SyntaxKind::VariableDeclaration
+            && parameter_abi::is_javascript(node.parent())
+            && {
+                let source = primitives::primitive_source(node.parent().initializer());
+                !source.is_nil()
+                    && source.kind() == SyntaxKind::CallExpression
+                    && self.child_spawn_origin(source.expression())
+            }
+        {
+            return Ok(Type::Child);
+        }
+        // `const entries = stack.slice(2)` after `Array.isArray(stack)`.
+        if node.parent().kind() == SyntaxKind::VariableDeclaration
+            && self.intersection_receiver_call(node.parent().initializer())
         {
             return Ok(Type::Dyn);
         }
@@ -1212,7 +1274,9 @@ impl Lowerer<'_> {
         }
         // Names bound by a JavaScript options pattern whose JSDoc shape a
         // caller contradicts receive the caller's values unchanged.
-        if node.parent().kind() == SyntaxKind::BindingElement && !self.js_dynamic_patterns.is_empty() {
+        if node.parent().kind() == SyntaxKind::BindingElement
+            && !self.js_dynamic_patterns.is_empty()
+        {
             let mut owner = node.parent();
             while matches!(
                 owner.kind(),

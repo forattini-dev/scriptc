@@ -116,6 +116,7 @@ pub fn child_exec_file_options(
         &options.cwd,
         options.windows_hide,
         false,
+        false,
     );
     let capture = Rc::new(RefCell::new(ExecFileCapture {
         stdout: Vec::new(),

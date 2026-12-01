@@ -141,7 +141,7 @@ impl Lowerer<'_> {
         let target_value = if target.kind() == SyntaxKind::ObjectLiteralExpression {
             self.dynamic_literal(*target)?
         } else {
-            self.expression(*target)?
+            self.expected_expression(*target, Type::Dyn)?
         };
         let target_value = self.coerce(target_value, Type::Dyn, *target)?;
         let handler_value = if handler.kind() == SyntaxKind::ObjectLiteralExpression {

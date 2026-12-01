@@ -119,9 +119,11 @@ impl Lowerer<'_> {
             .clone();
         declarations.iter().all(|declaration| {
             !declaration.is_nil()
-                && source_file_info(source_frontend::prelude::get_source_file_of_node(*declaration))
-                    .file_name
-                    .ends_with(".d.ts")
+                && source_file_info(source_frontend::prelude::get_source_file_of_node(
+                    *declaration,
+                ))
+                .file_name
+                .ends_with(".d.ts")
         })
     }
 
@@ -171,9 +173,11 @@ impl Lowerer<'_> {
             !declarations.is_empty()
                 && declarations.iter().all(|declaration| {
                     !declaration.is_nil() && {
-                        let file = source_file_info(source_frontend::prelude::get_source_file_of_node(*declaration))
-                            .file_name
-                            .to_string();
+                        let file = source_file_info(
+                            source_frontend::prelude::get_source_file_of_node(*declaration),
+                        )
+                        .file_name
+                        .to_string();
                         let base = file.rsplit('/').next().unwrap_or(&file).to_string();
                         base.starts_with("lib.dom") || base.starts_with("lib.webworker")
                     }
@@ -281,7 +285,7 @@ impl Lowerer<'_> {
             && info.declarations.iter().any(|declaration| {
                 !declaration.is_nil()
                     && declaration.kind() == SyntaxKind::VariableDeclaration
-                    && source_frontend::frontend::bundled::bundled_lib_name(
+                    && crate::project::standard_lib_name(
                         &source_file_info(source_frontend::prelude::get_source_file_of_node(
                             *declaration,
                         ))
@@ -416,7 +420,7 @@ impl Lowerer<'_> {
                     *declaration,
                 ));
                 let path = &info.file_name;
-                source_frontend::frontend::bundled::bundled_lib_name(&path).is_some()
+                crate::project::standard_lib_name(&path).is_some()
                     || path.contains("/@types/node/")
                     || path.contains("/bun-types/")
             })
@@ -483,7 +487,7 @@ impl Lowerer<'_> {
         (!symbol.declarations.is_empty()
             && symbol.declarations.iter().all(|decl| {
                 decl.kind() == SyntaxKind::InterfaceDeclaration
-                    && source_frontend::frontend::bundled::bundled_lib_name(
+                    && crate::project::standard_lib_name(
                         &source_file_info(source_frontend::prelude::get_source_file_of_node(*decl))
                             .file_name,
                     )
@@ -549,7 +553,11 @@ impl Lowerer<'_> {
                 && parameters::arguments_reference(function).is_none()
             {
                 let value = self.expression(function)?;
-                if let Type::Func { params, ret, rest: false } = value.ty()
+                if let Type::Func {
+                    params,
+                    ret,
+                    rest: false,
+                } = value.ty()
                     && params.is_empty()
                 {
                     return Ok(Some(Expr::CallValue {
@@ -602,6 +610,59 @@ impl Lowerer<'_> {
                 }),
                 r#type: Type::Dyn,
                 loc,
+            }));
+        }
+        // `escape(input[i])` (fast-uri's path normalizer): the Annex B global.
+        if callee.kind() == SyntaxKind::Identifier
+            && callee.text() == "escape"
+            && {
+                let symbol = self.symbol(callee);
+                self.primitive_symbol(symbol, "escape", None)
+            }
+            && node
+                .arguments()
+                .iter()
+                .all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+        {
+            let mut statements = Vec::new();
+            let mut first = None;
+            for argument in node.arguments() {
+                let value = self.expression(argument)?;
+                let value = self.coerce(value, Type::Dyn, argument)?;
+                let value = self.update_temp(value, &mut statements, argument);
+                if first.is_none() {
+                    first = Some(value);
+                }
+            }
+            let first = match first {
+                Some(value) => value,
+                None => self.coerce(
+                    Expr::UnitLit {
+                        unit: "undefined",
+                        r#type: Type::Undefined,
+                        loc: self.loc(node),
+                    },
+                    Type::Dyn,
+                    node,
+                )?,
+            };
+            self.ensure_exception_classes(node)?;
+            let text = Expr::ToString {
+                operand: Box::new(first),
+                r#type: Type::String,
+                loc: self.loc(node),
+            };
+            return Ok(Some(Expr::Sequence {
+                stmts: statements,
+                result: Box::new(Expr::StringIntrinsic {
+                    method: "escape".into(),
+                    receiver: Box::new(text),
+                    args: vec![],
+                    r#type: Type::String,
+                    loc: self.loc(node),
+                }),
+                r#type: Type::String,
+                loc: self.loc(node),
             }));
         }
         if callee.kind() == SyntaxKind::Identifier && callee.text() == "unescape" && {
@@ -933,6 +994,15 @@ impl Lowerer<'_> {
                 receiver: Box::new(source),
                 args: vec![],
                 r#type: Type::Array { elem },
+                loc: self.loc(source_node),
+            }
+        } else if source.ty() == Type::Dyn {
+            Expr::LibCall {
+                r#fn: "dyn.arrayFrom".into(),
+                args: vec![source],
+                r#type: Type::Array {
+                    elem: Box::new(Type::Dyn),
+                },
                 loc: self.loc(source_node),
             }
         } else {

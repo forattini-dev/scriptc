@@ -147,14 +147,11 @@ pub(crate) fn parameter_import(call: Node) -> Option<ParameterImport> {
         return None;
     }
     let name = specifier.text();
-    let index = function
-        .parameters()
-        .into_iter()
-        .position(|parameter| {
-            parameter.name().kind() == SyntaxKind::Identifier
-                && parameter.name().text() == name
-                && parameter.dot_dot_dot_token().is_nil()
-        })?;
+    let index = function.parameters().into_iter().position(|parameter| {
+        parameter.name().kind() == SyntaxKind::Identifier
+            && parameter.name().text() == name
+            && parameter.dot_dot_dot_token().is_nil()
+    })?;
     if assigns(function.body(), &name) {
         return None;
     }
@@ -183,7 +180,11 @@ pub(crate) fn parameter_imports(file: Node) -> Vec<ParameterImport> {
 
 /// Every call of `function` in the program; any other reference to it (a
 /// value use, an export alias that is itself used as a value) is rejected.
-pub(crate) fn call_sites(checker: &mut Checker, files: &[Node], function: Node) -> Result<Vec<Node>, String> {
+pub(crate) fn call_sites(
+    checker: &mut Checker,
+    files: &[Node],
+    function: Node,
+) -> Result<Vec<Node>, String> {
     let target = checker.get_symbol_at_location(function.name(), false);
     if target.0 == 0 {
         return Err("dynamic import specifier parameter has no function symbol".into());
@@ -288,7 +289,9 @@ fn value_literals(
     let mut value = value;
     while matches!(
         value.kind(),
-        SyntaxKind::ParenthesizedExpression | SyntaxKind::AsExpression | SyntaxKind::NonNullExpression
+        SyntaxKind::ParenthesizedExpression
+            | SyntaxKind::AsExpression
+            | SyntaxKind::NonNullExpression
     ) {
         value = value.expression();
     }
@@ -299,7 +302,9 @@ fn value_literals(
         return Ok(vec![value]);
     }
     if value.kind() != SyntaxKind::Identifier {
-        return Err("dynamic import specifier is not a string literal or a forwarded parameter".into());
+        return Err(
+            "dynamic import specifier is not a string literal or a forwarded parameter".into(),
+        );
     }
     if let Some((function, index)) = parameter_of(checker, value) {
         return parameter_literals(checker, files, function, index, depth + 1);
@@ -336,7 +341,9 @@ fn element_literals(
     let mut value = value;
     while matches!(
         value.kind(),
-        SyntaxKind::ParenthesizedExpression | SyntaxKind::AsExpression | SyntaxKind::NonNullExpression
+        SyntaxKind::ParenthesizedExpression
+            | SyntaxKind::AsExpression
+            | SyntaxKind::NonNullExpression
     ) {
         value = value.expression();
     }
@@ -380,9 +387,10 @@ fn parameter_literals(
                 "dynamic import specifier comes from a '{name}' call without that argument"
             ));
         };
-        literals.extend(value_literals(checker, files, argument, depth).map_err(|reason| {
-            format!("{reason} (at a '{name}' call)")
-        })?);
+        literals.extend(
+            value_literals(checker, files, argument, depth)
+                .map_err(|reason| format!("{reason} (at a '{name}' call)"))?,
+        );
     }
     Ok(literals)
 }
@@ -400,7 +408,9 @@ pub(crate) fn checked_literals(
     let literals = parameter_literals(checker, files, import.function, import.index, 0)?;
     if literals.is_empty() {
         let name = import.function.name().text();
-        return Err(format!("dynamic import specifier parameter of '{name}' has no literal call sites"));
+        return Err(format!(
+            "dynamic import specifier parameter of '{name}' has no literal call sites"
+        ));
     }
     Ok(literals)
 }
@@ -437,7 +447,8 @@ pub(crate) fn commonjs_export_names(file: Node) -> Vec<String> {
             && node.operator_token().kind() == SyntaxKind::EqualsToken
         {
             let left = node.left();
-            if left.kind() == SyntaxKind::PropertyAccessExpression && is_exports(left.expression()) {
+            if left.kind() == SyntaxKind::PropertyAccessExpression && is_exports(left.expression())
+            {
                 names.push(left.name().text().to_string());
             } else if left.kind() == SyntaxKind::ElementAccessExpression
                 && is_exports(left.expression())

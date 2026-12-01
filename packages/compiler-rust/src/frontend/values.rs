@@ -280,6 +280,75 @@ impl Lowerer<'_> {
             ) {
                 return Err(self.refuse(property, "accessor literals with spreads are not ported"));
             }
+            // pino's prototype: `get [Symbol.toStringTag] () { ... }` and
+            // `[lsCacheSym]: initialLsCache` beside named accessors.
+            if property.name().kind() == SyntaxKind::ComputedPropertyName {
+                // An erased key (`[lsCacheSym]` destructured from a CommonJS
+                // module) keeps its value: the define/set performs
+                // ToPropertyKey, so a symbol stays a symbol key.
+                let key = self.dynamic_read_key_expression(property.name().expression())?;
+                let key = self.coerce(key, Type::Dyn, property)?;
+                let receiver = self.construction_read(&object, property);
+                let flag = |this: &mut Self| {
+                    this.coerce(
+                        Expr::BoolLit {
+                            value: true,
+                            r#type: Type::Bool,
+                            loc: this.loc(property),
+                        },
+                        Type::Dyn,
+                        property,
+                    )
+                };
+                let statement = match property.kind() {
+                    SyntaxKind::GetAccessor | SyntaxKind::SetAccessor => {
+                        let getter = property.kind() == SyntaxKind::GetAccessor;
+                        let signature = if getter {
+                            Type::Func {
+                                rest: false,
+                                params: vec![],
+                                ret: Box::new(Type::Dyn),
+                            }
+                        } else {
+                            Type::Func {
+                                rest: false,
+                                params: vec![Type::Dyn],
+                                ret: Box::new(Type::Void),
+                            }
+                        };
+                        let accessor = self.closure(property, Some(signature))?;
+                        let accessor = self.coerce(accessor, Type::Dyn, property)?;
+                        let enumerable = flag(self)?;
+                        let configurable = flag(self)?;
+                        Stmt::Expression {
+                            expr: Expr::LibCall {
+                                r#fn: if getter {
+                                    "dyn.defineOrdinaryGetter"
+                                } else {
+                                    "dyn.defineOrdinarySetter"
+                                }
+                                .into(),
+                                args: vec![receiver, key, accessor, enumerable, configurable],
+                                r#type: Type::Dyn,
+                                loc: self.loc(property),
+                            },
+                            loc: self.loc(property),
+                        }
+                    }
+                    SyntaxKind::PropertyAssignment | SyntaxKind::MethodDeclaration => {
+                        let value = self.object_property_value(property, Type::Dyn)?;
+                        self.checked_dynamic_property_set(property, receiver, key, value)?
+                    }
+                    _ => {
+                        return Err(self.refuse(
+                            property,
+                            "accessor literals with computed spreads are not ported",
+                        ));
+                    }
+                };
+                statements.push(statement);
+                continue;
+            }
             let name = self.data_property_name(property.name()).ok_or_else(|| {
                 self.refuse(
                     property,

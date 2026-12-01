@@ -82,7 +82,7 @@ impl Lowerer<'_> {
                 let path = source_file_info(get_source_file_of_node(*declaration))
                     .file_name
                     .replace('\\', "/");
-                source_frontend::frontend::bundled::bundled_lib_name(&path).is_some()
+                crate::project::standard_lib_name(&path).is_some()
                     || path.ends_with("/@types/node/url.d.ts")
                     || path.contains("/bun-types/")
             })
@@ -148,7 +148,7 @@ impl Lowerer<'_> {
             let path = source_file_info(get_source_file_of_node(*declaration))
                 .file_name
                 .replace('\\', "/");
-            source_frontend::frontend::bundled::bundled_lib_name(&path).is_some()
+            crate::project::standard_lib_name(&path).is_some()
                 || path.contains("/undici-types/")
         })
     }
@@ -167,7 +167,7 @@ impl Lowerer<'_> {
         }
         self.checker.sym(symbol).declarations.iter().any(|declaration| {
             !declaration.is_nil()
-                && source_frontend::frontend::bundled::bundled_lib_name(
+                && crate::project::standard_lib_name(
                     &source_file_info(get_source_file_of_node(*declaration))
                         .file_name
                         .replace('\\', "/"),
@@ -189,7 +189,7 @@ impl Lowerer<'_> {
             let path = source_file_info(get_source_file_of_node(*declaration))
                 .file_name
                 .replace('\\', "/");
-            source_frontend::frontend::bundled::bundled_lib_name(&path).is_some()
+            crate::project::standard_lib_name(&path).is_some()
                 || path.ends_with("/@types/node/url.d.ts")
                 || path.contains("/bun-types/")
         })

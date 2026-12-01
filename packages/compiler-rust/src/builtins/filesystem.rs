@@ -18,6 +18,8 @@ pub(super) fn internal() -> Vec<Builtin> {
         ("fs.callbackFsync", "native_fs_callback_fsync"),
         ("fs.callbackMkdir", "native_fs_callback_mkdir"),
         ("fs.callbackReadFile", "native_fs_callback_read_file"),
+        ("fs.callbackStat", "native_fs_callback_stat"),
+        ("fs.callbackLstat", "native_fs_callback_lstat"),
         ("fs.dynamicWriteSync", "native_fs_dynamic_write_sync"),
         ("fs.dynamicFsyncSync", "native_fs_dynamic_fsync_sync"),
     ] {
@@ -491,16 +493,29 @@ pub(super) fn apis() -> Vec<Api> {
             "fs/promises",
             "writeFile",
             Lowering::Special,
-            vec![call!(
-                "fs.writeFilePromise",
-                [String, String, Type::F64, Bool, Bool],
-                Type::Promise {
-                    inner: Box::new(Type::Void)
-                },
-                "fs_write_file_promise"
-            )],
-            "Represented string path/data and plain inline utf8 encoding, numeric mode, w/wx flag and literal flush options returning a native Promise<void>; native rejection preserves filesystem errors",
-            &["packages/compiler-rust/tests/native.rs"],
+            vec![
+                call!(
+                    "fs.writeFilePromise",
+                    [String, String, Type::F64, Bool, Bool],
+                    Type::Promise {
+                        inner: Box::new(Type::Void)
+                    },
+                    "fs_write_file_promise"
+                ),
+                call!(
+                    "fs.writeFileBytesPromise",
+                    [String, Type::bytes(), Type::F64, Bool, Bool],
+                    Type::Promise {
+                        inner: Box::new(Type::Void)
+                    },
+                    "fs_write_file_bytes_promise"
+                ),
+            ],
+            "Represented string path with string or Uint8Array data and plain inline utf8 encoding, numeric mode, w/wx flag and literal flush options returning a native Promise<void>; native rejection preserves filesystem errors",
+            &[
+                "packages/compiler-rust/tests/native.rs",
+                "tests/corpus/rust-native-fs-promises-write-bytes/main.ts",
+            ],
         ),
         Api::native(
             "fs/promises",
@@ -831,7 +846,11 @@ fn stat_api(member: &'static str, ir: &'static str, runtime: &'static str) -> Ap
             },
             // `{ throwIfNoEntry: false }`: Stats or undefined for ENOENT.
             Builtin {
-                ir: if member == "statSync" { "fs.statSyncNoEntry" } else { "fs.lstatSyncNoEntry" },
+                ir: if member == "statSync" {
+                    "fs.statSyncNoEntry"
+                } else {
+                    "fs.lstatSyncNoEntry"
+                },
                 args: vec![String],
                 result: Type::Dyn,
                 implementation: Implementation::Emitter("values"),

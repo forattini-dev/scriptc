@@ -66,7 +66,7 @@ impl Lowerer<'_> {
         self.var_defined = before.intersection(&self.var_defined).copied().collect();
         let right = right?;
         if op == "&&"
-            && left.ty() == Type::Bool
+            && !self.contains_namespace(&left.ty())
             && self.contains_namespace(&right.ty())
             && self.logical_boolean_context(node)
         {
@@ -74,6 +74,9 @@ impl Lowerer<'_> {
             // truthiness of each operand. Preserve short-circuiting with a
             // boolean IR node instead of materializing the selected namespace
             // value through Dyn (which would discard its descriptor contract).
+            // The left side may itself be optional (red-dev's
+            // `inv.packageCaches && cachePolicy`).
+            let left = self.condition(left, node.left())?;
             let right = self.condition(right, node.right())?;
             return Ok(Expr::Logical {
                 op: "&&".into(),

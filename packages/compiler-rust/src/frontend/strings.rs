@@ -88,17 +88,18 @@ impl Lowerer<'_> {
             .unwrap_or(right);
         // A typed array's ToPrimitive is its toString, so `x + bytes` is string
         // concatenation with the Buffer's UTF-8 text or the joined elements.
-        let typed_string = |lowerer: &mut Self, value: Expr, operand: Node| -> Result<Expr, String> {
-            if !matches!(value.ty(), Type::Bytes { .. }) {
-                return Ok(value);
-            }
-            let value = lowerer.coerce(value, Type::Dyn, operand)?;
-            Ok(Expr::ToString {
-                operand: Box::new(value),
-                r#type: Type::String,
-                loc: lowerer.loc(operand),
-            })
-        };
+        let typed_string =
+            |lowerer: &mut Self, value: Expr, operand: Node| -> Result<Expr, String> {
+                if !matches!(value.ty(), Type::Bytes { .. }) {
+                    return Ok(value);
+                }
+                let value = lowerer.coerce(value, Type::Dyn, operand)?;
+                Ok(Expr::ToString {
+                    operand: Box::new(value),
+                    r#type: Type::String,
+                    loc: lowerer.loc(operand),
+                })
+            };
         let left = typed_string(self, left, node.left())?;
         let right = typed_string(self, right, node.right())?;
         if left.ty() == Type::String && right.ty() == Type::String {
@@ -121,11 +122,22 @@ impl Lowerer<'_> {
                         | Type::Union { .. }
                         // Arrays convert through Array.prototype.toString.
                         | Type::Array { .. }
-                )
+                ) && !(matches!(ty, Type::Object { .. })
+                    // `"x" + name` with ajv's codegen Name: the instance's own
+                    // toString runs through the dynamic ToPrimitive.
+                    && self.dynamic_erasure_reason(ty).is_none())
             }) {
                 return Err(
                     self.refuse(node, "object ToPrimitive for string addition is not ported")
                 );
+            }
+        }
+        for ty in [left.ty(), right.ty()] {
+            if matches!(ty, Type::Object { .. }) {
+                for name in ["toString", "valueOf"] {
+                    self.classes
+                        .defer_dynamic_method_for_type(&ty, name, &self.unions);
+                }
             }
         }
         self.ensure_exception_classes(node)?;
@@ -445,7 +457,19 @@ impl Lowerer<'_> {
             Type::Record { shape_id } if self.records[shape_id].tuple => {
                 self.join_value(value, self.string_literal(",", node), node)
             }
-            Type::Null | Type::Undefined => {
+            // `${symbol}` throws `Cannot convert a Symbol value to a string`;
+            // the dynamic conversion owns that TypeError.
+            Type::Null | Type::Undefined | Type::Symbol => {
+                let value = self.coerce(value, Type::Dyn, node)?;
+                self.string_value(value, node, context)
+            }
+            // `${names.self}` (ajv's codegen `Name` objects with their own
+            // toString): ToPrimitive runs on the live instance.
+            Type::Object { .. } if self.dynamic_erasure_reason(&ty).is_none() => {
+                for name in ["toString", "valueOf"] {
+                    self.classes
+                        .defer_dynamic_method_for_type(&ty, name, &self.unions);
+                }
                 let value = self.coerce(value, Type::Dyn, node)?;
                 self.string_value(value, node, context)
             }

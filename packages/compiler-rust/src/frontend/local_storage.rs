@@ -779,6 +779,7 @@ impl Lowerer<'_> {
                         && (self.inferred_nonnull_array_element(declaration)
                             || self.inferred_nonnull_array_removal(declaration)
                             || self.native_dynamic_result_call(raw_initializer)
+                            || self.intersection_receiver_call(raw_initializer)
                             || self.native_weak_reference_constructor(raw_initializer)
                             || self.native_computed_symbol_result_call(raw_initializer))
                     {

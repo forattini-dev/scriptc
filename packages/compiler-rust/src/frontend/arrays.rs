@@ -623,7 +623,25 @@ impl Lowerer<'_> {
                 // Observe the live slot, including any undefined tag left by a
                 // preceding callback. Unknown/custom iterators stay refused.
                 let source_node = primitives::primitive_source(element.expression());
-                let source = if let Some(keys) = self.immediate_map_keys(source_node)? {
+                // `[...this.staticHandlers, ...this.dynamicHandlers.values()]`
+                // (the ACP SDK): spreading a Set's values()/keys() iterator
+                // drains the same elements as spreading the Set.
+                let set_values = if source_node.kind() == SyntaxKind::CallExpression
+                    && source_node.arguments().is_empty()
+                    && source_node.expression().kind() == SyntaxKind::PropertyAccessExpression
+                    && matches!(source_node.expression().name().text(), "values" | "keys")
+                    && matches!(
+                        self.ty(source_node.expression().expression()),
+                        Ok(Type::Set { .. })
+                    ) {
+                    let set = self.expression(source_node.expression().expression())?;
+                    matches!(set.ty(), Type::Set { .. }).then_some(set)
+                } else {
+                    None
+                };
+                let source = if let Some(set) = set_values {
+                    set
+                } else if let Some(keys) = self.immediate_map_keys(source_node)? {
                     keys
                 } else if source_node.kind() == SyntaxKind::ArrayLiteralExpression {
                     // Empty literals have never[] in the checker. Their
@@ -638,6 +656,12 @@ impl Lowerer<'_> {
                     self.expected_expression(source_node, ty.clone())?
                 } else {
                     self.condition_value(source_node)?
+                };
+                // `[...accumulator]`: a Map subclass spreads its backing Map.
+                let source = if self.map_subclass_instance(&source.ty()) {
+                    self.map_subclass_storage(source, source_node)?
+                } else {
+                    source
                 };
                 let checked_iterable = (source.ty() == Type::Dyn)
                     .then(|| self.ty(source_node).ok())
@@ -1735,8 +1759,12 @@ impl Lowerer<'_> {
         }
         let source = node.arguments().into_iter().collect::<Vec<_>>();
         let spread_items = source.len() > 2
-            && source[..2].iter().all(|arg| arg.kind() != SyntaxKind::SpreadElement)
-            && source[2..].iter().any(|arg| arg.kind() == SyntaxKind::SpreadElement);
+            && source[..2]
+                .iter()
+                .all(|arg| arg.kind() != SyntaxKind::SpreadElement)
+            && source[2..]
+                .iter()
+                .any(|arg| arg.kind() == SyntaxKind::SpreadElement);
         if !spread_items
             && source
                 .iter()
@@ -2346,7 +2374,9 @@ impl Lowerer<'_> {
             SyntaxKind::ArrowFunction | SyntaxKind::FunctionExpression
         ) && self.asserted_map_get(callback_node.body());
         let output = if owns_asserted_value {
-            Type::Array { elem: Box::new(Type::Dyn) }
+            Type::Array {
+                elem: Box::new(Type::Dyn),
+            }
         } else {
             requested_output.clone()
         };
@@ -2480,7 +2510,16 @@ impl Lowerer<'_> {
             r#type: *ret,
             loc: helper.loc(),
         };
-        let value = self.coerce(call, (**result).clone(), callback_node)?;
+        // `new Map(source.map(callback()))` where the factory declares a
+        // homogeneous `[number, number]` result: that tuple's native ABI is an
+        // array, projected positionally into the Map entry record.
+        let value = if let Some(projected) =
+            self.array_to_tuple_projection(call.clone(), result, callback_node)?
+        {
+            projected
+        } else {
+            self.coerce(call, (**result).clone(), callback_node)?
+        };
         helper.function.body.push(Stmt::While {
             cond: helper.less(&index, helper.read(&length)),
             body: vec![

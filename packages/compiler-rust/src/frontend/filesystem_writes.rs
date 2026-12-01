@@ -201,7 +201,9 @@ impl Lowerer<'_> {
         let path =
             self.filesystem_argument(arguments[0], Type::String, argument_requirement, &mut stmts)?;
         let data_type = if self.ty(arguments[1]).ok() == Some(Type::bytes()) {
-            if append || promise {
+            // `await writeFile(path, bytes)` (redskilled's npm fetch) writes the
+            // bytes; promise appends of bytes stay unported.
+            if append {
                 return Err(self.refuse(
                     arguments[1],
                     &format!("{operation} byte data is not ported yet"),
@@ -283,8 +285,15 @@ impl Lowerer<'_> {
                 loc: self.loc(node),
             });
         }
-        let name = if promise && (append || append_flag) {
+        let name = if promise && data_type == Type::bytes() && append_flag {
+            return Err(self.refuse(
+                node,
+                &format!("{operation} byte appends are not ported yet"),
+            ));
+        } else if promise && (append || append_flag) {
             "fs.appendFilePromise"
+        } else if promise && data_type == Type::bytes() {
+            "fs.writeFileBytesPromise"
         } else if promise {
             "fs.writeFilePromise"
         } else if data_type == Type::bytes() && exclusive {

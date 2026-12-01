@@ -1,7 +1,7 @@
 use crate::ir::{Expr, Function, Module, Stmt, Type, always_returns};
 mod async_cfg;
-mod async_finally;
 mod async_context;
+mod async_finally;
 mod async_normalize;
 mod bigint;
 mod buffer_values;
@@ -178,7 +178,8 @@ fn async_plannable(function: &Function) -> bool {
         return true;
     }
     let mut awaits = 0;
-    function.visit_expressions(&mut |expr| awaits += usize::from(matches!(expr, Expr::Await { .. })));
+    function
+        .visit_expressions(&mut |expr| awaits += usize::from(matches!(expr, Expr::Await { .. })));
     if awaits == 0 {
         return true;
     }
@@ -200,7 +201,8 @@ fn async_plannable(function: &Function) -> bool {
             || protected_await_return(function).is_some()
             || protected_catch_await(function).is_some()))
         || (awaits == 2 && protected_two_awaits(function).is_some())
-        || protected_linear::plan(function).is_some_and(|plan| protected_linear::count(&plan) == awaits)
+        || protected_linear::plan(function)
+            .is_some_and(|plan| protected_linear::count(&plan) == awaits)
         || protected_exit::plan(function).is_some_and(|plan| protected_exit::count(&plan) == awaits)
         || async_cfg::plan(function).is_some_and(|plan| async_cfg::count(&plan) == awaits)
 }
@@ -355,7 +357,9 @@ pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String>
         if matches!(expr, Expr::LibCall { r#fn, .. } if matches!(r#fn.as_str(), "process.onUncaughtMonitor" | "process.offUncaughtMonitor")) {
             uncaught_monitors = true;
         }
-        if matches!(expr, Expr::LibCall { r#fn, .. } if matches!(r#fn.as_str(), "process.onExit" | "process.offExit")) {
+        // `process.on(event, fn)` with a computed name (on-exit-leak-free)
+        // may register an exit listener at run time.
+        if matches!(expr, Expr::LibCall { r#fn, .. } if matches!(r#fn.as_str(), "process.onExit" | "process.offExit" | "process.onNamedSignal" | "process.offNamedSignal")) {
             exit_listeners = true;
         }
     });
@@ -727,13 +731,19 @@ pub(crate) fn rust_with_metrics(module: &Module) -> Result<RustEmission, String>
         } else {
             ""
         };
+        // `process.exit()` runs the exit listeners before terminating.
+        let exit_hook = if exit_listeners {
+            "runtime::process_set_exit_hook(native_process_dispatch_exit);"
+        } else {
+            ""
+        };
         let init = if full_lifecycle { "init" } else { "init_sync" };
         let finish = if full_lifecycle {
             "finish"
         } else {
             "finish_sync"
         };
-        output.push_str(&format!("\nfn main() {{ runtime::{init}(); {entry_script} let mut pending_root = false; let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{ {run} {dispatch_exit} }})); {clear_listeners} clear_module_storage(); clear_function_storage(); clear_native_instance_method_properties(); clear_native_global_object(); let error = outcome.err().map(|payload| {{ let caught = runtime::caught_from_panic(payload); native_exception_string(&caught) }}); let failed = runtime::had_unhandled_rejection(); let exit_code = runtime::process_exit_code(); clear_native_object_prototypes(); runtime::{finish}(); if let Some(error) = error {{ eprintln!(\"Uncaught {{error}}\"); std::process::exit(1); }} if failed {{ std::process::exit(1); }} if pending_root {{ std::process::exit(13); }} if exit_code != 0 {{ std::process::exit(exit_code); }} }}\n"));
+        output.push_str(&format!("\nfn main() {{ runtime::{init}(); {entry_script} {exit_hook} let mut pending_root = false; let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{ {run} {dispatch_exit} }})); {clear_listeners} clear_module_storage(); clear_function_storage(); clear_native_instance_method_properties(); clear_native_global_object(); let error = outcome.err().map(|payload| {{ let caught = runtime::caught_from_panic(payload); native_exception_string(&caught) }}); let failed = runtime::had_unhandled_rejection(); let exit_code = runtime::process_exit_code(); clear_native_object_prototypes(); runtime::{finish}(); if let Some(error) = error {{ eprintln!(\"Uncaught {{error}}\"); std::process::exit(1); }} if failed {{ std::process::exit(1); }} if pending_root {{ std::process::exit(13); }} if exit_code != 0 {{ std::process::exit(exit_code); }} }}\n"));
     } else {
         output.push_str(&format!("\nfn main() {{ {}(); }}\n", module.entry));
     }
@@ -1449,7 +1459,9 @@ pub fn uses_runtime(module: &Module) -> bool {
                     || name == "module.import.inert"
                     || name == "module.import.lazy"
                     || name == "module.import.cjs"
-                    || name == "module.import.missing" =>
+                    || name == "module.import.missing"
+                    || name == "module.import.unported"
+                    || name == "promise.rejectUnported" =>
             {
                 true
             }
@@ -1575,8 +1587,9 @@ pub fn uses_runtime(module: &Module) -> bool {
 /// `cjsN` wrapper function).
 fn commonjs_entry(module: &Module) -> bool {
     module.functions.iter().any(|function| {
-        function.name.strip_prefix("cjs").is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()))
-            && function.loc.file == module.source_file
+        function.name.strip_prefix("cjs").is_some_and(|index| {
+            !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())
+        }) && function.loc.file == module.source_file
     })
 }
 
@@ -2063,6 +2076,8 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
                 "string_decode_uri"
             } else if method == "unescape" {
                 "string_unescape"
+            } else if method == "escape" {
+                "string_escape"
             } else if method == "atob" {
                 "string_atob"
             } else if method == "btoa" {
@@ -2208,7 +2223,10 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
             expr(&args[0], function, module),
         ),
         Expr::LibCall { r#fn, args, .. }
-            if matches!(r#fn.as_str(), "dns.promisesLookup" | "dns.promisesLookupDefault") =>
+            if matches!(
+                r#fn.as_str(),
+                "dns.promisesLookup" | "dns.promisesLookupDefault"
+            ) =>
         {
             let options = if args.len() == 2 {
                 expr(&args[1], function, module)
@@ -2241,6 +2259,10 @@ fn expr(value: &Expr, function: &Function, module: &Emission<'_>) -> String {
         }
         Expr::LibCall { r#fn, args, .. } if r#fn == "diagnostics.channel" => format!(
             "NativeValue::DiagnosticsChannel(runtime::diagnostics_channel::<NativeValue>(&({})))",
+            expr(&args[0], function, module),
+        ),
+        Expr::LibCall { r#fn, args, .. } if r#fn == "diagnostics.tracingChannel" => format!(
+            "NativeValue::TracingChannel(runtime::diagnostics_tracing_channel::<NativeValue>(&({})))",
             expr(&args[0], function, module),
         ),
         Expr::LibCall { r#fn, args, .. } if r#fn == "diagnostics.subscribe" => format!(

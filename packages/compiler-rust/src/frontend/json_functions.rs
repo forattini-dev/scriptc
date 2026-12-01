@@ -65,7 +65,7 @@ impl Lowerer<'_> {
             && !symbol.declarations.is_empty()
             && symbol.declarations.iter().all(|decl| {
                 decl.kind() == SyntaxKind::InterfaceDeclaration
-                    && source_frontend::frontend::bundled::bundled_lib_name(
+                    && crate::project::standard_lib_name(
                         &source_file_info(get_source_file_of_node(*decl)).file_name,
                     ) == Some("lib.es2026.json.d.ts")
             })
@@ -84,7 +84,7 @@ impl Lowerer<'_> {
             || !symbol.declarations.iter().all(|decl| {
                 let file = source_file_info(get_source_file_of_node(*decl));
                 let owner = decl.parent();
-                source_frontend::frontend::bundled::bundled_lib_name(&file.file_name).is_some()
+                crate::project::standard_lib_name(&file.file_name).is_some()
                     && owner.kind() == SyntaxKind::InterfaceDeclaration
                     && owner.name().text() == "JSON"
             })

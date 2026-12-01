@@ -100,7 +100,7 @@ pub fn bun_spawn(
     };
     #[cfg(not(unix))]
     let executable = command.clone();
-    let mut process = child_command(&executable, &arguments, false, &cwd, false)
+    let mut process = child_command(&executable, &arguments, false, &cwd, false, false)
         .unwrap_or_else(|error| throw_value(child_spawn_error(command, error)));
     #[cfg(unix)]
     if detached {

@@ -508,11 +508,15 @@ impl Lowerer<'_> {
             // Iteration visits holes as undefined even when the checker calls
             // this a number[] or string[]. Keep a dense owning array of the
             // actual values, then attach the contextual element view below.
-            Type::Array { elem: Box::new(Type::Dyn) }
+            Type::Array {
+                elem: Box::new(Type::Dyn),
+            }
         } else {
             result_type.clone()
         };
-        let Type::Array { elem } = &storage_type else { unreachable!() };
+        let Type::Array { elem } = &storage_type else {
+            unreachable!()
+        };
         let element_type = (**elem).clone();
         let mut helper = helpers::Helper::new(
             "sequence_array_rest",

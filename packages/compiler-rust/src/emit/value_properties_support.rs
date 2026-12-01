@@ -47,6 +47,12 @@ fn native_prototype_get(
 }
 
 fn native_value_set(value: NativeValue, key: runtime::JsString, field: NativeValue) {
+    // `ref.fn = fn` on a WeakRef (on-exit-leak-free): WeakRef objects take
+    // ordinary own properties beside their internal referent slot.
+    if let NativeValue::WeakRef(store) = &value {
+        native_record_set(store, key, field);
+        return;
+    }
     // `view[i] = x` on an erased typed array: canonical integer keys store
     // the element (out-of-range writes are ignored, as for typed arrays).
     if let Some(index) = key.well_formed_utf8().and_then(|text| text.parse::<usize>().ok().filter(|index| index.to_string() == text))

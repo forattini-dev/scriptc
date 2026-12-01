@@ -124,6 +124,25 @@ pub fn discover(input: &Path, explicit: Option<&Path>) -> Result<Option<PathBuf>
     Ok(None)
 }
 
+/// The TypeScript library directory the program is checked against: the
+/// project's own `@typescript/native-preview` lib when it has one (redcode's
+/// Bun workspace), otherwise the bundled one.
+static PROJECT_LIBRARY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The standard library file name of `path` when it is one of the lib files
+/// the program was checked against, bundled or from the project's library.
+pub fn standard_lib_name(path: &str) -> Option<&str> {
+    if let Some(name) = source_frontend::frontend::bundled::bundled_lib_name(path) {
+        return Some(name);
+    }
+    let directory = PROJECT_LIBRARY.get()?;
+    let name = path
+        .strip_prefix(directory.as_str())?
+        .trim_start_matches(['/', '\\']);
+    (name.starts_with("lib.") && name.ends_with(".d.ts") && !name.contains(['/', '\\']))
+        .then_some(name)
+}
+
 fn project_native_library(config: &Path) -> Option<String> {
     let platform = match std::env::consts::OS {
         "windows" => "win32",
@@ -272,6 +291,7 @@ pub fn load(input: &Path, work: &Path, project: Option<&Path>) -> Result<Loaded,
     if std::env::var_os("SCRIPTC_TRACE_PROJECT").is_some() {
         eprintln!("scriptc TypeScript library: {library_path}");
     }
+    let _ = PROJECT_LIBRARY.set(library_path.clone());
     let host = new_cached_fs_compiler_host(&cwd, fs, &library_path, None, None, None);
     let options = ProgramOptions {
         host,
@@ -374,9 +394,11 @@ pub fn execution_view(mut options: ProgramOptions) -> &'static source_frontend::
                 })
                 .unwrap_or_default();
                 for literal in literals {
-                    if let Some(runtime) =
-                        resolve_runtime_module(&source_file_info(file).file_name, literal.text(), "")
-                        && Path::new(&runtime).is_file()
+                    if let Some(runtime) = resolve_runtime_module(
+                        &source_file_info(file).file_name,
+                        literal.text(),
+                        "",
+                    ) && Path::new(&runtime).is_file()
                     {
                         roots.push(runtime);
                     }

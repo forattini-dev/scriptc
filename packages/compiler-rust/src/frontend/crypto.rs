@@ -331,6 +331,25 @@ impl Lowerer<'_> {
             "importKey"
         } else if self.standard_subtle_method(member, "sign") {
             "sign"
+        } else if let Some(method) = [
+            "verify",
+            "encrypt",
+            "decrypt",
+            "digest",
+            "generateKey",
+            "exportKey",
+            "deriveBits",
+            "deriveKey",
+            "wrapKey",
+            "unwrapKey",
+        ]
+        .into_iter()
+        .find(|method| self.standard_subtle_method(member, method))
+        {
+            // jose drives Web Crypto through every subtle method; the
+            // unported ones evaluate their arguments and reject with SC1031,
+            // as an async Web Crypto failure does.
+            return self.subtle_unported(node, &format!("crypto.subtle.{method}"));
         } else {
             return Ok(None);
         };
@@ -351,10 +370,10 @@ impl Lowerer<'_> {
                     )
                     || receivers::reference_node(arguments[0]).text() != "pkcs8"
                 {
-                    return Err(self.refuse(
+                    return self.subtle_unported(
                         node,
-                        "native subtle.importKey requires the PKCS8 five-argument overload",
-                    ));
+                        "crypto.subtle.importKey outside the PKCS8 five-argument overload",
+                    );
                 }
                 let mut values = Vec::with_capacity(arguments.len());
                 for argument in &arguments {
@@ -387,9 +406,13 @@ impl Lowerer<'_> {
                 }))
             }
             "sign" => {
-                if arguments.len() != 3 {
-                    return Err(
-                        self.refuse(node, "native subtle.sign requires algorithm, key and data")
+                if arguments.len() != 3
+                    || self.ty(arguments[0]).ok() != Some(Type::String)
+                    || self.ty(arguments[1]).ok() != Some(bytes.clone())
+                {
+                    return self.subtle_unported(
+                        node,
+                        "crypto.subtle.sign outside the RSASSA-PKCS1-v1_5 PKCS8 key form",
                     );
                 }
                 let algorithm = self.expected_expression(arguments[0], Type::String)?;
@@ -413,6 +436,36 @@ impl Lowerer<'_> {
             }
             _ => unreachable!(),
         }
+    }
+
+    fn subtle_unported(&mut self, node: Node, label: &str) -> Result<Option<Expr>, String> {
+        let loc = self.loc(node);
+        let mut stmts = Vec::new();
+        for argument in node.arguments() {
+            let value = self.expected_expression(argument, Type::Dyn)?;
+            stmts.push(Stmt::Expression {
+                expr: value,
+                loc: loc.clone(),
+            });
+        }
+        let result = Type::Promise {
+            inner: Box::new(Type::Dyn),
+        };
+        Ok(Some(Expr::Sequence {
+            stmts,
+            result: Box::new(Expr::Intrinsic {
+                name: "promise.rejectUnported".into(),
+                args: vec![Expr::StrLit {
+                    value: label.to_string(),
+                    r#type: Type::String,
+                    loc: loc.clone(),
+                }],
+                r#type: result.clone(),
+                loc: loc.clone(),
+            }),
+            r#type: result,
+            loc,
+        }))
     }
 
     fn is_create_hash_call(&mut self, node: Node) -> bool {

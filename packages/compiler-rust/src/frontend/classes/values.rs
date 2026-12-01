@@ -559,7 +559,9 @@ impl Lowerer<'_> {
                 };
                 let open = Expr::LibCall {
                     r#fn: "sqlite.betterOpen".into(),
-                    args: (0..arity).map(|i| helper.read(&helper.param(i + 2))).collect(),
+                    args: (0..arity)
+                        .map(|i| helper.read(&helper.param(i + 2)))
+                        .collect(),
                     r#type: Type::Dyn,
                     loc: helper.loc(),
                 };
@@ -580,6 +582,35 @@ impl Lowerer<'_> {
                 });
             }
             if arity == 0 {
+                let marker = Expr::LibCall {
+                    r#fn: "set.constructorValue".into(),
+                    args: vec![],
+                    r#type: Type::Dyn,
+                    loc: helper.loc(),
+                };
+                let set = Expr::SetNew {
+                    seed: None,
+                    r#type: Type::Set {
+                        elem: Box::new(Type::Dyn),
+                    },
+                    loc: helper.loc(),
+                };
+                let set = self.coerce(set, Type::Dyn, site)?;
+                helper.function.body.push(Stmt::If {
+                    cond: Expr::DynScalarEq {
+                        left: Box::new(helper.read(&constructor)),
+                        right: Box::new(marker),
+                        negated: false,
+                        r#type: Type::Bool,
+                        loc: helper.loc(),
+                    },
+                    then: vec![Stmt::Return {
+                        value: Some(set),
+                        loc: helper.loc(),
+                    }],
+                    else_: None,
+                    loc: helper.loc(),
+                });
                 let marker = Expr::LibCall {
                     r#fn: "map.constructorValue".into(),
                     args: vec![],
@@ -612,6 +643,43 @@ impl Lowerer<'_> {
                 });
             }
             if arity == 1 {
+                // `new (global.FinalizationRegistry || Fake)(cleanup)`
+                // (thread-stream) reaches the native weak constructors.
+                for (marker_fn, intrinsic) in [
+                    ("weakRef.constructorValue", "weakRef.new"),
+                    (
+                        "finalizationRegistry.constructorValue",
+                        "finalizationRegistry.new",
+                    ),
+                ] {
+                    let marker = Expr::LibCall {
+                        r#fn: marker_fn.into(),
+                        args: vec![],
+                        r#type: Type::Dyn,
+                        loc: helper.loc(),
+                    };
+                    let value = Expr::Intrinsic {
+                        name: intrinsic.into(),
+                        args: vec![helper.read(&helper.param(2))],
+                        r#type: Type::Dyn,
+                        loc: helper.loc(),
+                    };
+                    helper.function.body.push(Stmt::If {
+                        cond: Expr::DynScalarEq {
+                            left: Box::new(helper.read(&constructor)),
+                            right: Box::new(marker),
+                            negated: false,
+                            r#type: Type::Bool,
+                            loc: helper.loc(),
+                        },
+                        then: vec![Stmt::Return {
+                            value: Some(value),
+                            loc: helper.loc(),
+                        }],
+                        else_: None,
+                        loc: helper.loc(),
+                    });
+                }
                 let marker = Expr::LibCall {
                     r#fn: "promise.constructorValue".into(),
                     args: vec![],
@@ -756,7 +824,10 @@ impl Lowerer<'_> {
                     value: Some(Expr::LibCall {
                         r#fn: "dyn.constructCallable".into(),
                         args: std::iter::once(helper.read(&constructor))
-                            .chain((2..helper.function.params.len()).map(|index| helper.read(&helper.param(index))))
+                            .chain(
+                                (2..helper.function.params.len())
+                                    .map(|index| helper.read(&helper.param(index))),
+                            )
                             .collect(),
                         r#type: Type::Dyn,
                         loc: helper.loc(),
@@ -883,9 +954,9 @@ impl Lowerer<'_> {
                 // import of the class) must use the ordinary class value.
                 let own_body = self.classes.definitions[index].file == self.file
                     && match &local.r#type {
-                        Type::Object { class_name: receiver } => {
-                            self.classes.subclass(receiver, &class_name)
-                        }
+                        Type::Object {
+                            class_name: receiver,
+                        } => self.classes.subclass(receiver, &class_name),
                         Type::Dyn => true,
                         _ => false,
                     };
@@ -940,6 +1011,36 @@ impl Lowerer<'_> {
     }
 
     pub(in crate::frontend) fn class_expression(&mut self, node: Node) -> Result<Expr, String> {
+        // `const Mixin = klass => class extends klass { ... }` (Effect's
+        // Pipeable): a class whose base is a function parameter has no
+        // native layout. Evaluating it throws SC1031; a module that only
+        // defines the mixin still runs.
+        if let Some(heritage) = self.parameter_heritage(node) {
+            let loc = self.loc(node);
+            let heritage_value = self.expression(heritage)?;
+            return Ok(Expr::Sequence {
+                stmts: vec![Stmt::Expression {
+                    expr: heritage_value,
+                    loc: loc.clone(),
+                }],
+                result: Box::new(Expr::LibCall {
+                    r#fn: "dyn.unportedConstruct".into(),
+                    args: vec![Expr::DynFrom {
+                        value: Box::new(Expr::StrLit {
+                            value: "a class extending a parameter value (class mixin)".into(),
+                            r#type: Type::String,
+                            loc: loc.clone(),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    }],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }),
+                r#type: Type::Dyn,
+                loc,
+            });
+        }
         let index = self
             .classes
             .definitions
@@ -1138,7 +1239,8 @@ impl Lowerer<'_> {
                 }));
             }
             let index = self
-                .class_symbol(expression)
+                .map_base_heritage(expression)
+                .or_else(|| self.class_symbol(expression))
                 .or_else(|| self.commonjs_wrapped_default_class(expression))
                 .or_else(|| self.effectful_heritage_class(expression))
                 .or_else(|| self.guarded_optional_class_heritage(node, expression))
@@ -1598,8 +1700,9 @@ impl Lowerer<'_> {
         let constructor_rest = constructor
             .and_then(|constructor| constructor.parameters().into_iter().last())
             .is_some_and(|parameter| !parameter.dot_dot_dot_token().is_nil())
-            || constructor
-                .is_some_and(|constructor| constructors::constructor_arguments_object(constructor).is_some());
+            || constructor.is_some_and(|constructor| {
+                constructors::constructor_arguments_object(constructor).is_some()
+            });
         let supplied = node.arguments().into_iter().collect::<Vec<_>>();
         if !constructor_rest
             && constructor.is_some()
@@ -2058,7 +2161,12 @@ impl Lowerer<'_> {
             return Ok(None);
         };
         let field = member.name().text().to_string();
-        let Some(index) = self.classes.definitions.iter().position(|d| d.name == class_name) else {
+        let Some(index) = self
+            .classes
+            .definitions
+            .iter()
+            .position(|d| d.name == class_name)
+        else {
             return Ok(None);
         };
         let Some((_, method)) = self.classes.method(index, &field) else {
@@ -2067,23 +2175,29 @@ impl Lowerer<'_> {
         if method.body().is_nil() {
             return Ok(None);
         }
-        let shadowed = self.classes.definitions.iter().enumerate().any(|(other, definition)| {
-            (definition.name == class_name || self.classes.subclass(&definition.name, &class_name))
-                && (self.field_type(&definition.name, &field).is_some()
-                    || self.classes.accessor(other, &field).is_some()
-                    || self
-                        .classes
-                        .method(other, &field)
-                        .is_some_and(|(_, method)| method.body().is_nil())
-                    || (matches!(
-                        definition.node.kind(),
-                        SyntaxKind::ClassDeclaration | SyntaxKind::ClassExpression
-                    ) && definition.node.members().into_iter().any(|member| {
+        let shadowed = self
+            .classes
+            .definitions
+            .iter()
+            .enumerate()
+            .any(|(other, definition)| {
+                (definition.name == class_name
+                    || self.classes.subclass(&definition.name, &class_name))
+                    && (self.field_type(&definition.name, &field).is_some()
+                        || self.classes.accessor(other, &field).is_some()
+                        || self
+                            .classes
+                            .method(other, &field)
+                            .is_some_and(|(_, method)| method.body().is_nil())
+                        || (matches!(
+                            definition.node.kind(),
+                            SyntaxKind::ClassDeclaration | SyntaxKind::ClassExpression
+                        ) && definition.node.members().into_iter().any(|member| {
                             member.kind() == SyntaxKind::PropertyDeclaration
                                 && !member.name().is_nil()
                                 && member.name().text() == field
                         })))
-        });
+            });
         if shadowed {
             return Ok(None);
         }
@@ -2343,6 +2457,14 @@ impl Lowerer<'_> {
         let Type::Object { class_name } = obj.ty() else {
             unreachable!()
         };
+        // `core.regexes[format]` / `core.regexes['hostname']` (zod): an indexed
+        // read from a module namespace reads its memoized export snapshot.
+        if self.namespace_capsule(&obj.ty())
+            && let Some(snapshot) = self.namespace_erased_value(obj.ty(), node.expression())?
+        {
+            let key = self.dynamic_read_key_expression(node.argument_expression())?;
+            return Ok(self.dynamic_get(node, snapshot, key));
+        }
         if class_name == weak_maps::CLASS
             || class_name == weak_sets::CLASS
             || class_name == async_context::CLASS
@@ -2415,7 +2537,10 @@ impl Lowerer<'_> {
                         for member in class.members().into_iter() {
                             if member.kind() == SyntaxKind::MethodDeclaration
                                 && !member.modifier_flags().intersects(ModifierFlags::STATIC)
-                                && matches!(member.name().kind(), SyntaxKind::Identifier | SyntaxKind::StringLiteral)
+                                && matches!(
+                                    member.name().kind(),
+                                    SyntaxKind::Identifier | SyntaxKind::StringLiteral
+                                )
                             {
                                 let name = member.name().text().to_string();
                                 if !names.contains(&name) {
@@ -2463,9 +2588,15 @@ impl Lowerer<'_> {
                             format!("{}.{}", printed(node.expression()), node.name().text())
                         }
                         SyntaxKind::ElementAccessExpression => {
-                            format!("{}[{}]", printed(node.expression()), printed(node.argument_expression()))
+                            format!(
+                                "{}[{}]",
+                                printed(node.expression()),
+                                printed(node.argument_expression())
+                            )
                         }
-                        SyntaxKind::CallExpression => format!("{}(...)", printed(node.expression())),
+                        SyntaxKind::CallExpression => {
+                            format!("{}(...)", printed(node.expression()))
+                        }
                         SyntaxKind::StringLiteral => format!("\"{}\"", node.text()),
                         SyntaxKind::NumericLiteral => node.text().to_string(),
                         _ => "(intermediate value)".into(),
@@ -2498,6 +2629,14 @@ impl Lowerer<'_> {
                     r#type: Type::Dyn,
                     loc,
                 });
+            }
+            if parameter_abi::is_javascript(node) {
+                // `logger[level]` on a JavaScript instance whose constructor
+                // installed computed own properties (OpenTelemetry's
+                // DiagConsoleLogger): read the live property dynamically.
+                let receiver = self.coerce(obj, Type::Dyn, node)?;
+                let key = self.dynamic_read_key_expression(key)?;
+                return Ok(self.dynamic_get(node, receiver, key));
             }
             return Err(self.refuse(
                 node,
@@ -2596,6 +2735,11 @@ impl Lowerer<'_> {
         } else {
             self.expression(node.expression())?
         };
+        // `fields.size` on a Map subclass reads the backing Map.
+        if node.name().text() == "size" && self.map_subclass_member(&obj.ty(), "size") {
+            let storage = self.map_subclass_storage(obj, node.expression())?;
+            return self.map_intrinsic(node, storage, "size", vec![]).map(Some);
+        }
         if matches!(obj.ty(), Type::Record { .. }) && self.namespace_capsule(&checker_ty) {
             return Ok(None);
         }
@@ -2771,7 +2915,10 @@ impl Lowerer<'_> {
         ) && field == "_writableState"
         {
             let names = ["destroyed", "ended", "ending", "finished"];
-            let declared_order = names.iter().map(|name| name.to_string()).collect::<Vec<_>>();
+            let declared_order = names
+                .iter()
+                .map(|name| name.to_string())
+                .collect::<Vec<_>>();
             let mut fields = names
                 .iter()
                 .map(|name| ir::Field {
@@ -3022,9 +3169,15 @@ impl Lowerer<'_> {
         if ir::builtin_error_class(&class_name) && self.field_type(&class_name, &field).is_none() {
             let loc = self.loc(node);
             let value = self.coerce(obj, Type::Dyn, node.expression())?;
+            let mut stmts = Vec::new();
+            let value = if field == "stack" {
+                self.update_temp(value, &mut stmts, node.expression())
+            } else {
+                value
+            };
             let read = self.dynamic_get(
                 node,
-                value,
+                value.clone(),
                 Expr::StrLit {
                     value: field.clone(),
                     r#type: Type::String,
@@ -3032,11 +3185,81 @@ impl Lowerer<'_> {
                 },
             );
             let read = if field == "stack" {
-                // The native compiler does not capture source stacks yet: a
-                // stack that was never assigned refuses instead of reading
-                // as undefined.
-                let mut stmts = Vec::new();
+                // The native compiler does not capture source stacks: a stack
+                // that was never assigned refuses instead of reading as
+                // undefined. With a custom `Error.prepareStackTrace` (pino's
+                // getCallers), V8's structured-stack hook is called with the
+                // frames a native binary has: none.
                 let read = self.update_temp(read, &mut stmts, node);
+                let error_class = self
+                    .classes
+                    .definitions
+                    .iter()
+                    .position(|definition| definition.name == "%Error");
+                let prepare = if let Some(index) = error_class {
+                    let class = self.class_ref(index, node, None)?;
+                    let class = self.coerce(class, Type::Dyn, node)?;
+                    let prepare = self.dynamic_get(
+                        node,
+                        class,
+                        Expr::StrLit {
+                            value: "prepareStackTrace".into(),
+                            r#type: Type::String,
+                            loc: loc.clone(),
+                        },
+                    );
+                    Some(self.update_temp(prepare, &mut stmts, node))
+                } else {
+                    None
+                };
+                let refusal = Expr::LibCall {
+                    r#fn: "dyn.unportedConstruct".into(),
+                    args: vec![Expr::DynFrom {
+                        value: Box::new(Expr::StrLit {
+                            value: "Error stack capture".into(),
+                            r#type: Type::String,
+                            loc: loc.clone(),
+                        }),
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    }],
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                };
+                let absent = if let Some(prepare) = prepare {
+                    let frames = self.coerce(
+                        Expr::ArrayLit {
+                            elems: vec![],
+                            r#type: Type::Array {
+                                elem: Box::new(Type::Dyn),
+                            },
+                            loc: loc.clone(),
+                        },
+                        Type::Dyn,
+                        node,
+                    )?;
+                    Expr::Ternary {
+                        cond: Box::new(Expr::DynTest {
+                            value: Box::new(prepare.clone()),
+                            test: "function".into(),
+                            negated: false,
+                            r#type: Type::Bool,
+                            loc: loc.clone(),
+                        }),
+                        then: Box::new(Expr::DynCall {
+                            callee: Box::new(prepare),
+                            callee_name: "Error.prepareStackTrace".into(),
+                            args: vec![value, frames],
+                            r#type: Type::Dyn,
+                            loc: loc.clone(),
+                        }),
+                        else_: Box::new(refusal),
+                        r#type: Type::Dyn,
+                        loc: loc.clone(),
+                    }
+                } else {
+                    refusal
+                };
                 Expr::Sequence {
                     stmts,
                     result: Box::new(Expr::Ternary {
@@ -3047,20 +3270,7 @@ impl Lowerer<'_> {
                             r#type: Type::Bool,
                             loc: loc.clone(),
                         }),
-                        then: Box::new(Expr::LibCall {
-                            r#fn: "dyn.unportedConstruct".into(),
-                            args: vec![Expr::DynFrom {
-                                value: Box::new(Expr::StrLit {
-                                    value: "Error stack capture".into(),
-                                    r#type: Type::String,
-                                    loc: loc.clone(),
-                                }),
-                                r#type: Type::Dyn,
-                                loc: loc.clone(),
-                            }],
-                            r#type: Type::Dyn,
-                            loc: loc.clone(),
-                        }),
+                        then: Box::new(absent),
                         else_: Box::new(read),
                         r#type: Type::Dyn,
                         loc: loc.clone(),
@@ -3261,7 +3471,10 @@ impl Lowerer<'_> {
                 parent.kind(),
                 SyntaxKind::CallExpression | SyntaxKind::NewExpression
             ) && parent.expression() != node
-                && parent.arguments().into_iter().any(|argument| argument == node)
+                && parent
+                    .arguments()
+                    .into_iter()
+                    .any(|argument| argument == node)
             {
                 // `chain.unshift(this.middleware)`: an argument is converted
                 // by the callee's parameter contract exactly like the owning
@@ -3543,13 +3756,10 @@ impl Lowerer<'_> {
                 },
             });
         }
-        if node.right().kind() == SyntaxKind::Identifier
-            && node.right().text() == "Array"
-            && {
-                let symbol = self.symbol(node.right());
-                self.primitive_symbol(symbol, "Array", None)
-            }
-        {
+        if node.right().kind() == SyntaxKind::Identifier && node.right().text() == "Array" && {
+            let symbol = self.symbol(node.right());
+            self.primitive_symbol(symbol, "Array", None)
+        } {
             // `x instanceof Array` against the global Array constructor.
             let known = match value.ty() {
                 Type::Array { .. } => Some(true),
@@ -3627,6 +3837,45 @@ impl Lowerer<'_> {
                     r#type: Type::Bool,
                     loc: self.loc(node),
                 },
+            });
+        }
+        // `self instanceof DataView` (Effect's Hash): DataViews have one
+        // reserved record layout; erased values test that brand.
+        if node.right().kind() == SyntaxKind::Identifier
+            && node.right().text() == "DataView"
+            && {
+                let symbol = self.symbol(node.right());
+                self.primitive_symbol(symbol, "DataView", None)
+            }
+        {
+            let ty = value.ty();
+            return Ok(if matches!(ty, Type::Dyn | Type::Caught) {
+                let value = if ty == Type::Caught {
+                    self.coerce(value, Type::Dyn, node.left())?
+                } else {
+                    value
+                };
+                Expr::DynTest {
+                    value: Box::new(value),
+                    test: "dataView".into(),
+                    negated: false,
+                    r#type: Type::Bool,
+                    loc: self.loc(node),
+                }
+            } else {
+                Expr::Sequence {
+                    stmts: vec![Stmt::Expression {
+                        expr: value,
+                        loc: self.loc(node.left()),
+                    }],
+                    result: Box::new(Expr::BoolLit {
+                        value: self.is_data_view(&ty),
+                        r#type: Type::Bool,
+                        loc: self.loc(node),
+                    }),
+                    r#type: Type::Bool,
+                    loc: self.loc(node),
+                }
             });
         }
         if node.right().kind() == SyntaxKind::Identifier
@@ -3738,6 +3987,22 @@ impl Lowerer<'_> {
                     r#type: Type::Bool,
                     loc: self.loc(node),
                 },
+                // `accumulator instanceof Map` for `class X extends Map`.
+                (ty @ Type::Object { .. }, "map") if self.map_subclass_instance(ty) => {
+                    Expr::Sequence {
+                        stmts: vec![Stmt::Expression {
+                            expr: value,
+                            loc: self.loc(node.left()),
+                        }],
+                        result: Box::new(Expr::BoolLit {
+                            value: true,
+                            r#type: Type::Bool,
+                            loc: self.loc(node),
+                        }),
+                        r#type: Type::Bool,
+                        loc: self.loc(node),
+                    }
+                }
                 (Type::Dyn, _) => Expr::DynTest {
                     value: Box::new(value),
                     test: brand,
@@ -3994,4 +4259,30 @@ fn prototype_intrinsic_key(key: &str) -> bool {
         key,
         "name" | "length" | "caller" | "arguments" | "toString" | "valueOf" | "hasOwnProperty"
     )
+}
+
+impl Lowerer<'_> {
+    /// The heritage of `class extends klass {}` when `klass` is a function
+    /// parameter (a class mixin): no static class identity exists for it.
+    pub(in crate::frontend) fn parameter_heritage(&mut self, node: Node) -> Option<Node> {
+        let heritage = node
+            .heritage_clauses()
+            .nodes()
+            .into_iter()
+            .find(|clause| clause.token() == SyntaxKind::ExtendsKeyword)
+            .and_then(|clause| clause.types().nodes().into_iter().next())
+            .map(|ty| ty.expression())?;
+        if heritage.kind() != SyntaxKind::Identifier {
+            return None;
+        }
+        let symbol = self.symbol(heritage);
+        if symbol == 0 {
+            return None;
+        }
+        let declaration = self
+            .checker
+            .sym(source_frontend::prelude::SymbolId(symbol))
+            .value_declaration;
+        (!declaration.is_nil() && declaration.kind() == SyntaxKind::Parameter).then_some(heritage)
+    }
 }

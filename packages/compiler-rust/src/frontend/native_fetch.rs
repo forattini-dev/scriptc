@@ -303,7 +303,7 @@ impl Lowerer<'_> {
                 let path = source_file_info(get_source_file_of_node(*declaration))
                     .file_name
                     .replace('\\', "/");
-                source_frontend::frontend::bundled::bundled_lib_name(&path).is_some()
+                crate::project::standard_lib_name(&path).is_some()
                     || path.contains("/node_modules/@types/node/web-globals/")
                     || path.contains("/node_modules/undici-types/")
                     || path.contains("/node_modules/bun-types/")

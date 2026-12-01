@@ -111,7 +111,7 @@ impl Lowerer<'_> {
                 | "StringIterator"
                 | "RegExpStringIterator"
         ) && symbol.declarations.iter().any(|node| {
-            source_frontend::frontend::bundled::bundled_lib_name(
+            crate::project::standard_lib_name(
                 &source_file_info(source_frontend::prelude::get_source_file_of_node(*node))
                     .file_name,
             )

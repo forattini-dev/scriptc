@@ -37,7 +37,7 @@ impl Lowerer<'_> {
                     return false;
                 }
                 let path = &source_file_info(get_source_file_of_node(*declaration)).file_name;
-                source_frontend::frontend::bundled::bundled_lib_name(path).is_some()
+                crate::project::standard_lib_name(path).is_some()
                     || path.contains("@types/node")
             })
     }
@@ -346,7 +346,7 @@ impl Lowerer<'_> {
                 !parent.is_nil()
                     && !parent.name().is_nil()
                     && parent.name().text() == owner
-                    && source_frontend::frontend::bundled::bundled_lib_name(
+                    && crate::project::standard_lib_name(
                         &source_file_info(get_source_file_of_node(*declaration)).file_name,
                     )
                     .is_some()
@@ -356,7 +356,7 @@ impl Lowerer<'_> {
             // augmentations (for example Node's Array<T>). They cannot replace
             // its runtime value, so prove the actual value declaration.
             !symbol.value_declaration.is_nil()
-                && source_frontend::frontend::bundled::bundled_lib_name(
+                && crate::project::standard_lib_name(
                     &source_file_info(get_source_file_of_node(symbol.value_declaration)).file_name,
                 )
                 .is_some()
@@ -604,6 +604,21 @@ impl Lowerer<'_> {
                         this.primitive_symbol(id, name, None)
                     }
             };
+            if args.len() == 4
+                && args
+                    .iter()
+                    .all(|argument| argument.kind() != SyntaxKind::SpreadElement)
+                && !is_standard_constructor(self, fresh, "Int32Array")
+            {
+                // `Atomics.wait(stream[kImpl].state, READ_INDEX, readIndex, 1000)`
+                // (thread-stream's flushSync): waiting on memory another
+                // thread writes needs worker threads, which are refused when
+                // they start; the wait itself throws SC1031 when it runs.
+                return Ok(Some(self.unported_call_when_run(
+                    node,
+                    "Atomics.wait on memory shared with another thread",
+                )?));
+            }
             if args.len() != 4
                 || !is_standard_constructor(self, fresh, "Int32Array")
                 || fresh.arguments().len() != 1
@@ -856,7 +871,10 @@ impl Lowerer<'_> {
         // dynamic dispatcher choose the real receiver's method.
         if proven_string && {
             let checked = self.checker.get_type_at_location(member.expression());
-            self.checker.ty(checked).flags.intersects(TypeFlags::INTERSECTION)
+            self.checker
+                .ty(checked)
+                .flags
+                .intersects(TypeFlags::INTERSECTION)
                 && self.ty(member.expression()).ok() == Some(Type::Dyn)
         } {
             proven_string = false;
@@ -868,12 +886,21 @@ impl Lowerer<'_> {
         if proven_string && {
             let checked = self.checker.get_type_at_location(member.expression());
             self.checker.ty(checked).flags.intersects(TypeFlags::UNION)
-                && matches!(self.ty(member.expression()).ok(), Some(Type::Dyn | Type::Union { .. }))
-                && self.checker.ty(checked).types().to_vec().into_iter().any(|arm| {
-                    !self.checker.ty(arm).flags.intersects(
-                        TypeFlags::STRING_LIKE | TypeFlags::UNDEFINED | TypeFlags::NULL,
-                    )
-                })
+                && matches!(
+                    self.ty(member.expression()).ok(),
+                    Some(Type::Dyn | Type::Union { .. })
+                )
+                && self
+                    .checker
+                    .ty(checked)
+                    .types()
+                    .to_vec()
+                    .into_iter()
+                    .any(|arm| {
+                        !self.checker.ty(arm).flags.intersects(
+                            TypeFlags::STRING_LIKE | TypeFlags::UNDEFINED | TypeFlags::NULL,
+                        )
+                    })
         } {
             proven_string = false;
             union_dispatch = true;
@@ -1316,7 +1343,8 @@ impl Lowerer<'_> {
                 r#type: Type::F64,
                 loc: self.loc(receiver_node),
             }
-        } else if receiver.ty() != Type::F64 && self.ty(receiver_node).is_ok_and(|ty| ty == Type::F64)
+        } else if receiver.ty() != Type::F64
+            && self.ty(receiver_node).is_ok_and(|ty| ty == Type::F64)
         {
             // The checker proves a number (for example `(value ?? 0)` over an
             // optional field) while the operand keeps its owning storage.

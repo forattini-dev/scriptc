@@ -236,7 +236,15 @@ impl Lowerer<'_> {
         let mut args = Vec::new();
         match member {
             "openSync" if (1..=3).contains(&source.len()) => {
+                // sonic-boom (pino's destination) opens `fs.openSync(file,
+                // flags, mode)` with an erased path and mode and a computed
+                // flag string; the runtime validates flags as Node does.
                 let path = self.expression(source[0])?;
+                let path = if path.ty() == Type::Dyn {
+                    self.coerce(path, Type::String, source[0])?
+                } else {
+                    path
+                };
                 if path.ty() != Type::String {
                     return Err(self.refuse(node, "openSync requires a represented string path"));
                 }
@@ -267,7 +275,12 @@ impl Lowerer<'_> {
                         loc: self.loc(node),
                     });
                 }
-                let flags = if let Some(arg) = source.get(1) {
+                let flags = if let Some(arg) = source.get(1)
+                    && receivers::reference_node(*arg).kind() != SyntaxKind::StringLiteral
+                    && self.ty(*arg).ok() == Some(Type::String)
+                {
+                    self.expression(*arg)?
+                } else if let Some(arg) = source.get(1) {
                     let literal = receivers::reference_node(*arg);
                     if literal.kind() != SyntaxKind::StringLiteral
                         || !matches!(
@@ -298,8 +311,43 @@ impl Lowerer<'_> {
                     }
                 };
                 args.push(flags);
-                if let Some(mode) = source.get(2) {
-                    let mode = self.expression(*mode)?;
+                if let Some(mode_node) = source.get(2) {
+                    let mode = self.expression(*mode_node)?;
+                    let mode = if mode.ty() == Type::Dyn {
+                        // An absent mode (`sonic.mode` unset) defaults to 0o666.
+                        let slot = self.construction_local(Type::Dyn, false);
+                        let read = self.construction_read(&slot, *mode_node);
+                        let number = self.coerce(read.clone(), Type::F64, *mode_node)?;
+                        Expr::Sequence {
+                            stmts: vec![Stmt::VarDecl {
+                                local_id: slot.id.clone(),
+                                init: mode,
+                                loc: self.loc(*mode_node),
+                            }],
+                            result: Box::new(Expr::Ternary {
+                                cond: Box::new(Expr::DynTest {
+                                    value: Box::new(read),
+                                    test: "undefined".into(),
+                                    negated: false,
+                                    r#type: Type::Bool,
+                                    loc: self.loc(*mode_node),
+                                }),
+                                then: Box::new(Expr::NumLit {
+                                    value: 0o666 as f64,
+                                    spelling: None,
+                                    r#type: Type::F64,
+                                    loc: self.loc(*mode_node),
+                                }),
+                                else_: Box::new(number),
+                                r#type: Type::F64,
+                                loc: self.loc(*mode_node),
+                            }),
+                            r#type: Type::F64,
+                            loc: self.loc(*mode_node),
+                        }
+                    } else {
+                        mode
+                    };
                     if mode.ty() != Type::F64 {
                         return Err(
                             self.refuse(node, "openSync mode requires a represented number")
@@ -316,6 +364,12 @@ impl Lowerer<'_> {
             }
             "closeSync" if source.len() == 1 => {
                 let value = self.expression(source[0])?;
+                // `fs.closeSync(this.fd)` (sonic-boom): an erased descriptor.
+                let value = if value.ty() == Type::Dyn {
+                    self.coerce(value, Type::F64, source[0])?
+                } else {
+                    value
+                };
                 if let Type::Union { union_id } = value.ty() {
                     let arms = self.unions[union_id].arms.clone();
                     if arms
@@ -408,13 +462,91 @@ impl Lowerer<'_> {
                     }
                 });
             }
-            "writeSync" if source.len() == 2 => {
+            "writeSync" if (2..=3).contains(&source.len()) => {
+                // sonic-boom (pino's destination): `fs.writeSync(this.fd, buf)`
+                // and `fs.writeSync(this.fd, this._writingBuf, 'utf8')` with an
+                // erased descriptor and a Buffer or string payload.
                 let fd = self.expression(source[0])?;
-                let bytes = self.expression(source[1])?;
+                let fd = if fd.ty() == Type::Dyn {
+                    self.coerce(fd, Type::F64, source[0])?
+                } else {
+                    fd
+                };
+                let utf8_encoding = source.get(2).is_none_or(|encoding| {
+                    let literal = receivers::reference_node(*encoding);
+                    literal.kind() == SyntaxKind::StringLiteral
+                        && matches!(literal.text(), "utf8" | "utf-8")
+                });
+                let data = self.expression(source[1])?;
+                let bytes = match data.ty() {
+                    ty if ty == Type::bytes() && source.len() == 2 => data,
+                    Type::String if utf8_encoding => Expr::LibCall {
+                        r#fn: "buffer.fromStr".into(),
+                        args: vec![
+                            data,
+                            Expr::StrLit {
+                                value: "utf8".into(),
+                                r#type: Type::String,
+                                loc: self.loc(node),
+                            },
+                        ],
+                        r#type: Type::bytes(),
+                        loc: self.loc(node),
+                    },
+                    Type::Dyn if utf8_encoding => {
+                        let mut helper = helpers::Helper::new(
+                            "write_descriptor_payload",
+                            vec![Type::Dyn],
+                            Type::bytes(),
+                            self.loc(node),
+                        );
+                        let payload = helper.read(&helper.param(0));
+                        let text = self.coerce(payload.clone(), Type::String, source[1])?;
+                        let view = self.coerce(payload.clone(), Type::bytes(), source[1])?;
+                        helper.function.body.push(Stmt::If {
+                            cond: Expr::DynTest {
+                                value: Box::new(payload),
+                                test: "string".into(),
+                                negated: false,
+                                r#type: Type::Bool,
+                                loc: helper.loc(),
+                            },
+                            then: vec![Stmt::Return {
+                                value: Some(Expr::LibCall {
+                                    r#fn: "buffer.fromStr".into(),
+                                    args: vec![
+                                        text,
+                                        Expr::StrLit {
+                                            value: "utf8".into(),
+                                            r#type: Type::String,
+                                            loc: helper.loc(),
+                                        },
+                                    ],
+                                    r#type: Type::bytes(),
+                                    loc: helper.loc(),
+                                }),
+                                loc: helper.loc(),
+                            }],
+                            else_: None,
+                            loc: helper.loc(),
+                        });
+                        helper.function.body.push(Stmt::Return {
+                            value: Some(view),
+                            loc: helper.loc(),
+                        });
+                        Expr::Call {
+                            callee: self.install_helper(helper.function),
+                            args: vec![data],
+                            r#type: Type::bytes(),
+                            loc: self.loc(node),
+                        }
+                    }
+                    _ => data,
+                };
                 if fd.ty() != Type::F64 || bytes.ty() != Type::bytes() {
                     return Err(self.refuse(
                         node,
-                        "writeSync requires a numeric descriptor and a u8 view",
+                        "writeSync requires a numeric descriptor and a u8 view or utf8 string; offsets, positions and other encodings are not ported",
                     ));
                 }
                 let mut helper = helpers::Helper::new(

@@ -76,7 +76,9 @@ fn crosses(body: &[Stmt], breaks: usize, continues: usize) -> bool {
         Stmt::Continue { target_depth, .. } => *target_depth >= continues,
         Stmt::If { then, else_, .. } => {
             crosses(then, breaks, continues)
-                || else_.as_ref().is_some_and(|body| crosses(body, breaks, continues))
+                || else_
+                    .as_ref()
+                    .is_some_and(|body| crosses(body, breaks, continues))
         }
         Stmt::Block { body, .. } => crosses(body, breaks, continues),
         Stmt::TryCatch {
@@ -86,8 +88,12 @@ fn crosses(body: &[Stmt], breaks: usize, continues: usize) -> bool {
             ..
         } => {
             crosses(try_body, breaks, continues)
-                || catch_body.as_ref().is_some_and(|body| crosses(body, breaks, continues))
-                || finally_body.as_ref().is_some_and(|body| crosses(body, breaks, continues))
+                || catch_body
+                    .as_ref()
+                    .is_some_and(|body| crosses(body, breaks, continues))
+                || finally_body
+                    .as_ref()
+                    .is_some_and(|body| crosses(body, breaks, continues))
         }
         Stmt::While { body, .. } | Stmt::GeneratorForOf { body, .. } => {
             crosses(body, breaks + 1, continues + 1)
@@ -102,11 +108,20 @@ fn crosses(body: &[Stmt], breaks: usize, continues: usize) -> bool {
 impl Rewriter<'_> {
     /// Replace each `return` with a recorded completion and a break out of the
     /// wrapper loop, `depth` break targets above the statement.
-    fn returns(&mut self, body: Vec<Stmt>, depth: usize, kind: &str, value: Option<&str>) -> Vec<Stmt> {
+    fn returns(
+        &mut self,
+        body: Vec<Stmt>,
+        depth: usize,
+        kind: &str,
+        value: Option<&str>,
+    ) -> Vec<Stmt> {
         let mut out = Vec::new();
         for stmt in body {
             match stmt {
-                Stmt::Return { value: returned, loc } => {
+                Stmt::Return {
+                    value: returned,
+                    loc,
+                } => {
                     if let (Some(slot), Some(returned)) = (value, returned) {
                         let returned = if let Expr::Await { .. } = &returned {
                             let ty = returned.ty();
@@ -137,9 +152,17 @@ impl Rewriter<'_> {
                         initializes_global: false,
                         loc: loc.clone(),
                     });
-                    out.push(Stmt::Break { target_depth: depth, loc });
+                    out.push(Stmt::Break {
+                        target_depth: depth,
+                        loc,
+                    });
                 }
-                Stmt::If { cond, then, else_, loc } => out.push(Stmt::If {
+                Stmt::If {
+                    cond,
+                    then,
+                    else_,
+                    loc,
+                } => out.push(Stmt::If {
                     cond,
                     then: self.returns(then, depth, kind, value),
                     else_: else_.map(|body| self.returns(body, depth, kind, value)),
@@ -183,7 +206,12 @@ impl Rewriter<'_> {
                     cases: cases
                         .into_iter()
                         .map(|mut case| {
-                            case.body = self.returns(std::mem::take(&mut case.body), depth + 1, kind, value);
+                            case.body = self.returns(
+                                std::mem::take(&mut case.body),
+                                depth + 1,
+                                kind,
+                                value,
+                            );
                             case
                         })
                         .collect(),
@@ -231,7 +259,10 @@ impl Rewriter<'_> {
                         loc: loc.clone(),
                     });
                     let mut wrapped = self.returns(try_body, 0, &kind, value.as_deref());
-                    wrapped.push(Stmt::Break { target_depth: 0, loc: loc.clone() });
+                    wrapped.push(Stmt::Break {
+                        target_depth: 0,
+                        loc: loc.clone(),
+                    });
                     out.push(Stmt::TryCatch {
                         try_body: vec![Stmt::While {
                             cond: Expr::BoolLit {
@@ -286,7 +317,10 @@ impl Rewriter<'_> {
                     });
                     out.push(Stmt::If {
                         cond: is(1.0),
-                        then: vec![Stmt::Return { value: resumed, loc: loc.clone() }],
+                        then: vec![Stmt::Return {
+                            value: resumed,
+                            loc: loc.clone(),
+                        }],
                         else_: None,
                         loc: loc.clone(),
                     });
@@ -300,7 +334,12 @@ impl Rewriter<'_> {
                         loc: loc.clone(),
                     });
                 }
-                Stmt::If { cond, then, else_, loc } => out.push(Stmt::If {
+                Stmt::If {
+                    cond,
+                    then,
+                    else_,
+                    loc,
+                } => out.push(Stmt::If {
                     cond,
                     then: self.body(then),
                     else_: else_.map(|body| self.body(body)),

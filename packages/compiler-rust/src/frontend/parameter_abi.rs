@@ -584,11 +584,14 @@ impl Lowerer<'_> {
                 return None;
             }
             let mut statement = call;
-            while !statement.parent().is_nil()
-                && statement.parent().kind() != SyntaxKind::Block
-            {
+            while !statement.parent().is_nil() && statement.parent().kind() != SyntaxKind::Block {
                 statement = statement.parent();
-                if matches!(statement.kind(), SyntaxKind::FunctionDeclaration | SyntaxKind::FunctionExpression | SyntaxKind::ArrowFunction) {
+                if matches!(
+                    statement.kind(),
+                    SyntaxKind::FunctionDeclaration
+                        | SyntaxKind::FunctionExpression
+                        | SyntaxKind::ArrowFunction
+                ) {
                     return None;
                 }
             }
@@ -597,7 +600,9 @@ impl Lowerer<'_> {
                 return None;
             }
             let statements = block.statements().into_iter().collect::<Vec<_>>();
-            let position = statements.iter().position(|candidate| *candidate == statement)?;
+            let position = statements
+                .iter()
+                .position(|candidate| *candidate == statement)?;
             let guard = *statements.get(position.checked_sub(1)?)?;
             if guard.kind() != SyntaxKind::IfStatement || !guard.else_statement().is_nil() {
                 return None;
@@ -621,12 +626,17 @@ impl Lowerer<'_> {
         })();
         if let Some(Type::Union { union_id }) = prior_return_guard {
             let arms = &self.unions[union_id].arms;
-            let present = arms.iter().filter(|arm| !matches!(arm, Type::Null | Type::Undefined | Type::Void)).collect::<Vec<_>>();
+            let present = arms
+                .iter()
+                .filter(|arm| !matches!(arm, Type::Null | Type::Undefined | Type::Void))
+                .collect::<Vec<_>>();
             if !present.is_empty()
                 && present.len() < arms.len()
                 && present.into_iter().all(|arm| {
-                    matches!(arm, Type::String | Type::F64 | Type::Bool | Type::Bigint | Type::Symbol)
-                        && self.contextual_result_compatible(arm, target)
+                    matches!(
+                        arm,
+                        Type::String | Type::F64 | Type::Bool | Type::Bigint | Type::Symbol
+                    ) && self.contextual_result_compatible(arm, target)
                 })
             {
                 return true;
@@ -1006,7 +1016,12 @@ impl Lowerer<'_> {
                 if symbol.0 == 0 {
                     return None;
                 }
-                if lowerer.checker.sym(symbol).flags.intersects(SymbolFlags::ALIAS) {
+                if lowerer
+                    .checker
+                    .sym(symbol)
+                    .flags
+                    .intersects(SymbolFlags::ALIAS)
+                {
                     symbol = lowerer.checker.get_aliased_symbol(symbol);
                 }
                 let mut declaration = lowerer.checker.sym(symbol).value_declaration;
@@ -1084,8 +1099,11 @@ impl Lowerer<'_> {
                 // undefined }` in ssh2's client): the call-site
                 // specialization would freeze the slot to one argument kind.
                 let value = receivers::reference_node(assignment.right());
-                let shuffled = matches!(value.kind(), SyntaxKind::NullKeyword | SyntaxKind::VoidExpression)
-                    || (value.kind() == SyntaxKind::Identifier && value.text() == "undefined")
+                let shuffled = matches!(
+                    value.kind(),
+                    SyntaxKind::NullKeyword | SyntaxKind::VoidExpression
+                ) || (value.kind() == SyntaxKind::Identifier
+                    && value.text() == "undefined")
                     || (value.kind() == SyntaxKind::Identifier
                         && javascript_parameters
                             .get(&self.symbol(value))
@@ -1160,7 +1178,10 @@ impl Lowerer<'_> {
                     continue;
                 }
                 let checked = self.checker.get_type_at_location(parameter);
-                if matches!(self.type_id(checked), Some(Type::F64 | Type::String | Type::Bool)) {
+                if matches!(
+                    self.type_id(checked),
+                    Some(Type::F64 | Type::String | Type::Bool)
+                ) {
                     let symbol = self.parameter_symbol(parameter);
                     if symbol != 0 {
                         self.data_bindings.insert(symbol);
@@ -1431,10 +1452,12 @@ impl Lowerer<'_> {
                     let Some(expected) = self
                         .declared(function)
                         .and_then(|hint| hint.params.get(index).cloned().flatten())
-                        .filter(|ty| matches!(ty, Type::Union { union_id }
+                        .filter(|ty| {
+                            matches!(ty, Type::Union { union_id }
                             if self.unions[*union_id].arms.iter().any(|arm|
                                 matches!(arm, Type::Record { shape_id }
-                                    if self.records[*shape_id].index_value.is_some()))))
+                                    if self.records[*shape_id].index_value.is_some())))
+                        })
                         .or_else(|| self.type_id(checked))
                     else {
                         continue;
@@ -1464,8 +1487,9 @@ impl Lowerer<'_> {
                         // just by accepting its structural annotation: the
                         // union's tagged object arm has a different layout.
                         // Keep the JavaScript parameter's owning value instead.
-                        let indexed_object_union = matches!(actual, Type::Record { .. } | Type::Dyn)
-                            && matches!(&expected, Type::Union { union_id }
+                        let indexed_object_union =
+                            matches!(actual, Type::Record { .. } | Type::Dyn)
+                                && matches!(&expected, Type::Union { union_id }
                                 if self.unions[*union_id].arms.iter().any(|arm|
                                     matches!(arm, Type::Record { shape_id }
                                         if self.records[*shape_id].index_value.is_some())));
@@ -1635,9 +1659,15 @@ impl Lowerer<'_> {
                     continue;
                 }
                 if !escaping.contains(&target)
-                    && matches!(self.ty(parameter.name()), Ok(Type::F64 | Type::String | Type::Bool | Type::Bigint | Type::Symbol))
-                    && call_sets.iter().any(|arguments| arguments.get(index)
-                        .is_some_and(|argument| self.asserted_array_binding_argument(*argument)))
+                    && matches!(
+                        self.ty(parameter.name()),
+                        Ok(Type::F64 | Type::String | Type::Bool | Type::Bigint | Type::Symbol)
+                    )
+                    && call_sets.iter().any(|arguments| {
+                        arguments
+                            .get(index)
+                            .is_some_and(|argument| self.asserted_array_binding_argument(*argument))
+                    })
                 {
                     // Array destructuring can yield undefined even when the
                     // checker infers a scalar and the source asserts `!`.
@@ -1695,10 +1725,12 @@ impl Lowerer<'_> {
             if symbol == 0 {
                 continue;
             }
-            let dynamic_parameter = receivers::parameters(function).into_iter().any(|parameter| {
-                let id = self.parameter_symbol(parameter);
-                self.js_parameter_types.get(&id) == Some(&Type::Dyn)
-            });
+            let dynamic_parameter = receivers::parameters(function)
+                .into_iter()
+                .any(|parameter| {
+                    let id = self.parameter_symbol(parameter);
+                    self.js_parameter_types.get(&id) == Some(&Type::Dyn)
+                });
             let mut returned = Vec::new();
             collect_returns(function.body(), &mut returned);
             for value in returned.into_iter().filter(|value| !value.is_nil()) {

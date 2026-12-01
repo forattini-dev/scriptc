@@ -328,6 +328,45 @@ impl Lowerer<'_> {
         {
             return Ok(None);
         }
+        // `self.toString()` on a RegExp (Effect's Hash): `/source/flags`.
+        if member.name().text() == "toString" && node.arguments().is_empty() {
+            let mut stmts = Vec::new();
+            let receiver = self.expression(member.expression())?;
+            let receiver = self.update_temp(receiver, &mut stmts, member.expression());
+            let loc = self.loc(node);
+            let text = |value: &str| Expr::StrLit {
+                value: value.into(),
+                r#type: Type::String,
+                loc: loc.clone(),
+            };
+            let part = |method: &str| Expr::RegexIntrinsic {
+                method: method.into(),
+                receiver: Box::new(receiver.clone()),
+                args: vec![],
+                r#type: Type::String,
+                loc: loc.clone(),
+            };
+            let concat = |left: Expr, right: Expr| Expr::StrConcat {
+                left: Box::new(left),
+                right: Box::new(right),
+                r#type: Type::String,
+                loc: loc.clone(),
+            };
+            let value = concat(
+                concat(concat(text("/"), part("source")), text("/")),
+                part("flags"),
+            );
+            return Ok(Some(if stmts.is_empty() {
+                value
+            } else {
+                Expr::Sequence {
+                    stmts,
+                    result: Box::new(value),
+                    r#type: Type::String,
+                    loc,
+                }
+            }));
+        }
         if !matches!(member.name().text(), "test" | "exec") || node.arguments().len() != 1 {
             return Err(self.refuse(
                 node,

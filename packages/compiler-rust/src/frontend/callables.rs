@@ -289,8 +289,31 @@ impl Lowerer<'_> {
                 let target = self.coerce(target, Type::Dyn, arguments[0])?;
                 let prototype = primitives::primitive_source(arguments[1]);
                 if prototype.kind() != SyntaxKind::NullKeyword {
-                    let prototype = self.expression(arguments[1])?;
-                    let prototype = self.coerce(prototype, Type::Dyn, arguments[1])?;
+                    // `Object.setPrototypeOf(prototype, EventEmitter.prototype)`
+                    // (pino): the declaration types `EventEmitter.prototype` as
+                    // an instance, which the prototype object is not, so a
+                    // dynamic or EventEmitter owner's `prototype` is read as a
+                    // value. Ordinary function prototypes keep their lowering.
+                    let source = primitives::primitive_source(arguments[1]);
+                    let dynamic_owner = if source.kind() == SyntaxKind::PropertyAccessExpression
+                        && source.name().text() == "prototype"
+                    {
+                        Some(self.expression(source.expression())?)
+                            .filter(|owner| owner.ty() == Type::Dyn)
+                    } else {
+                        None
+                    };
+                    let prototype = if let Some(owner) = dynamic_owner {
+                        let key = Expr::StrLit {
+                            value: "prototype".into(),
+                            r#type: Type::String,
+                            loc: self.loc(source),
+                        };
+                        self.dynamic_get(source, owner, key)
+                    } else {
+                        let prototype = self.expression(arguments[1])?;
+                        self.coerce(prototype, Type::Dyn, arguments[1])?
+                    };
                     return Ok(Some(Expr::Intrinsic {
                         name: "object.setPrototype".into(),
                         args: vec![target, prototype],
@@ -1061,11 +1084,15 @@ impl Lowerer<'_> {
             let nullable_object = match target.ty() {
                 Type::Union { union_id } => {
                     let arms = &self.unions[union_id].arms;
-                    arms.iter().any(|arm| matches!(arm, Type::Object { .. } | Type::Record { .. }))
+                    arms.iter()
+                        .any(|arm| matches!(arm, Type::Object { .. } | Type::Record { .. }))
                         && arms.iter().all(|arm| {
                             matches!(
                                 arm,
-                                Type::Object { .. } | Type::Record { .. } | Type::Undefined | Type::Null
+                                Type::Object { .. }
+                                    | Type::Record { .. }
+                                    | Type::Undefined
+                                    | Type::Null
                             )
                         })
                 }
@@ -1454,6 +1481,10 @@ impl Lowerer<'_> {
             None
         } else if let Some(value) =
             self.codec_method_value(member.expression(), bound_receiver.clone())?
+        {
+            Some(value)
+        } else if let Some(value) =
+            self.set_prototype_method_value(member.expression(), bound_receiver.clone())?
         {
             Some(value)
         } else {

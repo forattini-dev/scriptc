@@ -246,6 +246,14 @@ impl Lowerer<'_> {
             // name), so retain the owning dynamic argument contract.
             return Ok(Type::Dyn);
         }
+        if parameter_abi::is_javascript(node) && self.parameter_typeof_other(node, symbol, &ty) {
+            // `(dest = process.stdout.fd) => { if (typeof dest === 'object')`
+            // (pino.destination) and zod's `cleanParams(params)` testing
+            // `typeof params === "function"`: inference (a default, or the
+            // observed call sites) only suggests a JavaScript type; a typeof
+            // test for a tag it cannot produce shows the slot takes others.
+            return Ok(Type::Dyn);
+        }
         // `callback = null` in the body (undici's connector releases its
         // callback before invoking it): the JavaScript slot also holds null.
         let assigned_null = parameter_abi::is_javascript(node)
@@ -264,7 +272,10 @@ impl Lowerer<'_> {
                 arms.push(Type::Null);
             }
             return self.intern_union(arms).ok_or_else(|| {
-                self.refuse(node, "null-assigned parameter has no native union representation")
+                self.refuse(
+                    node,
+                    "null-assigned parameter has no native union representation",
+                )
             });
         }
         if node.question_token().is_nil()
@@ -277,7 +288,9 @@ impl Lowerer<'_> {
             Type::Union { union_id } => self.unions[union_id].arms.clone(),
             _ => vec![ty],
         };
-        if (self.js_null_parameters.contains(&symbol) || assigned_null) && !arms.contains(&Type::Null) {
+        if (self.js_null_parameters.contains(&symbol) || assigned_null)
+            && !arms.contains(&Type::Null)
+        {
             arms.push(Type::Null);
         }
         arms.push(Type::Undefined);
@@ -290,6 +303,109 @@ impl Lowerer<'_> {
     }
 
     /// Whether the parameter's own function assigns `null` to it.
+    fn parameter_typeof_other(&mut self, parameter: Node, symbol: u32, ty: &Type) -> bool {
+        fn visit_tag(lowerer: &mut Lowerer, node: Node, symbol: u32, tag: &str, found: &mut bool) {
+            if *found || node.is_nil() {
+                return;
+            }
+            if node.kind() == SyntaxKind::BinaryExpression
+                && matches!(
+                    node.operator_token().kind(),
+                    SyntaxKind::EqualsEqualsEqualsToken
+                        | SyntaxKind::EqualsEqualsToken
+                        | SyntaxKind::ExclamationEqualsEqualsToken
+                        | SyntaxKind::ExclamationEqualsToken
+                )
+            {
+                let sides = [node.left(), node.right()];
+                for (index, side) in sides.iter().enumerate() {
+                    let other = sides[1 - index];
+                    let side = receivers::reference_node(*side);
+                    if side.kind() == SyntaxKind::TypeOfExpression
+                        && receivers::reference_node(side.expression()).kind()
+                            == SyntaxKind::Identifier
+                        && lowerer
+                            .checker
+                            .get_symbol_at_location(
+                                receivers::reference_node(side.expression()),
+                                false,
+                            )
+                            .0
+                            == symbol
+                        && matches!(
+                            other.kind(),
+                            SyntaxKind::StringLiteral | SyntaxKind::NoSubstitutionTemplateLiteral
+                        )
+                        && other.text() == tag
+                    {
+                        *found = true;
+                        return;
+                    }
+                }
+            }
+            node.for_each_child(&mut |child| {
+                visit_tag(lowerer, child, symbol, tag, found);
+                false
+            });
+        }
+        fn tags(lowerer: &Lowerer, ty: &Type, out: &mut Vec<&'static str>) -> bool {
+            let tag = match ty {
+                Type::F64 => "number",
+                Type::String => "string",
+                Type::Bool => "boolean",
+                Type::Bigint => "bigint",
+                Type::Symbol => "symbol",
+                Type::Undefined | Type::Void => "undefined",
+                Type::Func { .. } | Type::Classval { .. } => "function",
+                Type::Null
+                | Type::Record { .. }
+                | Type::Object { .. }
+                | Type::Array { .. }
+                | Type::Map { .. }
+                | Type::Set { .. }
+                | Type::Bytes { .. }
+                | Type::Promise { .. } => "object",
+                Type::Union { union_id } => {
+                    return lowerer.unions[*union_id]
+                        .arms
+                        .clone()
+                        .iter()
+                        .all(|arm| tags(lowerer, arm, out));
+                }
+                _ => return false,
+            };
+            if !out.contains(&tag) {
+                out.push(tag);
+            }
+            true
+        }
+        let mut produced = Vec::new();
+        if !tags(self, ty, &mut produced) || symbol == 0 {
+            return false;
+        }
+        let body = parameter.parent().body();
+        let mut found = false;
+        for tag in [
+            "number",
+            "string",
+            "boolean",
+            "bigint",
+            "symbol",
+            "undefined",
+            "function",
+            "object",
+        ] {
+            if produced.contains(&tag) {
+                continue;
+            }
+            visit_tag(self, body, symbol, tag, &mut found);
+            if found {
+                return true;
+            }
+        }
+        false
+    }
+
     pub(super) fn parameter_assigned_null(&mut self, parameter: Node, symbol: u32) -> bool {
         fn visit(lowerer: &mut Lowerer, node: Node, symbol: u32, found: &mut bool) {
             if *found || node.is_nil() {
@@ -435,20 +551,22 @@ impl Lowerer<'_> {
                 SyntaxKind::ArrayLiteralExpression => {
                     node.elements().into_iter().all(side_effect_free)
                 }
-                SyntaxKind::ObjectLiteralExpression => node.properties().into_iter().all(|property| {
-                    property.kind() == SyntaxKind::PropertyAssignment
-                        && property.name().kind() != SyntaxKind::ComputedPropertyName
-                        && side_effect_free(property.initializer())
-                }),
+                SyntaxKind::ObjectLiteralExpression => {
+                    node.properties().into_iter().all(|property| {
+                        property.kind() == SyntaxKind::PropertyAssignment
+                            && property.name().kind() != SyntaxKind::ComputedPropertyName
+                            && side_effect_free(property.initializer())
+                    })
+                }
                 _ => false,
             }
         }
         let droppable_extras = !rest
             && arguments.len() > types.len()
             && parameter_abi::is_javascript(node)
-            && arguments[types.len()..]
-                .iter()
-                .all(|argument| argument.kind() != SyntaxKind::SpreadElement && side_effect_free(*argument));
+            && arguments[types.len()..].iter().all(|argument| {
+                argument.kind() != SyntaxKind::SpreadElement && side_effect_free(*argument)
+            });
         let arguments = if droppable_extras {
             arguments[..types.len()].to_vec()
         } else {

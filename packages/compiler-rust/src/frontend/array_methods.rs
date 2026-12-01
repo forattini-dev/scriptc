@@ -273,16 +273,15 @@ impl Lowerer<'_> {
                 } else {
                     (*elem).clone()
                 };
-                let element = if numeric_union { Type::Dyn } else { (*elem).clone() };
+                let element = if numeric_union {
+                    Type::Dyn
+                } else {
+                    (*elem).clone()
+                };
                 self.closure(
                     argument,
                     Some(Type::Func {
-                        params: vec![
-                            accumulator.clone(),
-                            element,
-                            Type::F64,
-                            values[0].ty(),
-                        ],
+                        params: vec![accumulator.clone(), element, Type::F64, values[0].ty()],
                         ret: Box::new(accumulator),
                         rest: false,
                     }),

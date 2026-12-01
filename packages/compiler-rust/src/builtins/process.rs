@@ -7,20 +7,27 @@ pub(super) fn apis() -> Vec<Api> {
             Lowering::Special,
             vec![Builtin {
                 ir: "process.nextTick",
-                args: vec![Type::Dyn, Type::Array { elem: Box::new(Type::Dyn) }],
+                args: vec![
+                    Type::Dyn,
+                    Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    },
+                ],
                 result: Type::Void,
                 implementation: Implementation::Emitter("values"),
             }],
             "Queues the callback with its extra arguments on the runtime's next-tick queue",
             &["tests/corpus/rust-native-next-tick/main.cjs"],
-        ),Api::native(
-        "process",
-        "cwd",
-        Lowering::Direct,
-        vec![call!("process.cwd", [], String, "process_cwd")],
-        "Zero-argument cwd call; no function-value adapter",
-        &["tests/corpus/rust-native-platform/paths.ts"],
-    )];
+        ),
+        Api::native(
+            "process",
+            "cwd",
+            Lowering::Direct,
+            vec![call!("process.cwd", [], String, "process_cwd")],
+            "Zero-argument cwd call; no function-value adapter",
+            &["tests/corpus/rust-native-platform/paths.ts"],
+        ),
+    ];
     entries.push(Api::native(
         "process",
         "getuid",
@@ -33,14 +40,30 @@ pub(super) fn apis() -> Vec<Api> {
         "process",
         "hrtime",
         Lowering::Direct,
-        vec![Builtin {
-            ir: "process.hrtime",
-            args: vec![Type::Dyn],
-            result: Type::Dyn,
-            implementation: Implementation::NativeHelper("native_process_hrtime"),
-        }],
-        "Monotonic [seconds, nanoseconds] since native process creation, or the difference from an earlier pair; hrtime.bigint is not ported",
-        &["tests/corpus/rust-native-hrtime/main.cjs"],
+        vec![
+            Builtin {
+                ir: "process.hrtime",
+                args: vec![Type::Dyn],
+                result: Type::Dyn,
+                implementation: Implementation::NativeHelper("native_process_hrtime"),
+            },
+            call!("process.hrtimeBigint", [], Type::Bigint, "process_hrtime_bigint"),
+        ],
+        "Monotonic [seconds, nanoseconds] since native process creation, or the difference from an earlier pair; hrtime.bigint() called directly returns the nanoseconds as a BigInt",
+        &[
+            "tests/corpus/rust-native-hrtime/main.cjs",
+            "tests/corpus/rust-native-hrtime/bigint.cjs",
+        ],
+    ));
+    // Lowered by the frontend from the exact `process.versions.node` read;
+    // `process.versions` itself is not a registered member.
+    entries.push(Api::native(
+        "process",
+        "versions.node",
+        Lowering::Special,
+        vec![call!("process.versionsNode", [], String, "process_versions_node")],
+        "process.versions.node reads the target Node version; any other use of process.versions throws SC1031",
+        &["tests/corpus/rust-native-process-versions/main.cjs"],
     ));
     entries.push(Api::native(
         "process",

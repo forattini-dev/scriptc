@@ -14,6 +14,20 @@ pub(super) fn apis() -> Vec<Api> {
         "Interned native diagnostics channel with dynamic subscribe, unsubscribe, publish, name and hasSubscribers members",
         &["tests/corpus/5338-diagnostics-channel-native/main.ts"],
     )];
+    // `const asJsonChan = diagChan.tracingChannel('pino_asJson')` (pino).
+    apis.push(Api::native(
+        "diagnostics_channel",
+        "tracingChannel",
+        Lowering::Direct,
+        vec![Builtin {
+            ir: "diagnostics.tracingChannel",
+            args: vec![Type::String],
+            result: Type::Dyn,
+            implementation: Implementation::Emitter("values"),
+        }],
+        "Named tracing channel: start/end/asyncStart/asyncEnd/error channels, hasSubscribers, traceSync and handler subscribe/unsubscribe; tracePromise and traceCallback throw SC1031",
+        &["tests/corpus/rust-native-diagnostics-tracing-channel/main.cjs"],
+    ));
     for (member, ir, args, result, contract) in [
         (
             "subscribe",

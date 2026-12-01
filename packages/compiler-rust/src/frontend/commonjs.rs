@@ -18,7 +18,7 @@ pub(super) fn is_module(file: Node) -> bool {
             || file_bind_data(file).common_js_module_indicator.is_some())
 }
 
-fn ambient(checker: &mut Checker, node: Node) -> bool {
+pub(super) fn ambient(checker: &mut Checker, node: Node) -> bool {
     let symbol = checker.get_symbol_at_location(node, false);
     if symbol.0 == 0 {
         return true;
@@ -718,7 +718,8 @@ impl Lowerer<'_> {
                 let member_receiver = matches!(
                     parent.kind(),
                     SyntaxKind::PropertyAccessExpression | SyntaxKind::ElementAccessExpression
-                ) && primitives::primitive_source(parent.expression()) == node;
+                ) && primitives::primitive_source(parent.expression())
+                    == node;
                 let alias = parent.kind() == SyntaxKind::VariableDeclaration
                     && parent.name().kind() == SyntaxKind::Identifier;
                 let default_wrapper = parent.kind() == SyntaxKind::CallExpression
@@ -1652,7 +1653,9 @@ impl Lowerer<'_> {
         {
             candidates.push(argument.text().to_string());
         }
-        let importer = source_file_info(get_source_file_of_node(node)).file_name.to_string();
+        let importer = source_file_info(get_source_file_of_node(node))
+            .file_name
+            .to_string();
         let mut helper = helpers::Helper::new(
             "native_disguised_require",
             vec![Type::String],
@@ -1676,7 +1679,9 @@ impl Lowerer<'_> {
                         r#fn: "dyn.unportedConstruct".into(),
                         args: vec![Expr::DynFrom {
                             value: Box::new(Expr::StrLit {
-                                value: format!("require of {candidate:?} outside the compiled program"),
+                                value: format!(
+                                    "require of {candidate:?} outside the compiled program"
+                                ),
                                 r#type: Type::String,
                                 loc: loc.clone(),
                             }),
@@ -1757,7 +1762,10 @@ impl Lowerer<'_> {
     pub(super) fn module_create_require(&mut self, node: Node) -> Result<Expr, String> {
         let arguments = node.arguments().into_iter().collect::<Vec<_>>();
         if arguments.len() != 1 {
-            return Err(self.refuse(node, "module.createRequire requires exactly one base location"));
+            return Err(self.refuse(
+                node,
+                "module.createRequire requires exactly one base location",
+            ));
         }
         self.ensure_exception_classes(node)?;
         let base = self.expression(arguments[0])?;
@@ -1790,7 +1798,10 @@ impl Lowerer<'_> {
             loc: loc.clone(),
         };
         Ok(Expr::Sequence {
-            stmts: vec![Stmt::Expression { expr: base, loc: loc.clone() }],
+            stmts: vec![Stmt::Expression {
+                expr: base,
+                loc: loc.clone(),
+            }],
             result: Box::new(closure),
             r#type,
             loc,

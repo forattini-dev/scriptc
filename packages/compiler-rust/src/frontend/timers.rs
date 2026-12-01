@@ -283,7 +283,9 @@ impl Lowerer<'_> {
         } else {
             None
         };
-        let name = imported.clone().unwrap_or_else(|| callee.text().to_string());
+        let name = imported
+            .clone()
+            .unwrap_or_else(|| callee.text().to_string());
         if callee.kind() != SyntaxKind::Identifier
             || !matches!(
                 name.as_str(),
@@ -304,15 +306,17 @@ impl Lowerer<'_> {
         }
         let symbol = self.checker.sym(source_frontend::prelude::SymbolId(symbol));
         let declaration = symbol.value_declaration;
-        if imported.is_none() && (symbol.name.as_ref() != callee.text() || declaration.is_nil() || {
-            let path = &source_file_info(source_frontend::prelude::get_source_file_of_node(
-                declaration,
-            ))
-            .file_name;
-            source_frontend::frontend::bundled::bundled_lib_name(path).is_none()
-                && !path.contains("/node_modules/@types/node/")
-                && !path.contains("/node_modules/bun-types/")
-        }) {
+        if imported.is_none()
+            && (symbol.name.as_ref() != callee.text() || declaration.is_nil() || {
+                let path = &source_file_info(source_frontend::prelude::get_source_file_of_node(
+                    declaration,
+                ))
+                .file_name;
+                crate::project::standard_lib_name(path).is_none()
+                    && !path.contains("/node_modules/@types/node/")
+                    && !path.contains("/node_modules/bun-types/")
+            })
+        {
             return Ok(None);
         }
         self.timer_call_named(node, &name)
@@ -320,7 +324,11 @@ impl Lowerer<'_> {
 
     /// The global timer functions, also reached as members of `node:timers`
     /// (`timers.setTimeout(...)` or a destructured import).
-    pub(super) fn timer_call_named(&mut self, node: Node, name: &str) -> Result<Option<Expr>, String> {
+    pub(super) fn timer_call_named(
+        &mut self,
+        node: Node,
+        name: &str,
+    ) -> Result<Option<Expr>, String> {
         let name = name.to_string();
         let args = node.arguments().into_iter().collect::<Vec<_>>();
         if matches!(
@@ -354,9 +362,7 @@ impl Lowerer<'_> {
                 .iter()
                 .any(|argument| argument.kind() == SyntaxKind::SpreadElement)
         {
-            return self
-                .timer_call_with_arguments(node, &name, &args)
-                .map(Some);
+            return self.timer_call_with_arguments(node, &name, &args).map(Some);
         }
         if immediate
             && args.len() > 1

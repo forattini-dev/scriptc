@@ -62,6 +62,10 @@ impl Lowerer<'_> {
                     arms[0].clone()
                 }
             }
+            // `specifiedScalarTypes.some(({ name }) => ...)` (graphql): a
+            // class instance is destructured through its dynamic property
+            // view, which reads its fields and accessors.
+            ty @ Type::Object { .. } if self.dynamic_erasure_reason(ty).is_none() => Type::Dyn,
             ty => ty.clone(),
         };
         if let Type::Record { shape_id } = source_type {
@@ -161,15 +165,24 @@ impl Lowerer<'_> {
                 else_: None,
                 loc: self.loc(node),
             });
-            body.push(Stmt::Expression {
-                expr: Expr::LibCall {
-                    r#fn: "dyn.objectRestCheck".into(),
-                    args: vec![raw.clone()],
-                    r#type: Type::Void,
+            // Only a rest element copies own properties; plain property
+            // reads go through the dynamic view (fields and accessors).
+            if node
+                .name()
+                .elements()
+                .into_iter()
+                .any(|element| !element.dot_dot_dot_token().is_nil())
+            {
+                body.push(Stmt::Expression {
+                    expr: Expr::LibCall {
+                        r#fn: "dyn.objectRestCheck".into(),
+                        args: vec![raw.clone()],
+                        r#type: Type::Void,
+                        loc: self.loc(node),
+                    },
                     loc: self.loc(node),
-                },
-                loc: self.loc(node),
-            });
+                });
+            }
         }
         let mut excluded = Vec::new();
         for element in node.name().elements() {

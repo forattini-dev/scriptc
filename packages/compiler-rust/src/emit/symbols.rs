@@ -67,6 +67,8 @@ pub(super) fn expression(
             "{{ let unported: NativeValue = runtime::throw_error_code(format!(\"scriptc: {{}} is not ported\", native_value_string({})), \"SC1031\"); #[allow(unreachable_code)] unported }}",
             arg()
         ),
+        "module.requireMain" => format!("native_require_main({})", arg()),
+        "http2.constants" => "native_http2_constants()".into(),
         "dyn.objectPrototype" => "native_object_prototype_value()".into(),
         "dyn.getPrototypeOf" => format!("native_value_get_prototype({})", arg()),
         "dyn.asyncIterator" => format!("native_value_async_iterator({})", arg()),

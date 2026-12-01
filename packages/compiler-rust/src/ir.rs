@@ -1308,7 +1308,10 @@ pub fn validate(module: &Module) -> Result<(), String> {
                 .err()
                 .inspect(|error| {
                     if std::env::var_os("SCRIPTC_TRACE_VALIDATION").is_some() {
-                        eprintln!("scriptc: IR validation failed in {}: {error}", function.name);
+                        eprintln!(
+                            "scriptc: IR validation failed in {}: {error}",
+                            function.name
+                        );
                     }
                 })
                 .map(|error| (function.name.as_str(), error))
@@ -2104,6 +2107,7 @@ fn validate_function(
                             | "url"
                             | "promise"
                             | "arrayBuffer"
+                            | "dataView"
                             | "function"
                             | "truthy"
                     )
@@ -2195,7 +2199,9 @@ fn validate_function(
                 for arg in args {
                     expr(arg, locals, initialized, functions, module)?;
                 }
-                if matches!(args.as_slice(), [value] if value.ty() == Type::Dyn) && *r#type == Type::Dyn {
+                if matches!(args.as_slice(), [value] if value.ty() == Type::Dyn)
+                    && *r#type == Type::Dyn
+                {
                     Ok(())
                 } else {
                     Err("invalid native function prototype read".into())
@@ -2229,7 +2235,9 @@ fn validate_function(
                 }
                 match (args.as_slice(), r#type) {
                     ([value, Expr::StrLit { value: name, .. }], Type::Classval { class_name })
-                        if value.ty() == Type::Dyn && name == class_name && module.class(name).is_some() =>
+                        if value.ty() == Type::Dyn
+                            && name == class_name
+                            && module.class(name).is_some() =>
                     {
                         Ok(())
                     }
@@ -2323,6 +2331,8 @@ fn validate_function(
                         | "dyn.sloppyReceiver"
                         | "dyn.unportedValue"
                         | "dyn.unportedConstruct"
+                        | "module.requireMain"
+                        | "http2.constants"
                         | "dyn.arrayApply"
                         | "dyn.objectPrototype"
                         | "dyn.getPrototypeOf"
@@ -2331,6 +2341,8 @@ fn validate_function(
                         | "sqlite.betterConstructorValue"
                         | "sqlite.betterOpen"
                         | "dyn.iterableToArray"
+                        | "dyn.arrayFrom"
+                        | "dyn.cachedNamespace"
                         | "dyn.callableOrThrow"
                 ) =>
             {
@@ -2348,8 +2360,15 @@ fn validate_function(
                     "dyn.typeof" | "dyn.stringConstructor" => {
                         arg_types == [Type::Dyn] && *r#type == Type::String
                     }
-                    "dyn.objectValue" | "dyn.sloppyReceiver" | "dyn.unportedValue" | "dyn.unportedConstruct" | "dyn.arrayApply" => arg_types == [Type::Dyn] && *r#type == Type::Dyn,
-                    "dyn.objectPrototype" => arg_types.is_empty() && *r#type == Type::Dyn,
+                    "dyn.objectValue"
+                    | "dyn.sloppyReceiver"
+                    | "dyn.unportedValue"
+                    | "dyn.unportedConstruct"
+                    | "module.requireMain"
+                    | "dyn.arrayApply" => arg_types == [Type::Dyn] && *r#type == Type::Dyn,
+                    "dyn.objectPrototype" | "http2.constants" => {
+                        arg_types.is_empty() && *r#type == Type::Dyn
+                    }
                     "dyn.getPrototypeOf" => arg_types == [Type::Dyn] && *r#type == Type::Dyn,
                     "dyn.asyncIterator" => arg_types == [Type::Dyn] && *r#type == Type::Dyn,
                     "util.promisify" => arg_types == [Type::Dyn] && *r#type == Type::Dyn,
@@ -2357,9 +2376,15 @@ fn validate_function(
                     "dyn.callableOrThrow" => {
                         arg_types == [Type::Dyn, Type::String] && *r#type == Type::Dyn
                     }
-                    "dyn.iterableToArray" => {
+                    "dyn.cachedNamespace" => {
+                        arg_types == [Type::String, Type::Dyn] && *r#type == Type::Dyn
+                    }
+                    "dyn.iterableToArray" | "dyn.arrayFrom" => {
                         arg_types == [Type::Dyn]
-                            && *r#type == Type::Array { elem: Box::new(Type::Dyn) }
+                            && *r#type
+                                == Type::Array {
+                                    elem: Box::new(Type::Dyn),
+                                }
                     }
                     "sqlite.betterOpen" => {
                         (1..=2).contains(&arg_types.len())
@@ -2879,7 +2904,10 @@ fn validate_function(
             } if matches!(
                 r#fn.as_str(),
                 "map.constructorValue"
+                    | "set.constructorValue"
                     | "promise.constructorValue"
+                    | "weakRef.constructorValue"
+                    | "finalizationRegistry.constructorValue"
                     | "regex.constructorValue"
                     | "regex.globalValue"
                     | "legacy.unescapeGlobal"
@@ -3278,6 +3306,7 @@ fn validate_function(
                             | "encodeURIComponent"
                             | "encodeURI"
                             | "unescape"
+                            | "escape"
                             | "atob"
                             | "btoa"
                     ) && args.is_empty()
@@ -5199,12 +5228,17 @@ fn validate_function(
                 // methods stay typed (an own data-property payload, or the
                 // source of a checked callable view): the emitter boxes the
                 // single argument without granting dynamic symbol dispatch.
-                if matches!(r#fn.as_str(), "record.opaqueOwnValue" | "callable.opaqueViewSource") {
+                if matches!(
+                    r#fn.as_str(),
+                    "record.opaqueOwnValue" | "callable.opaqueViewSource"
+                ) {
                     let [value] = args.as_slice() else {
                         return Err(format!("invalid {} signature", r#fn));
                     };
                     expr(value, locals, initialized, functions, module)?;
-                    return if *r#type == Type::Dyn && !matches!(value.ty(), Type::Void | Type::Caught) {
+                    return if *r#type == Type::Dyn
+                        && !matches!(value.ty(), Type::Void | Type::Caught)
+                    {
                         Ok(())
                     } else {
                         Err(format!("invalid {} signature", r#fn))
@@ -5598,7 +5632,10 @@ fn validate_function(
                 args,
                 r#type: Type::Promise { .. },
                 ..
-            } if name == "module.import.missing" => {
+            } if name == "module.import.missing"
+                || name == "module.import.unported"
+                || name == "promise.rejectUnported" =>
+            {
                 for arg in args.iter() {
                     expr(arg, locals, initialized, functions, module)?;
                 }
@@ -5635,7 +5672,9 @@ fn validate_function(
                     expr(arg, locals, initialized, functions, module)?;
                 }
                 if matches!(args.first(), Some(exports) if exports.ty() == Type::Dyn)
-                    && args[1..].iter().all(|name| matches!(name, Expr::StrLit { .. }))
+                    && args[1..]
+                        .iter()
+                        .all(|name| matches!(name, Expr::StrLit { .. }))
                 {
                     Ok(())
                 } else {
@@ -5792,7 +5831,10 @@ fn validate_function(
                     expr(arg, locals, initialized, functions, module)?;
                 }
                 if args.len() == 1
-                    && args[0].ty() == (Type::Array { elem: Box::new(Type::Dyn) })
+                    && args[0].ty()
+                        == (Type::Array {
+                            elem: Box::new(Type::Dyn),
+                        })
                     && matches!(inner.as_ref(), Type::Dyn)
                 {
                     Ok(())
@@ -8031,11 +8073,20 @@ mod tests {
             m.functions[0].body = vec![call(vec![payload()], Type::Dyn)];
             assert!(validate(&m).is_ok(), "{name}");
             m.functions[0].body = vec![call(vec![], Type::Dyn)];
-            assert_eq!(validate(&m).unwrap_err(), format!("invalid {name} signature"));
+            assert_eq!(
+                validate(&m).unwrap_err(),
+                format!("invalid {name} signature")
+            );
             m.functions[0].body = vec![call(vec![payload(), payload()], Type::Dyn)];
-            assert_eq!(validate(&m).unwrap_err(), format!("invalid {name} signature"));
+            assert_eq!(
+                validate(&m).unwrap_err(),
+                format!("invalid {name} signature")
+            );
             m.functions[0].body = vec![call(vec![payload()], Type::String)];
-            assert_eq!(validate(&m).unwrap_err(), format!("invalid {name} signature"));
+            assert_eq!(
+                validate(&m).unwrap_err(),
+                format!("invalid {name} signature")
+            );
             m.functions[0].body = vec![call(
                 vec![Expr::UnitLit {
                     unit: "void",

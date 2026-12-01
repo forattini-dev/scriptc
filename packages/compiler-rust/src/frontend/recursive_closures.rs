@@ -55,7 +55,7 @@ impl Lowerer<'_> {
             return false;
         }
         let path = &source_file_info(get_source_file_of_node(declaration)).file_name;
-        source_frontend::frontend::bundled::bundled_lib_name(path).is_some()
+        crate::project::standard_lib_name(path).is_some()
             || path.contains("/node_modules/@types/node/")
             || path.contains("/node_modules/bun-types/")
     }
@@ -383,6 +383,7 @@ impl Lowerer<'_> {
                 continue;
             }
             let ty = self.storage_type(statement.name())?;
+            let ty = self.forward_function_signature(statement, ty);
             if !matches!(ty, Type::Func { .. }) {
                 return Err(self.refuse(
                     statement,
@@ -446,6 +447,7 @@ impl Lowerer<'_> {
                     continue;
                 }
                 let ty = self.storage_type(name)?;
+                let ty = self.forward_function_signature(statement, ty);
                 if !matches!(ty, Type::Func { .. }) {
                     return Err(self.refuse(
                         statement,
@@ -604,7 +606,8 @@ impl Lowerer<'_> {
                 loc: self.loc(declaration),
             }
         } else if parameter_abi::is_javascript(declaration)
-            && primitives::primitive_source(declaration.initializer()).kind() == SyntaxKind::NullKeyword
+            && primitives::primitive_source(declaration.initializer()).kind()
+                == SyntaxKind::NullKeyword
             && !matches!(&ty, Type::Dyn | Type::Null)
             && !matches!(&ty, Type::Union { union_id } if self.unions[*union_id].arms.contains(&Type::Null))
         {
@@ -736,8 +739,8 @@ impl Lowerer<'_> {
                 _ => false,
             }
         }
-        let logical_initializer = value_source.kind() == SyntaxKind::BinaryExpression
-            && logical_operand(value_source);
+        let logical_initializer =
+            value_source.kind() == SyntaxKind::BinaryExpression && logical_operand(value_source);
         let recursive = if direct_closure {
             self.closure_mentions(initializer, symbol)
         } else if initializer.kind() == SyntaxKind::ObjectLiteralExpression
@@ -869,5 +872,43 @@ impl Lowerer<'_> {
                 loc: self.loc(declaration),
             },
         ]))
+    }
+
+    /// `function buildType(type) { switch (...) { return buildScalarDef(type); ... } }`
+    /// (graphql's buildClientSchema): a JavaScript function whose checker
+    /// result has no native representation (a union of unrelated classes)
+    /// is hoisted with its JavaScript ABI, dynamic parameters and result.
+    fn forward_function_signature(&self, statement: Node, ty: Type) -> Type {
+        if matches!(ty, Type::Func { .. }) || !parameter_abi::is_javascript(statement) {
+            return ty;
+        }
+        let parameters = statement.parameters().into_iter().collect::<Vec<_>>();
+        let rest = parameters
+            .last()
+            .is_some_and(|parameter| !parameter.dot_dot_dot_token().is_nil());
+        let params = parameters
+            .iter()
+            .map(|parameter| {
+                if parameter.dot_dot_dot_token().is_nil() {
+                    Type::Dyn
+                } else {
+                    Type::Array {
+                        elem: Box::new(Type::Dyn),
+                    }
+                }
+            })
+            .collect();
+        let ret = if statement.asterisk_token().is_nil()
+            && !statement.modifier_flags().intersects(ModifierFlags::ASYNC)
+        {
+            Type::Dyn
+        } else {
+            return ty;
+        };
+        Type::Func {
+            rest,
+            params,
+            ret: Box::new(ret),
+        }
     }
 }

@@ -309,8 +309,15 @@ fn native_own_property_descriptor(target: NativeValue, key: NativeValue) -> Nati
                 })
             })
         }),
-        NativeValue::Symbol(key) => native_value_own_symbol_property(&target, &key)
-            .map(runtime::OrdinaryProperty::Data),
+        // A symbol-keyed accessor (`get [Symbol.toStringTag]`) is reported as
+        // an accessor descriptor before any data slot.
+        NativeValue::Symbol(key) => match &target {
+            NativeValue::Object(object) | NativeValue::Record(_, object) => {
+                native_symbol_accessor(object, &runtime::PropertyKey::Symbol(key.clone()))
+            }
+            _ => None,
+        }
+        .or_else(|| native_value_own_symbol_property(&target, &key).map(runtime::OrdinaryProperty::Data)),
         _ => runtime::throw_type_error("Reflect.getOwnPropertyDescriptor requires a property key".into()),
     };
     let Some(property) = property else {
@@ -584,11 +591,15 @@ fn native_define_ordinary_getter(
     enumerable: NativeValue,
     configurable: NativeValue,
 ) -> NativeValue {
-    let NativeValue::String(key) = key else {
-        runtime::throw_error_code(
-            "scriptc SC1031: getter keys require strings".into(),
+    let key = match key {
+        NativeValue::String(key) => key,
+        NativeValue::Symbol(key) => {
+            return native_define_symbol_getter(target, key, getter, enumerable, configurable);
+        }
+        _ => runtime::throw_error_code(
+            "scriptc SC1031: getter keys require strings or symbols".into(),
             "SC1031",
-        )
+        ),
     };
     if !native_value_is_function(&getter) && !matches!(getter, NativeValue::Undefined) {
         runtime::throw_type_error("Getter must be a function or undefined".into());
@@ -657,6 +668,148 @@ fn native_define_ordinary_getter(
             }
         });
     }
+    runtime::weak_map_set(&weak, &weak, registry);
+    NATIVE_HAS_GETTERS.with(|flag| flag.set(true));
+    target
+}
+
+// Symbol-keyed properties on ordinary objects (pino's prototype literal:
+// `get [Symbol.toStringTag]`, `[lsCacheSym]: ...`, read from
+// `Object.create(prototype)` instances through `this[sym]`).
+fn native_symbol_accessor(
+    object: &runtime::Gc<NativeRecordData>,
+    key: &runtime::PropertyKey,
+) -> Option<runtime::OrdinaryProperty<NativeValue>> {
+    if !NATIVE_HAS_GETTERS.with(|flag| flag.get()) {
+        return None;
+    }
+    let weak = runtime::WeakKey::new(object);
+    runtime::weak_map_get::<NativeGetters>(&weak, &weak)
+        .and_then(|registry| registry.properties.get(key).cloned())
+}
+/// [[Get]] for a symbol key: own accessor or data, then the prototype
+/// chain, with `receiver` as `this` for inherited getters.
+fn native_object_symbol_get(
+    object: &runtime::Gc<NativeRecordData>,
+    key: &runtime::JsSymbol,
+    receiver: NativeValue,
+) -> NativeValue {
+    let property_key = runtime::PropertyKey::Symbol(key.clone());
+    match native_symbol_accessor(object, &property_key) {
+        Some(runtime::OrdinaryProperty::Accessor(property)) => {
+            return if matches!(property.get, NativeValue::Undefined) {
+                NativeValue::Undefined
+            } else {
+                native_value_call_with_this(property.get, receiver, vec![], "getter")
+            };
+        }
+        Some(runtime::OrdinaryProperty::Data(property)) => return property.value,
+        None => {}
+    }
+    if let Some(found) = object.with(|data| {
+        data.symbol_properties
+            .as_ref()
+            .and_then(|table| table.get(&property_key))
+            .map(|property| property.value.clone())
+    }) {
+        return found;
+    }
+    match native_instance_prototype(object) {
+        Some(NativeValue::Object(next) | NativeValue::Record(_, next)) => {
+            native_object_symbol_get(&next, key, receiver)
+        }
+        Some(other) => native_value_symbol_get(other, key.clone()),
+        None => NativeValue::Undefined,
+    }
+}
+/// Whether a write of `key` would meet an accessor on the object or its
+/// ordinary prototype chain.
+fn native_symbol_write_meets_accessor(
+    object: &runtime::Gc<NativeRecordData>,
+    key: &runtime::JsSymbol,
+) -> bool {
+    let property_key = runtime::PropertyKey::Symbol(key.clone());
+    if matches!(
+        native_symbol_accessor(object, &property_key),
+        Some(runtime::OrdinaryProperty::Accessor(_))
+    ) {
+        return true;
+    }
+    let own = object.with(|data| {
+        data.symbol_properties
+            .as_ref()
+            .is_some_and(|table| table.get(&property_key).is_some())
+    });
+    if own {
+        return false;
+    }
+    match native_instance_prototype(object) {
+        Some(NativeValue::Object(next) | NativeValue::Record(_, next)) => {
+            native_symbol_write_meets_accessor(&next, key)
+        }
+        _ => false,
+    }
+}
+fn native_define_symbol_getter(
+    target: NativeValue,
+    key: runtime::JsSymbol,
+    getter: NativeValue,
+    enumerable: NativeValue,
+    configurable: NativeValue,
+) -> NativeValue {
+    if !native_value_is_function(&getter) && !matches!(getter, NativeValue::Undefined) {
+        runtime::throw_type_error("Getter must be a function or undefined".into());
+    }
+    let (NativeValue::Object(store) | NativeValue::Record(_, store)) = &target else {
+        runtime::throw_error_code(
+            "scriptc SC1031: symbol-keyed getters require an ordinary object".into(),
+            "SC1031",
+        )
+    };
+    let store = store.clone();
+    let weak = runtime::WeakKey::new(&store);
+    let mut registry = runtime::weak_map_get::<NativeGetters>(&weak, &weak).unwrap_or_default();
+    let property_key = runtime::PropertyKey::Symbol(key.clone());
+    let descriptor = runtime::OrdinaryDescriptor {
+        get: Some(getter),
+        enumerable: native_descriptor_flag(enumerable, "enumerable"),
+        configurable: native_descriptor_flag(configurable, "configurable"),
+        ..Default::default()
+    };
+    if registry
+        .properties
+        .define(
+            property_key.clone(),
+            &descriptor,
+            !registry.frozen,
+            NativeValue::Undefined,
+            native_value_eq,
+        )
+        .is_err()
+    {
+        runtime::throw_type_error(format!(
+            "Cannot redefine property: {}",
+            runtime::symbol_to_string(&key)
+        ));
+    }
+    // Keep the key in the own symbol list (getOwnPropertySymbols order);
+    // reads consult the accessor first.
+    store.with_mut(|data| {
+        let table = data
+            .symbol_properties
+            .get_or_insert_with(runtime::DataPropertyTable::new);
+        if table.get(&property_key).is_none() {
+            let slot = runtime::DataDescriptor {
+                value: Some(NativeValue::Undefined),
+                writable: Some(true),
+                enumerable: Some(true),
+                configurable: Some(true),
+            };
+            table
+                .define(property_key, &slot, true, NativeValue::Undefined, |_, _| false)
+                .expect("new symbol accessor slot");
+        }
+    });
     runtime::weak_map_set(&weak, &weak, registry);
     NATIVE_HAS_GETTERS.with(|flag| flag.set(true));
     target

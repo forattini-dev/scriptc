@@ -36,7 +36,7 @@ impl Lowerer<'_> {
         let path = &file.file_name;
         self.console_prelude.as_deref() == Some(path.as_str())
             || matches!(
-                source_frontend::frontend::bundled::bundled_lib_name(path),
+                crate::project::standard_lib_name(path),
                 Some("lib.dom.d.ts" | "lib.webworker.d.ts")
             )
             || (path.contains("/@types/node/")
