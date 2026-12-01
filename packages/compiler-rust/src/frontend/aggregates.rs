@@ -421,13 +421,35 @@ impl Lowerer<'_> {
                     .checker
                     .get_signatures_of_type(source, SignatureKind::CONSTRUCT)
                     .is_empty();
-                let arm = self
+                let Some(arm) = self
                     .classes
                     .nominal_identity_type(symbol, constructor)
-                    .or_else(|| self.type_id(source))?;
+                    .or_else(|| self.type_id(source))
+                else {
+                    if type_graph::trace_unions() {
+                        let name = if symbol != 0 {
+                            self.checker
+                                .sym(source_frontend::prelude::SymbolId(symbol))
+                                .name
+                                .to_string()
+                        } else {
+                            String::new()
+                        };
+                        eprintln!(
+                            "scriptc: union arm without representation: {name} flags={:?}",
+                            self.checker.ty(source).flags
+                        );
+                    }
+                    return None;
+                };
                 if let Type::Union { union_id } = arm {
                     if self.unions[union_id].arms.is_empty() {
-                        return None;
+                        // `MatchValue | MatchNode | MatchNode[]` (raffel's
+                        // policy DSL) while `MatchNode` is still resolving:
+                        // keep the reserved union as one arm; union_arms
+                        // preserves its identity until the reservation fills.
+                        arms.push(arm);
+                        continue;
                     }
                     arms.extend(self.unions[union_id].arms.clone());
                 } else {
@@ -435,8 +457,17 @@ impl Lowerer<'_> {
                 }
             }
             if let Some(Type::Union { union_id }) = self.reserved_layout(id) {
-                let arms = self.union_arms(arms)?;
+                let trace = type_graph::trace_unions();
+                let Some(arms) = self.union_arms(arms.clone()) else {
+                    if trace {
+                        eprintln!("scriptc: reserved union arms rejected: {arms:?}");
+                    }
+                    return None;
+                };
                 if arms.len() < 2 || arms.contains(&Type::Dyn) {
+                    if trace {
+                        eprintln!("scriptc: reserved union collapsed: {arms:?}");
+                    }
                     return None;
                 }
                 self.unions[union_id].arms = arms;

@@ -3,7 +3,7 @@ use super::*;
 mod cache;
 mod resolution;
 pub(super) use cache::TypeCache;
-pub(super) use resolution::{Checkpoint, LayoutKind, Resolution};
+pub(super) use resolution::{Checkpoint, LayoutKind, Resolution, trace_unions};
 impl Lowerer<'_> {
     /// Like `native_type_contains`, but a nominal class instance is an opaque
     /// owning handle: erasing it keeps its fields native, so they are not

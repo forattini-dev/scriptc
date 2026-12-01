@@ -1,6 +1,13 @@
 //! Resolution states and transaction boundaries belong to the owned layout graph.
 use super::*;
 
+/// `SCRIPTC_TRACE_UNIONS=1` reports union arms and recursive layouts that
+/// have no native representation.
+pub(in crate::frontend) fn trace_unions() -> bool {
+    static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *TRACE.get_or_init(|| std::env::var("SCRIPTC_TRACE_UNIONS").is_ok_and(|value| value == "1"))
+}
+
 #[derive(Clone, Copy)]
 pub(in crate::frontend) enum LayoutKind {
     Other,
@@ -111,7 +118,35 @@ impl Lowerer<'_> {
                 });
                 Type::Union { union_id }
             }
-            LayoutKind::Other => return None,
+            LayoutKind::Other => {
+                // `MatchNode[]` inside `MatchNode` (raffel's policy DSL): an
+                // array has no layout of its own; its representation is the
+                // element's, which may itself be a reservable layout.
+                if self.checker.is_array_type(id) {
+                    let element = self.checker.get_element_type_of_array_type(id);
+                    if element != id
+                        && matches!(self.types.get(&element), Some(Resolution::Resolving { .. }))
+                        && let Some(elem) = self.recursive_layout(element)
+                    {
+                        return Some(Type::Array {
+                            elem: Box::new(elem),
+                        });
+                    }
+                }
+                if trace_unions() {
+                    let symbol = self.checker.ty(id).symbol();
+                    let name = if symbol.0 != 0 {
+                        self.checker.sym(symbol).name.to_string()
+                    } else {
+                        String::new()
+                    };
+                    eprintln!(
+                        "scriptc: recursive layout without a kind: {name} flags={:?}",
+                        self.checker.ty(id).flags
+                    );
+                }
+                return None;
+            }
         };
         self.types.insert(
             id,
