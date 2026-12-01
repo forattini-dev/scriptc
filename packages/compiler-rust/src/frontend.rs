@@ -4985,6 +4985,39 @@ impl<'a> Lowerer<'a> {
         node: Node,
     ) -> Result<Stmt, String> {
         let loc = self.loc(node);
+        // `Error.call(this)` in an ES5 error constructor (js-yaml's
+        // YAMLException): the call builds a fresh Error and leaves `this`
+        // untouched, so a discarded result only evaluates its arguments.
+        if expression.kind() == SyntaxKind::CallExpression
+            && expression.expression().kind() == SyntaxKind::PropertyAccessExpression
+            && matches!(expression.expression().name().text(), "call" | "apply")
+            && expression.expression().expression().kind() == SyntaxKind::Identifier
+            && matches!(
+                expression.expression().expression().text(),
+                "Error"
+                    | "TypeError"
+                    | "RangeError"
+                    | "SyntaxError"
+                    | "ReferenceError"
+                    | "EvalError"
+                    | "URIError"
+            )
+            && commonjs::ambient(self.checker, expression.expression().expression())
+        {
+            let mut body = Vec::new();
+            for argument in expression.arguments() {
+                if !matches!(
+                    argument.kind(),
+                    SyntaxKind::ThisKeyword
+                        | SyntaxKind::Identifier
+                        | SyntaxKind::StringLiteral
+                        | SyntaxKind::NumericLiteral
+                ) {
+                    body.push(self.effect_statement(argument, node)?);
+                }
+            }
+            return Ok(Stmt::Block { body, loc });
+        }
         Ok(
             if expression.kind() == SyntaxKind::BinaryExpression
                 && expression.operator_token().kind() == SyntaxKind::EqualsToken
@@ -5082,9 +5115,32 @@ impl<'a> Lowerer<'a> {
             },
         )
     }
+    fn error_constructor_prototype(&mut self, node: Node) -> Result<Option<Expr>, String> {
+        // `Object.create(Error.prototype)` (js-yaml's YAMLException):
+        // the checker types `Error.prototype` as an Error instance, but
+        // the value is the ordinary prototype object.
+        if node.kind() == SyntaxKind::PropertyAccessExpression
+            && node.name().text() == "prototype"
+            && node.expression().kind() == SyntaxKind::Identifier
+            && node.expression().text() == "Error"
+            && commonjs::ambient(self.checker, node.expression())
+        {
+            return Ok(Some(Expr::LibCall {
+                r#fn: "dyn.errorPrototype".into(),
+                args: vec![],
+                r#type: Type::Dyn,
+                loc: self.loc(node),
+            }));
+        }
+        Ok(None)
+    }
+
     fn expression(&mut self, node: Node) -> Result<Expr, String> {
         if node.is_nil() {
             return Err("SCN9001: frontend received an absent expression node".into());
+        }
+        if let Some(value) = self.error_constructor_prototype(node)? {
+            return Ok(value);
         }
         if std::env::var("SCRIPTC_TRACE_EXPRESSIONS")
             .is_ok_and(|filter| filter == "1" || self.file.replace('\\', "/").contains(&filter))

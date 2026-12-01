@@ -1014,8 +1014,12 @@ impl Lowerer<'_> {
         // `const Mixin = klass => class extends klass { ... }` (Effect's
         // Pipeable): a class whose base is a function parameter has no
         // native layout. Evaluating it throws SC1031; a module that only
-        // defines the mixin still runs.
-        if let Some(heritage) = self.parameter_heritage(node) {
+        // defines the mixin still runs. A class declaration with a parameter
+        // base (readable-stream's `createErrorType`) keeps its inventoried
+        // layout.
+        if node.kind() == SyntaxKind::ClassExpression
+            && let Some(heritage) = self.parameter_heritage(node)
+        {
             let loc = self.loc(node);
             let heritage_value = self.expression(heritage)?;
             return Ok(Expr::Sequence {

@@ -70,6 +70,7 @@ pub(super) fn expression(
         "module.requireMain" => format!("native_require_main({})", arg()),
         "http2.constants" => "native_http2_constants()".into(),
         "dyn.objectPrototype" => "native_object_prototype_value()".into(),
+        "dyn.errorPrototype" => "native_error_prototype_value()".into(),
         "dyn.getPrototypeOf" => format!("native_value_get_prototype({})", arg()),
         "dyn.asyncIterator" => format!("native_value_async_iterator({})", arg()),
         _ => return None,

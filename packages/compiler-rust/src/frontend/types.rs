@@ -357,6 +357,49 @@ impl Lowerer<'_> {
                 // unions. The empty object constraint carries no value data.
                 return Some(Type::String);
             }
+            // `symbol & { __type?: T }` (raffel's ExtensionKey): a phantom
+            // brand of optional properties only. Every primitive value
+            // satisfies it (reading the absent member yields undefined), so
+            // the value is the primitive.
+            let primitives = parts
+                .iter()
+                .filter_map(|part| self.primitive_type(self.checker.ty(*part).flags))
+                .collect::<Vec<_>>();
+            if let [primitive] = primitives.as_slice()
+                && parts.iter().all(|part| {
+                    self.primitive_type(self.checker.ty(*part).flags).is_some()
+                        || (self.checker.ty(*part).flags.intersects(TypeFlags::OBJECT)
+                            && !self.checker.is_array_type(*part)
+                            && self.checker.get_index_infos_of_type(*part).is_empty()
+                            && self
+                                .checker
+                                .get_signatures_of_type(
+                                    *part,
+                                    source_frontend::prelude::SignatureKind::CALL,
+                                )
+                                .is_empty()
+                            && self
+                                .checker
+                                .get_signatures_of_type(
+                                    *part,
+                                    source_frontend::prelude::SignatureKind::CONSTRUCT,
+                                )
+                                .is_empty()
+                            && self
+                                .checker
+                                .get_properties_of_type(*part)
+                                .to_vec()
+                                .into_iter()
+                                .all(|property| {
+                                    self.checker
+                                        .sym(property)
+                                        .flags
+                                        .intersects(SymbolFlags::OPTIONAL)
+                                }))
+                })
+            {
+                return Some(primitive.clone());
+            }
             // A primitive narrowed by an object/array guard (`string & any[]`
             // after `Array.isArray(stack)`) has no ordinary value of both
             // kinds. Keep the owning dynamic value and its runtime checks.
