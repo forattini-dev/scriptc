@@ -4,7 +4,7 @@ Checkpoint de 2026-11-21 para que outro agente retome a partir de `main`. A meta
 
 ## Pausa de 2026-12-01: por onde retomar
 
-O trabalho foi pausado com tudo em `origin/main` (último commit de código: `cc8671e68d`; handoff atualizado depois). Para quem for contribuir:
+O resumo público dos objetivos, do estado de cada projeto e de como contribuir está em [`DOGFOOD.md`](../../../DOGFOOD.md); mantenha a tabela de lá atualizada quando um projeto avançar. O trabalho foi pausado com tudo em `origin/main` (último commit de código: `cc8671e68d`; handoff atualizado depois). Para quem for contribuir:
 
 1. **Próximo passo concreto:** rodar o probe completo de IR do CLI do raffel (`src/mcp/cli.ts`, ver "Etapa de 2026-12-01" abaixo) e atacar o próximo bloqueio. Os últimos bloqueios foram todos corrigidos (o último conhecido, em `src/server/builder/policy-bridges.ts`, em `cc8671e68d`), mas o probe não terminou desde então: foi interrompido duas vezes por falta de memória.
 2. **Recursos:** esse probe leva cerca de 35 minutos e só terminou com cerca de 12 GB de RAM livres e nenhuma outra build rodando; numa máquina com mais memória ele é a forma mais rápida de avançar.
