@@ -2263,7 +2263,7 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn call_target(&mut self, node: Node, seen: &mut HashSet<u32>) -> u32 {
-        if !seen.is_empty() {
+        if !self.call_target_caching || !seen.is_empty() {
             return self.call_target_uncached(node, seen);
         }
         if let Some(target) = self.call_target_cache.get(&node) {

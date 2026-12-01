@@ -40,6 +40,7 @@ mod conditional_facts;
 mod console;
 mod container_abi;
 mod contextual_record_storage;
+mod generic_specialization;
 mod crypto;
 mod data_tables;
 mod declaration_abi;
@@ -322,6 +323,9 @@ struct Lowerer<'a> {
     /// AST and the checker, and parameter planning resolves every call on
     /// each fixpoint round (raffel's CLI spent minutes re-resolving them).
     call_target_cache: HashMap<Node, u32>,
+    call_target_caching: bool,
+    /// Generic type parameters the whole program instantiates one way.
+    generic_specializations: HashMap<TypeId, TypeId>,
     commonjs: commonjs::Graph,
     namespace_values: namespace_values::NamespaceValues,
     // Runtime source path -> checked declaration path. A declaration module
@@ -447,6 +451,8 @@ impl<'a> Lowerer<'a> {
             function_names,
             nominal_return_functions,
             call_target_cache,
+            call_target_caching,
+            generic_specializations,
             commonjs,
             namespace_values,
             namespace_aliases,
@@ -615,6 +621,8 @@ impl<'a> Lowerer<'a> {
             function_names: std::collections::BTreeMap::new(),
             nominal_return_functions: HashSet::new(),
             call_target_cache: HashMap::new(),
+            call_target_caching: false,
+            generic_specializations: HashMap::new(),
             commonjs: commonjs::Graph::default(),
             namespace_values: namespace_values::NamespaceValues::default(),
             namespace_aliases: HashMap::new(),

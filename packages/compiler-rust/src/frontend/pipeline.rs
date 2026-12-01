@@ -416,6 +416,10 @@ fn lower_internal(
             modules::ModulePlan::link(lowerer.checker, file, diagnostic.is_some())
         })?;
         plan.drop_unevaluated_modules();
+        crate::trace_phase("frontend generic specialization planning", || {
+            lowerer.plan_generic_specializations(&plan.modules);
+            Ok(())
+        })?;
         let mut planning_diagnostics = plan.planning_diagnostics.clone();
         lowerer.missing_dynamic_imports = plan.missing_dynamic_imports.clone();
         lowerer.unported_lazy_imports = plan.unported_lazy_imports.clone();

@@ -318,6 +318,13 @@ impl Lowerer<'_> {
             // method sets over the same runtime object.
             return Some(Type::Dyn);
         }
+        // A specialized type parameter lowers as its single instantiation
+        // when that type has a representation; otherwise it stays erased.
+        if let Some(argument) = self.generic_specializations.get(&id).copied()
+            && let Some(ty) = self.type_id(argument)
+        {
+            return Some(ty);
+        }
         if self.checker.ty(id).flags.intersects(
             TypeFlags::ANY
                 | TypeFlags::UNKNOWN

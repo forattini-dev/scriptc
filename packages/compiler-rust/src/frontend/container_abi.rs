@@ -23,6 +23,16 @@ fn collect(node: Node, declarations: &mut Vec<Node>, calls: &mut Vec<Node>) {
 
 impl Lowerer<'_> {
     pub(super) fn plan_value_layouts(&mut self, files: &[Node]) {
+        // `call_target` reads alias tables that later inventories still
+        // fill; its cache is only valid inside this fixpoint.
+        self.call_target_cache.clear();
+        self.call_target_caching = true;
+        self.plan_value_layouts_fixpoint(files);
+        self.call_target_caching = false;
+        self.call_target_cache.clear();
+    }
+
+    fn plan_value_layouts_fixpoint(&mut self, files: &[Node]) {
         let trace = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
         let started = std::time::Instant::now();
         self.plan_record_field_writes(files);
