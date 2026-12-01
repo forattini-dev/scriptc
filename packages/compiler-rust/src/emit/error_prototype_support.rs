@@ -87,6 +87,9 @@ fn native_error_prototype_to_string(receiver: NativeValue) -> NativeValue {
     } else if message.is_empty() {
         name
     } else {
-        runtime::string_concat(&runtime::string_concat(&name, &runtime::string(": ")), &message)
+        runtime::string_concat(
+            &runtime::string_concat(&name, &runtime::string(": ")),
+            &message,
+        )
     })
 }

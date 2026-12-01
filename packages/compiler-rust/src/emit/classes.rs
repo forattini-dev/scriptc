@@ -144,8 +144,10 @@ fn native_class_has_method(class: NativeClass, name: &str) -> bool { let mut cur
             write!(output, " | {index}").unwrap();
         }
     }
-    output.push_str(") }
-");
+    output.push_str(
+        ") }
+",
+    );
     output.push_str("fn native_class_is_event_emitter(class: NativeClass) -> bool { matches!(native_class_layout(class), usize::MAX");
     for (index, class) in module.classes.iter().enumerate() {
         if class.name == "native_builtin_EventEmitter" {

@@ -2,6 +2,18 @@
 
 Checkpoint de 2026-11-21 para que outro agente retome a partir de `main`. A meta do mantenedor é compilar com sucesso, pelo driver nativo (`packages/compiler-rust`, `--no-engine`, sem fallback), projetos reais e complexos: recker, raffel, red-dev, redskilled, red-skills e redcode (brain e rsp também vêm sendo usados como termômetros). A meta não está concluída. Este commit é um checkpoint de desenvolvimento, não uma release validada: as duas lanes completas (`pnpm test` plain e `SCRIPTC_SAN=1`) não foram executadas nesta etapa porque o pnpm não estava disponível no host Windows. A primeira tarefa da retomada é rodar as duas lanes em sequência, sem sobreposição, e corrigir o que falhar antes de qualquer outro passo.
 
+## Pausa de 2026-12-01: por onde retomar
+
+O trabalho foi pausado com tudo em `origin/main` (último commit de código: `cc8671e68d`; handoff atualizado depois). Para quem for contribuir:
+
+1. **Próximo passo concreto:** rodar o probe completo de IR do CLI do raffel (`src/mcp/cli.ts`, ver "Etapa de 2026-12-01" abaixo) e atacar o próximo bloqueio. Os últimos bloqueios foram todos corrigidos (o último conhecido, em `src/server/builder/policy-bridges.ts`, em `cc8671e68d`), mas o probe não terminou desde então: foi interrompido duas vezes por falta de memória.
+2. **Recursos:** esse probe leva cerca de 35 minutos e só terminou com cerca de 12 GB de RAM livres e nenhuma outra build rodando; numa máquina com mais memória ele é a forma mais rápida de avançar.
+3. **Isolar um bloqueio rápido:** em vez de esperar o probe inteiro, crie um arquivo pequeno em `src/.scriptc-probe/` do checkout do raffel que importe os tipos ou módulos reais envolvidos e compile só ele com o mesmo `--project`; costuma reproduzir em segundos. Apague o diretório depois.
+4. **Diagnóstico:** `SCRIPTC_TRACE_PHASES=1` (tempo de cada fase e de cada rodada do planejamento), `SCRIPTC_TRACE_VIEWS=1` (pares de views de record incompatíveis), `SCRIPTC_TRACE_UNIONS=1` (braços de união e layouts sem representação), `SCRIPTC_TRACE_TYPES=1` e `SCRIPTC_TRACE_THROW=1` (checks e TypeErrors em runtime no binário gerado).
+5. **Regra de cada correção:** fixture diferencial em `tests/corpus/rust-native-<família>/` registrado em `packages/compiler-rust/tests/native.rs`, paridade conferida com `packages/compiler-rust/tools/native-parity.sh`, e teste nativo para cada recusa SC1031. Quando o caso só se reproduz no grafo real de um projeto, um teste unitário no módulo afetado cobre a regra (ex.: `reference_unions_view_across_checker_ids`).
+6. **Pendências de validação:** as duas lanes completas (`pnpm test` normal e `SCRIPTC_SAN=1`) e a lista inteira de paridade não rodaram nesta etapa; o CI só roda em pull requests. Antes de qualquer release, rodar as duas lanes.
+7. **Decisões de política pendentes do mantenedor:** o limite de 4 MB para dependências CommonJS que nada executado precisa (`SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT`) e a recusa em runtime de `fs.watch`/`fs.watchFile`/`fs.unwatchFile`.
+
 ## Estado por projeto
 
 <table>
