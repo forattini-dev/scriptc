@@ -2678,6 +2678,51 @@ impl Lowerer<'_> {
             };
             return self.coerce(value, result, node).map(Some);
         }
+        // `import(target).then(module => module.create())` (raffel's fs-routes
+        // loader) where the target is outside the native subset: the import
+        // always rejects with SC1031, so the fulfillment callback never runs
+        // and is not lowered (its module is never compiled). The chained
+        // promise rejects with the same error.
+        let import_call = receivers::reference_node(receiver);
+        if member.name().text() == "then"
+            && import_call.kind() == SyntaxKind::CallExpression
+            && import_call.expression().kind() == SyntaxKind::ImportKeyword
+            && self
+                .unported_lazy_imports
+                .contains(&declarations::Key::of(import_call))
+        {
+            if node.arguments().len() != 1 {
+                return Err(self.refuse(
+                    node,
+                    "then with a rejection handler on an import outside the native subset is not ported",
+                ));
+            }
+            let specifier = import_call
+                .arguments()
+                .into_iter()
+                .next()
+                .map(|specifier| specifier.text().to_string())
+                .unwrap_or_default();
+            let r#type = match expected {
+                Some(ty @ Type::Promise { .. }) => ty,
+                _ => match self.ty(node) {
+                    Ok(ty @ Type::Promise { .. }) => ty,
+                    _ => Type::Promise {
+                        inner: Box::new(Type::Dyn),
+                    },
+                },
+            };
+            return Ok(Some(Expr::Intrinsic {
+                name: "module.import.unported".into(),
+                args: vec![Expr::StrLit {
+                    value: specifier,
+                    r#type: Type::String,
+                    loc: self.loc(import_call),
+                }],
+                r#type,
+                loc: self.loc(node),
+            }));
+        }
         let checked_receiver = self.ty(receiver).ok();
         let method = member.name().text();
         let promise_method = matches!(method, "then" | "catch" | "finally");

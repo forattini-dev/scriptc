@@ -23,9 +23,26 @@ fn collect(node: Node, declarations: &mut Vec<Node>, calls: &mut Vec<Node>) {
 
 impl Lowerer<'_> {
     pub(super) fn plan_value_layouts(&mut self, files: &[Node]) {
+        let trace = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
+        let started = std::time::Instant::now();
         self.plan_record_field_writes(files);
+        if trace {
+            eprintln!(
+                "scriptc: value layouts: record field writes ({} ms)",
+                started.elapsed().as_millis()
+            );
+        }
         let owners = self.container_owners(files);
+        if trace {
+            eprintln!(
+                "scriptc: value layouts: {} container owners ({} ms)",
+                owners.len(),
+                started.elapsed().as_millis()
+            );
+        }
+        let mut iteration = 0;
         loop {
+            iteration += 1;
             let before = (
                 self.js_absence_parameters.len(),
                 self.js_null_parameters.len(),
@@ -33,8 +50,17 @@ impl Lowerer<'_> {
                 self.absence_returns.len(),
                 self.absence_assignments.len(),
             );
+            let pass = std::time::Instant::now();
             self.plan_parameter_abi(files);
+            let parameters = pass.elapsed().as_millis();
             self.solve_container_abi(&owners);
+            if trace {
+                eprintln!(
+                    "scriptc: value layouts: iteration {iteration}: parameters {parameters} ms, containers {} ms, sets {:?}",
+                    pass.elapsed().as_millis() - parameters,
+                    before
+                );
+            }
             if before
                 == (
                     self.js_absence_parameters.len(),

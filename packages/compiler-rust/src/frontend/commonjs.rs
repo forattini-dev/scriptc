@@ -226,6 +226,7 @@ pub(super) struct Graph {
     pub(super) requires: HashMap<declarations::Key, usize>,
     dynamic_imports: HashMap<declarations::Key, usize>,
     missing_requires: HashMap<declarations::Key, Node>,
+    refused_requires: HashMap<declarations::Key, String>,
     esm_requires: HashMap<declarations::Key, Node>,
     pub(super) local_symbols: HashSet<u32>,
     pub(super) native_declarations: HashSet<declarations::Key>,
@@ -354,6 +355,7 @@ impl Lowerer<'_> {
             .map(|(key, (_, target))| (key.clone(), *target))
             .collect();
         self.commonjs.missing_requires = plan.missing_requires.clone();
+        self.commonjs.refused_requires = plan.refused_requires.clone();
         let mut files = plan
             .modules
             .iter()
@@ -495,7 +497,16 @@ impl Lowerer<'_> {
             let modules::ImportBinding::CommonJs { node, target } = binding else {
                 continue;
             };
-            let index = self.commonjs.files[&source_file_info(*target).file_name.to_string()];
+            let Some(index) = self
+                .commonjs
+                .files
+                .get(&source_file_info(*target).file_name.to_string())
+                .copied()
+            else {
+                // A skipped oversized module: only never-lowered importers
+                // name it.
+                continue;
+            };
             if node.kind() == SyntaxKind::ExportDeclaration {
                 let clause = node.export_clause();
                 if !clause.is_nil() && clause.kind() == SyntaxKind::NamedExports {
@@ -1328,6 +1339,28 @@ impl Lowerer<'_> {
         }
         if let Some(index) = self.commonjs.requires.get(&declarations::Key::of(node)) {
             return Ok(Some(self.commonjs_call(*index, node)));
+        }
+        if let Some(request) = self
+            .commonjs
+            .refused_requires
+            .get(&declarations::Key::of(node))
+            .cloned()
+        {
+            let loc = self.loc(node);
+            return Ok(Some(Expr::LibCall {
+                r#fn: "dyn.unportedConstruct".into(),
+                args: vec![Expr::DynFrom {
+                    value: Box::new(Expr::StrLit {
+                        value: format!("require({request:?}) of an oversized CommonJS module"),
+                        r#type: Type::String,
+                        loc: loc.clone(),
+                    }),
+                    r#type: Type::Dyn,
+                    loc: loc.clone(),
+                }],
+                r#type: Type::Dyn,
+                loc,
+            }));
         }
         if let Some(specifier) = self
             .commonjs

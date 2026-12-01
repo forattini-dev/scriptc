@@ -908,6 +908,43 @@ fn process_exit_listeners_run_on_explicit_exit_and_other_events_refuse() {
 }
 
 #[test]
+fn oversized_lazy_commonjs_dependencies_reject_when_imported() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = root().join("tests/corpus/rust-native-lazy-oversized-commonjs/main.mjs");
+    let target = binary(temp.path(), "lazy-oversized-commonjs");
+    let built = Command::new(compiler())
+        .arg("build")
+        .arg(&input)
+        .args(["--no-engine", "--out"])
+        .arg(&target)
+        .env("SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT", "64")
+        .output()
+        .unwrap();
+    success(&built);
+    let skipped = Command::new(&target).output().unwrap();
+    success(&skipped);
+    assert_eq!(String::from_utf8_lossy(&skipped.stdout), "start
+");
+    let refused = Command::new(&target).arg("load").output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&refused.stdout), "start
+rejected SC1031
+");
+    let required = Command::new(&target).arg("require").output().unwrap();
+    success(&required);
+    assert_eq!(
+        String::from_utf8_lossy(&required.stdout),
+        "start
+require failed SC1031
+"
+    );
+    let chained = Command::new(&target).arg("then").output().unwrap();
+    success(&chained);
+    assert_eq!(String::from_utf8_lossy(&chained.stdout), "start
+rejected SC1031
+");
+}
+
+#[test]
 fn http2_calls_refuse_when_they_run() {
     // Maintainer decision: node:http2 is not ported; its calls compile and
     // throw SC1031 when executed.
@@ -3212,6 +3249,7 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
         "rust-native-process-exit-events/main.cjs",
         "rust-native-weak-ref-own-properties/main.cjs",
         "rust-native-returned-record-uninitialized-local/main.ts",
+        "rust-native-lazy-oversized-commonjs/main.mjs",
         "rust-native-iterable-option-from-collection/main.ts",
         "rust-native-js-map-subclass/main.cjs",
         "rust-native-erased-map-members/main.cjs",

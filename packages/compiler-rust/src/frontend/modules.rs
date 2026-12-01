@@ -41,7 +41,14 @@ pub(super) struct ModulePlan {
     pub unported_lazy_imports: HashSet<declarations::Key>,
     /// Source paths of those targets; they are never lowered or evaluated.
     pub unported_lazy_targets: HashSet<String>,
+    /// ES modules in those targets' evaluation graphs that nothing executed
+    /// evaluates; they are removed from `modules` after planning.
+    pub unported_lazy_modules: Vec<Node>,
     pub missing_requires: HashMap<declarations::Key, Node>,
+    /// `require()` calls of an oversized CommonJS module (raffel's docs UI
+    /// `require('typescript')`): the module is not compiled, and the call
+    /// throws SC1031 when it runs. Values are the request strings.
+    pub refused_requires: HashMap<declarations::Key, String>,
     /// Indices in this graph refer to `graph_files`, not execution order.
     pub graph: super::module_graph::ModuleGraph,
     pub graph_files: Vec<Node>,
@@ -437,7 +444,9 @@ impl ModulePlan {
             missing_dynamic_imports: HashSet::new(),
             unported_lazy_imports: HashSet::new(),
             unported_lazy_targets: HashSet::new(),
+            unported_lazy_modules: Vec::new(),
             missing_requires: HashMap::new(),
+            refused_requires: HashMap::new(),
             graph: super::module_graph::ModuleGraph::default(),
             graph_files: Vec::new(),
             lazy_modules: Vec::new(),
@@ -477,6 +486,23 @@ impl ModulePlan {
         if dynamic_targets.is_empty() {
             return Ok(plan);
         }
+        // ES modules whose `import` binds an oversized CommonJS module. The
+        // module graph may schedule a package import through its declaration
+        // file, so the bindings are the authority here.
+        let oversized_importers = plan
+            .bindings
+            .iter()
+            .filter_map(|binding| match binding {
+                ImportBinding::CommonJs { node, target } if oversized_lazy_commonjs(*target) => {
+                    Some(
+                        source_file_info(get_source_file_of_node(*node))
+                            .file_name
+                            .to_string(),
+                    )
+                }
+                _ => None,
+            })
+            .collect::<HashSet<_>>();
         let mut lazy_indices = HashSet::new();
         for target in dynamic_targets {
             let dynamic_root = source_file_info(plan.graph_files[target]).file_name.clone();
@@ -499,8 +525,11 @@ impl ModulePlan {
                         let module = plan.graph_files[index];
                         !plan.execution_order.contains(&module)
                             && !inert_dynamic_module(module)
-                            && !commonjs::is_module(module)
-                            && !simple_lazy_module(module, index != target)
+                            && ((!commonjs::is_module(module)
+                                && !simple_lazy_module(module, index != target))
+                                || oversized_lazy_commonjs(module)
+                                || oversized_importers
+                                    .contains(source_file_info(module).file_name.as_ref() as &str))
                     })
             {
                 let owners = plan
@@ -524,6 +553,12 @@ impl ModulePlan {
                     }
                 }
                 plan.unported_lazy_targets.insert(dynamic_root.to_string());
+                for index in plan.graph.evaluation_order(target) {
+                    let module = plan.graph_files[index];
+                    if !plan.execution_order.contains(&module) && !commonjs::is_module(module) {
+                        plan.unported_lazy_modules.push(module);
+                    }
+                }
                 continue;
             }
             for index in plan.graph.evaluation_order(target) {
@@ -1047,6 +1082,11 @@ impl ModulePlan {
                 }
                 return Err(error);
             }
+            if oversized_lazy_commonjs(target) {
+                self.refused_requires
+                    .insert(declarations::Key::of(call), specifier.text().to_string());
+                continue;
+            }
             self.requires.insert(declarations::Key::of(call), target);
             if !source_file_info(target).file_name.ends_with(".json") {
                 self.visit(checker, target, active, visited, allow_unsupported_lazy)?;
@@ -1057,4 +1097,100 @@ impl ModulePlan {
         self.modules.push(file);
         Ok(())
     }
+}
+
+/// Source size above which a CommonJS dependency is not compiled natively.
+const LAZY_COMMONJS_SOURCE_LIMIT: usize = 4 * 1024 * 1024;
+
+/// raffel reaches the whole TypeScript compiler (`typescript.js`, about 9 MB)
+/// through `outputInferrer ??= import('./typescript-output-inference.js')` and
+/// a `createRequire` `require('typescript')` in its docs UI. Such a dependency
+/// is not compiled: an `import()` whose graph needs it rejects with SC1031,
+/// and a `require()` of it throws SC1031, when it runs. The rest of the
+/// program is unaffected.
+/// `SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT` (bytes) overrides the limit.
+fn oversized_lazy_commonjs(module: Node) -> bool {
+    let limit = std::env::var("SCRIPTC_LAZY_COMMONJS_SOURCE_LIMIT")
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(LAZY_COMMONJS_SOURCE_LIMIT);
+    commonjs::is_module(module) && source_file_text(module).len() > limit
+}
+
+impl ModulePlan {
+    /// Removes modules that are never evaluated from the module list, so no
+    /// planning, inventory or lowering phase sees them: ES modules that only
+    /// unported lazy roots need, and oversized CommonJS modules that nothing
+    /// lowered needs.
+    pub(super) fn drop_unevaluated_modules(&mut self) {
+        let lowered = self
+            .execution_order
+            .iter()
+            .chain(self.lazy_modules.iter())
+            .copied()
+            .collect::<HashSet<_>>();
+        let unevaluated = self
+            .unported_lazy_modules
+            .iter()
+            .copied()
+            .filter(|module| !lowered.contains(module))
+            .collect::<HashSet<_>>();
+        self.modules.retain(|module| !unevaluated.contains(module));
+        let skipped = skipped_oversized_commonjs(self);
+        if skipped.is_empty() {
+            return;
+        }
+        if std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1") {
+            eprintln!("scriptc: oversized CommonJS modules not compiled: {skipped:?}");
+        }
+        self.modules
+            .retain(|file| !skipped.contains(source_file_info(*file).file_name.as_ref() as &str));
+    }
+}
+
+/// Oversized CommonJS modules that nothing lowered needs: no resolved
+/// `require()` names them and no executed or lazily lowered ES module imports
+/// them. They are not compiled.
+fn skipped_oversized_commonjs(plan: &ModulePlan) -> HashSet<String> {
+    let lowered = plan
+        .execution_order
+        .iter()
+        .chain(plan.lazy_modules.iter())
+        .map(|file| source_file_info(*file).file_name.to_string())
+        .collect::<HashSet<_>>();
+    let required = plan
+        .requires
+        .values()
+        .map(|file| source_file_info(*file).file_name.to_string())
+        .collect::<HashSet<_>>();
+    let mut importers = HashMap::<String, String>::new();
+    for binding in &plan.bindings {
+        let ImportBinding::CommonJs { node, target } = binding else {
+            continue;
+        };
+        let importer = source_file_info(get_source_file_of_node(*node))
+            .file_name
+            .to_string();
+        if lowered.contains(&importer) {
+            importers.insert(source_file_info(*target).file_name.to_string(), importer);
+        }
+    }
+    let trace = std::env::var("SCRIPTC_TRACE_PHASES").is_ok_and(|value| value == "1");
+    plan.modules
+        .iter()
+        .copied()
+        .filter(|file| oversized_lazy_commonjs(*file))
+        .map(|file| source_file_info(file).file_name.to_string())
+        .filter(|path| {
+            let kept = required.contains(path) || importers.contains_key(path);
+            if kept && trace {
+                eprintln!(
+                    "scriptc: oversized CommonJS module {path} is compiled: required={} importer={:?}",
+                    required.contains(path),
+                    importers.get(path)
+                );
+            }
+            !kept
+        })
+        .collect()
 }

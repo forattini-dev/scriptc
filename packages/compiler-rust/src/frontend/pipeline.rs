@@ -412,9 +412,10 @@ fn lower_internal(
             lowerer.install_standard_function_facades();
             lowerer.register_referenced_builtin_classes(file);
         }
-        let plan = crate::trace_phase("frontend module planning", || {
+        let mut plan = crate::trace_phase("frontend module planning", || {
             modules::ModulePlan::link(lowerer.checker, file, diagnostic.is_some())
         })?;
+        plan.drop_unevaluated_modules();
         let mut planning_diagnostics = plan.planning_diagnostics.clone();
         lowerer.missing_dynamic_imports = plan.missing_dynamic_imports.clone();
         lowerer.unported_lazy_imports = plan.unported_lazy_imports.clone();

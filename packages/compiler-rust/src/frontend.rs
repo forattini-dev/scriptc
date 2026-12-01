@@ -318,6 +318,10 @@ struct Lowerer<'a> {
     /// JavaScript `name` of lowered function values, by IR function name.
     function_names: std::collections::BTreeMap<String, String>,
     nominal_return_functions: HashSet<u32>,
+    /// `call_target` results per call expression: they depend only on the
+    /// AST and the checker, and parameter planning resolves every call on
+    /// each fixpoint round (raffel's CLI spent minutes re-resolving them).
+    call_target_cache: HashMap<Node, u32>,
     commonjs: commonjs::Graph,
     namespace_values: namespace_values::NamespaceValues,
     // Runtime source path -> checked declaration path. A declaration module
@@ -442,6 +446,7 @@ impl<'a> Lowerer<'a> {
             data_types,
             function_names,
             nominal_return_functions,
+            call_target_cache,
             commonjs,
             namespace_values,
             namespace_aliases,
@@ -609,6 +614,7 @@ impl<'a> Lowerer<'a> {
             data_types: HashSet::new(),
             function_names: std::collections::BTreeMap::new(),
             nominal_return_functions: HashSet::new(),
+            call_target_cache: HashMap::new(),
             commonjs: commonjs::Graph::default(),
             namespace_values: namespace_values::NamespaceValues::default(),
             namespace_aliases: HashMap::new(),
