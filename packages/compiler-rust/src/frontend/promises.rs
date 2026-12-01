@@ -2930,6 +2930,19 @@ impl Lowerer<'_> {
                         self.data_bindings.insert(symbol);
                     }
                 }
+                if index == 1
+                    && let Some(parameter) = arg.parameters().into_iter().next()
+                    && parameter.name().kind() == SyntaxKind::Identifier
+                {
+                    // A rejection reason is `any`: `(error: { code?: string })
+                    // => ...` annotates an unchecked view of whatever was
+                    // thrown (usually an Error instance), so the binding keeps
+                    // the dynamic reason and reads its fields through it.
+                    let symbol = self.symbol(parameter.name());
+                    if symbol != 0 {
+                        self.data_bindings.insert(symbol);
+                    }
+                }
                 let callback = self.closure(
                     arg,
                     Some(Type::Func {

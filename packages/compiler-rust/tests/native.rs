@@ -3320,6 +3320,7 @@ fn ts_and_js_execute_like_node_without_a_javascript_compiler() {
         "rust-native-dictionary-parameter-pattern/main.ts",
         "rust-native-void-callback-reject-ternary/main.ts",
         "rust-native-created-require-literals/main.mjs",
+        "rust-native-structural-rejection-handler/main.ts",
         "rust-native-iterable-option-from-collection/main.ts",
         "rust-native-js-map-subclass/main.cjs",
         "rust-native-erased-map-members/main.cjs",
