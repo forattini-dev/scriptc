@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cmakeGeneratorArgs, cmakeReleaseOutput } from "./cmake-config.mjs";
 const root = dirname(dirname(fileURLToPath(import.meta.url))); const repo = fileURLToPath(new URL("../../..", import.meta.url));
-if (process.platform !== "win32" || process.arch !== "x64") { process.stdout.write("@js-rust/llvm-win32-x64-msvc: skipped on this host\n"); process.exit(0); }
+if (process.platform !== "win32" || process.arch !== "x64") { process.stdout.write("@reddb-io/js-rust-llvm-win32-x64-msvc: skipped on this host\n"); process.exit(0); }
 const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")); const build = join(repo, "node_modules/.cache/js-rust-llvm-win32-x64-msvc");
 const output = cmakeReleaseOutput(build);
 // LLVM's official Windows development archive contains MSVC-built static

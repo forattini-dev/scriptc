@@ -21,7 +21,7 @@ The compiler requires Node.js 24 or newer. Default native builds require Cargo a
 Building this fork's compiler from source also requires Git and Go 1.26 or newer to prepare its pinned TypeScript checker patch. The build caches the checker and its library declarations; `JS_RUST_GO_BIN` can select a local Go executable. See [the native checker build notes](packages/compiler/native-checker/README.md).
 
 ```console
-$ npm install -g js-rust
+$ npm install -g @reddb-io/js-rust
 ```
 
 ## Build a program
@@ -118,7 +118,7 @@ self-contained archive interface. Matching helpers support macOS arm64/x64, Linu
 
 External object consumption is experimental. Use
 `--print=native-link-info` to emit the object and print a versioned JSON recipe
-containing its target, `main` entry, exact `@js-rust/runtime` source pack,
+containing its target, `main` entry, exact `@reddb-io/js-rust-runtime` source pack,
 required system libraries, FFI inputs, and ABI marker. The recipe never uses
 hidden js-rust cache paths. See [`examples/native-object`](./examples/native-object)
 for C-driver and direct Apple-linker builds.
@@ -218,7 +218,7 @@ $ JS_RUST_TEST_WORKERS=4 pnpm test
 The normal workspace build needs no local LLVM installation. To rebuild a
 native helper/runtime pack, install CMake, Ninja, and the pinned LLVM 22
 development package on that target host, then run the matching
-`@js-rust/llvm-<platform>` and `@js-rust/runtime-<platform>` `build:native`
+`@reddb-io/js-rust-llvm-<platform>` and `@reddb-io/js-rust-runtime-<platform>` `build:native`
 scripts. The macOS full test suite also uses those generated artifacts.
 
 The full gate is the two local lanes. `JS_RUST_TEST_WORKERS` caps the vitest

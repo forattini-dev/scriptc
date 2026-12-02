@@ -17,7 +17,7 @@ if (
   !hostSupportsRuntimePack()
 ) {
   try {
-    const { warmNativeCaches } = await import("@js-rust/compiler");
+    const { warmNativeCaches } = await import("@reddb-io/js-rust-compiler");
     await warmNativeCaches();
   } catch (error) {
     // Installation must never depend on a native toolchain. A machine without

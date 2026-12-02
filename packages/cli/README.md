@@ -19,7 +19,7 @@ $ js-rust build fib.ts -o fib && ./fib
 ## Install
 
 ```console
-$ npm install -g js-rust
+$ npm install -g @reddb-io/js-rust
 ```
 
 Requires Node.js 24 or newer. The default Rust backend requires Cargo and rustc. Explicit LLVM executable builds use the platform helper and runtime pack where available, plus a linker driver and SDK/sysroot; explicit C and sanitizer builds require a C compiler. Source outputs (`--emit=ir|c|rust|llvm`) require only Node. Native assembly/object output uses the matching LLVM helper.

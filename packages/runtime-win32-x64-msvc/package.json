@@ -1,5 +1,5 @@
 {
-  "name": "@js-rust/runtime-win32-x64-msvc",
+  "name": "@reddb-io/js-rust-runtime-win32-x64-msvc",
   "version": "0.1.1-rust.0",
   "description": "Precompiled js-rust runtime pack for Windows x64 MSVC",
   "license": "Apache-2.0",

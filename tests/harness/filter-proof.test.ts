@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { analyze, compile, renderDiagnostics } from "@js-rust/compiler";
+import { analyze, compile, renderDiagnostics } from "@reddb-io/js-rust-compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 test.for(["3255-proven-undefined-filter.ts", "3256-nullish-comparison-effects.ts"])("nullish proof %s retains Node behavior in engine-free Rust", async file => {

@@ -40,7 +40,7 @@ export default defineConfig({
   resolve: {
     alias: {
       // Tests run against compiler source directly — no build step needed.
-      "@js-rust/compiler": fileURLToPath(
+      "@reddb-io/js-rust-compiler": fileURLToPath(
         new URL("./packages/compiler/src/index.ts", import.meta.url),
       ),
     },

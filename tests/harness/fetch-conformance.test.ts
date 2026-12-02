@@ -32,7 +32,7 @@ import {
   NODE24_FETCH_COMPAT_PROFILE,
   renderDiagnostics,
   type FetchCompatEvidence,
-} from "@js-rust/compiler";
+} from "@reddb-io/js-rust-compiler";
 import {
   FETCH_CONFORMANCE_SCENARIOS,
   FETCH_CONFORMANCE_SEED,

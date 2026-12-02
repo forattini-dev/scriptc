@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test } from "vitest";
-import { compile } from "@js-rust/compiler";
+import { compile } from "@reddb-io/js-rust-compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 test.for(["rust", "c", "llvm"] as const)("type-only npm exports match Node with backend %s and no engine", async (backend) => {

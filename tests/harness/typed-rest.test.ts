@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { compile, renderDiagnostics } from "@js-rust/compiler";
+import { compile, renderDiagnostics } from "@reddb-io/js-rust-compiler";
 import { nodeOracleExecutable, nodeTransformTypesArgs } from "./oracle-environment.js";
 
 test.for(["3253-typed-rest-function-values.ts", "3254-typed-rest-record-values.ts"])(

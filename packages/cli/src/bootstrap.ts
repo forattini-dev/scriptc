@@ -88,10 +88,10 @@ async function tryFastPath(): Promise<number | null> {
     npmStatic = npmRaw;
   }
 
-  let startup: typeof import("@js-rust/compiler/startup-cache");
+  let startup: typeof import("@reddb-io/js-rust-compiler/startup-cache");
   let buildPlatform: string;
   try {
-    startup = await import("@js-rust/compiler/startup-cache");
+    startup = await import("@reddb-io/js-rust-compiler/startup-cache");
     buildPlatform = startup.configuredTargetPlatform();
   } catch {
     return null;

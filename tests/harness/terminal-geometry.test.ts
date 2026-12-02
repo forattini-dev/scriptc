@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { compile } from "@js-rust/compiler";
+import { compile } from "@reddb-io/js-rust-compiler";
 
 const run = promisify(execFile);
 const fixture = join(import.meta.dirname, "../fixtures/terminal-geometry");

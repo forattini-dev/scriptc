@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compatTargetList } from "@js-rust/compiler";
+import { NODE_COMPAT_MATRIX, compatTargetList } from "@reddb-io/js-rust-compiler";
 import {
   nodeOracleExecutable,
   oracleCacheKeyBase,

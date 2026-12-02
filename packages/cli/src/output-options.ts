@@ -1,4 +1,4 @@
-import type { CompileOutputKind } from "@js-rust/compiler";
+import type { CompileOutputKind } from "@reddb-io/js-rust-compiler";
 import type { CliOutputKind } from "./paths.js";
 
 export interface OutputOptionValues {

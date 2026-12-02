@@ -18,7 +18,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@reddb-io/js-rust-compiler";
 import { shardSelect, shardSuffix } from "./shard.js";
 import { DRIVER_FIXTURES } from "./driver-fixtures.js";
 import { nodeTransformTypesArgs } from "./oracle-environment.js";

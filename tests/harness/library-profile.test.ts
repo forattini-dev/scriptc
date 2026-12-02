@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
-import { loadLibraryProfile, profileRemediation, profileTeaching } from "@js-rust/compiler";
+import { loadLibraryProfile, profileRemediation, profileTeaching } from "@reddb-io/js-rust-compiler";
 
 const dir = mkdtempSync(join(tmpdir(), "js-rust-lib-profile-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

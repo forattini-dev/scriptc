@@ -1,5 +1,5 @@
 [package]
-name = "js-rust-compiler"
+name = "reddb-io-js-rust-compiler"
 version = "0.1.1-rust.0"
 edition = "2024"
 license = "Apache-2.0"

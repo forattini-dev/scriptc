@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { NODE_COMPAT_MATRIX, compile, isRuntimeTargetId, type RuntimeTargetId } from "@js-rust/compiler";
+import { NODE_COMPAT_MATRIX, compile, isRuntimeTargetId, type RuntimeTargetId } from "@reddb-io/js-rust-compiler";
 import { shardSelect, shardSuffix } from "./shard.js";
 import { discardPassedBinary } from "./passed-binary.js";
 import { DRIVER_FIXTURES } from "./driver-fixtures.js";

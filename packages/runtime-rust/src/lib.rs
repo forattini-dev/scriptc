@@ -59,7 +59,7 @@ include!("ffi_callbacks.rs");
 include!("ffi_foreign.rs");
 #[cfg(all(feature = "island-eval", feature = "island-v8"))]
 compile_error!(
-    "js-rust-runtime: island-eval (boa) and island-v8 are mutually exclusive island engines"
+    "reddb-io-js-rust-runtime: island-eval (boa) and island-v8 are mutually exclusive island engines"
 );
 #[cfg(feature = "island-eval")]
 include!("island_string.rs");

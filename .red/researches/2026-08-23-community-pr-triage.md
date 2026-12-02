@@ -134,4 +134,4 @@ Avoid adopting as written: #198, #213, #217–#224, and the Windows pair #27/#20
 4. Rebase #51's tests onto the current oracle-cache format.
 5. Design one end-to-end `paths` change using #197 and the independently reproducible parts of #200 as input; require a successful native build, not only a missing checker diagnostic.
 6. Re-evaluate #146 only after the correctness queue is green.
-7. Keep all resulting branches and PRs inside `forattini-dev/js-rust`; do not open or modify PRs in `vercel-labs/scriptc`.
+7. Keep all resulting branches and PRs inside `reddb-io/js-rust`; do not open or modify PRs in `vercel-labs/scriptc`.

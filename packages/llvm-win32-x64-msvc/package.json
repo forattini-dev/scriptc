@@ -1,5 +1,5 @@
 {
-  "name": "@js-rust/llvm-win32-x64-msvc",
+  "name": "@reddb-io/js-rust-llvm-win32-x64-msvc",
   "version": "0.1.1-rust.0",
   "description": "Pinned LLVM code-generation helper for js-rust on Windows x64",
   "license": "Apache-2.0 WITH LLVM-exception",

@@ -34,7 +34,7 @@ if (process.platform === "win32") {
         execFileSync("pnpm", ["pack", "--pack-destination", work, "--silent"], { cwd: pkg });
         const tarball = readdirSync(work).find((file) => file.endsWith(".tgz"));
         expect(tarball).toBeDefined();
-        execFileSync(process.execPath, [join(repoRoot, "scripts", "verify-llvm-package-mode.mjs"), join(work, tarball!), `@js-rust/${name}`]);
+        execFileSync(process.execPath, [join(repoRoot, "scripts", "verify-llvm-package-mode.mjs"), join(work, tarball!), `@reddb-io/js-rust-${name}`]);
         execFileSync("tar", ["-xzf", join(work, tarball!), "-C", work]);
         const mode = statSync(join(work, "package", "bin", "js-rust-llvm-codegen")).mode & 0o777;
         expect(mode.toString(8)).toBe("755");

@@ -29,7 +29,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { BUN_VERSION, compatTargetList, type CompatRuntimeTarget, type CompatTargets, type RuntimeTargetId } from "@js-rust/compiler";
+import { BUN_VERSION, compatTargetList, type CompatRuntimeTarget, type CompatTargets, type RuntimeTargetId } from "@reddb-io/js-rust-compiler";
 
 /** Ask a candidate interpreter its version, without the leading "v".
  * Returns null when it cannot be executed, so a stale path falls through

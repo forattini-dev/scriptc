@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { buildTargetPlatform, sourceTargetPlatform, wasiGuestPath } from "@js-rust/compiler";
+import { buildTargetPlatform, sourceTargetPlatform, wasiGuestPath } from "@reddb-io/js-rust-compiler";
 
 export type CliOutputKind = "ir" | "c" | "rust" | "llvm" | "asm" | "obj" | "exe";
 

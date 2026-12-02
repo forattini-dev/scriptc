@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { analyze, compile } from "@js-rust/compiler";
+import { analyze, compile } from "@reddb-io/js-rust-compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 async function fixture(run: (dir: string, entry: string, pkg: string) => Promise<void> | void): Promise<void> {

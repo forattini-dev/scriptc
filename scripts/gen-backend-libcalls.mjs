@@ -4,7 +4,7 @@
  * column is projected from.
  *
  * WHY A GENERATED TABLE AND NOT A RUNTIME SCAN: the manifest generator
- * ships inside @js-rust/compiler and is imported from its BUILT dist by
+ * ships inside @reddb-io/js-rust-compiler and is imported from its BUILT dist by
  * consumers and by tests, where the backend TypeScript sources are not
  * on disk. So the derivation runs here, at authoring time, and lands as
  * a checked-in module; `--check` (wired into `pnpm lint`, exactly like

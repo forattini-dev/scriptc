@@ -568,7 +568,7 @@ fn compile(
         } else {
             ""
         };
-        manifest.push_str(&format!("js-rust-runtime = {{ path = {}, default-features = false{features} }}\n[patch.crates-io]\nzlib-rs = {{path = {}}}\nurl = {{path = {}}}\n", quote_path(&runtime)?, quote_path(&runtime.join("vendor/zlib-rs"))?, quote_path(&runtime.join("vendor/url"))?));
+        manifest.push_str(&format!("reddb-io-js-rust-runtime = {{ path = {}, default-features = false{features} }}\n[patch.crates-io]\nzlib-rs = {{path = {}}}\nurl = {{path = {}}}\n", quote_path(&runtime)?, quote_path(&runtime.join("vendor/zlib-rs"))?, quote_path(&runtime.join("vendor/url"))?));
         fs::copy(runtime.join("Cargo.lock"), work.join("Cargo.lock")).map_err(|e| e.to_string())?;
     }
     manifest.push_str("[profile.dev]\ndebug = 0\nincremental = false\n[profile.release]\ndebug = 0\nincremental = false\nopt-level = 3\n");

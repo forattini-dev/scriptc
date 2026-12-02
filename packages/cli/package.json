@@ -1,5 +1,5 @@
 {
-  "name": "js-rust",
+  "name": "@reddb-io/js-rust",
   "version": "0.1.1-rust.0",
   "description": "Compile ordinary TypeScript and JavaScript to small, fast native executables — no Node, no V8, no JavaScript engine in the binary",
   "license": "Apache-2.0",
@@ -25,6 +25,6 @@
     "postinstall": "node scripts/warm-cache.mjs"
   },
   "dependencies": {
-    "@js-rust/compiler": "workspace:*"
+    "@reddb-io/js-rust-compiler": "workspace:*"
   }
 }

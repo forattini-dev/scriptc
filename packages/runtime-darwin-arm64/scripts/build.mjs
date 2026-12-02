@@ -22,7 +22,7 @@ const outputRoot = join(packageRoot, "artifacts");
 const manifestPath = join(packageRoot, "runtime-pack.json");
 
 if (process.platform !== "darwin" || process.arch !== "arm64") {
-  process.stdout.write("@js-rust/runtime-darwin-arm64: skipped on this host\n");
+  process.stdout.write("@reddb-io/js-rust-runtime-darwin-arm64: skipped on this host\n");
   process.exit(0);
 }
 

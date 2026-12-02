@@ -21,7 +21,7 @@ import { globSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@reddb-io/js-rust-compiler";
 import { npmCases, npmOracleFlags } from "./npm-cases.js";
 import { primaryOracleExecutable } from "./node-matrix.js";
 import { shardSelect, shardSuffix } from "./shard.js";

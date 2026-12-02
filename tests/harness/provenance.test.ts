@@ -21,7 +21,7 @@ import {
   compile,
   resolveProvenanceSources,
   setProvenanceSources,
-} from "@js-rust/compiler";
+} from "@reddb-io/js-rust-compiler";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = join(import.meta.dirname, "../..");

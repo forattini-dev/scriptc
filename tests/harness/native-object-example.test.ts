@@ -29,7 +29,7 @@ describe.runIf(supported)("external native object example", () => {
     mkdirSync(runtimeRoot, { recursive: true });
     mkdirSync(traps, { recursive: true });
     writeFileSync(join(runtimeRoot, "package.json"), JSON.stringify({
-      name: "@js-rust/runtime",
+      name: "@reddb-io/js-rust-runtime",
       version: "2.0.0",
     }));
     const clang = join(traps, "clang");
@@ -38,7 +38,7 @@ describe.runIf(supported)("external native object example", () => {
     writeFileSync(linkInfo, JSON.stringify({
       schema: "js-rust.native-link-info.v1",
       runtime_pack: {
-        package: "@js-rust/runtime",
+        package: "@reddb-io/js-rust-runtime",
         version: "1.0.0",
         root: runtimeRoot,
         source_sets: [],
@@ -60,7 +60,7 @@ describe.runIf(supported)("external native object example", () => {
       failure = error as { stderr?: Buffer };
     }
     expect(failure?.stderr?.toString("utf8")).toContain(
-      "runtime pack identity mismatch: expected @js-rust/runtime@1.0.0",
+      "runtime pack identity mismatch: expected @reddb-io/js-rust-runtime@1.0.0",
     );
     expect(existsSync(trapLog)).toBe(false);
   });

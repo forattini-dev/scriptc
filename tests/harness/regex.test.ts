@@ -20,7 +20,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
-import { compile } from "@js-rust/compiler";
+import { compile } from "@reddb-io/js-rust-compiler";
 import { C_REGEX_SIZE_LIMIT, C_STATIC_SIZE_LIMIT } from "./native-size-budgets.js";
 
 const execFileAsync = promisify(execFile);

@@ -1,5 +1,5 @@
 import { join, resolve } from "node:path";
-import { buildTargetPlatform } from "@js-rust/compiler";
+import { buildTargetPlatform } from "@reddb-io/js-rust-compiler";
 import { expect, test } from "vitest";
 import { defaultExecutableName, defaultOutputName, selectOutputPaths, wasiEnvironment, wasiPreopens } from "../src/paths.js";
 

@@ -17,7 +17,7 @@ import {
   type CompatInventoryEntry,
   type CompatRuntimeTarget,
   type CompatTargets,
-} from "@js-rust/compiler";
+} from "@reddb-io/js-rust-compiler";
 
 /**
  * The matrix target the RUNNING runtime is, selected by asking the runtime

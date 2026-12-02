@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { glibcRuntimeToolchain } from "../../runtime-pack-common/scripts/glibc-toolchain.mjs";
 
 if (process.platform !== "linux" || process.arch !== "x64") {
-  process.stdout.write("@js-rust/runtime-linux-x64-gnu: skipped on this host\n");
+  process.stdout.write("@reddb-io/js-rust-runtime-linux-x64-gnu: skipped on this host\n");
   process.exit(0);
 }
 process.env.JS_RUST_RUNTIME_PACK_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));

@@ -44,7 +44,7 @@ import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import ts5 from "typescript";
-import { compile } from "@js-rust/compiler";
+import { compile } from "@reddb-io/js-rust-compiler";
 
 const execFileAsync = promisify(execFile);
 const enabled = process.env["JS_RUST_WIN"] === "1";

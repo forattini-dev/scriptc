@@ -18,7 +18,7 @@ import { createServer, request } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
-import { compile } from "@js-rust/compiler";
+import { compile } from "@reddb-io/js-rust-compiler";
 
 const portlessRoot = process.env["JS_RUST_PORTLESS_ROOT"] ?? join(homedir(), "Developer/portless-scratch");
 const portlessPackage = join(portlessRoot, "packages/portless");

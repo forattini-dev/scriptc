@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test } from "vitest";
-import { compile, isRuntimeTargetId, NODE_COMPAT_MATRIX } from "@js-rust/compiler";
+import { compile, isRuntimeTargetId, NODE_COMPAT_MATRIX } from "@reddb-io/js-rust-compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 import { runFileStdio } from "./file-stdio.js";
 

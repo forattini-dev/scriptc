@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { compile, renderDiagnostics } from "@js-rust/compiler";
+import { compile, renderDiagnostics } from "@reddb-io/js-rust-compiler";
 import { nodeOracleExecutable } from "./oracle-environment.js";
 
 test.for(["3259-generic-member-families.ts", "3261-generic-member-values.ts"])("generic member family %s retains Node behavior in engine-free Rust", async file => {

@@ -18,7 +18,7 @@ const helperPackage = helperSpec === null ? null : require.resolve(`${helperSpec
 const helper = helperPackage === null ? null : join(
   dirname(helperPackage), "bin", process.platform === "win32" ? "js-rust-llvm-codegen.exe" : "js-rust-llvm-codegen",
 );
-const runtimePackage = require.resolve("@js-rust/runtime-wasm32-wasi/package.json");
+const runtimePackage = require.resolve("@reddb-io/js-rust-runtime-wasm32-wasi/package.json");
 const runtimeManifest = join(dirname(runtimePackage), "runtime-pack.json");
 const supported = helper !== null && existsSync(helper) && existsSync(runtimeManifest);
 const dirs: string[] = [];

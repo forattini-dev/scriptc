@@ -1,5 +1,5 @@
 [package]
-name = "js-rust-runtime"
+name = "reddb-io-js-rust-runtime"
 version = "0.0.35"
 edition = "2024"
 # Edition 2024 implies 1.85, but the runtime already uses `as_chunks` and
@@ -22,7 +22,7 @@ sqlite = ["dep:rusqlite"]
 # lane serves, through the sibling crate packages/island-v8 (the only
 # place the rusty_v8 scope API's `unsafe` lives). Mutually exclusive with
 # island-eval (lib.rs checks).
-island-v8 = ["dep:js-rust-island-v8"]
+island-v8 = ["dep:reddb-io-js-rust-island-v8"]
 island-eval = ["dep:boa_engine", "boa_engine/intl_bundled", "boa_engine/temporal", "boa_engine/annex-b"]
 
 [dependencies]
@@ -45,7 +45,7 @@ num-traits = "=0.2.19"
 pkcs8 = { version = "=0.10.2", features = ["encryption", "pem", "sha1-insecure"] }
 regress = { version = "0.12.0", features = ["prohibit-unsafe", "utf16"] }
 ring = "=0.17.14"
-js-rust-island-v8 = { path = "island-v8", optional = true }
+reddb-io-js-rust-island-v8 = { path = "island-v8", optional = true }
 rusqlite = { version = "=0.40.1", default-features = false, features = ["bundled", "serialize", "cache"], optional = true }
 rustls = { version = "=0.23.43", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-pemfile = "=2.2.0"

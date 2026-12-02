@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { NODE_COMPAT_MATRIX, compile } from "@js-rust/compiler";
+import { NODE_COMPAT_MATRIX, compile } from "@reddb-io/js-rust-compiler";
 import { eventLoopCases, type StdinScript } from "./event-loop-cases.js";
 import { primaryOracleExecutable } from "./node-matrix.js";
 

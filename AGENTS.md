@@ -14,7 +14,7 @@ JS_RUST_TEST_WORKERS=4 pnpm test                 # full gate: plain lane
 JS_RUST_TEST_WORKERS=4 JS_RUST_SAN=1 pnpm test   # full gate: sanitized lane
 ```
 
-The ordinary workspace build does not rebuild packaged native artifacts. When changing native assembly/object emission or runtime-pack selection, install CMake, Ninja, the pinned LLVM 22 development package, and Zig 0.16.0, then run the matching `@js-rust/llvm-<platform>` and `@js-rust/runtime-<platform>` `build:native` scripts explicitly. The macOS full test suite also needs its generated artifacts.
+The ordinary workspace build does not rebuild packaged native artifacts. When changing native assembly/object emission or runtime-pack selection, install CMake, Ninja, the pinned LLVM 22 development package, and Zig 0.16.0, then run the matching `@reddb-io/js-rust-llvm-<platform>` and `@reddb-io/js-rust-runtime-<platform>` `build:native` scripts explicitly. The macOS full test suite also needs its generated artifacts.
 
 Use focused local tests while iterating, then run both full lanes locally before shipping. Both lanes green is the bar before shipping any change. Linux hosts run their supported native-clang contracts locally, and macOS retains the Darwin-native contracts.
 

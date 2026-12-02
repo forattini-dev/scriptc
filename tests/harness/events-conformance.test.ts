@@ -34,7 +34,7 @@ import {
   NODE24_EVENTS_COMPAT_PROFILE,
   type CompatInventoryPlacement,
   type SurfaceManifest,
-} from "@js-rust/compiler";
+} from "@reddb-io/js-rust-compiler";
 import {
   activeCompatTarget,
   compatTargetVersions,

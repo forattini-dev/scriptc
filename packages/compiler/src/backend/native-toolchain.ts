@@ -542,7 +542,7 @@ export function runtimeSrcDir(): string {
   const testRoot = process.env["JS_RUST_TEST_RUNTIME_SRC_DIR"];
   if (testRoot !== undefined) return resolve(testRoot);
   const require = createRequire(import.meta.url);
-  return join(dirname(require.resolve("@js-rust/runtime/package.json")), "src");
+  return join(dirname(require.resolve("@reddb-io/js-rust-runtime/package.json")), "src");
 }
 
 /* ── alternate C compiler (JS_RUST_CC) and cross target (JS_RUST_TARGET) ──────────

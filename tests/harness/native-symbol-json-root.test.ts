@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { compile } from '@js-rust/compiler';
+import { compile } from '@reddb-io/js-rust-compiler';
 
 const execFileAsync = promisify(execFile);
 const sanitize = process.env['JS_RUST_SAN'] === '1';

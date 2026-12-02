@@ -14,7 +14,7 @@ const supported = process.platform === "darwin" && process.arch === "arm64" &&
 const repoRoot = join(import.meta.dirname, "../../..");
 const require = createRequire(import.meta.url);
 const helperPackage = supported
-  ? require.resolve("@js-rust/llvm-darwin-arm64/package.json")
+  ? require.resolve("@reddb-io/js-rust-llvm-darwin-arm64/package.json")
   : "";
 const helper = supported
   ? join(dirname(helperPackage), "bin", "js-rust-llvm-codegen")

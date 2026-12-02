@@ -5,7 +5,7 @@ import { release as osRelease, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, test } from "vitest";
-import type { NativeLinkInfo } from "@js-rust/compiler";
+import type { NativeLinkInfo } from "@reddb-io/js-rust-compiler";
 
 const execFileAsync = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -66,7 +66,7 @@ describe.runIf(supported)("macOS arm64 native link info", () => {
       runtime_abi: { version: 1, marker: "scr_runtime_abi_v1" },
       runtime_pack: {
         kind: "source",
-        package: "@js-rust/runtime",
+        package: "@reddb-io/js-rust-runtime",
         path_base: "runtime_pack.root",
       },
       link: { system_libraries: ["System"], frameworks: [] },

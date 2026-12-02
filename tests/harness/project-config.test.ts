@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { analyze, compile, renderDiagnostics } from "@js-rust/compiler";
+import { analyze, compile, renderDiagnostics } from "@reddb-io/js-rust-compiler";
 
 /* Plain adoption checks exercise Rust, the primary backend. The separate
  * sanitized lane selects C explicitly, because Rust has no ASan mode yet. */

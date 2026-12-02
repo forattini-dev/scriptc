@@ -63,7 +63,7 @@ const compilerPackage = JSON.parse(
   readFileSync(resolve(repoRoot, "packages/compiler/package.json"), "utf8"),
 );
 if (compilerPackage.scripts?.build !== "node scripts/build-native-checker.mjs && node node_modules/typescript/bin/tsc -p tsconfig.json") {
-  console.error("@js-rust/compiler must build with the TypeScript 7 toolchain");
+  console.error("@reddb-io/js-rust-compiler must build with the TypeScript 7 toolchain");
   process.exit(1);
 }
 if (configOnly) {

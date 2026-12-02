@@ -1,5 +1,5 @@
 {
-  "name": "@js-rust/runtime-linux-x64-gnu",
+  "name": "@reddb-io/js-rust-runtime-linux-x64-gnu",
   "version": "0.1.1-rust.0",
   "description": "Precompiled js-rust runtime pack for Linux x64 glibc",
   "license": "Apache-2.0",

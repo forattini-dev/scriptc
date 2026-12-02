@@ -157,17 +157,17 @@ jobs:
       - name: Build native packages (POSIX)
         if: matrix.platform != 'windows-x64'
         run: |
-          pnpm --filter @js-rust/${{ matrix.helper }} build:native
+          pnpm --filter @reddb-io/js-rust-${{ matrix.helper }} build:native
           if [ "${{ matrix.use_zig }}" = true ]; then
-            CC=zig AR=zig pnpm --filter @js-rust/${{ matrix.runtime }} build:native
+            CC=zig AR=zig pnpm --filter @reddb-io/js-rust-${{ matrix.runtime }} build:native
           else
-            CC=clang AR=llvm-ar pnpm --filter @js-rust/${{ matrix.runtime }} build:native
+            CC=clang AR=llvm-ar pnpm --filter @reddb-io/js-rust-${{ matrix.runtime }} build:native
           fi
       - name: Build native packages (Windows)
         if: matrix.platform == 'windows-x64'
         run: |
-          pnpm --filter @js-rust/${{ matrix.helper }} build:native
-          pnpm --filter @js-rust/${{ matrix.runtime }} build:native
+          pnpm --filter @reddb-io/js-rust-${{ matrix.helper }} build:native
+          pnpm --filter @reddb-io/js-rust-${{ matrix.runtime }} build:native
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.platform }}

@@ -1,5 +1,5 @@
 {
-  "name": "@js-rust/compiler",
+  "name": "@reddb-io/js-rust-compiler",
   "version": "0.1.1-rust.0",
   "description": "The js-rust compiler — TypeScript/JavaScript frontend, typed IR, and LLVM, C, and experimental Rust backends",
   "license": "Apache-2.0",
@@ -35,28 +35,28 @@
     "build:checker": "node scripts/build-native-checker.mjs"
   },
   "dependencies": {
-    "@js-rust/runtime": "workspace:*",
-    "@js-rust/runtime-rust": "workspace:*",
+    "@reddb-io/js-rust-runtime": "workspace:*",
+    "@reddb-io/js-rust-runtime-rust": "workspace:*",
     "semver": "7.8.5",
     "typescript": "7.0.2",
     "typescript5": "npm:typescript@5.9.3"
   },
   "optionalDependencies": {
-    "@js-rust/llvm-darwin-arm64": "workspace:*",
-    "@js-rust/llvm-darwin-x64": "workspace:*",
-    "@js-rust/llvm-linux-x64-gnu": "workspace:*",
-    "@js-rust/llvm-linux-arm64-gnu": "workspace:*",
-    "@js-rust/llvm-linux-x64-musl": "workspace:*",
-    "@js-rust/llvm-linux-arm64-musl": "workspace:*",
-    "@js-rust/llvm-win32-x64-msvc": "workspace:*",
-    "@js-rust/runtime-darwin-arm64": "workspace:*",
-    "@js-rust/runtime-darwin-x64": "workspace:*",
-    "@js-rust/runtime-linux-x64-gnu": "workspace:*",
-    "@js-rust/runtime-linux-arm64-gnu": "workspace:*",
-    "@js-rust/runtime-linux-x64-musl": "workspace:*",
-    "@js-rust/runtime-linux-arm64-musl": "workspace:*",
-    "@js-rust/runtime-win32-x64-msvc": "workspace:*",
-    "@js-rust/runtime-wasm32-wasi": "workspace:*"
+    "@reddb-io/js-rust-llvm-darwin-arm64": "workspace:*",
+    "@reddb-io/js-rust-llvm-darwin-x64": "workspace:*",
+    "@reddb-io/js-rust-llvm-linux-x64-gnu": "workspace:*",
+    "@reddb-io/js-rust-llvm-linux-arm64-gnu": "workspace:*",
+    "@reddb-io/js-rust-llvm-linux-x64-musl": "workspace:*",
+    "@reddb-io/js-rust-llvm-linux-arm64-musl": "workspace:*",
+    "@reddb-io/js-rust-llvm-win32-x64-msvc": "workspace:*",
+    "@reddb-io/js-rust-runtime-darwin-arm64": "workspace:*",
+    "@reddb-io/js-rust-runtime-darwin-x64": "workspace:*",
+    "@reddb-io/js-rust-runtime-linux-x64-gnu": "workspace:*",
+    "@reddb-io/js-rust-runtime-linux-arm64-gnu": "workspace:*",
+    "@reddb-io/js-rust-runtime-linux-x64-musl": "workspace:*",
+    "@reddb-io/js-rust-runtime-linux-arm64-musl": "workspace:*",
+    "@reddb-io/js-rust-runtime-win32-x64-msvc": "workspace:*",
+    "@reddb-io/js-rust-runtime-wasm32-wasi": "workspace:*"
   },
   "devDependencies": {
     "@types/semver": "7.7.1"

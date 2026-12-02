@@ -1,5 +1,5 @@
 {
-  "name": "@js-rust/runtime",
+  "name": "@reddb-io/js-rust-runtime",
   "version": "0.1.1-rust.0",
   "description": "js-rust native runtime sources and vendored dependencies",
   "license": "Apache-2.0",

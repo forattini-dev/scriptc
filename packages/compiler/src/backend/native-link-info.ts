@@ -88,7 +88,7 @@ export interface NativeLinkInfo {
   };
   runtime_pack: {
     kind: "source";
-    package: "@js-rust/runtime";
+    package: "@reddb-io/js-rust-runtime";
     version: string;
     root: string;
     path_base: "runtime_pack.root";
@@ -341,7 +341,7 @@ export async function createNativeLinkInfo(options: {
     },
     runtime_pack: {
       kind: "source",
-      package: "@js-rust/runtime",
+      package: "@reddb-io/js-rust-runtime",
       version: runtimeVersion,
       root,
       path_base: "runtime_pack.root",

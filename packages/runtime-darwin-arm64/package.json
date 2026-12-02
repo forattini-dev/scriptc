@@ -1,5 +1,5 @@
 {
-  "name": "@js-rust/runtime-darwin-arm64",
+  "name": "@reddb-io/js-rust-runtime-darwin-arm64",
   "version": "0.1.1-rust.0",
   "description": "Precompiled js-rust runtime pack for macOS arm64",
   "license": "Apache-2.0",

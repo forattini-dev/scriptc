@@ -1,4 +1,4 @@
-import type { ScrDiagnostic } from "@js-rust/compiler";
+import type { ScrDiagnostic } from "@reddb-io/js-rust-compiler";
 
 export interface DiagnosticsOutput {
   compilerVersion: string;

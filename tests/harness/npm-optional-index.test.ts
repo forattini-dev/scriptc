@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { compile, NODE_COMPAT_MATRIX } from "@js-rust/compiler";
+import { compile, NODE_COMPAT_MATRIX } from "@reddb-io/js-rust-compiler";
 import { primaryOracleExecutable } from "./node-matrix.js";
 
 const entry = join(import.meta.dirname, "../fixtures/npm-static/optional-index-cli.ts");

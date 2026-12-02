@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { deserializeModule, validateModule } from "@js-rust/compiler";
+import { deserializeModule, validateModule } from "@reddb-io/js-rust-compiler";
 import { afterEach, expect, test } from "vitest";
 
 const execFileAsync = promisify(execFile);

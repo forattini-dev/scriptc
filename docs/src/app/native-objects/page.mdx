@@ -10,7 +10,7 @@ that interface.
 
 The external object ABI is **experimental**. Its `scr_*` function and data
 surface may change before 1.0, so consumers must use the exact
-`@js-rust/runtime` version reported by the same compiler installation. This
+`@reddb-io/js-rust-runtime` version reported by the same compiler installation. This
 is stricter than semver compatibility.
 
 The object intentionally leaves its selected runtime symbols undefined. It
@@ -32,7 +32,7 @@ The `js-rust.native-link-info.v1` document reports:
 
 - target triple, object format, architecture, minimum OS, and relocation model;
 - the `main` entry and versioned runtime ABI marker;
-- the matching installed `@js-rust/runtime` source-pack root and exact source
+- the matching installed `@reddb-io/js-rust-runtime` source-pack root and exact source
   sets, include paths, defines, and compile flags selected by the program;
 - ordered program, FFI, runtime, and vendor inputs; and
 - required system libraries and frameworks.
@@ -41,7 +41,7 @@ Paths inside each source set are relative to `runtime_pack.root`. FFI library
 paths are the manifest-resolved absolute inputs. No path points into js-rust's
 private build cache. This external recipe remains source-based for transparency
 and custom-toolchain embedding. Ordinary js-rust executables instead consume
-the installed, hashed `@js-rust/runtime-darwin-arm64` object pack and require
+the installed, hashed `@reddb-io/js-rust-runtime-darwin-arm64` object pack and require
 only the final macOS SDK and linker.
 
 ## C compiler as linker driver

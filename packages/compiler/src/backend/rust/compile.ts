@@ -240,7 +240,7 @@ async function prepareRustBuild(
   }
   const sanitizer = options.sanitize ? await rustSanitizer() : undefined;
 
-  const runtimePackage = require.resolve("@js-rust/runtime-rust/package.json");
+  const runtimePackage = require.resolve("@reddb-io/js-rust-runtime-rust/package.json");
   const runtimeRoot = dirname(runtimePackage);
   const manifestPath = join(runtimeRoot, "Cargo.toml");
   const cacheBase = process.env["JS_RUST_CACHE_DIR"] ??

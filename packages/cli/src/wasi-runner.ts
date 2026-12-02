@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { WASI } from "node:wasi";
-import { wasiGuestPath } from "@js-rust/compiler";
+import { wasiGuestPath } from "@reddb-io/js-rust-compiler";
 import { wasiEnvironment, wasiPreopens } from "./paths.js";
 
 type WasiInstance = Parameters<WASI["start"]>[0];
